@@ -1,3 +1,137 @@
+v3.0.18 - 2026-Dec-14
+---------------------
+
+  - [fix: setsid/setuid/initcol collection keys are put unescaped into the PCRE pattern of the SESSION/USER/IP :/regex/
+     selector, so client data can match other clients' entries]
+    [PR from private repo - @kta1kri, @fzipi, @airween; fixed GHSA-36c5-qm92-2fc5]
+      Behaviour change: the selector regex now runs on the variable name alone, so anchored or mid-name selectors such as
+        IP:/^count/ or SESSION:/_login$/ match (they never did before); this also fixes #3039
+  - [fix: request and response bodies are buffered without bound when access or the engine is off or no body limit is set]
+    [PR from private repo - @tomsommer, @fzipi, @airween; fixed GHSA-chwp-3pfw-qxhq]
+      Behaviour change: the response body is buffered only with SecResponseBodyAccess On; an unset SecResponseBodyLimit is
+        524288 bytes (0 still means unlimited), an unset SecRequestBodyLimit is 134217728 bytes, an unset
+        SecRequestBodyLimitAction / SecResponseBodyLimitAction is Reject; configurations relying on "no limit" must set
+        the limit explicitly
+  - [fix: the multipart parser re-parses a rejected Content-Disposition header (unbounded memory amplification)]
+    [PR from private repo - @smaeljaish771, @airween, @fzipi; fixed GHSA-7hxp-rxw5-4wmh]
+      Behaviour change: after a part header error no part of the body reaches ARGS, ARGS_POST, FILES or the other
+        FILES_* collections; REQBODY_ERROR is set, keep rule 200002 of modsecurity.conf-recommended enabled
+  - [fix: @rxGlobal loops for ever, or takes quadratic time, on zero-length and \K matches]
+    [PR from private repo - Anthropic's OSS Scanner, @airween, @fzipi; fixed GHSA-67wx-88wj-22fj]
+      Behaviour change: a pattern that matches the empty string yields one set of captures per match, so rules counting
+        the TX entries set by @rxGlobal can see fewer entries
+  - [fix: XML request bodies with entity declarations leak memory when SecParseXmlIntoArgs is enabled]
+    [PR from private repo - Anthropic's OSS Scanner, @airween, @fzipi; fixed GHSA-686g-x7hq-qvqf]
+  - [fix: MATCHED_VAR origins accumulate across matches, quadratic CPU time per request under CRS]
+    [PR from private repo - Anthropic's OSS Scanner, @airween, @fzipi; fixed GHSA-p77v-w499-wwqp]
+      Behaviour change: the [ref] of a rule that inspects MATCHED_VAR, MATCHED_VAR_NAME, SESSIONID or USERID lists the
+        origin of the last match (or of the last setsid / setuid) only
+  - [fix: AnchoredSetVariable::resolve() is quadratic in the size of the collection (many cookies cost seconds of CPU)]
+    [PR #3749, #3811 - Anthropic's OSS Scanner, @tomsommer, @MeGunes, @airween; fixed GHSA-qf32-9h56-9jp3]
+  - [fix: regex exclusions in SecRuleUpdateTargetById/ByTag/ByMsg ignore the collection, so a payload in another
+     collection under a matching key is not inspected]
+    [PR from private repo - @fzipi, @kirillnikolaev-medihive, @airween; fixed GHSA-q794-hcfq-9599]
+      Behaviour change: a regex exclusion removes only targets of the collection it names (!ARGS:/re/ no longer excludes
+        ARGS_NAMES, ARGS_GET or ARGS_POST values, and !ARGS_GET:/re/ none of ARGS); literal exclusions compare the key
+        case-insensitively
+  - [fix: data race in whoAmI() frees the version string while a JSON audit record is copying it (multi-threaded connectors)]
+    [PR from private repo - Anthropic's OSS Scanner, @airween, @fzipi; fixed GHSA-j26w-g42c-6wqm]
+  - [fix: @geoLookup crashes the worker when a legacy GeoIP City record has a region code without a name]
+    [PR from private repo - @tomsommer, @fzipi, @airween; fixed GHSA-77pg-9cpm-6q99]
+  - [fix: phase 4 rules are skipped when the response body is not inspected]
+    [PR from private repo - @tomsommer, @fzipi, @airween; fixed GHSA-2h3m-xwfc-8qw3]
+      Behaviour change: phase 4 runs for every response when SecResponseBodyAccess is Off or not set, or the Content-Type
+        is not listed, as in 2.x; RESPONSE_BODY, RESPONSE_CONTENT_LENGTH and OUTBOUND_DATA_ERROR stay empty then; in
+        connectors that stream the body (nginx) a phase 4 deny ends in a truncated response
+  - [fix: t:normalizePath and t:normalizePathWin drop path segments that only end in "..", allowing rule bypass]
+    [PR from private repo - Anthropic's OSS Scanner, @airween, @fzipi; fixed GHSA-367x-ppw2-2mrv]
+      Behaviour change: values that end in ".." without being a ".." segment are inspected in full; a root result is "/"
+        instead of an empty string
+  - [fix: FILES_TMP_CONTENT drops the line breaks of an uploaded file, so a rule on it can be bypassed]
+    [PR from private repo - Anthropic's OSS Scanner, @airween, @fzipi; fixed GHSA-vgfq-qpqm-wp66]
+  - [fix: multipart body inspection bypass via an empty Content-Type boundary]
+    [PR from private repo - @fzipi, @airween; fixed GHSA-vpmv-338m-22vx]
+  - [fix: on builds without libxml2 or YAJL, XML and JSON request bodies pass uninspected]
+    [PR from private repo - Anthropic's OSS Scanner, @airween, @fzipi; fixed GHSA-w9w4-g8f2-6x2w]
+      Behaviour change: on such a build every XML (or non-empty JSON) request body sets REQBODY_ERROR; rule 200002
+        rejects it with SecRuleEngine On
+  - [fix: @ipMatch / @ipMatchFromFile compare only the part of a value before a NUL byte (address allow-list bypass)]
+    [PR from private repo - Anthropic's OSS Scanner, @airween, @fzipi; fixed GHSA-xf4x-wc54-3v5x]
+      Behaviour change: a !@ipMatch rule fires for any value with a NUL byte, also one that relaxes inspection
+  - [fix: escape double quotes as \x22 in request-derived log values: the match message (variable name, value,
+     macro-expanded operator parameter; also the JSON audit log "match" field), [msg], [hostname], [uri], [unique_id]]
+    [Issue #3601, PR #3643 - Anthropic's OSS Scanner, @amitu314, @7acini, @airween; fixed GHSA-9346-fcqm-h4vp]
+      Behaviour change: log lines and the JSON audit "match" field change only where the value has a "
+  - [fix: @pm, @pmFromFile and @pmf miss listed phrases due to wrong Aho-Corasick fail links, allowing rule bypass]
+    [PR from private repo - Anthropic's OSS Scanner, @airween, @fzipi; fixed GHSA-j87m-vm3f-93p4]
+  - [fix: run phase 2 rules when SecRequestBodyAccess is Off (or ctl:requestBodyAccess=Off); the body is still not parsed
+     and REQBODY_ERROR / REQBODY_PROCESSOR_ERROR read 0]
+    [Issue #2465, PR #3659 - @fzipi]
+      Behaviour change: sites with request body access off see phase 2 detections and blocking for the first time,
+        including CRS inbound anomaly blocking (949110)
+  - [fix(multipart): stop at the first invalid part header; set MULTIPART_INVALID_PART and MULTIPART_INVALID_QUOTING on
+     part header errors; reject whitespace between filename / filename* and =; rule 200003 in
+     modsecurity.conf-recommended logs RE %{REQBODY_ERROR} instead of PE %{REQBODY_PROCESSOR_ERROR}]
+    [PR #3650 - @airween]
+      Behaviour change: a duplicate part header and whitespace between the parameter name and = are a REQBODY_ERROR;
+        a missing closing quote is code -10 instead of -15
+  - [fix: name the multipart Content-Disposition error codes and add a description to REQBODY_ERROR_MSG ("Invalid
+     Content-Disposition header (-N): <description>: <header>"); @ipMatch / @ipMatchFromFile load errors name the
+     invalid entry]
+    [Issue #3655, PR #3657 - @fzipi]
+  - [fix: MULTIPART_UNMATCHED_BOUNDARY is no longer set to 2 for well-formed multipart bodies; 2 only after an unmatched
+     boundary inside a part followed by a valid one, an unmatched `--` line before the first delimiter keeps it at 1]
+    [PR #3654, #2417 - @zehric, @airween]
+  - [fix: Regex::searchAll() no longer loops forever on a capture inside a lookbehind; @verifyCPF/@verifySSN/@verifySVNR
+     log the match offset relative to the whole input]
+    [Issue #3808, PR #3809 - @fzipi]
+  - [fix: Lua m.setvar() error paths return nil instead of -1/stack values; non-string arguments no longer raise a Lua
+     error (MSVC crash); log unknown collections]
+    [Issue #3731, PR #3732 - @fzipi, @airween]
+  - [fix: close and delete the temporary file of a multipart file part when the body ends without the final boundary
+     (fd and file leak)]
+    [PR #3632 - @tomsommer]
+  - [fix: free the ARGS XML parser context on malformed documents (memory leak)]
+    [PR #3633 - @tomsommer]
+  - [fix: don't abort on an unknown variable name in Lua m.getvar()/m.getv()]
+    [PR #3730 - @airween]
+  - [fix: limit the offsets @validateByteRange and @rxGlobal add to the rule reference]
+    [PR #3756 - @airween]
+  - [fix: flag regex errors of @rx/@rxGlobal in TX:MSC_PCRE_ERROR]
+    [PR #3711 - @airween]
+  - [fix: do not let !@rx and !@rxGlobal match on a regex error]
+    [PR #3700 - @fzipi]
+  - [fix: DURATION lost the fractional part of the transaction start time]
+    [PR #3687 - @fzipi]
+  - [fix: parse SecUploadFileMode as an octal number again]
+    [PR #3688 - @fzipi]
+  - [fix: make the configured response Content-Types (SecResponseBodyMimeType) lowercase]
+    [PR #3648 - @airween]
+  - [fix: set the correct offset for filename*; fix test typos]
+    [PR #3649 - @airween]
+  - [feat: add an opt-in build flag to match v2's @rx anchor semantics (#3295)]
+    [PR #3600 - @fzipi]
+  - [chore: update libinjection to v4.0.1, v4.0.2 and v4.0.3]
+    [PR #3722, #3767, #3789 - @airween]
+  - [build: Windows release packages (x86/x64, Release and Debug) built and attached to the GitHub release]
+    [PR #3702 - @airween]
+  - [ci: consolidate QA and update build environments]
+    [PR #3713 - @Easton97-Jens]
+  - [ci: run cppcheck in parallel]
+    [PR #3696 - @fzipi]
+  - [ci: really regenerate the parser in the parser generation jobs]
+    [PR #3770 - @airween]
+  - [ci: pin the compiler problem matcher Actions to commit SHAs]
+    [PR #3724 - @7acini]
+  - [ci: remove macos-14 from ci.yaml]
+    [PR #3652 - @airween]
+  - [test: add Content-Length only when the length is not zero in the formatting tests]
+    [PR #3720 - @hnakamur]
+  - [docs: report security issues via GitHub draft security advisories]
+    [PR #3683 - @fzipi]
+  - [chore: add the .oss-scanner directory with its contents]
+    [PR #3703 - @airween]
+
 v3.0.17 - 2026-Sep-29
 ---------------------
 

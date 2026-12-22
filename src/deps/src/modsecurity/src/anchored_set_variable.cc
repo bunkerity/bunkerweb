@@ -16,7 +16,9 @@
 
 #include <ctime>
 #include <iostream>
+#include <iterator>
 #include <fstream>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -67,11 +69,33 @@ void AnchoredSetVariable::set(const std::string &key,
 }
 
 
+
+namespace {
+// Puts `found` in front of `l` in reverse order: the resolve() and
+// resolveRegularExpression() overloads below return the values in reverse
+// iteration order, ahead of what `l` already held (resolve(key, l) appends
+// in iteration order instead). Do not insert them one at a time at
+// l->begin(): that is quadratic in their number. Nothing can throw once the
+// room is reserved, and the copies stay owned by `found` until then, so a
+// bad_alloc leaks nothing.
+void moveToFront(std::vector<const VariableValue *> *l,
+    std::vector<std::unique_ptr<VariableValue>> *found) {
+    l->reserve(l->size() + found->size());
+    l->insert(l->begin(), found->size(), nullptr);
+    for (size_t i = 0; i < found->size(); i++) {
+        (*l)[i] = (*found)[found->size() - 1 - i].release();
+    }
+}
+}  // namespace
+
 void AnchoredSetVariable::resolve(
     std::vector<const VariableValue *> *l) const {
+    std::vector<std::unique_ptr<VariableValue>> found;
+    found.reserve(size());
     for (const auto& x : *this) {
-        l->insert(l->begin(), new VariableValue(x.second));
+        found.push_back(std::make_unique<VariableValue>(x.second));
     }
+    moveToFront(l, &found);
 }
 
 
@@ -84,14 +108,17 @@ void AnchoredSetVariable::resolve(
 void AnchoredSetVariable::resolve(
     std::vector<const VariableValue *> *l,
     const variables::KeyExclusions &ke) const {
+    std::vector<std::unique_ptr<VariableValue>> found;
+    found.reserve(size());
     for (const auto& x : *this) {
         if (!ke.toOmit(x.first)) {
-            l->insert(l->begin(), new VariableValue(x.second));
+            found.push_back(std::make_unique<VariableValue>(x.second));
         } else {
             ms_dbg_a(m_transaction, 7, "Excluding key: " + x.first
                 + " from target value.");
         }
     }
+    moveToFront(l, &found);
 }
 
 
@@ -105,8 +132,17 @@ void AnchoredSetVariable::resolve(
 void AnchoredSetVariable::resolve(const std::string &key,
     std::vector<const VariableValue *> *l) {
     auto range = this->equal_range(key);
+    // The copies stay owned by `found` until nothing can throw: a bad_alloc
+    // on any of them adds nothing to `l` and leaks nothing, as in the other
+    // overloads. Unlike them, the values are appended in iteration order.
+    std::vector<std::unique_ptr<VariableValue>> found;
+    found.reserve(std::distance(range.first, range.second));
     for (auto it = range.first; it != range.second; ++it) {
-        l->push_back(new VariableValue(it->second));
+        found.push_back(std::make_unique<VariableValue>(it->second));
+    }
+    l->reserve(l->size() + found.size());
+    for (auto &v : found) {
+        l->push_back(v.release());
     }
 }
 
@@ -124,13 +160,15 @@ std::unique_ptr<std::string> AnchoredSetVariable::resolveFirst(
 // cppcheck-suppress constParameterPointer  -  keep the old signatures for ABI compatibility
 void AnchoredSetVariable::resolveRegularExpression(Utils::Regex *r,
     std::vector<const VariableValue *> *l) const {
+    std::vector<std::unique_ptr<VariableValue>> found;
     for (const auto& x : *this) {
         int ret = Utils::regex_search(x.first, *r);
         if (ret <= 0) {
             continue;
         }
-        l->insert(l->begin(), new VariableValue(x.second));
+        found.push_back(std::make_unique<VariableValue>(x.second));
     }
+    moveToFront(l, &found);
 }
 
 
@@ -143,18 +181,20 @@ void AnchoredSetVariable::resolveRegularExpression(Utils::Regex *r,
 void AnchoredSetVariable::resolveRegularExpression(Utils::Regex *r,
     std::vector<const VariableValue *> *l,
     const variables::KeyExclusions &ke) const {
+    std::vector<std::unique_ptr<VariableValue>> found;
     for (const auto& x : *this) {
         int ret = Utils::regex_search(x.first, *r);
         if (ret <= 0) {
             continue;
         }
         if (!ke.toOmit(x.first)) {
-            l->insert(l->begin(), new VariableValue(x.second));
+            found.push_back(std::make_unique<VariableValue>(x.second));
         } else {
             ms_dbg_a(m_transaction, 7, "Excluding key: " + x.first
                 + " from target value.");
         }
     }
+    moveToFront(l, &found);
 }
 
 

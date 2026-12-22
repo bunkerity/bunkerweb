@@ -64,6 +64,33 @@ using modsecurity::RequestBodyProcessor::XML;
 
 namespace modsecurity {
 
+static constexpr uint64_t kRequestBodyDefaultLimit = 134217728;
+static constexpr uint64_t kResponseBodyDefaultLimit = 524288;
+
+
+static uint64_t bodyLimit(const ConfigUnsignedLong &limit,
+    uint64_t defaultLimit) {
+    return limit.m_set ? limit.m_value : defaultLimit;
+}
+
+
+static RulesSetProperties::BodyLimitAction bodyLimitAction(
+    RulesSetProperties::BodyLimitAction action) {
+    if (action == RulesSetProperties::PropertyNotSetBodyLimitAction) {
+        return RulesSetProperties::RejectBodyLimitAction;
+    }
+    return action;
+}
+
+
+static bool requestBodyAccess(int secRequestBodyAccess,
+    int ctlRequestBodyAccess) {
+    if (ctlRequestBodyAccess != RulesSetProperties::PropertyNotSetConfigBoolean) {
+        return ctlRequestBodyAccess == RulesSetProperties::TrueConfigBoolean;
+    }
+    return secRequestBodyAccess != RulesSetProperties::FalseConfigBoolean;
+}
+
 /**
  * @name    Transaction
  * @brief   Represents the inspection on an entire request.
@@ -683,6 +710,34 @@ int Transaction::processRequestBody() {
         m_variableInboundDataError.set("0", 0);
     }
 
+    if (requestBodyAccess(m_rules->m_secRequestBodyAccess,
+        m_requestBodyAccess) == false) {
+        if (m_rules->m_secRequestBodyAccess
+            == RulesSetProperties::FalseConfigBoolean) {
+            ms_dbg(4, "Request body processing is disabled");
+        } else {
+            ms_dbg(4, "Request body processing is enabled, but " \
+                "disabled to this transaction due to ctl:requestBodyAccess " \
+                "action");
+        }
+        m_variableReqbodyError.set("0", m_variableOffset);
+        m_variableReqbodyProcessorError.set("0", m_variableOffset);
+        /*
+         * SecRequestBodyAccess (and ctl:requestBodyAccess) only controls
+         * whether the body is parsed and exposed through variables. Phase 2
+         * rules must still run either way, otherwise every non-body rule in
+         * phase 2 is silently skipped (issue #2465).
+         */
+        this->m_rules->evaluate(modsecurity::RequestBodyPhase, this);
+        return true;
+    }
+    if (m_rules->m_secRequestBodyAccess
+        == RulesSetProperties::FalseConfigBoolean) {
+        ms_dbg(4, "Request body processing is disabled, but " \
+            "enabled to this transaction due to ctl:requestBodyAccess " \
+            "action");
+    }
+
     /*
      * Process the request body even if there is nothing to be done.
      *
@@ -709,8 +764,42 @@ int Transaction::processRequestBody() {
 	}
     }
 
-#ifdef WITH_LIBXML2
+    /*
+     * ctl:requestBodyProcessor=XML or =JSON is accepted on every build. When
+     * the library that parses the body is not part of this build, the body
+     * is not parsed: report a body processor error, as a parse error would,
+     * instead of letting the body reach the rules as a clean one. An empty
+     * body gets the result a build with the library gives: the XML branch
+     * rejects it, the JSON branch ignores the parser's error on it.
+     */
+#if !defined(WITH_LIBXML2) || !defined(WITH_YAJL)
+    auto processorNotAvailable = [this, requestBodyNoFilesLimitExceeded](
+        const std::string &name, bool emptyBodyIsValid) {
+        if (requestBodyNoFilesLimitExceeded) {
+            /* REQBODY_ERROR is already set, and the parser is skipped */
+            return;
+        }
+        if (emptyBodyIsValid && m_requestBody.str().empty()) {
+            m_variableReqbodyError.set("0", m_variableOffset);
+            m_variableReqbodyProcessorError.set("0", m_variableOffset);
+            return;
+        }
+        /*
+         * the prefix of the XML, JSON and multipart parse errors, then the
+         * text ModSecurity v2 uses for JSON without YAJL; v2 logs it at level 2
+         */
+        const std::string msg(name + " parsing error: " + name
+            + " support was not enabled");
+        ms_dbg(2, msg + ", the request body was not parsed");
+        m_variableReqbodyError.set("1", m_variableOffset);
+        m_variableReqbodyProcessorError.set("1", m_variableOffset);
+        m_variableReqbodyErrorMsg.set(msg, m_variableOffset);
+        m_variableReqbodyProcessorErrorMsg.set(msg, m_variableOffset);
+    };
+#endif
+
     if (m_requestBodyProcessor == XMLRequestBody) {
+#ifdef WITH_LIBXML2
         // large size might cause issues in the parsing itself; omit if exceeded
         if (!requestBodyNoFilesLimitExceeded) {
             std::string error;
@@ -732,13 +821,11 @@ int Transaction::processRequestBody() {
                 m_variableReqbodyProcessorError.set("0", m_variableOffset);
             }
         }
-#endif
-#if WITH_YAJL
-#ifdef WITH_LIBXML2
-    } else if (m_requestBodyProcessor == JSONRequestBody) {
 #else
-    if (m_requestBodyProcessor == JSONRequestBody) {
+        processorNotAvailable("XML", false);
 #endif
+    } else if (m_requestBodyProcessor == JSONRequestBody) {
+#ifdef WITH_YAJL
         // large size might cause issues in the parsing itself; omit if exceeded
         if (!requestBodyNoFilesLimitExceeded) {
             std::string error;
@@ -763,12 +850,10 @@ int Transaction::processRequestBody() {
                 m_variableReqbodyProcessorError.set("0", m_variableOffset);
             }
         }
-#endif
-#if defined(WITH_LIBXML2) or defined(WITH_YAJL)
-    } else if (m_requestBodyType == MultiPartRequestBody) {
 #else
-    if (m_requestBodyType == MultiPartRequestBody) {
+        processorNotAvailable("JSON", true);
 #endif
+    } else if (m_requestBodyType == MultiPartRequestBody) {
         std::string error;
         int reqbodyNoFilesLength = 0;
         if (a != NULL) {
@@ -822,24 +907,6 @@ int Transaction::processRequestBody() {
     } else {
         m_variableReqbodyError.set("0", m_variableOffset);
         m_variableReqbodyProcessorError.set("0", m_variableOffset);
-    }
-
-    if (m_rules->m_secRequestBodyAccess == RulesSetProperties::FalseConfigBoolean) {
-        if (m_requestBodyAccess != RulesSetProperties::TrueConfigBoolean) {
-            ms_dbg(4, "Request body processing is disabled");
-            return true;
-        } else {
-            ms_dbg(4, "Request body processing is disabled, but " \
-                "enabled to this transaction due to ctl:requestBodyAccess " \
-                "action");
-        }
-    } else {
-        if (m_requestBodyAccess == RulesSetProperties::FalseConfigBoolean) {
-            ms_dbg(4, "Request body processing is enabled, but " \
-                "disabled to this transaction due to ctl:requestBodyAccess " \
-                "action");
-            return true;
-        }
     }
 
     /**
@@ -897,6 +964,14 @@ int Transaction::processRequestBody() {
  *
  */
 int Transaction::requestBodyFromFile(const char *path) {
+    if (getRuleEngineState() == RulesSet::DisabledRuleEngine
+        || requestBodyAccess(m_rules->m_secRequestBodyAccess,
+            m_requestBodyAccess) == false) {
+        ms_dbg(4, "Not loading request body from file. Rule engine or " \
+            "request body access is disabled.");
+        return true;
+    }
+
     std::ifstream request_body(path);
     std::string str;
 
@@ -921,7 +996,8 @@ int Transaction::requestBodyFromFile(const char *path) {
 
     ms_dbg(9, "Adding request body: " + std::to_string(len) + " bytes. " \
         "Limit set to: "
-        + std::to_string(this->m_rules->m_requestBodyLimit.m_value));
+        + std::to_string(bodyLimit(this->m_rules->m_requestBodyLimit,
+            kRequestBodyDefaultLimit)));
 
     return appendRequestBody(reinterpret_cast<const unsigned char*>(buf), len);
 }
@@ -929,41 +1005,47 @@ int Transaction::requestBodyFromFile(const char *path) {
 int Transaction::appendRequestBody(const unsigned char *buf, size_t len) {
     int current_size = this->m_requestBody.tellp();
 
-    ms_dbg(9, "Appending request body: " + std::to_string(len) + " bytes. " \
-        "Limit set to: "
-        + std::to_string(this->m_rules->m_requestBodyLimit.m_value));
+    if (getRuleEngineState() == RulesSet::DisabledRuleEngine) {
+        ms_dbg(4, "Not appending request body. Rule engine disabled.");
+        return true;
+    }
 
-    if (this->m_rules->m_requestBodyLimit.m_value > 0
-        && this->m_rules->m_requestBodyLimit.m_value < len + current_size) {
+    if (requestBodyAccess(m_rules->m_secRequestBodyAccess,
+        m_requestBodyAccess) == false) {
+        ms_dbg(4, "Not appending request body. " \
+            "Request body access is disabled.");
+        return true;
+    }
+
+    const uint64_t limit = bodyLimit(this->m_rules->m_requestBodyLimit,
+        kRequestBodyDefaultLimit);
+
+    ms_dbg(9, "Appending request body: " + std::to_string(len) + " bytes. " \
+        "Limit set to: " + std::to_string(limit));
+
+    if (limit > 0 && limit < len + current_size) {
         m_variableInboundDataError.set("1", m_variableOffset);
         ms_dbg(5, "Request body is bigger than the maximum expected.");
-
-        if (this->m_rules->m_requestBodyLimitAction ==
+        size_t spaceLeft = limit - current_size;
+        this->m_requestBody.write(reinterpret_cast<const char*>(buf),
+            spaceLeft);
+        if (bodyLimitAction(this->m_rules->m_requestBodyLimitAction) ==
             RulesSet::BodyLimitAction::ProcessPartialBodyLimitAction) {
-            size_t spaceLeft = this->m_rules->m_requestBodyLimit.m_value
-                - current_size;
-            this->m_requestBody.write(reinterpret_cast<const char*>(buf),
-                spaceLeft);
             ms_dbg(5, "Request body limit is marked to process partial");
             return false;
-        } else {
-            if (this->m_rules->m_requestBodyLimitAction ==
-                RulesSet::BodyLimitAction::RejectBodyLimitAction) {
-                ms_dbg(5, "Request body limit is marked to reject the " \
-                    "request");
-                if (getRuleEngineState() == RulesSet::EnabledRuleEngine) {
-                    intervention::free(&m_it);
-                    m_it.log = strdup("Request body limit is marked to " \
-                            "reject the request");
-                    m_it.status = 403;
-                    m_it.disruptive = true;
-                } else {
-                    ms_dbg(5, "Not rejecting the request as the engine is " \
-                        "not Enabled");
-                }
-            }
-            return true;
         }
+        ms_dbg(5, "Request body limit is marked to reject the request");
+        if (getRuleEngineState() == RulesSet::EnabledRuleEngine) {
+            intervention::free(&m_it);
+            m_it.log = strdup("Request body limit is marked to " \
+                    "reject the request");
+            m_it.status = 403;
+            m_it.disruptive = true;
+        } else {
+            ms_dbg(5, "Not rejecting the request as the engine is " \
+                "not Enabled");
+        }
+        return true;
     }
 
     this->m_requestBody.write(reinterpret_cast<const char*>(buf), len);
@@ -1122,15 +1204,17 @@ int Transaction::processResponseBody() {
         return true;
     }
 
+    bool inspectBody = true;
+
     if (m_rules->m_secResponseBodyAccess != RulesSetProperties::TrueConfigBoolean) {
-        ms_dbg(4, "Response body is disabled, returning... " + std::to_string(m_rules->m_secResponseBodyAccess));
-        return true;
+        ms_dbg(4, "Response body is disabled, not inspecting it. " + std::to_string(m_rules->m_secResponseBodyAccess));
+        inspectBody = false;
     }
 
     const std::set<std::string> &bi = \
         m_rules->m_responseBodyTypeToBeInspected.m_value;
     auto t = bi.find(utils::string::tolower(m_variableResponseContentType.m_value));
-    if (t == bi.end()
+    if (inspectBody && t == bi.end()
         && m_rules->m_responseBodyTypeToBeInspected.m_set == true) {
         ms_dbg(5, "Response Content-Type is " \
             + m_variableResponseContentType.m_value \
@@ -1142,15 +1226,19 @@ int Transaction::processResponseBody() {
         }
         ms_dbg(8, "Content-Type(s) marked to be inspected: " \
             + validContetTypes);
-        return true;
-    }
-    if (m_variableOutboundDataError.m_value.empty() == true) {
-        m_variableOutboundDataError.set("0", m_variableOffset);
+        inspectBody = false;
     }
 
-    m_variableResponseBody.set(m_responseBody.str(), m_variableOffset);
-    m_variableResponseContentLength.set(std::to_string(
-        m_responseBody.str().size()), m_variableOffset);
+    if (inspectBody) {
+        if (m_variableOutboundDataError.m_value.empty() == true) {
+            m_variableOutboundDataError.set("0", m_variableOffset);
+        }
+        m_variableResponseBody.set(m_responseBody.str(), m_variableOffset);
+        m_variableResponseContentLength.set(std::to_string(
+            m_responseBody.str().size()), m_variableOffset);
+    } else {
+        m_variableOutboundDataError.unset();
+    }
 
     m_rules->evaluate(modsecurity::ResponseBodyPhase, this);
     return true;
@@ -1178,10 +1266,22 @@ int Transaction::processResponseBody() {
 int Transaction::appendResponseBody(const unsigned char *buf, size_t len) {
     int current_size = this->m_responseBody.tellp();
 
+    if (getRuleEngineState() == RulesSet::DisabledRuleEngine) {
+        ms_dbg(4, "Not appending response body. Rule engine disabled.");
+        return true;
+    }
+
+    if (m_rules->m_secResponseBodyAccess != RulesSetProperties::TrueConfigBoolean) {
+        ms_dbg(4, "Not appending response body. " \
+            "Response body access is disabled.");
+        return true;
+    }
+
     const std::set<std::string> &bi = \
         this->m_rules->m_responseBodyTypeToBeInspected.m_value;
     auto t = bi.find(utils::string::tolower(m_variableResponseContentType.m_value));
-    if (t == bi.end() && bi.empty() == false) {
+    if (t == bi.end()
+        && m_rules->m_responseBodyTypeToBeInspected.m_set == true) {
         ms_dbg(4, "Not appending response body. " \
             "Response Content-Type is " \
             + m_variableResponseContentType.m_value \
@@ -1189,40 +1289,35 @@ int Transaction::appendResponseBody(const unsigned char *buf, size_t len) {
         return true;
     }
 
-    ms_dbg(9, "Appending response body: " + std::to_string(len + current_size)
-        + " bytes. Limit set to: " +
-        std::to_string(this->m_rules->m_responseBodyLimit.m_value));
+    const uint64_t limit = bodyLimit(this->m_rules->m_responseBodyLimit,
+        kResponseBodyDefaultLimit);
 
-    if (this->m_rules->m_responseBodyLimit.m_value > 0
-        && this->m_rules->m_responseBodyLimit.m_value < len + current_size) {
+    ms_dbg(9, "Appending response body: " + std::to_string(len + current_size)
+        + " bytes. Limit set to: " + std::to_string(limit));
+
+    if (limit > 0 && limit < len + current_size) {
         m_variableOutboundDataError.set("1", m_variableOffset);
         ms_dbg(5, "Response body is bigger than the maximum expected.");
-        if (this->m_rules->m_responseBodyLimitAction ==
+        size_t spaceLeft = limit - current_size;
+        this->m_responseBody.write(reinterpret_cast<const char*>(buf),
+            spaceLeft);
+        if (bodyLimitAction(this->m_rules->m_responseBodyLimitAction) ==
             RulesSet::BodyLimitAction::ProcessPartialBodyLimitAction) {
-            size_t spaceLeft = this->m_rules->m_responseBodyLimit.m_value \
-                - current_size;
-            this->m_responseBody.write(reinterpret_cast<const char*>(buf),
-                spaceLeft);
             ms_dbg(5, "Response body limit is marked to process partial");
             return false;
-        } else {
-            if (this->m_rules->m_responseBodyLimitAction ==
-                RulesSet::BodyLimitAction::RejectBodyLimitAction) {
-                ms_dbg(5, "Response body limit is marked to reject the " \
-                    "request");
-                if (getRuleEngineState() == RulesSet::EnabledRuleEngine) {
-                    intervention::free(&m_it);
-                    m_it.log = strdup("Response body limit is marked to reject " \
-                        "the request");
-                    m_it.status = 403;
-                    m_it.disruptive = true;
-                } else {
-                    ms_dbg(5, "Not rejecting the request as the engine is " \
-                        "not Enabled");
-                }
-            }
-            return true;
         }
+        ms_dbg(5, "Response body limit is marked to reject the request");
+        if (getRuleEngineState() == RulesSet::EnabledRuleEngine) {
+            intervention::free(&m_it);
+            m_it.log = strdup("Response body limit is marked to reject " \
+                "the request");
+            m_it.status = 403;
+            m_it.disruptive = true;
+        } else {
+            ms_dbg(5, "Not rejecting the request as the engine is " \
+                "not Enabled");
+        }
+        return true;
     }
 
     this->m_responseBody.write(reinterpret_cast<const char*>(buf), len);

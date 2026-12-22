@@ -1,0 +1,1016 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Operator :: @ipMatch with a NUL byte :: blocklist, listed address before the NUL",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?ip=10.0.0.1%00x",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "IpMatch: value with a NUL byte is not an address; looking up the part before the NUL"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecDebugLogLevel 9",
+      "SecRule ARGS:ip \"@ipMatch 10.0.0.0/8\" \"id:1,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Operator :: @ipMatch with a NUL byte :: blocklist, unlisted address before the NUL, not denied",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?ip=192.0.2.1%00x",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecDebugLogLevel 9",
+      "SecRule ARGS:ip \"@ipMatch 10.0.0.0/8\" \"id:1,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Operator :: @ipMatch with a NUL byte :: allow-list, listed address before the NUL",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?ip=10.0.0.1%00x",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "IpMatch: value with a NUL byte is not an address; the negated rule matches"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecDebugLogLevel 9",
+      "SecRule ARGS:ip \"!@ipMatch 10.0.0.0/8\" \"id:1,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Operator :: @ipMatch with a NUL byte :: allow-list, unlisted address before the NUL",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?ip=192.0.2.1%00x",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecDebugLogLevel 9",
+      "SecRule ARGS:ip \"!@ipMatch 10.0.0.0/8\" \"id:1,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Operator :: @ipMatch with a NUL byte :: allow-list, NUL byte only",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?ip=%00",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecDebugLogLevel 9",
+      "SecRule ARGS:ip \"!@ipMatch 10.0.0.0/8\" \"id:1,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Operator :: @ipMatch with a NUL byte :: @ipMatchFromFile blocklist",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?ip=10.10.10.1%00x",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "IpMatchFromFile: value with a NUL byte is not an address; looking up the part before the NUL"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecDebugLogLevel 9",
+      "SecRule ARGS:ip \"@ipMatchFromFile test-cases/data/ipMatchFromFile.txt\" \"id:1,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Operator :: @ipMatch with a NUL byte :: !@ipMatchFromFile allow-list",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?ip=10.10.10.1%00x",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "IpMatchFromFile: value with a NUL byte is not an address; the negated rule matches"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecDebugLogLevel 9",
+      "SecRule ARGS:ip \"!@ipMatchFromFile test-cases/data/ipMatchFromFile.txt\" \"id:1,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Operator :: @ipMatch with a NUL byte :: !@ipMatchF allow-list",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?ip=10.10.10.1%00x",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecDebugLogLevel 9",
+      "SecRule ARGS:ip \"!@ipMatchF test-cases/data/ipMatchFromFile.txt\" \"id:1,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Operator :: @ipMatch with a NUL byte :: header with t:urlDecode, allow-list",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "X-Client-IP": "10.0.0.1%00"
+      },
+      "uri": "/",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecDebugLogLevel 9",
+      "SecRule REQUEST_HEADERS:X-Client-IP \"!@ipMatch 10.0.0.0/8\" \"id:1,phase:1,deny,status:403,t:none,t:urlDecode\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Operator :: @ipMatch with a NUL byte :: JSON body, allow-list",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/json",
+        "Content-Length": "25"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "{\"ip\": \"10.0.0.1\\u0000x\"}"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecDebugLogLevel 9",
+      "SecRequestBodyAccess On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/json\" \"id:100,phase:1,pass,nolog,ctl:requestBodyProcessor=JSON\"",
+      "SecRule ARGS:json.ip \"!@ipMatch 10.0.0.0/8\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Operator :: @ipMatch with a NUL byte :: NUL from t:hexDecode, allow-list",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?ip=31302e302e302e310078",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecDebugLogLevel 9",
+      "SecRule ARGS:ip \"!@ipMatch 10.0.0.0/8\" \"id:1,phase:1,deny,status:403,t:none,t:hexDecode\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Operator :: @ipMatch with a NUL byte :: IPv6, allow-list",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?ip=2001:db8::1%00x",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecDebugLogLevel 9",
+      "SecRule ARGS:ip \"!@ipMatch 2001:db8::/32\" \"id:1,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Operator :: @ipMatch with a NUL byte :: IPv6, blocklist with an unlisted address, not denied",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?ip=2001:db9::1%00x",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecDebugLogLevel 9",
+      "SecRule ARGS:ip \"@ipMatch 2001:db8::/32\" \"id:1,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Operator :: @ipMatch with a NUL byte :: @ipMatchF blocklist, unlisted address before the NUL, not denied",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?ip=192.0.2.1%00x",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecDebugLogLevel 9",
+      "SecRule ARGS:ip \"@ipMatchF test-cases/data/ipMatchFromFile.txt\" \"id:1,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Operator :: @ipMatch with a NUL byte :: second value of a repeated argument",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?ip=10.0.0.2&ip=10.0.0.1%00x",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecDebugLogLevel 9",
+      "SecRule ARGS:ip \"!@ipMatch 10.0.0.0/8\" \"id:1,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Operator :: @ipMatch with a NUL byte :: NUL from t:urlDecodeUni %u0000",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?ip=10.0.0.1%25u0000x",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecDebugLogLevel 9",
+      "SecRule ARGS:ip \"!@ipMatch 10.0.0.0/8\" \"id:1,phase:1,deny,status:403,t:none,t:urlDecodeUni\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Operator :: @ipMatch with a NUL byte :: response header with t:urlDecode",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8",
+        "X-Upstream": "10.0.0.1%00x"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecDebugLogLevel 9",
+      "SecRule RESPONSE_HEADERS:X-Upstream \"!@ipMatch 10.0.0.0/8\" \"id:1,phase:3,deny,status:403,t:none,t:urlDecode\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Operator :: @ipMatch with a NUL byte :: logged at debug level 1",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?ip=10.0.0.1%00x",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "\\[1\\] IpMatch: value with a NUL byte is not an address; the negated rule matches"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecDebugLogLevel 9",
+      "SecRule ARGS:ip \"!@ipMatch 10.0.0.0/8\" \"id:1,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Operator :: @ipMatch with a NUL byte :: long IPv6 value, NUL at the end, allow-list",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?ip=2001:0db8:0000:0000:0000:0000:0000:0001%00",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecDebugLogLevel 9",
+      "SecRule ARGS:ip \"!@ipMatch 2001:db8::/32\" \"id:1,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Operator :: @ipMatch with a NUL byte :: relaxing rule (ctl:ruleRemoveById) does not fire without a listed address",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?ip=x%00",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS:ip \"@ipMatch 10.0.0.0/8\" \"id:1,phase:1,pass,nolog,ctl:ruleRemoveById=2\"",
+      "SecRule ARGS:ip \"@rx .\" \"id:2,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Operator :: @ipMatch with a NUL byte :: relaxing rule (ctl:ruleRemoveById) fires for a listed address before the NUL",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?ip=10.0.0.1%00x",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS:ip \"@ipMatch 10.0.0.0/8\" \"id:1,phase:1,pass,nolog,ctl:ruleRemoveById=2\"",
+      "SecRule ARGS:ip \"@rx .\" \"id:2,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Operator :: @ipMatch with a NUL byte :: control: allow-list, listed address without NUL",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?ip=10.0.0.1",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecDebugLogLevel 9",
+      "SecRule ARGS:ip \"!@ipMatch 10.0.0.0/8\" \"id:1,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Operator :: @ipMatch with a NUL byte :: control: blocklist, unlisted address without NUL",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?ip=192.0.2.1",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecDebugLogLevel 9",
+      "SecRule ARGS:ip \"@ipMatch 10.0.0.0/8\" \"id:1,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Operator :: @ipMatch with a NUL byte :: control: blocklist, value that is not an address",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?ip=unknown",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecDebugLogLevel 9",
+      "SecRule ARGS:ip \"@ipMatch 10.0.0.0/8\" \"id:1,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Operator :: @ipMatch with a NUL byte :: control: allow-list, value that is not an address",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?ip=unknown",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecDebugLogLevel 9",
+      "SecRule ARGS:ip \"!@ipMatch 10.0.0.0/8\" \"id:1,phase:1,deny,status:403\""
+    ]
+  }
+]

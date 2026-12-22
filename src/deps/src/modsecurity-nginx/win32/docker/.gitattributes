@@ -1,0 +1,4 @@
+# build-nginx.sh runs in the container's MSYS2 shell, and the Docker build
+# copies it as it is checked out: keep LF line endings, also with
+# core.autocrlf=true (the Git for Windows default).
+*.sh text eol=lf

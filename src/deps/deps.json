@@ -243,17 +243,17 @@
     },
     {
       "id": "modsecurity",
-      "name": "ModSecurity v3.0.17",
+      "name": "ModSecurity v3.0.18",
       "url": "https://github.com/owasp-modsecurity/ModSecurity.git",
-      "commit": "1925753989ccce977cdaae417b55c9726c7cf02c",
+      "commit": "98f35453fc7e555bf7e2a1ed663e4b908bbada55",
       "post_install": "rm -rf src/deps/src/modsecurity/others/libinjection src/deps/src/modsecurity/others/mbedtls src/deps/src/modsecurity/bindings/python src/deps/src/modsecurity/test/test-cases/secrules-language-tests && bash src/deps/apply_patch.sh src/deps/src/modsecurity/configure.ac src/deps/misc/modsecurity.patch && bash src/deps/apply_patch.sh src/deps/src/modsecurity/src/transaction.cc src/deps/misc/modsecurity-transaction-cc.patch && bash src/deps/apply_patch.sh src/deps/src/modsecurity/headers/modsecurity/transaction.h src/deps/misc/modsecurity-transaction-h.patch"
     },
     {
       "id": "modsecurity-nginx",
-      "name": "ModSecurity-nginx v1.0.4",
+      "name": "ModSecurity-nginx v1.0.5",
       "url": "https://github.com/owasp-modsecurity/ModSecurity-nginx.git",
-      "commit": "3f4b57df10ce43b1f1c722141f7621dc64838be8",
-      "post_install": "rm -r src/deps/src/modsecurity-nginx/tests && bash src/deps/apply_patch.sh src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_log.c src/deps/misc/modsecurity-nginx-log.patch && bash src/deps/apply_patch.sh src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_common.h src/deps/misc/modsecurity-nginx-common.patch && bash src/deps/apply_patch.sh src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_module.c src/deps/misc/modsecurity-nginx-module.patch && bash src/deps/apply_patch.sh src/deps/src/modsecurity-nginx/config src/deps/misc/modsecurity-nginx-config.patch && bash src/deps/apply_patch.sh src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_rewrite.c src/deps/misc/modsecurity-nginx-http3.patch"
+      "commit": "8fc992d721b82261831f986d76187aa57d84ec95",
+      "post_install": "rm -r src/deps/src/modsecurity-nginx/tests && bash src/deps/apply_patch.sh src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_log.c src/deps/misc/modsecurity-nginx-log.patch && bash src/deps/apply_patch.sh src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_module.c src/deps/misc/modsecurity-nginx-module.patch && bash src/deps/apply_patch.sh src/deps/src/modsecurity-nginx/config src/deps/misc/modsecurity-nginx-config.patch && bash src/deps/apply_patch.sh src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_access.c src/deps/misc/modsecurity-nginx-http3.patch"
     },
     {
       "id": "nginx",
@@ -261,13 +261,6 @@
       "url": "https://github.com/nginx/nginx.git",
       "commit": "21dca23bb2faa1addffc4ba9b8fa0ff0e41f0a25",
       "post_install": "rm -r src/deps/src/nginx/docs"
-    },
-    {
-      "id": "nginx-1.30.8",
-      "name": "Nginx v1.30.8",
-      "url": "https://github.com/nginx/nginx.git",
-      "commit": "07c14df1341e261a400b37970eca8cfa275854c0",
-      "post_install": "rm -r src/deps/src/nginx-1.30.8/docs"
     },
     {
       "id": "nginx_cookie_flag_module",

@@ -1,0 +1,394 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing collection :: regular expression selection scoped to the collection key (1/9) own entry is found",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Cookie": "sessionid=abc"
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecAction \"id:3,phase:1,pass,nolog,setsid:%{REQUEST_COOKIES:sessionid}\"",
+      "SecAction \"id:2,phase:1,pass,nolog,setvar:SESSION.authenticated=1\"",
+      "SecRule SESSION:/authenticated/ \"@eq 1\" \"id:4,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing collection :: regular expression selection scoped to the collection key (2/9) metacharacters in the key do not reach other keys",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Cookie": "sessionid=.*"
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecAction \"id:1,phase:1,pass,nolog,setsid:victim\"",
+      "SecAction \"id:2,phase:1,pass,nolog,setvar:SESSION.authenticated=1\"",
+      "SecAction \"id:3,phase:1,pass,nolog,setsid:%{REQUEST_COOKIES:sessionid}\"",
+      "SecRule SESSION:/authenticated/ \"@eq 1\" \"id:4,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing collection :: regular expression selection scoped to the collection key (3/9) empty key does not reach other keys",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Cookie": "sessionid="
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecAction \"id:1,phase:1,pass,nolog,setsid:victim\"",
+      "SecAction \"id:2,phase:1,pass,nolog,setvar:SESSION.authenticated=1\"",
+      "SecAction \"id:3,phase:1,pass,nolog,setsid:%{REQUEST_COOKIES:sessionid}\"",
+      "SecRule SESSION:/authenticated/ \"@eq 1\" \"id:4,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing collection :: regular expression selection scoped to the collection key (4/9) key that is a substring of another key",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecAction \"id:1,phase:1,pass,nolog,initcol:ip=11.2.3.4\"",
+      "SecAction \"id:2,phase:1,pass,nolog,setvar:IP.blocked=1\"",
+      "SecAction \"id:3,phase:1,pass,nolog,initcol:ip=1.2.3.4\"",
+      "SecRule IP:/blocked/ \"@eq 1\" \"id:4,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing collection :: regular expression selection scoped to the collection key (5/9) setuid key with metacharacters",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Cookie": "user=.*"
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecAction \"id:1,phase:1,pass,nolog,setuid:admin\"",
+      "SecAction \"id:2,phase:1,pass,nolog,setvar:USER.trusted=1\"",
+      "SecAction \"id:3,phase:1,pass,nolog,setuid:%{REQUEST_COOKIES:user}\"",
+      "SecRule USER:/trusted/ \"@eq 1\" \"id:4,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing collection :: regular expression selection scoped to the collection key (6/9) anchored regular expression",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Cookie": "sessionid=abc"
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecAction \"id:3,phase:1,pass,nolog,setsid:%{REQUEST_COOKIES:sessionid}\"",
+      "SecAction \"id:2,phase:1,pass,nolog,setvar:SESSION.auth_fail_count=6\"",
+      "SecRule SESSION:/^auth_fail_count$/ \"@gt 5\" \"id:4,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing collection :: regular expression selection scoped to the collection key (7/9) invalid regular expression in the key",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Cookie": "sessionid=x("
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecAction \"id:1,phase:1,pass,nolog,setsid:victim\"",
+      "SecAction \"id:2,phase:1,pass,nolog,setvar:SESSION.authenticated=1\"",
+      "SecAction \"id:3,phase:1,pass,nolog,setsid:%{REQUEST_COOKIES:sessionid}\"",
+      "SecRule SESSION:/authenticated/ \"@eq 1\" \"id:4,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing collection :: regular expression selection scoped to the collection key (8/9) alternation in the rule's regular expression does not reach other keys",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Cookie": "sessionid=attacker"
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecAction \"id:1,phase:1,pass,nolog,setsid:victim\"",
+      "SecAction \"id:2,phase:1,pass,nolog,setvar:SESSION.authenticated=1\"",
+      "SecAction \"id:3,phase:1,pass,nolog,setsid:%{REQUEST_COOKIES:sessionid}\"",
+      "SecRule SESSION:'/nomatch|authenticated/' \"@eq 1\" \"id:4,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing collection :: regular expression selection scoped to the collection key (9/9) unanchored match in the middle of the name",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Cookie": "sessionid=abc"
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecAction \"id:3,phase:1,pass,nolog,setsid:%{REQUEST_COOKIES:sessionid}\"",
+      "SecAction \"id:2,phase:1,pass,nolog,setvar:SESSION.auth_fail_count=6\"",
+      "SecRule SESSION:/_count$/ \"@gt 5\" \"id:4,phase:1,deny,status:403\""
+    ]
+  }
+]

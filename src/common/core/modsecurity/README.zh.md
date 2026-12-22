@@ -53,6 +53,11 @@ ModSecurity 插件将功能强大的 [ModSecurity](https://modsecurity.org) Web 
 
     为了在绕过 ModSecurity 后仍保护上传内容，请将其与文件扫描插件配合使用，例如 [ClamAV](https://github.com/bunkerity/bunkerweb-plugins/tree/main/clamav) 或 [VirusTotal](https://github.com/bunkerity/bunkerweb-plugins/tree/main/virustotal)——它们检查上传文件本身，而不是原始请求体。
 
+!!! warning "Range 请求"
+    启用 ModSecurity 期间，连接器会对 BunkerWeb 自身生成的响应（静态文件和缓存响应）忽略 `Range` 和 `If-Range` 请求头，并移除 `Accept-Ranges`。这些响应会完整返回（200 而不是 206），因此客户端无法选择其中哪些字节被检查。未缓存的反向代理请求仍会带着 `Range` 头到达后端，因此后端可以返回 206，且只有该部分可供检查。
+
+    请保持该服务的 ModSecurity 开启。如果某个路径确实需要字节范围（视频、可续传下载），请仅为该路径关闭 ModSecurity：在专用于这些文件的反向代理 URL 上设置 `REVERSE_PROXY_MODSECURITY_N=no`，或添加一个 `server-http` 自定义配置，其中包含该路径的 `location`，并在其中写入 `modsecurity off;`。该路径之外的所有内容仍会被检查。
+
 ### 可用的 CRS 版本
 
 选择一个 CRS 版本以最符合您的安全需求：

@@ -52,8 +52,8 @@ def test_dry_run_resolves_nginx_version(version, nginx):
 @pytest.mark.parametrize(
     ("distro", "version", "nginx"),
     [
-        # Fedora 44 stable updates ship 1.30.8, so its 1.7 package is built against the nginx-1.30.8 tree.
-        ("fedora", "1.7.0~alpha", "1.30.8"),
+        # Fedora 44 ships 1.30.9 like every other distribution, so 1.7 has no Fedora row.
+        ("fedora", "1.7.0~alpha", "1.30.9"),
         ("fedora", "1.6.20", "1.30.8"),
         ("fedora", "1.6.19", "1.30.7"),
         ("debian", "1.7.0~alpha", "1.30.9"),

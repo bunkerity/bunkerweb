@@ -1,0 +1,5 @@
+# Phrases that share a prefix. "ant-html" must still be found when it
+# follows the beginning of the longer "AppScan" phrase.
+Mozilla/5.0 (compatible; AppScan;
+(compatible; Nikto
+ant-html

@@ -1,0 +1,55 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart parser (truncated body, file part without final boundary)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "117",
+        "Content-Type": "multipart/form-data; boundary=0000"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--0000\r\n",
+        "Content-Disposition: form-data; name=\"file1\"; filename=\"upload.txt\"\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "UPLOADDATA\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Final boundary missing\\..*Multipart: Marking temporary file for deletion: /tmp/",
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecTmpSaveUploadedFiles On",
+      "SecUploadDir /tmp",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500058,phase:2,pass,log\""
+    ]
+  }
+]

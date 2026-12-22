@@ -385,7 +385,8 @@ void LMDB::resolveSingleMatch(const std::string& var,
         if (!collectionData.hasValue()) {
             continue;
         }
-        VariableValue *v = new VariableValue(&var, &collectionData.getValue());
+        VariableValue *v = new VariableValue(&m_name, &var,
+            &collectionData.getValue());
         l->push_back(v);
     }
 
@@ -579,7 +580,31 @@ end_txn:
 
 
 void LMDB::resolveRegularExpression(const std::string& var,
-    std::vector<const VariableValue *> *l,
+    std::vector<const VariableValue *> *l, variables::KeyExclusions &ke) {
+    resolveRegularExpressionWithPrefix("", var, l, ke);
+}
+
+
+/* The compartments (initcol/setsid/setuid keys) are attacker-influenced, so
+ * they select entries by a plain prefix comparison and the rule's regex is
+ * applied to the variable name only, as in v2. */
+void LMDB::resolveRegularExpression(const std::string& var,
+    std::string compartment, std::vector<const VariableValue *> *l,
+    variables::KeyExclusions &ke) {
+    resolveRegularExpressionWithPrefix(compartment + "::", var, l, ke);
+}
+
+
+void LMDB::resolveRegularExpression(const std::string& var,
+    std::string compartment, std::string compartment2,
+    std::vector<const VariableValue *> *l, variables::KeyExclusions &ke) {
+    resolveRegularExpressionWithPrefix(
+        compartment + "::" + compartment2 + "::", var, l, ke);
+}
+
+
+void LMDB::resolveRegularExpressionWithPrefix(const std::string &prefix,
+    const std::string& var, std::vector<const VariableValue *> *l,
     variables::KeyExclusions &ke) {
     MDB_val key, data;
     MDB_txn *txn = NULL;
@@ -590,6 +615,9 @@ void LMDB::resolveRegularExpression(const std::string& var,
     std::list<std::string> expiredVars;
 
     Utils::Regex r(var, true);
+    if (r.hasError()) {
+        return;
+    }
 
     rc = txn_begin(MDB_RDONLY, &txn);
     lmdb_debug(rc, "txn", "resolveRegularExpression");
@@ -615,7 +643,11 @@ void LMDB::resolveRegularExpression(const std::string& var,
         }
 
         std::string key_to_insert(reinterpret_cast<char *>(key.mv_data), key.mv_size);
-        int ret = Utils::regex_search(key_to_insert, r);
+        // case-sensitive, like the exact-key lookups on the database
+        if (key_to_insert.compare(0, prefix.size(), prefix) != 0) {
+            continue;
+        }
+        int ret = Utils::regex_search(key_to_insert.substr(prefix.size()), r);
         if (ret <= 0) {
             continue;
         }
@@ -623,7 +655,8 @@ void LMDB::resolveRegularExpression(const std::string& var,
             continue;
         }
 
-        VariableValue *v = new VariableValue(&key_to_insert, &collectionData.getValue());
+        VariableValue *v = new VariableValue(&m_name, &key_to_insert,
+            &collectionData.getValue());
         l->insert(l->begin(), v);
     }
 

@@ -1,4 +1,4 @@
-@@ -755,6 +755,9 @@
+@@ -766,6 +766,9 @@
  size_t msc_get_rules_messages_rule_ids(const Transaction *transaction,
      int64_t *ids, size_t ids_len);
  

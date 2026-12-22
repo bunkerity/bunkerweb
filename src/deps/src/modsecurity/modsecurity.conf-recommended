@@ -40,7 +40,8 @@ SecRule REQUEST_HEADERS:Content-Type "^application/json" \
 # file uploads then the value given on the first line has to be as large
 # as the largest file you are willing to accept. The second value refers
 # to the size of data, with files excluded. You want to keep that value as
-# low as practical.
+# low as practical. When SecRequestBodyLimit is not set, the limit is
+# 134217728 (128 MB); 0 removes the limit.
 #
 SecRequestBodyLimit 13107200
 SecRequestBodyNoFilesLimit 131072
@@ -48,7 +49,8 @@ SecRequestBodyNoFilesLimit 131072
 # What to do if the request body size is above our configured limit.
 # Keep in mind that this setting will automatically be set to ProcessPartial
 # when SecRuleEngine is set to DetectionOnly mode in order to minimize
-# disruptions when initially deploying ModSecurity.
+# disruptions when initially deploying ModSecurity. Reject is also the
+# default when SecRequestBodyLimitAction is not set.
 #
 SecRequestBodyLimitAction Reject
 
@@ -83,7 +85,7 @@ SecRule REQBODY_ERROR "!@eq 0" \
 SecRule MULTIPART_STRICT_ERROR "!@eq 0" \
 "id:'200003',phase:2,t:none,log,deny,status:400, \
 msg:'Multipart request body failed strict validation: \
-PE %{REQBODY_PROCESSOR_ERROR}, \
+RE %{REQBODY_ERROR}, \
 BQ %{MULTIPART_BOUNDARY_QUOTED}, \
 BW %{MULTIPART_BOUNDARY_WHITESPACE}, \
 DB %{MULTIPART_DATA_BEFORE}, \
@@ -99,47 +101,59 @@ FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'"
 
 # Did we see anything that might be a boundary?
 #
-# Here is a short description about the ModSecurity Multipart parser: the
-# parser returns with value 0, if all "boundary-like" line matches with
-# the boundary string which given in MIME header. In any other cases it returns
-# with different value, eg. 1 or 2.
+# The boundary string is given by the boundary parameter of the Content-Type
+# request header (it is not part of the body), eg.
+#     Content-Type: multipart/form-data; boundary=BOUNDARY_STRING
 #
-# The RFC 1341 descript the multipart content-type and its syntax must contains
-# only three mandatory lines (above the content):
-# * Content-Type: multipart/mixed; boundary=BOUNDARY_STRING
-# * --BOUNDARY_STRING
-# * --BOUNDARY_STRING--
+# The multipart body (RFC 2046, section 5.1) uses it in two kinds of lines:
+# * a delimiter line before each part:
+#     --BOUNDARY_STRING
+# * a closing delimiter line after the last part:
+#     --BOUNDARY_STRING--
 #
-# First line indicates, that this is a multipart content, second shows that
-# here starts a part of the multipart content, third shows the end of content.
+# Part data may also contain lines starting with "--", eg. PEM files
+# ("-----BEGIN CERTIFICATE-----"). If such a line looks like a delimiter
+# but does not match the boundary, MULTIPART_UNMATCHED_BOUNDARY is set:
 #
-# If there are any other lines, which starts with "--", then it should be
-# another boundary id - or not.
+# * 0: no unmatched boundary-like line was seen.
+# * 2: an unmatched boundary-like line was seen inside a part, and a valid
+#      delimiter followed it, so it was most likely part data.
+# * 1: an unmatched boundary-like line was seen, and no valid delimiter
+#      followed it (broken body, REQBODY_ERROR is also set), or the line
+#      was before the first delimiter (MULTIPART_STRICT_ERROR is also set).
 #
-# After 3.0.3, there are two kinds of types of boundary errors: strict and permissive.
+# Lines after the closing delimiter are not checked, so a "--" line there
+# leaves the variable at 0. Use MULTIPART_DATA_AFTER (MULTIPART_STRICT_ERROR
+# is also set) to catch data after the closing delimiter.
 #
-# If multipart content contains the three necessary lines with correct order, but
-# there are one or more lines with "--", then parser returns with value 2 (non-zero).
+# This variable does not detect a broken body by itself: eg. a body that is
+# truncated inside ordinary part data, or has no closing delimiter, leaves
+# it at 0. Use REQBODY_ERROR (rule 200002) to catch those.
 #
-# If some of the necessary lines (usually the start or end) misses, or the order
-# is wrong, then parser returns with value 1 (also a non-zero).
+# After 3.0.3 you can choose between two modes. The rule below uses the
+# 'permissive' mode: only value 1 is blocked, so part data with lines
+# starting with "--" (eg. PEM files) is allowed.
 #
-# You can choose, which one is what you need. The example below contains the
-# 'strict' mode, which means if there are any lines with start of "--", then
-# ModSecurity blocked the content. But the next, commented example contains
-# the 'permissive' mode, then you check only if the necessary lines exists in
-# correct order. Whit this, you can enable to upload PEM files (eg "----BEGIN.."),
-# or other text files, which contains eg. HTTP headers.
+# For the 'strict' mode, change the operator to "!@eq 0": then the request
+# is blocked for any non-zero value.
 #
-# The difference is only the operator - in strict mode (first) the content blocked
-# in case of any non-zero value. In permissive mode (second, commented) the
-# content blocked only if the value is explicit 1. If it 0 or 2, the content will
-# allowed.
+# The outcomes below apply with "SecRuleEngine On"; in DetectionOnly mode
+# the rule only logs the match.
 #
-
+# +-------------------------------------------+-------+--------+-------+
+# | Body                                      | Value | !@eq 0 | @eq 1 |
+# +-------------------------------------------+-------+--------+-------+
+# | valid body                                | 0     | pass   | pass  |
+# | part data line starting with "--"         | 2     | block  | pass  |
+# | unmatched "--" line, no valid delimiter   | 1     | block  | block |
+# | after it                                  |       |        |       |
+# | unmatched "--" line before the first      | 1     | block  | block |
+# | delimiter                                 |       |        |       |
+# | broken body without unmatched "--" line   | 0     | pass   | pass  |
+# +-------------------------------------------+-------+--------+-------+
 #
-# See #1747 and #1924 for further information on the possible values for
-# MULTIPART_UNMATCHED_BOUNDARY.
+# See #1747, #1924 and #3654 for further information on the possible
+# values of MULTIPART_UNMATCHED_BOUNDARY.
 #
 SecRule MULTIPART_UNMATCHED_BOUNDARY "@eq 1" \
     "id:'200004',phase:2,t:none,log,deny,msg:'Multipart parser detected a possible unmatched boundary.'"
@@ -155,6 +169,7 @@ SecPcreMatchLimitRecursion 1000
 # All of these are prefixed with "MSC_".  The following flags currently exist:
 #
 # MSC_PCRE_LIMITS_EXCEEDED: PCRE match limits were exceeded.
+# MSC_PCRE_ERROR: a regular expression failed to compile or execute.
 #
 SecRule TX:/^MSC_/ "!@streq 0" \
     "id:'200005',phase:2,t:none,log,deny,msg:'ModSecurity internal error flagged: %{MATCHED_VAR_NAME}'"
@@ -177,12 +192,14 @@ SecResponseBodyAccess On
 #
 SecResponseBodyMimeType text/plain text/html text/xml
 
-# Buffer response bodies of up to 512 KB in length.
+# Buffer response bodies of up to 512 KB in length. This is also the
+# default when SecResponseBodyLimit is not set; 0 removes the limit.
 SecResponseBodyLimit 524288
 
 # What happens when we encounter a response body larger than the configured
-# limit? By default, we process what we have and let the rest through.
-# That's somewhat less secure, but does not break any legitimate pages.
+# limit? Here we process what we have and let the rest through. That's
+# somewhat less secure, but does not break any legitimate pages. When
+# SecResponseBodyLimitAction is not set, the default is Reject.
 #
 SecResponseBodyLimitAction ProcessPartial
 

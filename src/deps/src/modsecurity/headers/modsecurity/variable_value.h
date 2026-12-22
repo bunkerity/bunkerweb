@@ -112,6 +112,11 @@ class VariableValue {
     }
 
 
+    void clearOrigin() {
+        m_orign.clear();
+    }
+
+
     void reserveOrigin(Origins::size_type additionalSize) {
         m_orign.reserve(m_orign.size() + additionalSize);
     }

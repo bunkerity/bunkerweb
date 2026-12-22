@@ -122,7 +122,7 @@ bool VerifyCPF::evaluate(Transaction *t, RuleWithActions *rule,
         for (const auto & m : matches) {
             is_cpf = verify(m.str().c_str(), m.str().size());
             if (is_cpf) {
-                logOffset(ruleMessage, m.offset(), m.str().size());
+                logOffset(ruleMessage, i + m.offset(), m.str().size());
                 if (rule && t && rule->hasCaptureAction()) {
                     t->m_collections.m_tx_collection->storeOrUpdateFirst(
                         "0", m.str());

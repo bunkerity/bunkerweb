@@ -182,6 +182,7 @@ void RegressionTest::update_request_from_yajl_node(const yajl_val &val) {
             request_body = yajl_array_to_str(val2);
             request_body_lines = yajl_array_to_vec_str(val2);
         }
+        set_int_from_yajl(request_body_repeat, "body_repeat", key2, val2);
     }
 }
 
@@ -197,6 +198,7 @@ void RegressionTest::update_response_from_yajl_node(const yajl_val &val) {
             response_body = yajl_array_to_str(val2);
             response_body_lines = yajl_array_to_vec_str(val2);
         }
+        set_int_from_yajl(response_body_repeat, "body_repeat", key2, val2);
         set_string_from_yajl(response_protocol, "protocol", key2, val2);
     }
 }
@@ -259,14 +261,16 @@ static void update_content_length(std::vector<std::pair<std::string, std::string
             has_content_length = true;
         }
     }
-    if (!has_content_length) {
+    if (!has_content_length && length != 0) {
         headers.emplace_back(std::pair{"Content-Length", std::to_string(length)});
     }
 }
 
 void RegressionTest::update_content_lengths() {
-    update_content_length(request_headers, request_body.size());
-    update_content_length(response_headers, response_body.size());
+    update_content_length(request_headers, request_body.size()
+        * std::max(request_body_repeat, 1));
+    update_content_length(response_headers, response_body.size()
+        * std::max(response_body_repeat, 1));
 }
 
 std::unique_ptr<RegressionTests> RegressionTests::from_yajl_node(const yajl_val &node) {
@@ -412,6 +416,7 @@ std::string RegressionTests::toJSON() const {
             request_body_lines.emplace_back("");
         }
         gen_key_str_array(g, "body", request_body_lines);
+        gen_key_int_if_non_zero(g, "body_repeat", t->request_body_repeat);
 
         yajl_gen_map_close(g);
 
@@ -424,6 +429,7 @@ std::string RegressionTests::toJSON() const {
             response_body_lines.emplace_back("");
         }
         gen_key_str_array(g, "body", response_body_lines);
+        gen_key_int_if_non_zero(g, "body_repeat", t->response_body_repeat);
 
         gen_key_str_if_non_empty(g, "protocol", t->response_protocol);
         yajl_gen_map_close(g);

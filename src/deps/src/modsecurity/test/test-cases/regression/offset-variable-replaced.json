@@ -1,0 +1,279 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Variable offset - MATCHED_VAR carries the origin of the last match only",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?x=a1&y=a22&z=a333",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "error_log": "\\[id \"2\"\\].*\\[ref \"o0,1v19,4o0,1v[0-9]+,4\"\\]"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS \"@contains a\" \"id:1,phase:1,pass,nolog\"",
+      "SecRule ARGS:z \"@contains a\" \"id:2,phase:1,pass,log,msg:'ops',chain\"",
+      "SecRule MATCHED_VAR \"@contains a\" \"t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Variable offset - MATCHED_VAR_NAME carries the origin of the last match only",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?x=a1&y=a22&z=a333",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "error_log": "\\[id \"2\"\\].*\\[ref \"o0,1v19,4o5,1v[0-9]+,6\"\\]"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS \"@contains a\" \"id:1,phase:1,pass,nolog\"",
+      "SecRule ARGS:z \"@contains a\" \"id:2,phase:1,pass,log,msg:'ops',chain\"",
+      "SecRule MATCHED_VAR_NAME \"@contains z\" \"t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Variable offset - MATCHED_VAR within the matches of one rule",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?x=a1&y=a22&z=a333",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "error_log": "\\[id \"2\"\\].*\\[ref \"(?:o0,1v(?:8,2|13,3|19,4)){2}o0,1v(?:8|13|19),([234])o0,1v[0-9]+,\\1\"\\]"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS \"@contains a\" \"id:2,phase:1,pass,log,msg:'ops',chain\"",
+      "SecRule MATCHED_VAR \"@contains a\" \"t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Variable offset - SESSIONID has the origin of a single setsid (control)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?x=a1&y=a22&z=a333",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "error_log": "\\[id \"2\"\\].*\\[ref \"o0,1v[0-9]+,[234]\"\\]"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS \"@contains a\" \"id:1,phase:1,pass,nolog,setsid:%{MATCHED_VAR}\"",
+      "SecRule SESSIONID \"@contains a\" \"id:2,phase:1,pass,log,msg:'ops'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Variable offset - USERID has the origin of a single setuid (control)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?x=a1&y=a22&z=a333",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "error_log": "\\[id \"2\"\\].*\\[ref \"o0,1v[0-9]+,[234]\"\\]"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS \"@contains a\" \"id:1,phase:1,pass,nolog,setuid:%{MATCHED_VAR}\"",
+      "SecRule USERID \"@contains a\" \"id:2,phase:1,pass,log,msg:'ops'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Variable offset - SESSIONID carries the origin of the last setsid only, after two setsid actions",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?x=a1&y=a22&z=a333",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "error_log": "\\[id \"3\"\\].*\\[ref \"o0,1v[0-9]+,4\"\\]"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecAction \"id:1,phase:1,pass,nolog,setsid:abc\"",
+      "SecAction \"id:2,phase:1,pass,nolog,setsid:abcd\"",
+      "SecRule SESSIONID \"@contains a\" \"id:3,phase:1,pass,log,msg:'ops'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Variable offset - USERID carries the origin of the last setuid only, after two setuid actions",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?x=a1&y=a22&z=a333",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "error_log": "\\[id \"3\"\\].*\\[ref \"o0,1v[0-9]+,4\"\\]"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecAction \"id:1,phase:1,pass,nolog,setuid:abc\"",
+      "SecAction \"id:2,phase:1,pass,nolog,setuid:abcd\"",
+      "SecRule USERID \"@contains a\" \"id:3,phase:1,pass,log,msg:'ops'\""
+    ]
+  }
+]

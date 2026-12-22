@@ -1,10 +1,10 @@
-@@ -36,7 +36,86 @@
- static char *ngx_http_modsecurity_merge_conf(ngx_conf_t *cf, void *parent, void *child);
- static void ngx_http_modsecurity_cleanup_instance(void *data);
- static void ngx_http_modsecurity_cleanup_rules(void *data);
+@@ -38,6 +38,87 @@
+ #endif
+
+
 +static ngx_int_t ngx_http_modsecurity_get_variable(ngx_http_request_t *r, ngx_http_variable_value_t *v, uintptr_t data);
 +static ngx_int_t ngx_http_modsecurity_add_variables(ngx_conf_t *cf);
-+ 
++
 +static ngx_http_variable_t modsecurity_variables[] = {
 +    { ngx_string("modsecurity_reason"), NULL, ngx_http_modsecurity_get_variable, (uintptr_t) "tx:bunkerweb_reason", NGX_HTTP_VAR_CHANGEABLE|NGX_HTTP_VAR_NOCACHEABLE },
 +    { ngx_string("modsecurity_unique_id"), NULL, ngx_http_modsecurity_get_variable, (uintptr_t) "tx:bunkerweb_unique_id", NGX_HTTP_VAR_CHANGEABLE|NGX_HTTP_VAR_NOCACHEABLE },
@@ -55,7 +55,7 @@
 +            return NGX_ERROR;
 +        }
 +    }
- 
++
 +    v->data = p;
 +    v->len = len;
 +    v->valid = 1;
@@ -82,49 +82,16 @@
 +
 +    return NGX_OK;
 +}
- 
++
  /*
   * PCRE malloc/free workaround, based on
-@@ -552,7 +620,7 @@
- ngx_http_modsecurity_init(ngx_conf_t *cf)
- {
-     ngx_http_handler_pt *h_rewrite;
--    ngx_http_handler_pt *h_preaccess;
-+    ngx_http_handler_pt *h_access;
-     ngx_http_handler_pt *h_log;
-     ngx_http_core_main_conf_t *cmcf;
-     int rc = 0;
-@@ -582,18 +650,18 @@
- 
-     /**
-      *
--     * Processing the request body on the preaccess phase.
-+     * Processing the request body on the access phase.
-      *
-      * TODO: check if hook into separated phases is the best thing to do.
-      *
-      */
--    h_preaccess = ngx_array_push(&cmcf->phases[NGX_HTTP_PREACCESS_PHASE].handlers);
--    if (h_preaccess == NULL)
-+    h_access = ngx_array_push(&cmcf->phases[NGX_HTTP_ACCESS_PHASE].handlers);
-+    if (h_access == NULL)
-     {
--        dd("Not able to create a new NGX_HTTP_PREACCESS_PHASE handle");
-+        dd("Not able to create a new NGX_HTTP_ACCESS_PHASE handle");
-         return NGX_ERROR;
-     }
--    *h_preaccess = ngx_http_modsecurity_pre_access_handler;
-+    *h_access = ngx_http_modsecurity_access_handler;
- 
-     /**
-      * Process the log phase.
-@@ -621,7 +689,8 @@
+  * https://github.com/openresty/lua-nginx-module/blob/master/src/ngx_http_lua_pcrefix.c
+@@ -923,7 +1004,7 @@
          return rc;
      }
- 
+
 -    return NGX_OK;
-+    // Process variables
 +    return ngx_http_modsecurity_add_variables(cf);
  }
- 
- 
+
+

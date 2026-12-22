@@ -1,0 +1,56 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "version_max": 0,
+    "title": "auditlog : JSON producer carries the library version and platform",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0"
+      },
+      "uri": "/?q=attack",
+      "method": "GET",
+      "http_version": 1.1,
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/plain",
+        "Content-Length": "4"
+      },
+      "body": [
+        "test"
+      ]
+    },
+    "expected": {
+      "audit_log": "\"producer\":\\{\"modsecurity\":\"ModSecurity v[0-9]+\\.[0-9]+\\.[0-9]+[^\"]* \\((?:AIX|Linux|OpenBSD|Solaris|HPUX|MacOSX|FreeBSD|DragonFlyBSD|NetBSD|Windows)\\)\"",
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS:q \"@streq attack\" \"id:1,phase:1,deny,auditlog\"",
+      "SecAuditEngine RelevantOnly",
+      "SecAuditLogFormat JSON",
+      "SecAuditLogParts ABHZ",
+      "SecAuditLogStorageDir /tmp/test",
+      "SecAuditLog /tmp/audit_test_producer.log",
+      "SecAuditLogDirMode 0766",
+      "SecAuditLogFileMode 0600",
+      "SecAuditLogType Serial",
+      "SecAuditLogRelevantStatus \"^(?:5|4(?!04))\""
+    ]
+  }
+]

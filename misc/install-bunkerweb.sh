@@ -187,8 +187,6 @@ declare -A _NGINX_VERSION_BY_BW_FEDORA=(
     [1.6.19]="1.30.7"
     # 1.6.20: Fedora 44 lacks 1.30.9, so it ships 1.30.8.
     [1.6.20]="1.30.8"
-    # 1.7.0: Fedora 44 lacks 1.30.9, so it ships 1.30.8 (the package is built against the nginx-1.30.8 tree).
-    [1.7.0]="1.30.8"
 )
 
 ENABLE_WIZARD=""
@@ -3667,7 +3665,7 @@ LOG_TYPES=file
 # in seconds
 HEALTHCHECK_INTERVAL=30
 
-# in seconds (the minimum is calculated by the formula and whichever is greater: RELOAD_MIN_TIMEOUT or count(SERVERS) * 2))
+# in seconds (how long a reload waits for an instance to answer: the greatest of 30, RELOAD_MIN_TIMEOUT and 3 * the number of services, at most 120)
 RELOAD_MIN_TIMEOUT=5
 EOF
 }

@@ -53,6 +53,11 @@ Führen Sie die folgenden Schritte aus, um ModSecurity zu konfigurieren und zu v
 
     Um Uploads nach dem Umgehen von ModSecurity weiterhin zu schützen, kombinieren Sie dies mit einem Datei-Scan-Plugin wie [ClamAV](https://github.com/bunkerity/bunkerweb-plugins/tree/main/clamav) oder [VirusTotal](https://github.com/bunkerity/bunkerweb-plugins/tree/main/virustotal) — sie prüfen die hochgeladene Datei selbst statt des rohen Anforderungskörpers.
 
+!!! warning "Range-Anfragen"
+    Solange ModSecurity aktiv ist, ignoriert der Connector die Anfrage-Header `Range` und `If-Range` bei Antworten, die BunkerWeb selbst erzeugt, also statische Dateien und gecachte Antworten, und entfernt `Accept-Ranges`. Diese kommen vollständig zurück (200 statt 206), sodass ein Client nicht wählen kann, welche Bytes davon geprüft werden. Eine nicht gecachte Reverse-Proxy-Anfrage erreicht das Backend weiterhin mit ihrem `Range`-Header, das Backend kann also mit 206 antworten und nur dieser Teil kann geprüft werden.
+
+    Lassen Sie ModSecurity für den Dienst aktiviert. Benötigt ein Pfad wirklich Byte-Bereiche (Video, fortsetzbare Downloads), schalten Sie ModSecurity nur für diesen Pfad ab: Setzen Sie `REVERSE_PROXY_MODSECURITY_N=no` auf einer Reverse-Proxy-URL, die nur diesen Dateien dient, oder fügen Sie eine benutzerdefinierte Konfiguration `server-http` mit einer `location` für diesen Pfad hinzu, die `modsecurity off;` enthält. Alles außerhalb dieses Pfads bleibt geprüft.
+
 ### Verfügbare CRS-Versionen
 
 Wählen Sie eine CRS-Version, die Ihren Sicherheitsanforderungen am besten entspricht:

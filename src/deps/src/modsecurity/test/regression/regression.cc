@@ -294,9 +294,18 @@ void perform_unit_test(const ModSecurityTest<RegressionTest> &test,
         modsec_transaction.processRequestHeaders();
         actions(&r, &modsec_transaction, &context.m_server_log);
 
-        modsec_transaction.appendRequestBody(
-            (unsigned char *)t->request_body.c_str(),
-            t->request_body.size());
+        if (t->request_body_repeat > 0) {
+            for (int i = 0; i < t->request_body_repeat; i++) {
+                for (const auto &line : t->request_body_lines) {
+                    modsec_transaction.appendRequestBody(
+                        (unsigned char *)line.c_str(), line.size());
+                }
+            }
+        } else {
+            modsec_transaction.appendRequestBody(
+                (unsigned char *)t->request_body.c_str(),
+                t->request_body.size());
+        }
         modsec_transaction.processRequestBody();
         actions(&r, &modsec_transaction, &context.m_server_log);
 
@@ -309,9 +318,18 @@ void perform_unit_test(const ModSecurityTest<RegressionTest> &test,
             t->response_protocol);
         actions(&r, &modsec_transaction, &context.m_server_log);
 
-        modsec_transaction.appendResponseBody(
-            (unsigned char *)t->response_body.c_str(),
-            t->response_body.size());
+        if (t->response_body_repeat > 0) {
+            for (int i = 0; i < t->response_body_repeat; i++) {
+                for (const auto &line : t->response_body_lines) {
+                    modsec_transaction.appendResponseBody(
+                        (unsigned char *)line.c_str(), line.size());
+                }
+            }
+        } else {
+            modsec_transaction.appendResponseBody(
+                (unsigned char *)t->response_body.c_str(),
+                t->response_body.size());
+        }
         modsec_transaction.processResponseBody();
         actions(&r, &modsec_transaction, &context.m_server_log);
 
@@ -429,6 +447,14 @@ int main(int argc, char **argv)
 #endif
 #ifdef WITH_LIBXML2
     resources.push_back("libxml2");
+#endif
+#ifdef MODSEC_REGEX_DOLLAR_ENDONLY
+    resources.push_back("regex-dollar-endonly");
+#endif
+    /* (*plb:...) and the other alphabetic assertions need PCRE2 10.34 */
+#if !defined(WITH_PCRE) && \
+    (PCRE2_MAJOR > 10 || (PCRE2_MAJOR == 10 && PCRE2_MINOR >= 34))
+    resources.push_back("pcre2");
 #endif
 
 #ifdef NO_LOGS

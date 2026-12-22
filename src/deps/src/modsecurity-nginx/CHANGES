@@ -1,10 +1,179 @@
+v1.0.5 - 2026-Dec-14
+--------------------
+
+  - fix: connection and request leak in the access handler when nginx rejects
+    the request body (DoS)
+    [GHSA-7748-q8qp-wp28 - @fzipi, @airween]
+  - fix: stale waiting_more_body parks error_page redirects after a failed
+    request body read (DoS)
+    (behaviour change: when nginx fails to read a request body and redirects
+    to the error_page target, the phase 2 verdict on the part of the body that
+    was read is enforced on that target, so a REQBODY_ERROR rule can deny
+    instead of the error page; a target that can forward the body must keep
+    modsecurity on)
+    [GHSA-h468-rphv-32xj - @fzipi, @airween]
+  - fix: request body passes uninspected when its temporary file cannot be
+    reopened
+    [GHSA-x7j5-xv47-cxxw - @airween, @tomsommer]
+  - fix: NULL r->request_body dereference in the access handler with
+    error_page 413 (worker crash)
+    [GHSA-r356-2ww2-r69w - @airween]
+  - fix: WAF bypass for requests routed through error_page to a backend
+    (behaviour change: a request that nginx rejects before the access phase,
+    such as one without a Host header or with a return in the rewrite phase,
+    is inspected when nginx serves an error_page for it, and the rules can
+    block it there; for an HTTP/1.x request line that nginx did not accept
+    (400, 414, 505), phase 1 and phase 2 interventions are logged, not
+    enforced)
+    [GHSA-278m-3w2f-cc2q - @airween, @tomsommer, @fzipi]
+  - fix: internal redirect (try_files, index, X-Accel-Redirect) bypasses the
+    target location's rules
+    (behaviour change: after an internal redirect into a location with other
+    rules, the request is inspected again in a new transaction with the rules
+    of that location; rules both locations inherit run in each transaction,
+    so counters in persistent collections are updated twice, and the audit
+    log gets two records)
+    [GHSA-3456-jqw9-4gr4 - @airween, @fzipi, @tomsommer]
+  - fix: phase 3 deny not enforced when the error page is not flushed at once;
+    worker crash on fastcgi_pass
+    [GHSA-7hhv-x783-78j8 - @airween, @tomsommer]
+  - fix: response body phase (phase 4) skipped when the upstream closes early
+    or the client disconnects
+    [GHSA-jqxg-36p5-9cm3 - @airween, @tomsommer]
+  - fix: response body inspection bypass for files sent with sendfile through
+    an SSI include or behind auth_request
+    (behaviour change, with PR #394: while ModSecurity is on, the output of
+    subrequests such as SSI includes and slice is read into memory instead of
+    being sent with sendfile, and for an inspected response it counts toward
+    SecResponseBodyLimit)
+    [GHSA-4p43-6vgc-x9j9 - @airween]
+  - fix: NULL method passed to msc_process_uri() aborts the worker on HTTP/2
+    without :method
+    [GHSA-qhmw-95pf-vvf2 - @airween, @tomsommer]
+  - fix: Range requests choose which response bytes phase 4 inspects
+    (behaviour change: with modsecurity on, nginx does not answer range
+    requests: the client's Range and If-Range are removed, the complete
+    response is sent and no Accept-Ranges header; upstream modules still
+    forward Range, see the README)
+    [GHSA-92w2-mw7w-rqh4 - @tomsommer]
+  - fix: content-encoded upstream responses are inspected as compressed bytes
+    (phase 4 bypass)
+    (behaviour change: the body of a response whose Content-Encoding names a
+    compression coding is not passed to libmodsecurity: RESPONSE_BODY rules
+    do not see it, SecResponseBodyLimit does not apply and the audit log has
+    no response body)
+    [GHSA-mqhv-6cqv-jxp6 - @tomsommer]
+  - fix: do not forward 103 Early Hints responses uninspected; new
+    modsecurity_early_hints drop | pass directive (default: drop), with a
+    configuration-time warning
+    (behaviour change: a 103 Early Hints response is not forwarded for a
+    request that has a transaction, unless modsecurity_early_hints pass)
+    [PR #439, issue #407 - @airween]
+  - ci: build and test the windows-nginx jobs (test.yml) against the prebuilt
+    libModSecurity v3.0.18 Windows package (checked with its build
+    attestation) instead of building libModSecurity from source in every job
+    [@airween]
+  - ci: run the win32-docker and win32-readme jobs only for their own files
+    and once a week, cache the Conan packages in win32-readme
+    [PR #450 - @Easton97-Jens]
+  - ci: update the Windows build to the current toolchain and CI libraries,
+    add a win32 workflow for the Docker image and the README steps
+    [PR #441 - @Easton97-Jens]
+  - fix: release libmodsecurity's error message after a failed rule load
+    or merge, return it from the configuration pool
+    [PR #398 - @tomsommer]
+  - fix: inspect the request when "satisfy any" ends the access phase first
+    [PR #442 - @airween]
+  - fix: do not write the CR/LF redirect URL error to the nginx error log
+    with modsecurity_use_error_log off, extend the redirect URL tests
+    [PR #431 - @Easton97-Jens]
+  - ci: pin OpenSSL 4.1.1 / 3.5.10 LTS, run push builds on master only,
+    add a Clang PCRE1 job, shallow nginx checkouts
+    [PR #435 - @Easton97-Jens]
+  - fix: check the result of msc_process_logging() and run the native
+    logging phase once per transaction
+    [PR #427 - @Easton97-Jens]
+  - fix: check the result of msc_intervention() and the module context,
+    end the request with 500 when the intervention cannot be processed
+    [PR #428 - @Easton97-Jens]
+  - fix: end the request with 500 when libmodsecurity fails the connection,
+    URI or request headers phase, enforcing a pending intervention first
+    [PR #429 - @Easton97-Jens]
+  - test: use "http2 on" instead of the deprecated "listen ... http2",
+    extend the HTTP/3 tests
+    [PR #438 - @Easton97-Jens]
+  - fix: give the rules the absolute Location nginx sends
+    [PR #423 - @fzipi]
+  - fix: log a warning when libmodsecurity refuses a request or response
+    header, end the request with a 500 on an empty client or server
+    address, stop appending to the response body after it was processed
+    [PR #386 - @fzipi]
+  - fix: give the rules the Transfer-Encoding and Connection response headers
+    nginx sends
+    [PR #421 - @fzipi]
+  - fix: no Connection or Keep-Alive response header for the rules on HTTP/2
+    and HTTP/3
+    [PR #417 - @fzipi]
+  - fix: do not submit deleted or duplicate response headers
+    [PR #416 - @fzipi]
+  - fix: modsecurity_transaction_id takes exactly one argument, give the rules
+    a zero Content-Length response header
+    [PR #414 - @fzipi]
+  - ci: merge test.yml and test_new.yml into one workflow
+    [PR #425 - @Easton97-Jens]
+  - fix: send phase 3 redirects with their Location header, reject CR and LF
+    in redirect URLs, free the redirect URL
+    [PR #385 - @fzipi, @Easton97-Jens]
+  - ci: fetch the Windows build libraries from GitHub releases and verify
+    their SHA-256
+    [PR #433 - @airween]
+  - fix: free intervention.url when headers are already sent
+    [PR #397 - @tomsommer]
+  - fix: do not run the connector on subrequests
+    [PR #394 - @tomsommer]
+  - fix: enforce interventions in the access phase under "satisfy any"
+    [PR #410 - @airween]
+  - fix: return NULL from create_ctx() on failure, check ctx in the request
+    body post handler, do not count the NUL in the Server header given to
+    the library
+    [PR #411 - @airween]
+  - docs: follow-up nits on log paths, YAJL_LIB and the CRS reporting link
+    [PR #408 - @airween]
+  - docs: add SECURITY.md and refresh the README
+    [PR #406 - @fzipi]
+  - docs: revise SECURITY.md on support and reporting
+    [commit 06ebc18 - @airween]
+  - ci: retry rate-limited Conan downloads in the Windows jobs
+    [PR #403 - @airween]
+  - ci: retry the pcre2, zlib and OpenSSL downloads in the Windows build
+    [PR #389 - @fzipi]
+  - chore: add the .oss-scanner directory
+    [PR #402 - @airween]
+  - fix: free the intervention strings when the location configuration is
+    missing
+    [PR #379 - @eilandert]
+  - chore: remove an unneeded code fragment from the access handler
+    [PR #366 - @tomsommer]
+  - ci: add a test workflow for several nginx versions, update test.yml
+    [PR #376 - @Easton97-Jens]
+  - chore: add a pull request template
+    [commit e6a568a - @airween]
+  - feat: run in the access phase, after limit_req and limit_conn, instead of
+    the rewrite and preaccess phases
+    (behaviour change: a request that nginx answers before the access phase,
+    such as with a location-level return, is no longer inspected)
+    [PR #361 - @tomsommer]
+  - feat: add modsecurity_use_error_log to turn off logging to the nginx error
+    log
+    [PR #360 - @fatihusta, @JakubOnderka]
+
 v1.0.4 - 2025-May-21
 --------------------
 
   - feat: set correct hostname in log produced by Nginx
     [PR #353 - @airween]
   - chore: fix build error with newer GCC's
-    [PR #352 - @airween]
+    [PR #352 - @liudongmiao, @airween]
   - fix: recovery context after internal redirect, re-add #273
     [PR #346 - @liudongmiao, @airween]
   - feat: Add more tests for CI
@@ -12,7 +181,7 @@ v1.0.4 - 2025-May-21
   - Add support to build ModSecurity-nginx on Windows
     [PR #321 - @eduar-hte]
   - fix: Added missing header for conftest
-    [PR #320 - @liudongmiao, @airween]
+    [PR #320 - @airween]
   - feat: Add engine info to startup log
     [PR #319 - @airween]
   - feat: added initial Github CI workflow

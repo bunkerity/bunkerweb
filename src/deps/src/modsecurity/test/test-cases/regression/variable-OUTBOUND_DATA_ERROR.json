@@ -119,6 +119,7 @@
       "SecRuleEngine On",
       "SecResponseBodyAccess On",
       "SecResponseBodyLimit 2",
+      "SecResponseBodyLimitAction ProcessPartial",
       "SecRule OUTBOUND_DATA_ERROR \"@eq 1\" \"id:1,phase:4,pass,t:trim\""
     ]
   }

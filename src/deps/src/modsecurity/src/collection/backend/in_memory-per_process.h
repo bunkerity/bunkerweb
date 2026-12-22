@@ -99,6 +99,13 @@ class InMemoryPerProcess :
     void resolveRegularExpression(const std::string& var,
         std::vector<const VariableValue *> *l,
         variables::KeyExclusions &ke) override;
+    void resolveRegularExpression(const std::string& var,
+        std::string compartment, std::vector<const VariableValue *> *l,
+        variables::KeyExclusions &ke) override;
+    void resolveRegularExpression(const std::string& var,
+        std::string compartment, std::string compartment2,
+        std::vector<const VariableValue *> *l,
+        variables::KeyExclusions &ke) override;
 
     /* store */
     virtual void store(const std::string &key, std::string &compartment,
@@ -115,6 +122,10 @@ class InMemoryPerProcess :
     }
 
  private:
+    void resolveRegularExpressionWithPrefix(const std::string &prefix,
+        const std::string& var, std::vector<const VariableValue *> *l,
+        variables::KeyExclusions &ke);
+
     std::unordered_multimap<std::string, CollectionData,
         /*std::hash<std::string>*/MyHash, MyEqual> m_map;
     std::shared_mutex m_mutex;
