@@ -28,6 +28,8 @@ def _extract(*names):
 def _run(tmp_path, *, bwcli, mkdir_fails=False, interactive="no", answer_yes=False, scheduler_active=False):
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
+    for tool in ("mkdir", "sed", "tail", "tr", "env"):
+        (bin_dir / tool).symlink_to(Path("/usr/bin") / tool)
     calls = tmp_path / "calls"
     systemctl = bin_dir / "systemctl"
     systemctl.write_text(f'#!/bin/bash\necho "systemctl $*" >> "{calls}"\n[ "$1" != is-active ] || {"exit 0" if scheduler_active else "exit 3"}\nexit 0\n')
@@ -41,7 +43,7 @@ def _run(tmp_path, *, bwcli, mkdir_fails=False, interactive="no", answer_yes=Fal
         (tmp_path / "backups").write_text("a file where the parent directory should be\n")
     script = f"""
         set -u
-        export PATH="{bin_dir}:/usr/bin:/bin"
+        export PATH="{bin_dir}"
         print_status() {{ echo "STATUS: $*"; }}
         print_warning() {{ echo "WARN: $*"; }}
         print_error() {{ echo "ERROR: $*"; }}

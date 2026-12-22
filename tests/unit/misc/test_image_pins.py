@@ -17,6 +17,7 @@ belongs to whoever runs the bump.
 """
 
 import re
+import subprocess
 from collections import defaultdict
 from pathlib import Path
 
@@ -28,11 +29,10 @@ ROOT = Path(__file__).resolve().parents[3]
 FROM = re.compile(r"^FROM\s+(?:--platform=\S+\s+)?(\S+)(?:\s+AS\s+(\S+))?", re.IGNORECASE)
 DIGEST = re.compile(r"^[0-9a-f]{64}$")
 
-SKIP_PARTS = {".git", "deps", ".cache", "node_modules", ".venv-unit"}
-
 
 def _dockerfiles():
-    return sorted(p for p in ROOT.rglob("Dockerfile*") if p.is_file() and not SKIP_PARTS & set(p.relative_to(ROOT).parts))
+    tracked = subprocess.check_output(["git", "ls-files", "-z", "--", ":(glob)**/Dockerfile*", ":!**/deps/**"], cwd=ROOT, text=True)
+    return [ROOT / name for name in tracked.split("\0") if name]
 
 
 def _base_images(path: Path):
