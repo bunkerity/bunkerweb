@@ -433,6 +433,7 @@ TLS 信任也按实例存储：
   - 健康/操作：`GET /instances/ping`, `GET /instances/{hostname}/ping`, `GET /instances/{hostname}/health`, `POST /instances/reload?test=yes|no`, `POST /instances/{hostname}/reload`, `POST /instances/stop`, `POST /instances/{hostname}/stop`。
   - `GET /instances/{hostname}/health` 转发实例报告的状态：`ok`、`loading` 或 `reloading`；`ping` 只表示是否可达。实例重启后会保持 `loading`，直到收到配置；其定时插件在此状态下不会运行。Scheduler 据此决定是否重新推送。两个路由都需要 `instances_read`。
   - 对繁忙实例的 reload 会被重试而不是直接报告失败，因此 `POST /instances/{hostname}/reload`（以及面向整个集群的 `POST /instances/reload`）的最坏情况延迟约为 54 秒，而不是固定锁读取所暗示的约 35 秒——超时时间较短的调用方可能会看到某次 reload 被报告为失败，而它实际上只是较慢。
+  - reload 路由根据服务数量确定对实例的等待时间（最多 10 个服务时为 30 秒，之后每个服务 3 秒，最长 120 秒），并将其告知实例（`read_timeout`）；实例在该时间减去 5 秒内作出响应，因此大型配置不会因 `nginx -t` 较慢而被拒绝。每次尝试最多等待这么长时间。
   - `PUT /instances/bulk`：按 `method` 批量同步实例（autoconf 使用）。拒绝 `method="ui"` 或 `method="manual"`，避免删除重建已注册行并清除其凭据。
   - 注册：`POST /instances/{hostname}/enroll`（需要 `instances_enroll`）签发只显示一次、有时限的注册代码，可用 `ttl_seconds` 覆盖时限。`POST /instances/enroll` 接受 `{hostname, code}`，由启动中的实例兑换凭据；这是本路由器唯一没有 `Depends(guard)` 的路由，由代码的一次性使用、TTL、哈希、共享限流和 IP 白名单保护。之后实例只接受自己的凭据。`POST /instances/{hostname}/rotate` 和 `POST /instances/{hostname}/revoke` 需要 `instances_rotate`；轮换分两阶段进行，实例不可达时返回 `502`，撤销后所有连接均被拒绝。
   - `PATCH /instances/{hostname}/status`：直接设置 `up`/`down`/`failover`（调度器健康检查循环使用）。
@@ -442,15 +443,16 @@ TLS 信任也按实例存储：
   - `GET /global_config`、`PATCH /global_config`：`GET`/`PATCH /global_settings` 的兼容别名。
   - `POST /global_settings/validate`：用 `is_valid_setting` 验证设置名及可选候选值，不持久化任何内容。
   - `GET /global_settings/config_token`：已存储的 UI 和 API 配置的版本，格式为 `{"status": "success", "token": "..."}`。需要全局配置的写权限（否则返回 `403`），因为该摘要涵盖只读调用方不得获知的值。请在读取用于构建 `PUT` 的配置之前先读取它，并把它作为 `config_token` 发回。
-  - `PUT /global_settings/config`：一次替换完整配置环境（autoconf 和 UI 配置编辑器使用）。载荷代表完整期望状态，范围内未包含的键会被删除。会导致服务 http-01 验证不可达的配置返回 `400`；`method="autoconf"` 例外，记录冲突后仍保存，避免阻塞其余集群配置。可选的 `config_token`（参见 `GET /global_settings/config_token`）会使保存在配置自读取 token 后发生变化时返回 `409`：不保存任何内容，可使用新的 token 安全重试。不带 token 时行为不变。
+  - `PUT /global_settings/config`：一次替换完整配置环境（autoconf 和 UI 配置编辑器使用）。载荷代表完整期望状态，范围内未包含的键会被删除。会导致服务 http-01 验证不可达的配置返回 `400`；`method="autoconf"` 例外，记录冲突后仍保存，避免阻塞其余集群配置。可选的 `config_token`（参见 `GET /global_settings/config_token`）会使保存在配置自读取 token 后发生变化时返回 `409`：不保存任何内容，可使用新的 token 安全重试。不带 token 时行为不变。它还会拒绝（`400`）与另一个服务共享设置前缀的服务 ID，以及选择了挑战提供商但缺少其密钥的服务（参见 `POST /services`）；使用共享 `API_TOKEN` 发送 `method="autoconf"` 时例外，冲突会被记录并仍然保存。
 - **Services**
   - `GET /services`: 列出服务（默认包含草稿）。
   - `GET /services/{service}`: 获取非默认或完整配置（`full=true`）；`methods=true` 包含来源。 对无权修改的调用方，机密设置会被掩码为 `********`，与 `GET /global_settings` 相同。
-  - `POST /services`: 创建服务（draft 或 online），设置变量，并原子更新 `SERVER_NAME` 清单。当新 ID 与现有 ID 共享设置前缀时（`app` 和 `app_api`，无论顺序）返回 `400`。
-  - `PATCH /services/{service}`: 重命名、更新变量、切换 draft。
+  - `POST /services`: 创建服务（draft 或 online），设置变量，并原子更新 `SERVER_NAME` 清单。当新 ID 与现有 ID 共享设置前缀时（`app` 和 `app_api`，无论顺序）返回 `400`。把服务重命名为冲突 ID 的 `PATCH`，以及加入这种 ID 的 `PUT /global_settings/config`，同样返回 `400`。
+  - `PATCH /services/{service}`: 重命名、更新变量、切换 draft。当新 ID 与另一个服务共享设置前缀时，重命名与 `POST` 一样返回 `400`。
   - `DELETE /services/{service}`: 删除服务及派生的配置键。
   - `POST /services/{service}/convert?convert_to=online|draft&mode=standard|redirect_only`: 切换 draft/online 和/或声明服务模式——两个轴相互独立，至少需传一个，两者都不传时返回 `400`（此前 `convert_to` 为必填参数时返回 `422`）。`mode=redirect_only` 在服务仍带有 redirect-only 白名单禁止的内容时返回 `409` 及 `reasons` 数组；`mode=standard` 始终被接受。对保留的 `default-server` 返回 `403`，与该服务上的其他转换操作一致。
   - `/services` 上的 `POST`、`PATCH`、`DELETE` 和 `convert` 在配置于读取与保存之间发生变化时返回 `409`：未保存任何内容，请求可安全重试。API 会先最多尝试三次保存，因此在繁忙的 MariaDB 或 MySQL 上，响应可能需要长达三次锁等待的时间。
+  - 当保存使某个服务（包括转为 online 的 draft）选择了挑战提供商（reCAPTCHA、hCaptcha、Turnstile、mCaptcha 或 Cap.js）却缺少其密钥时，`POST /services`、`PATCH /services/{service}`、`POST /services/{service}/convert?convert_to=online`、`PATCH /global_settings` 和 `PUT /global_settings/config` 返回 `400`，并指出相关服务和缺少的设置。保存没有改变其 antibot 设置的服务仍可保存，`PUT /global_settings/config` 也不会评判指向 `draft_settings` 键的值。
   - `GET /services/redirect-candidates`（需要 `service_read`）：返回除保留的 `default-server` 外、尚未声明为 `redirect_only` 的每个非草稿服务，各自带有 `would_qualify` 和 `blocking_reasons`（符合条件时为空），格式为 `{"status": "success", "candidates": [{"service": ..., "would_qualify": ..., "blocking_reasons": [...]}]}`。只读接口，不改变任何内容，也不产生计费。
   - 保留服务 `default-server` 仅在 `MULTISITE=yes` 时由 `GET /services` 返回，并标记 `reserved: true`；`MULTISITE=no` 时无此行，默认服务器与 1.6 相同。它处理不匹配任何服务的请求，并允许配置证书、TLS、响应头和错误页。创建同名服务、`DELETE /services/default-server`、改名（包括把另一服务改为此名）、设为草稿或调用 `POST /services/default-server/convert?convert_to=draft` 均返回 `403`。用 `PATCH /services/default-server` 的 `variables` 配置它；它不占 PRO 服务配额。两种变量返回 `400`：任何值的 `SERVER_TYPE`（包括已存值；读取后回写的客户端须移除该键，因为保留 ID 没有可切换的 `server{}` 块），以及未包含在 `DEFAULT_SERVER_STREAM_PORTS` 中的 `DEFAULT_SERVER_STREAM_PORTS_SSL` 端口。
 - **Custom configs**
@@ -490,13 +492,13 @@ TLS 信任也按实例存储：
   - `POST /jobs/run`: 将插件标记为已变更以触发关联作业。
 
   - `GET /jobs/{name}/last-run`：任务最新的持久运行记录。
-  - `POST /jobs/dispatch`：直接派发到 Celery Worker，绕过调度器触发路径；未配置代理时返回 `503`。每个任务的 `run_id` 是日志关联标记，作为此次运行每行 Worker 日志的前缀，不是可轮询句柄。应用没有 Celery 结果后端，因此没有查询此派发结果的端点。
+  - `POST /jobs/dispatch`：直接派发到 Celery Worker，绕过调度器触发路径；未配置代理时返回 `503`。每个任务的 `run_id` 是日志关联标记，作为此次运行每行 Worker 日志的前缀，不是可轮询句柄。应用没有 Celery 结果后端，因此没有查询此派发结果的端点。 每个任务对象可带可选的 `env` 映射（最多 16 项），Worker 会在该次运行中将其覆盖在自身环境之上。只保留 `DISABLE_CONFIGURATION_TESTING` 和 `IGNORE_FAIL_SENDING_CONFIG`（`yes` 或 `no`）以及 `RELOAD_MIN_TIMEOUT`（1 到 120 秒的时长；更长的值会被限制为 120）：其他任何名称和任何无效值都会被忽略并记入日志。由于 Worker 运行在独立的容器中，调度器会根据自身设置填充该字段。该端点所需的认证与其他 `/jobs` 端点相同。
   - `GET /jobs/queue`：Celery Worker 队列当前状态；未配置代理返回 `503`。
 - **Web 缓存**
   - `GET /web-cache/status`、`GET /web-cache/metrics`：按服务查询反向代理缓存状态和指标。
   - `POST /web-cache/purge`：清除单个 URL 或服务的全部缓存。
 - **系统**
-  - `GET /system/readonly`：数据库是否处于只读/故障转移状态。
+  - `GET /system/readonly`：数据库是否处于只读/故障转移状态。收不到回答的调用方（API 正在重启、返回 `5xx`）会把该状态视为未知，而不是只读：scheduler 在启动时等待回答，Web UI 和 Autoconf 在回答到来之前拒绝写入。
   - `POST /system/checked-changes`：确认变更跟踪标记已处理。
 - **用户**（Web UI 帐户，不是 API 调用方）
   - `GET/POST /users`、`GET/PATCH /users/{username}`：帐户管理。除非提供 `roles`，`POST /users` 会创建 `reader`。
