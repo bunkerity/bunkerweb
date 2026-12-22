@@ -55,6 +55,7 @@ def _load_router():
     names["bw_jobs.schemas"].RunJobsRequest = object
     names["bw_jobs.auth.guard"].guard = object()
     names["bw_jobs.utils"].get_db = Mock()
+    names["bw_jobs.utils"].LOGGER = Mock()
 
     with patch.dict(sys.modules, names):
         path = ROOT / "src" / "api" / "app" / "routers" / "jobs.py"
@@ -108,6 +109,7 @@ def test_dispatch_uses_the_manifest_async_flag_for_its_queue(monkeypatch):
         reload=False,
         run_async=True,
         regenerate=False,
+        env=None,
     )
 
     response = ROUTER.dispatch_jobs(SimpleNamespace(jobs=[job]))

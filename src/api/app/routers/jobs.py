@@ -4,13 +4,14 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 
+from job_env import accepted_job_env  # type: ignore
 from job_queues import queue_for  # type: ignore
 
 from ..celery_app import get_celery_app
 from ..schemas import DispatchJobsRequest, RunJobsRequest
 
 from ..auth.guard import guard
-from ..utils import get_db
+from ..utils import LOGGER, get_db
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -66,6 +67,10 @@ def dispatch_jobs(payload: DispatchJobsRequest) -> JSONResponse:
             "run_id": run_id,
             "dispatch_time": datetime.now(timezone.utc).isoformat(),
         }
+        # The scheduler's DISABLE_CONFIGURATION_TESTING / IGNORE_FAIL_SENDING_CONFIG: the worker reads them, and it is another container.
+        # Only those names with a yes/no value go on (the worker checks again); nothing else a caller sends reaches a job.
+        if job_env := accepted_job_env(job.env, LOGGER, f"dispatch of {job.name}"):
+            job_payload["env"] = job_env
         queue = queue_for(job.name, is_async=job.run_async)
         try:
             celery.send_task("worker.execute_job", args=[job_payload], task_id=run_id, queue=queue)

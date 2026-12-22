@@ -19,6 +19,7 @@ for deps_path in [os.path.join(os.sep, "usr", "share", "bunkerweb", *paths) for 
     if deps_path not in sys_path:
         sys_path.append(deps_path)
 
+from job_env import FORWARDED_JOB_ENV, forwarded_job_env  # type: ignore
 from logger import getLogger  # type: ignore
 
 
@@ -50,7 +51,13 @@ class JobScheduler:
         self.__base_env = os.environ.copy()
         # The dict published as ``os.environ`` once the first config is set. See __set_env.
         self.__job_env: Optional[Dict[str, Any]] = None
+        # What `_forwarded_env` last looked at, so that a value it cannot forward is reported once.
+        self.__forwarded_seen: Optional[tuple] = None
         self.__lock = lock
+        # Plugin jobs live on a scheduler of their own: the library's module-level run_pending() (the
+        # healthcheck in main.py) would otherwise run and reschedule them ahead of run_pending()'s
+        # read-only guard, and a job that could not be dispatched would wait a full period for its retry.
+        self._schedule = schedule.Scheduler()
         self.__compiled_regexes = self.__compile_regexes()
         self.update_jobs()
 
@@ -192,12 +199,12 @@ class JobScheduler:
         # first runs, which drifts on every scheduler restart and can starve a job entirely if the
         # scheduler restarts more often than the job's cadence.
         if every == "day":
-            return schedule.every().day.at(self.__daily_time())
+            return self._schedule.every().day.at(self.__daily_time())
         if every == "week":
-            return getattr(schedule.every(), self.__weekly_day()).at(self.__daily_time())
+            return getattr(self._schedule.every(), self.__weekly_day()).at(self.__daily_time())
         schedule_map = {
-            "minute": schedule.every().minute,
-            "hour": schedule.every().hour,
+            "minute": self._schedule.every().minute,
+            "hour": self._schedule.every().hour,
         }
         try:
             return schedule_map[every]
@@ -206,9 +213,19 @@ class JobScheduler:
 
     # ── Dispatch helpers ─────────────────────────────────────────────────
 
+    def _forwarded_env(self) -> Dict[str, str]:
+        """The scheduler settings a job reads in the worker (`job_env`), as this container holds them now.
+
+        A value that cannot be forwarded is named once per distinct value, not on every dispatch (jobs are dispatched every minute).
+        """
+        seen = tuple((name, os.environ.get(name, "")) for name in FORWARDED_JOB_ENV)
+        env = forwarded_job_env(os.environ, self.__logger if seen != self.__forwarded_seen else None)
+        self.__forwarded_seen = seen
+        return env
+
     def _build_dispatch_item(self, job: dict, plugin_id: str) -> dict:
         """Build a dispatch payload item from a validated job dict."""
-        return {
+        item = {
             "name": job["name"],
             "plugin_id": plugin_id,
             "file": job["file"],
@@ -218,6 +235,10 @@ class JobScheduler:
             "async": job.get("async", False),
             "regenerate": job.get("regenerate", False),
         }
+        # DISABLE_CONFIGURATION_TESTING / IGNORE_FAIL_SENDING_CONFIG are documented for this container but read by jobs in the worker.
+        if env := self._forwarded_env():
+            item["env"] = env
+        return item
 
     def dispatch_job(self, job: dict, plugin_id: str) -> Tuple[bool, list]:
         """Dispatch a single job to workers via the API."""
@@ -253,9 +274,13 @@ class JobScheduler:
             self.__logger.error("Error while requesting nginx reload")
         return success
 
-    def try_api_readonly(self) -> bool:
-        """Check if the API/database is in read-only mode."""
-        return self.api_client.readonly
+    def try_api_readonly(self) -> Optional[bool]:
+        """Is the database read-only? None when the API could not say, even after a short re-probe.
+
+        An unknown answer is not "read-only": the callers below fail visibly on it instead of returning
+        success without having dispatched anything.
+        """
+        return self.api_client.wait_readonly_state()
 
     # ── Schedule management ──────────────────────────────────────────────
 
@@ -279,12 +304,17 @@ class JobScheduler:
 
     def run_pending(self) -> bool:
         """Run pending scheduled jobs (dispatches them to workers)."""
-        pending_jobs = [job for job in schedule.jobs if job.should_run]
+        pending_jobs = [job for job in self._schedule.jobs if job.should_run]
 
         if not pending_jobs:
             return True
 
-        if self.try_api_readonly():
+        readonly = self.try_api_readonly()
+        if readonly is None:
+            # The jobs stay due, so the next tick asks again.
+            self.__logger.warning("Cannot tell whether the database is read-only (API unreachable?), pending jobs will be dispatched on a later tick")
+            return True
+        if readonly:
             self.__logger.error("Database is in read-only mode, pending jobs will not be dispatched")
             return True
 
@@ -299,7 +329,11 @@ class JobScheduler:
 
     def run_once(self, plugins: Optional[List[str]] = None, ignore_plugins: Optional[List[str]] = None) -> bool:
         """Dispatch all 'once' jobs (optionally filtered by plugin). Returns True on success."""
-        if self.try_api_readonly():
+        readonly = self.try_api_readonly()
+        if readonly is None:
+            self.__logger.error("Cannot tell whether the database is read-only (API unreachable?), jobs will not be dispatched")
+            return False
+        if readonly:
             self.__logger.error("Database is in read-only mode, jobs will not be dispatched")
             return True
 
@@ -322,7 +356,11 @@ class JobScheduler:
 
     def run_single(self, job_name: str) -> bool:
         """Dispatch a single job by name. Returns True on success."""
-        if self.try_api_readonly():
+        readonly = self.try_api_readonly()
+        if readonly is None:
+            self.__logger.error(f"Cannot tell whether the database is read-only (API unreachable?), single job '{job_name}' will not be dispatched")
+            return False
+        if readonly:
             self.__logger.error(f"Database is in read-only mode, single job '{job_name}' will not be dispatched")
             return True
 
@@ -343,7 +381,7 @@ class JobScheduler:
                 self.__lock.release()
 
     def clear(self):
-        schedule.clear()
+        self._schedule.clear()
 
     def reload(self, env: Dict[str, Any], *, changed_plugins: Optional[List[str]] = None, ignore_plugins: Optional[List[str]] = None) -> bool:
         """Reload the scheduler: update env, re-discover jobs, dispatch once-jobs, re-schedule periodic."""

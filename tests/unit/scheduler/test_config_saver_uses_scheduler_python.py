@@ -33,6 +33,9 @@ class _Logger:
 class _Client:
     readonly = False
 
+    def wait_readonly_state(self, *args, **kwargs):
+        return self.readonly
+
 
 def _namespace(calls):
     def fake_run(argv, **kwargs):

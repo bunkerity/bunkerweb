@@ -361,13 +361,60 @@ signal(SIGINT, handle_stop)
 signal(SIGTERM, handle_stop)
 
 
+# The API answered the start-up ping a moment ago; it can still go away right after (a package upgrade
+# restarts it while the scheduler starts). 12 x 5 s matches the ping loop's own pace.
+STARTUP_READONLY_ATTEMPTS = 12
+STARTUP_READONLY_DELAY = 5
+
+
+def first_run_readonly() -> bool:
+    """Is the database read-only, asked before the first-run config saver.
+
+    A failed probe is not "read-only": reading it that way skipped the saver and left a fresh or
+    upgraded install without its settings, with a warning that blamed the database. It is re-probed
+    for a bounded time. When the API still does not say, nothing is saved and nothing is assumed:
+    stop with an error so the supervisor restarts the scheduler.
+    """
+    readonly = API_CLIENT.wait_readonly_state(attempts=STARTUP_READONLY_ATTEMPTS, delay=STARTUP_READONLY_DELAY)
+    if readonly is None:
+        LOGGER.error(
+            f"Cannot tell whether the database is read-only: the API stopped answering after the start-up ping ({STARTUP_READONLY_ATTEMPTS} probes). "
+            "The configuration was not saved, stopping so the scheduler is restarted ..."
+        )
+        stop(1)
+    return readonly
+
+
+def rescan_configs_on_reload() -> bool:
+    """SIGHUP asked for a rescan of /etc/bunkerweb/configs: run it when the database is writable.
+
+    True when the rescan found changes. The request is consumed only on a real answer; while the API
+    cannot say, it stays armed and the next tick asks again, so a transient failure loses nothing.
+    """
+    global RELOAD_SCAN_CONFIGS
+
+    if not RELOAD_SCAN_CONFIGS:
+        return False
+    readonly = API_CLIENT.readonly_state()
+    if readonly is None:
+        return False
+    RELOAD_SCAN_CONFIGS = False
+    return not readonly and check_configs_changes(generate=False)
+
+
 # Function to catch SIGHUP and reload the scheduler (save_config stays in scheduler per spec)
 def handle_reload(signum, frame):
     global RELOAD_SCAN_CONFIGS
 
     try:
         if SCHEDULER is not None and RUN:
-            if API_CLIENT and API_CLIENT.readonly:
+            readonly = API_CLIENT.wait_readonly_state() if API_CLIENT else False
+            if readonly is None:
+                LOGGER.error(
+                    "Cannot tell whether the database is read-only (API unreachable?), the changes in the configuration were not saved, send SIGHUP again"
+                )
+                return
+            if readonly:
                 LOGGER.warning("The database is read-only, no need to save the changes in the configuration as they will not be saved")
                 return
 
@@ -1155,7 +1202,7 @@ if __name__ == "__main__":
 
         APPLYING_CHANGES.set()
 
-        if API_CLIENT.readonly:
+        if first_run_readonly():
             LOGGER.warning("The database is read-only, no need to save the changes in the configuration as they will not be saved")
         else:
             env_file_path = deepcopy(NGINX_TMP_VARIABLES_PATH)
@@ -1190,9 +1237,10 @@ if __name__ == "__main__":
         # error as a STRING (scheduler/api_client.py), so an authentication or transport failure
         # was reported as "Database is not initialized" -- a claim about the database made by a
         # call that never reached it. On the Linux arm that is exactly what a missing API token
-        # looks like: the readonly probe fails first, the configuration saver is skipped as if
-        # the database were read-only, and this loop then spins for the whole stack-wait window
-        # with 60 identical warnings and no mention of the API. Print what actually happened.
+        # looks like: the readonly probe fails first (it used to skip the configuration saver as if
+        # the database were read-only, see `first_run_readonly`), and this loop then spins for the
+        # whole stack-wait window with 60 identical warnings and no mention of the API. Print what
+        # actually happened.
         while not ready:
             db_metadata = API_CLIENT.get_metadata()
             if isinstance(db_metadata, str):
@@ -1220,7 +1268,11 @@ if __name__ == "__main__":
         LOGGER.info("Scheduler started ...")
 
         def run_config_saver(log_message: str) -> bool:
-            if API_CLIENT.readonly:
+            readonly = API_CLIENT.wait_readonly_state()
+            if readonly is None:
+                LOGGER.error("Cannot tell whether the database is read-only (API unreachable?), plugins settings changes were not saved")
+                return False
+            if readonly:
                 LOGGER.warning("The database is read-only, no need to save plugins settings changes as they will not be saved")
                 return False
 
@@ -1339,7 +1391,7 @@ if __name__ == "__main__":
                 # guard a no-op on the one runtime path a manual edit travels.
                 #
                 # Keyed on the refusal MESSAGE and NOT on `API_CLIENT.readonly`: `base_api_client.py`
-                # caches readonly=True when the API is merely unreachable, so dev's own condition
+                # answers True when the API is merely unreachable, so dev's own condition
                 # would disarm this guard in exactly the case it is needed. Anchored at the start of
                 # the string, because a commit failure behind an advisory returns
                 # `Service <name> not found ...\n<reason>` and <name> is operator-chosen -- an
@@ -1347,7 +1399,7 @@ if __name__ == "__main__":
                 #
                 # A genuinely read-only database is exempt: nothing can ever be stored there, so the
                 # folder has to keep being materialized from the database. Only the boot-time call
-                # is affected, the rescan caller below is already gated on `not API_CLIENT.readonly`.
+                # is affected, the rescan caller below is already gated on `rescan_configs_on_reload()`.
                 if refused and not refused.startswith("The database is read-only"):
                     return None
 
@@ -1505,9 +1557,10 @@ if __name__ == "__main__":
 
             task_futures.clear()
 
-            if API_CLIENT.readonly:
+            if API_CLIENT.readonly_state() is True:
                 LOGGER.warning("The database is read-only, no need to look for changes in the plugins settings as they will not be saved")
             else:
+                # An unknown answer goes through: the saver re-probes and reports it itself.
                 run_config_saver("Running config saver to save potential ignored external plugins settings ...")
 
             SCHEDULER.update_jobs()
@@ -1566,7 +1619,8 @@ if __name__ == "__main__":
                         LOGGER.info("All jobs in run_once() were successful")
                     if API_CLIENT.readonly:
                         generate_caches()
-                healthcheck_job_run = False
+                # No reset of `healthcheck_job_run`: reload() clears the plugin jobs' scheduler only,
+                # so the healthcheck registered on the library's default scheduler survives it.
 
             if CONFIG_NEED_GENERATION and not FIRST_START:
                 # Change detected — ask the worker to re-push. push-configs is
@@ -1682,17 +1736,15 @@ if __name__ == "__main__":
                 try:
                     # SIGHUP: re-read /etc/bunkerweb/configs before the folder gets regenerated
                     # from the database, otherwise a manual edit is reverted on every reload.
-                    if RELOAD_SCAN_CONFIGS:
-                        RELOAD_SCAN_CONFIGS = False
-                        if not API_CLIENT.readonly and check_configs_changes(generate=False):
-                            CONFIGS_NEED_GENERATION = True
-                            CONFIG_NEED_GENERATION = True
-                            NEED_RELOAD = True
-                            # Same reason as the read-only branch below: `continue` leaves the
-                            # try statement, so the `else` never runs. A rescan that found work
-                            # is a clean pass, not a failure.
-                            errors = 0
-                            continue
+                    if rescan_configs_on_reload():
+                        CONFIGS_NEED_GENERATION = True
+                        CONFIG_NEED_GENERATION = True
+                        NEED_RELOAD = True
+                        # Same reason as the read-only branch below: `continue` leaves the
+                        # try statement, so the `else` never runs. A rescan that found work
+                        # is a clean pass, not a failure.
+                        errors = 0
+                        continue
 
                     sleep(3 if API_CLIENT.readonly else 1)
                     run_pending()

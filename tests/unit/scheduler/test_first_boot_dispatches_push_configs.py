@@ -47,6 +47,9 @@ class _Api:
 
     readonly = False
 
+    def wait_readonly_state(self, *args, **kwargs):
+        return self.readonly
+
     def __init__(self, worker_stats=None):
         self.dispatched = []
         self.worker_stats = worker_stats or {}

@@ -821,6 +821,9 @@ class DispatchJobItem(BaseModel):
     # Whether a change from this job requires the NGINX configuration to be rendered again, not
     # just pushed. Declared in the plugin's own plugin.json; see src/common/core/AGENTS.md.
     regenerate: bool = False
+    # Scheduler settings the worker reads (`job_env.FORWARDED_JOB_ENV`). The router keeps the listed names with a yes/no value and
+    # drops the rest; the bound only stops a caller from sending a large mapping to be dropped.
+    env: Optional[Dict[str, Any]] = Field(None, max_length=16)
 
     model_config = ConfigDict(populate_by_name=True)
 
