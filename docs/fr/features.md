@@ -129,10 +129,15 @@ Limites à connaître :
     | `HTTPS_PORT`            | `8443`            | multisite | Oui      | **Port HTTPS :** Numéro de port pour le trafic HTTPS. Laisser vide pour désactiver l'écoute HTTPS. |
     | `USE_IPV6`              | `no`              | global    | Non      | **Support IPv6 :** Active la connectivité IPv6.                                                    |
     | `DNS_RESOLVERS`         | `127.0.0.11`      | global    | Non      | **Résolveurs DNS :** Adresses des résolveurs à utiliser.                                           |
-    | `CLIENT_BODY_TIMEOUT`   | `10s`             | global    | Non      | **Timeout corps client :** Délai de lecture du corps de la requête client.                         |
-    | `CLIENT_HEADER_TIMEOUT` | `10s`             | global    | Non      | **Timeout en-têtes client :** Délai de lecture des en-têtes de la requête client.                  |
+    | `DNS_FAILURE_CACHE_TIME` | `60` | global    | Non      | **Durée de mémorisation des échecs DNS :** Secondes pendant lesquelles un échec de requête DNS est mémorisé avant d'être renvoyé (de 1 à 3600). |
+    | `CLIENT_BODY_TIMEOUT`   | `10s`             | multisite | Non      | **Timeout corps client :** Délai de lecture du corps de la requête client.                         |
+    | `CLIENT_HEADER_TIMEOUT` | `10s`             | multisite | Non      | **Timeout en-têtes client :** Délai de lecture des en-têtes de la requête client.                  |
     | `KEEPALIVE_TIMEOUT`     | `15s`             | global    | Non      | **Timeout keepalive :** Délai des connexions client en keepalive.                                  |
     | `SEND_TIMEOUT`          | `10s`             | global    | Non      | **Timeout d'envoi :** Délai maximal de transmission de la réponse au client.                       |
+
+    Un échec de requête DNS (timeout, SERVFAIL, REFUSED) est mémorisé pendant `DNS_FAILURE_CACHE_TIME` secondes : une panne du résolveur n'envoie plus de requêtes DNS inverses et DNSBL à chaque requête. Un échec mémorisé n'est jamais traité comme un enregistrement absent.
+
+    Définissez `CLIENT_HEADER_TIMEOUT` et `CLIENT_BODY_TIMEOUT` par service pour les flux gRPC de longue durée (par exemple, `netbird.example.com_CLIENT_HEADER_TIMEOUT=1d`). Gardez le `CLIENT_HEADER_TIMEOUT` global court : il borne aussi les handshakes TLS du serveur par défaut et le temps pendant lequel des handshakes incomplets peuvent maintenir d'anciens workers après un rechargement. Les directives `client_header_timeout` ou `client_body_timeout` déjà présentes dans des configurations personnalisées `server-http` continuent de fonctionner quand le service hérite de la valeur globale. Supprimez la directive personnalisée correspondante lorsque vous définissez un timeout différent pour un service, afin d'éviter les directives en double.
 
 === "Paramètres serveur Stream"
 
@@ -159,7 +164,7 @@ Limites à connaître :
     | ------------------------------ | ----------------- | -------- | -------- | ------------------------------------------------------------------------------------- |
     | `WORKERLOCK_MEMORY_SIZE`       | `48k`             | global   | Non      | **Mémoire workerlock :** Taille de lua_shared_dict pour l’initialisation des workers. |
     | `DATASTORE_MEMORY_SIZE`        | `64m`             | global   | Non      | **Mémoire datastore :** Taille du datastore interne.                                  |
-    | `DATASTORE_LRU_SIZE`           | `1k`              | global   | Non      | **Taille du LRU datastore :** Nombre d'emplacements pour le LRU du datastore partagé par worker. Accepte un entier ou les suffixes `k`/`m` (par exemple `1k`, `10k`, `1m`). |
+    | `DATASTORE_LRU_SIZE`           | `10k`             | global   | Non      | **Taille du LRU datastore :** Nombre d'emplacements pour le LRU du datastore partagé par worker. Accepte un entier ou les suffixes `k`/`m` (par exemple `1k`, `10k`, `1m`). |
     | `CACHESTORE_MEMORY_SIZE`       | `64m`             | global   | Non      | **Mémoire cachestore :** Taille du cache interne.                                     |
     | `CACHESTORE_IPC_MEMORY_SIZE`   | `16m`             | global   | Non      | **Mémoire cachestore IPC :** Taille du cache interne (IPC).                           |
     | `CACHESTORE_MISS_MEMORY_SIZE`  | `16m`             | global   | Non      | **Mémoire cachestore miss :** Taille du cache interne (miss).                         |
@@ -904,14 +909,14 @@ bwcli plugin backup restore /path/to/backup/backup-sqlite-2023-08-15_12-34-56.zi
 ```
 
 !!! tip "Priorité à la sécurité"
-    Avant toute opération de restauration, le plugin Backup crée automatiquement une sauvegarde de l'état actuel de votre base de données dans un emplacement temporaire. Cela fournit une protection supplémentaire si vous devez annuler la restauration. Le chemin de cette sauvegarde de sécurité est journalisé. Une restauration qui échoue conserve la base de données active : avec SQLite, la sauvegarde est d'abord importée dans une copie privée et ne remplace la base que si l'import réussit ; avec PostgreSQL, les tables sont supprimées dans la transaction de restauration, qui est annulée en cas d'échec ; avec MariaDB et MySQL, qui ne peuvent pas annuler une suppression de table, la sauvegarde de sécurité est rejouée. Une exécution du job de sauvegarde qui ne fait que purger les archives plus anciennes que `BACKUP_ROTATION` actualise la liste des sauvegardes et conserve la date de la dernière sauvegarde.
+    Avant toute opération de restauration, le plugin Backup crée automatiquement une sauvegarde de l'état actuel de votre base de données dans un emplacement temporaire. Cela fournit une protection supplémentaire si vous devez annuler la restauration. Le chemin de cette sauvegarde de sécurité est journalisé. Une restauration qui échoue laisse SQLite et PostgreSQL en l'état : avec SQLite, la sauvegarde est d'abord importée dans une copie privée et ne remplace la base que si l'import réussit, et avec PostgreSQL, les tables sont supprimées dans la transaction de restauration, qui est annulée en cas d'échec. MariaDB et MySQL ne peuvent pas annuler une suppression de table : la base est vidée, puis la sauvegarde de sécurité est rejouée, et ce rejeu peut lui aussi échouer, ce qui laisse la base incomplète. Une exécution du job de sauvegarde qui ne fait que purger les archives plus anciennes que `BACKUP_ROTATION` actualise la liste des sauvegardes et conserve la date de la dernière sauvegarde.
 
 !!! warning "Compatibilité des bases de données"
     Le plugin Backup prend en charge les bases SQLite, MySQL/MariaDB et PostgreSQL. Les bases Oracle ne sont pas prises en charge actuellement pour les opérations de sauvegarde et de restauration.
 
     Une sauvegarde ne peut être restaurée que dans le moteur de base de données depuis lequel elle a été prise — le moteur fait partie du nom de fichier (`backup-mariadb-…`), et une restauration vers un autre moteur est refusée avant que quoi que ce soit ne soit touché. Si vous avez migré d'un moteur à un autre, les deux jeux de sauvegardes restent dans le répertoire : `restore` sans argument prend le fichier le plus récent, quel que soit son moteur, donc indiquez le chemin explicitement pour restaurer une sauvegarde plus ancienne de votre moteur actuel.
 
-    Avant de supprimer une table, la restauration vérifie le moteur indiqué dans le nom (MariaDB et MySQL sont distincts), la présence du fichier SQL attendu et l’intégrité de chaque fichier de l’archive. Une archive absente, renommée ou endommagée est refusée sans modifier la base de données.
+    Avant de supprimer une table, la restauration vérifie le moteur indiqué dans le nom (MariaDB et MySQL sont distincts), la présence du fichier SQL attendu et l’intégrité de chaque fichier de l’archive. Une archive absente, renommée ou endommagée, et un fichier SQL sans aucune instruction que le moteur exécuterait (uniquement des commentaires), sont refusés sans modifier la base de données.
 
 ### Retour arrière contrôlé
 
@@ -1269,6 +1274,7 @@ Suivez ces étapes pour configurer et utiliser la fonctionnalité Blacklist :
 | Paramètre                   | Défaut                                                  | Contexte  | Multiple | Description                                                                                                                                  |
 | --------------------------- | ------------------------------------------------------- | --------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `USE_BLACKLIST`             | `yes`                                                   | multisite | non      | **Activer la Blacklist :** Mettre à `yes` pour activer la fonctionnalité de liste noire.                                                     |
+| `BLACKLIST_URLS_REFRESH_INTERVAL` | `1h` | multisite | non | **Intervalle d’actualisation des URL :** Âge minimal du cache avant un nouveau téléchargement. Accepte des secondes sans unité ou un suffixe de durée (`ms`, `s`, `m`, `h`, `d`, `w`, `M`, `y`). |
 | `BLACKLIST_COMMUNITY_LISTS` | `ip:danmeuk-tor-exit ua:mitchellkrogza-bad-user-agents` | multisite | non      | **Listes noires communautaires :** Sélectionnez des listes noires pré-configurées et maintenues par la communauté à inclure dans le blocage. |
 
 === "Listes noires communautaires"
@@ -1280,8 +1286,12 @@ Suivez ces étapes pour configurer et utiliser la fonctionnalité Blacklist :
     | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
     | `ip:danmeuk-tor-exit`                     | Adresses IP des nœuds de sortie Tor (dan.me.uk)                                                                                                                                                                         | `https://www.dan.me.uk/torlist/?exit`                                                                                                 |
     | `ua:mitchellkrogza-bad-user-agents`       | Nginx Block Bad Bots, Spam Referrer Blocker, Vulnerability Scanners, User-Agents, Malware, Adware, Ransomware, Malicious Sites, avec anti-DDOS, Wordpress Theme Detector Blocking et Fail2Ban Jail for Repeat Offenders | `https://raw.githubusercontent.com/mitchellkrogza/nginx-ultimate-bad-bot-blocker/master/_generator_lists/bad-user-agents.list`        |
-    | `ip:laurent-minne-data-shield-aggressive` | Data-Shield IPv4 Blocklist - Laurent M. - Pour Web Apps, WordPress, VPS (Apache/Nginx)                                                                                                                                  | `https://raw.githubusercontent.com/duggytuxy/Data-Shield_IPv4_Blocklist/refs/heads/main/prod_data-shield_ipv4_blocklist.txt`          |
-    | `ip:laurent-minne-data-shield-critical`   | Data-Shield IPv4 Blocklist - Laurent M. - Pour DMZs, SaaS, API & Actifs Critiques                                                                                                                                       | `https://raw.githubusercontent.com/duggytuxy/Data-Shield_IPv4_Blocklist/refs/heads/main/prod_critical_data-shield_ipv4_blocklist.txt` |
+    | `ip:laurent-minne-data-shield-aggressive` | Data-Shield IPv4 Blocklist (Community Standard) - Laurent M.                                                                                                                                                            | `https://raw.githubusercontent.com/duggytuxy/Data-Shield_IPv4_Blocklist/refs/heads/main/prod_data-shield_ipv4_blocklist.txt`          |
+
+    !!! info "Data-Shield Pro"
+        [Data-Shield Pro](https://data-shield.eu/?utm_source=external-docs&utm_medium=cta&utm_campaign=bunkerweb-docs) est un abonnement payant qui inclut le profil Critical : la liste Standard plus des sources bloquées supplémentaires, pour un filtrage entrant plus strict avec un risque plus élevé de bloquer du trafic légitime. L'ancien preset `ip:laurent-minne-data-shield-critical` est retiré et télécharge désormais la liste gratuite Community Standard.
+
+        Le flux Pro exige une authentification, et BunkerWeb n'a pas de paramètre distinct pour les identifiants d'un flux. Les identifiants intégrés à une URL de paramètre (`http://user:pass@url`) sont stockés dans ce paramètre et affichés dans l'interface web et dans les journaux. Suivez donc les [conseils de l'éditeur](https://data-shield.eu/docs/?utm_source=external-docs&utm_medium=cta&utm_campaign=bunkerweb-docs) : gardez le jeton de l'appareil hors des URL et utilisez un relais sur votre propre réseau, c'est-à-dire un service qui s'authentifie en amont et ne sert le fichier qu'à vos instances BunkerWeb, puis ajoutez l'URL du relais à `BLACKLIST_IP_URLS`. L'option HTTP Basic prend l'ID de l'appareil comme utilisateur et le jeton comme mot de passe, mais elle place le jeton dans le paramètre. Les abonnés gèrent leurs appareils dans le [portail abonné](https://feeds.data-shield.eu/?utm_source=external-docs&utm_medium=cta&utm_campaign=bunkerweb-docs).
 
     **Configuration :** Spécifiez plusieurs listes séparées par des espaces. Par exemple :
     ```yaml
@@ -1290,9 +1300,6 @@ Suivez ces étapes pour configurer et utiliser la fonctionnalité Blacklist :
 
     !!! tip "Listes communautaires vs configuration manuelle"
         Les listes noires communautaires offrent un moyen pratique de démarrer avec des sources de listes noires éprouvées. Vous pouvez les utiliser en parallèle de configurations manuelles d’URL pour une flexibilité maximale.
-
-    !!! note "Remerciements"
-        Merci à Laurent Minne d'avoir contribué aux [listes de blocage Data-Shield](https://duggytuxy.github.io/#) !
 
 === "Adresse IP"
     **Ce que ça fait :** Bloque les visiteurs en fonction de leur adresse IP ou de leur réseau.
@@ -1416,7 +1423,7 @@ Suivez ces étapes pour configurer et utiliser la fonctionnalité Blacklist :
     Tous les paramètres `*_URLS` supportent les URL HTTP/HTTPS ainsi que les chemins de fichiers locaux en utilisant le préfixe `file:///`. L’authentification basique est supportée en utilisant le format `http://user:pass@url`.
 
 !!! tip "Mises à jour régulières"
-    Les listes noires provenant d’URL sont automatiquement téléchargées et mises à jour toutes les heures pour garantir que votre protection reste à jour contre les dernières menaces.
+    La tâche s’exécute toutes les heures. `BLACKLIST_URLS_REFRESH_INTERVAL` définit l’âge minimal d’une URL en cache avant un nouveau téléchargement (défaut : `1h`). Utilisez `24h` pour les fournisseurs autorisant au plus un téléchargement par jour, ou `0` pour télécharger à chaque exécution. Les caches récents et les téléchargements échoués conservent les dernières entrées valides. Au sein de ce plugin, les services partagent les caches d’URL : l’intervalle le plus court peut déclencher un téléchargement. Utilisez donc le même intervalle sur tous les services partageant une URL soumise à une limite du fournisseur.
 
 ### Exemples de configuration
 
@@ -2413,15 +2420,26 @@ Les paramètres de connexion sont `multisite` : une valeur sans préfixe s’app
 | `USE_CROWDSEC`              | `no`                   | multisite | no       | **Activer CrowdSec :** Mettre à `yes` pour activer le bouncer CrowdSec.                                                                        |
 | `CROWDSEC_API`              | `http://crowdsec:8080` | multisite    | no       | **URL de l'API CrowdSec :** L'adresse du service de l'API locale de CrowdSec.                                                                  |
 | `CROWDSEC_API_KEY`          |                        | multisite    | no       | **Clé API CrowdSec :** La clé API pour s'authentifier auprès de l'API CrowdSec, obtenue avec `cscli bouncers add`.                             |
+| `CROWDSEC_API_SSL_VERIFY`           |                        | multisite | no       | **Vérification SSL de l'API CrowdSec :** Vérifie le certificat TLS de l'API locale CrowdSec lorsque `CROWDSEC_API` est une URL `https` (`yes` ou `no`). Laissez vide pour suivre `CROWDSEC_APPSEC_SSL_VERIFY`. Le certificat doit remonter à une autorité que BunkerWeb approuve.                                                                                                                                                                 |
+| `CROWDSEC_API_TLS_AUTH`             | `no`                   | multisite | no       | **Authentification client TLS :** S'authentifie auprès de l'API locale avec un certificat client TLS (TLS mutuel) au lieu de la clé API. Nécessite un `CROWDSEC_API` en `https` ainsi que le certificat et la clé ci-dessous. AppSec utilise toujours la clé API.                                                                                                                                                                                 |
+| `CROWDSEC_API_TLS_CERT_PRIORITY`    | `file`                 | multisite | no       | **Priorité du certificat client :** Source du certificat client et de sa clé : `file` (chemins) ou `data` (base64/PEM).                                                                                                                                                                                                                                                                                                                           |
+| `CROWDSEC_API_TLS_CERT`             |                        | multisite | no       | **Chemin du certificat client :** Certificat client PEM présenté à l'API locale (priorité `file`, lisible par le scheduler, qui le met en cache et le distribue).                                                                                                                                                                                                                                                                                 |
+| `CROWDSEC_API_TLS_CERT_DATA`        |                        | multisite | no       | **Données du certificat client :** Certificat client en base64 ou en PEM brut (priorité `data`).                                                                                                                                                                                                                                                                                                                                                  |
+| `CROWDSEC_API_TLS_KEY`              |                        | multisite | no       | **Chemin de la clé client :** Clé privée PEM correspondant au certificat (priorité `file`, lisible par le scheduler). La clé ne doit pas être chiffrée.                                                                                                                                                                                                                                                                                           |
+| `CROWDSEC_API_TLS_KEY_DATA`         |                        | multisite | no       | **Données de la clé client :** Clé privée cliente en base64 ou en PEM brut (priorité `data`).                                                                                                                                                                                                                                                                                                                                                     |
 | `CROWDSEC_MODE`             | `live`                 | multisite    | no       | **Mode de fonctionnement :** Soit `live` (interroge l'API pour chaque requête) ou `stream` (met en cache périodiquement toutes les décisions). |
 | `CROWDSEC_ENABLE_INTERNAL`  | `no`                   | multisite    | no       | **Trafic interne :** Mettre à `yes` pour vérifier le trafic interne par rapport aux décisions de CrowdSec.                                     |
 | `CROWDSEC_REQUEST_TIMEOUT`  | `1s`                   | multisite | no       | **Délai d'attente de la requête :** Délai d'attente en millisecondes pour les requêtes HTTP vers l'API locale de CrowdSec en mode live. Accepte un suffixe de durée (ms, s, m, h, d, w, M, y) ; un nombre sans suffixe est en millisecondes. |
+| `CROWDSEC_STREAM_REQUEST_TIMEOUT`   | `15s`                  | multisite | no       | **Délai d'attente des requêtes stream :** Délai d'attente des requêtes qui récupèrent les décisions auprès de l'API locale en mode stream. Accepte un suffixe de durée (ms, s, m, h, d, w, M, y) ; un nombre seul est en millisecondes.                                                                                                                                                                                                           |
 | `CROWDSEC_EXCLUDE_LOCATION` |                        | multisite    | no       | **Emplacements exclus :** Liste d'emplacements (URI) séparés par des virgules à exclure des vérifications de CrowdSec.                         |
+| `CROWDSEC_SCENARIOS_CONTAINING`     |                        | multisite | no       | **Scénarios contenant :** N'applique que les décisions dont le scénario contient l'une de ces sous-chaînes séparées par des virgules (ex. `http-,wordpress`). La correspondance est faite par l'API locale. Vide : toutes les décisions sont appliquées.                                                                                                                                                                                          |
+| `CROWDSEC_SCENARIOS_NOT_CONTAINING` |                        | multisite | no       | **Scénarios ne contenant pas :** Ignore les décisions dont le scénario contient l'une de ces sous-chaînes séparées par des virgules (ex. `ssh-bf`). Vide : aucune n'est ignorée.                                                                                                                                                                                                                                                                  |
 | `CROWDSEC_CACHE_SIZE`          | `100m`                 | global    | no       | **Taille du cache des décisions :** Mémoire partagée entre services ; deux instantanés en mode stream. Mégaoctets entiers positifs (`m`/`M`), minimum `1m`. Un redimensionnement vide la zone ; les décisions connues sont restaurées jusqu’à réconciliation. Les IP inconnues interrogent LAPI et sont autorisées en cas de panne.                                                                                                               |
 | `CROWDSEC_METADATA_CACHE_SIZE` | `24m`                  | global    | no       | **Taille du cache des métadonnées :** Mémoire partagée distincte pour les métadonnées facultatives des rapports de tous les services. Nombre entier positif de mégaoctets (`m`/`M`), minimum `1m`. Le redimensionnement au rechargement efface ces métadonnées.                                                                                                                                                                                   |
 | `CROWDSEC_CACHE_EXPIRATION` | `1s`                   | multisite | no       | **Expiration du cache :** Le temps d'expiration du cache en secondes pour les décisions IP en mode live. Accepte un suffixe de durée (ms, s, m, h, d, w, M, y) ; un nombre sans suffixe est en secondes. |
 | `CROWDSEC_UPDATE_FREQUENCY` | `10s`                  | multisite | no       | **Fréquence de mise à jour :** À quelle fréquence (en secondes) récupérer les décisions nouvelles/expirées de l'API CrowdSec en mode stream. Accepte un suffixe de durée (ms, s, m, h, d, w, M, y) ; un nombre sans suffixe est en secondes. |
 | `CROWDSEC_BAN_REFRESH` | `0`                    | multisite | no       | **Renouvellement des bannissements CrowdSec:** Transforme les blocages CrowdSec en bannissements BunkerWeb courts, renouvelés tant que la décision CrowdSec dure. La valeur est la durée maximale d'un bannissement avant de redemander à CrowdSec. 0 désactive la fonction. Un service avec `CROWDSEC_EXCLUDE_LOCATION` ne reçoit jamais de bannissement CrowdSec. Accepte un suffixe de durée (ms, s, m, h, d, w, M, y) ; un nombre sans suffixe est en secondes. |
+| `CROWDSEC_USAGE_METRICS`            | `yes`                  | multisite | no       | **Métriques d'usage :** Envoie des métriques d'usage (requêtes vérifiées et bloquées, décisions actives, version du bouncer et système d'exploitation) à l'API CrowdSec toutes les 15 minutes, pour qu'elles apparaissent dans `cscli metrics`. Mettre à `no` pour ne rien envoyer.                                                                                                                                                               |
 
 !!! info "Comment `CROWDSEC_EXCLUDE_LOCATION` compare"
     Chaque entrée séparée par une virgule exclut l’URI elle-même **et tout ce qui se trouve en dessous** : `/health` ignore `/health` et `/health/live`, mais pas `/healthcheck` — un séparateur est toujours exigé avant le reste du chemin. L’exclusion est totale : une requête exclue n’atteint ni la Local API ni le composant AppSec, n’excluez donc pas un chemin que vous voulez continuer à inspecter. En particulier, n’excluez jamais `/crowdsec-internal` : la détection de bots y sert les ressources de son défi et l’exclure le désactive silencieusement.
@@ -2436,11 +2454,18 @@ Les paramètres de connexion sont `multisite` : une valeur sans préfixe s’app
 | `CROWDSEC_APPSEC_SEND_TIMEOUT`    | `100ms`           | multisite | no       | **Délai d'envoi :** Le délai d'attente en millisecondes pour envoyer des données au composant AppSec. Accepte un suffixe de durée (ms, s, m, h, d, w, M, y) ; un nombre sans suffixe est en millisecondes. |
 | `CROWDSEC_APPSEC_PROCESS_TIMEOUT` | `500ms`           | multisite | no       | **Délai de traitement :** Le délai d'attente en millisecondes pour traiter la requête dans le composant AppSec. Accepte un suffixe de durée (ms, s, m, h, d, w, M, y) ; un nombre sans suffixe est en millisecondes. |
 | `CROWDSEC_ALWAYS_SEND_TO_APPSEC`  | `no`              | multisite   | no       | **Toujours envoyer :** Mettre à `yes` pour toujours envoyer les requêtes à AppSec, même s'il y a une décision au niveau de l'IP. |
+| `CROWDSEC_APPSEC_DROP_UNREADABLE_BODY` | `no`              | multisite | no       | **Rejeter un corps illisible :** Mettre à `yes` pour refuser une requête dont le corps ne peut pas être lu (gRPC, ou HTTP/2+ sans `Content-Length` avec lua-nginx-module 0.10.26) au lieu de l'envoyer à AppSec sans corps. |
 | `CROWDSEC_APPSEC_SSL_VERIFY`      | `no`              | multisite   | no       | **Vérification SSL :** Mettre à `yes` pour vérifier le certificat SSL du composant AppSec.                                       |
 
 !!! info "À propos des modes de fonctionnement"
     - Le **mode Live** interroge l'API CrowdSec pour chaque requête entrante, offrant une protection en temps réel au prix d'une latence plus élevée.
     - Le **mode Stream** télécharge un instantané initial, puis interroge les décisions nouvelles et supprimées pour actualiser son cache local, réduisant la latence avec un léger retard dans l'application des nouvelles décisions.
+
+#### TLS mutuel et filtres de décisions
+
+- **TLS vers l'API locale :** `CROWDSEC_API_SSL_VERIFY` vérifie le certificat d'un `CROWDSEC_API` en `https` auprès des autorités que BunkerWeb approuve. Vide par défaut, il suit `CROWDSEC_APPSEC_SSL_VERIFY` (défaut `no`). Mettez `yes` ou `no` pour décider pour l'API locale seule ; `no` convient à une API locale à certificat auto-signé.
+- **Certificat client :** avec `CROWDSEC_API_TLS_AUTH=yes`, le bouncer présente un certificat client à l'API locale au lieu de la clé API. Fournissez le certificat et sa clé non chiffrée sous forme de fichiers lisibles par le scheduler (`CROWDSEC_API_TLS_CERT`, `CROWDSEC_API_TLS_KEY`) ou de données base64/PEM (`CROWDSEC_API_TLS_CERT_DATA`, `CROWDSEC_API_TLS_KEY_DATA`) ; `CROWDSEC_API_TLS_CERT_PRIORITY` choisit la paire utilisée. Le scheduler vérifie que les deux vont ensemble et les met en cache pour les instances. Si la paire est absente ou invalide, l'erreur est journalisée et les requêtes vers l'API locale de ce service échouent comme face à une API locale injoignable, tandis qu'AppSec continue de contrôler : il ne retombe jamais sur la clé API. Modifier un paramètre CrowdSec régénère la copie en cache. Le composant AppSec continue d'utiliser la clé API.
+- **Filtres de scénarios :** `CROWDSEC_SCENARIOS_CONTAINING` et `CROWDSEC_SCENARIOS_NOT_CONTAINING` limitent les décisions récupérées (mode stream) ou demandées (mode live) à celles dont le scénario contient, ou ne contient pas, l'une des sous-chaînes séparées par des virgules. Les deux sont vides par défaut : toutes les décisions sont appliquées.
 
 #### Points de terminaison par service
 
@@ -2862,7 +2887,7 @@ Suivez ces étapes pour configurer et utiliser la fonctionnalité DNSBL :
 | Paramètre    | Défaut                                              | Contexte  | Multiple | Description                                                                                        |
 | ------------ | --------------------------------------------------- | --------- | -------- | -------------------------------------------------------------------------------------------------- |
 | `USE_DNSBL`  | `no`                                                | multisite | non      | Activer DNSBL : mettre à `yes` pour activer les vérifications DNSBL pour les connexions entrantes. |
-| `DNSBL_LIST` | `bl.blocklist.de sbl.spamhaus.org xbl.spamhaus.org` | global    | non      | Serveurs DNSBL : liste des domaines de serveurs DNSBL à vérifier, séparés par des espaces.         |
+| `DNSBL_LIST` | `bl.blocklist.de sbl.spamhaus.org xbl.spamhaus.org` | multisite | non      | Serveurs DNSBL : liste des domaines de serveurs DNSBL à vérifier, séparés par des espaces.         |
 
 **Listes d’exception**
 
@@ -4931,6 +4956,11 @@ Suivez ces étapes pour configurer et utiliser ModSecurity :
     ModSecurity met en mémoire tampon le corps complet de la requête et ne peut pas le plafonner pour les téléversements de plusieurs Go, ce qui peut provoquer un OOM du worker. Si — **et seulement si** — une URL de reverse proxy est utilisée *exclusivement* pour les téléversements de fichiers (par exemple un point de terminaison `/upload` dédié), définissez `REVERSE_PROXY_MODSECURITY_N: "no"` sur cette URL afin d'émettre `modsecurity off;` dans son bloc `location`. Ne le désactivez pas sur des URL à usage mixte : vous perdriez la couverture WAF sur tout ce qui est servi par cette location.
 
     Pour conserver une protection des téléversements après le contournement de ModSecurity, associez cela à un plugin d'analyse de fichiers comme [ClamAV](https://github.com/bunkerity/bunkerweb-plugins/tree/main/clamav) ou [VirusTotal](https://github.com/bunkerity/bunkerweb-plugins/tree/main/virustotal) — ils inspectent le fichier téléversé lui-même plutôt que le corps brut de la requête.
+
+!!! warning "Requêtes Range"
+    Tant que ModSecurity est activé, le connecteur ignore les en-têtes de requête `Range` et `If-Range` pour les réponses que BunkerWeb produit lui-même, fichiers statiques et réponses en cache, et supprime `Accept-Ranges`. Celles-ci sont renvoyées en entier (200 au lieu de 206), de sorte qu’un client ne puisse pas choisir quels octets sont inspectés. Une requête reverse proxy sans cache atteint toujours le backend avec son en-tête `Range`, le backend peut donc répondre 206 et seule cette partie peut être inspectée.
+
+    Gardez ModSecurity activé pour le service. Si un chemin a vraiment besoin de plages d’octets (vidéo, téléchargements reprenables), désactivez ModSecurity pour ce chemin uniquement : définissez `REVERSE_PROXY_MODSECURITY_N=no` sur une URL de reverse proxy dédiée à ces fichiers, ou ajoutez une configuration personnalisée `server-http` avec un `location` pour ce chemin contenant `modsecurity off;`. Tout ce qui est en dehors de ce chemin reste inspecté.
 
 ### Versions du CRS disponibles
 
@@ -7022,6 +7052,42 @@ Comment ça marche :
 
 !!! warning "Protocoles anciens"
     SSLv3, TLSv1.0 et TLSv1.1 sont désactivés par défaut (vulnérabilités connues). Activez‑les uniquement si nécessaire pour clients hérités.
+
+### Échange de clés post-quantique
+
+Avec la valeur par défaut `SSL_ECDH_CURVE=auto`, BunkerWeb propose le groupe hybride `X25519MLKEM768` (X25519 plus ML-KEM-768) avant les groupes classiques, tant que l’OpenSSL qui génère la configuration l’accepte. Un échange hybride conserve la protection de X25519 et y ajoute une part post-quantique : le trafic enregistré reste protégé face à un futur ordinateur quantique. Il n’est négocié qu’en TLS 1.3 et seulement avec les clients qui le proposent ; les autres clients se replient sur un groupe classique.
+
+Comment `auto` choisit :
+
+- Lors de la génération de la configuration, BunkerWeb demande à l’OpenSSL local, avec le même appel que NGINX utilise pour appliquer `ssl_ecdh_curve`, lesquels de `X25519MLKEM768`, `X25519`, `prime256v1`, `secp384r1`, `secp521r1` et `X448` il accepte, et écrit les groupes acceptés dans cet ordre. Un OpenSSL en mode FIPS qui rejette X25519 et X448 aboutit aux seuls groupes NIST.
+- Si aucun groupe n’est accepté, `prime256v1:secp384r1` est écrit et un avertissement est journalisé.
+- Toute valeur autre que `auto` est écrite telle quelle.
+
+Le test s’exécute sur l’hôte qui génère la configuration (le scheduler), pas sur l’hôte qui sert le trafic, et la valeur générée est envoyée à toutes les instances. Dans les images Docker, les deux utilisent OpenSSL 3.5. Avec les paquets Linux, un scheduler sur une distribution plus récente peut générer un groupe qu’une instance sur une distribution plus ancienne ne connaît pas, et NGINX refuse alors la configuration. Gardez le scheduler et ses instances sur la même génération d’OpenSSL, ou définissez vous-même `SSL_ECDH_CURVE`.
+
+| Cible | OpenSSL | `X25519MLKEM768` proposé par `auto` |
+| --- | --- | --- |
+| Images BunkerWeb, scheduler et all-in-one (base Debian 13) | 3.5.x | Oui |
+| Debian 13 | 3.5.x | Oui |
+| Debian 12 | 3.0.x | Non |
+| Ubuntu 26.04 | 3.5.x | Oui |
+| Ubuntu 24.04 | 3.0.x | Non |
+| Ubuntu 22.04 | 3.0.x | Non |
+| Fedora 44 | 3.5.x | Oui |
+| RHEL 10 | 3.5.x | Oui |
+| RHEL 9 | 3.5.x | À vérifier |
+| RHEL 8 | 1.1.1 | Non |
+
+RHEL 9 fournit OpenSSL 3.5 depuis la 9.7, mais Red Hat garde les groupes hybrides en option dans la politique cryptographique du système (`update-crypto-policies --set DEFAULT:PQ`). Vérifiez le groupe négocié comme indiqué plus bas. Les paquets Linux utilisent l’OpenSSL de l’hôte.
+
+!!! warning "Figer une valeur retire le groupe hybride"
+    Une valeur comme `SSL_ECDH_CURVE=X25519:prime256v1:secp384r1`, courante dans les guides de durcissement, est écrite telle quelle : `X25519MLKEM768` n’est donc plus proposé. Pour figer votre propre liste en gardant le groupe hybride, commencez-la par `X25519MLKEM768`, uniquement sur les hôtes dont l’OpenSSL l’accepte.
+
+Pour vérifier ce qu’un serveur négocie, exécutez ceci depuis une machine avec OpenSSL 3.5 ou plus récent. La ligne `Negotiated TLS1.3 group: X25519MLKEM768` confirme l’échange hybride :
+
+```bash
+openssl s_client -connect example.com:443 -tls1_3 -groups X25519MLKEM768 </dev/null 2>&1 | grep 'Negotiated TLS1.3 group'
+```
 
 ### Exemples
 

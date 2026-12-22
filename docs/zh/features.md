@@ -131,10 +131,15 @@ BunkerWeb 中的某些设置支持同一功能的多个配置。要定义多组�
     | `HTTPS_PORT`            | `8443`       | multisite | 是   | **HTTPS 端口：** HTTPS 流量的端口号。留空以禁用HTTPS监听。 |
     | `USE_IPV6`              | `no`         | global    | 否   | **IPv6 支持：** 启用 IPv6 连接。                           |
     | `DNS_RESOLVERS`         | `127.0.0.11` | global    | 否   | **DNS 解析器：** 要使用的解析器的 DNS 地址。               |
-    | `CLIENT_BODY_TIMEOUT`   | `10s`        | global    | 否   | **客户端请求体超时：** 读取客户端请求体的超时时间。        |
-    | `CLIENT_HEADER_TIMEOUT` | `10s`        | global    | 否   | **客户端请求头超时：** 读取客户端请求头的超时时间。        |
+    | `DNS_FAILURE_CACHE_TIME` | `60` | global    | 否   | **DNS 失败缓存时间：** 失败的 DNS 查询在再次发送前被记住的秒数（1 到 3600）。 |
+    | `CLIENT_BODY_TIMEOUT`   | `10s`        | multisite | 否   | **客户端请求体超时：** 读取客户端请求体的超时时间。        |
+    | `CLIENT_HEADER_TIMEOUT` | `10s`        | multisite | 否   | **客户端请求头超时：** 读取客户端请求头的超时时间。        |
     | `KEEPALIVE_TIMEOUT`     | `15s`        | global    | 否   | **Keepalive 超时：** 客户端 Keepalive 连接的超时时间。     |
     | `SEND_TIMEOUT`          | `10s`        | global    | 否   | **发送超时：** 向客户端传输响应的超时时间。                |
+
+    失败的 DNS 查询（超时、SERVFAIL、REFUSED）会被记住 `DNS_FAILURE_CACHE_TIME` 秒，因此解析器故障不再使每个请求都发送反向 DNS 和 DNSBL 查询。被记住的失败绝不会被视为记录不存在。
+
+    对于长连接的 gRPC 流，请按服务设置 `CLIENT_HEADER_TIMEOUT` 和 `CLIENT_BODY_TIMEOUT`（例如 `netbird.example.com_CLIENT_HEADER_TIMEOUT=1d`）。请保持全局 `CLIENT_HEADER_TIMEOUT` 较短：它同时限制默认服务器上的 TLS 握手，以及未完成的握手在重载后可使旧 worker 存活的时间。当服务继承全局值时，`server-http` 自定义配置中已有的 `client_header_timeout` 或 `client_body_timeout` 指令仍然有效。为服务设置不同的超时时，请删除对应的自定义指令，以免出现重复指令。
 
 === "流服务器设置"
 
@@ -161,7 +166,7 @@ BunkerWeb 中的某些设置支持同一功能的多个配置。要定义多组�
     | ------------------------------ | ------ | ------ | ---- | ---------------------------------------------------------------- |
     | `WORKERLOCK_MEMORY_SIZE`       | `48k`  | global | 否   | **工作锁内存大小：** 用于初始化工作进程的 lua_shared_dict 大小。 |
     | `DATASTORE_MEMORY_SIZE`        | `64m`  | global | 否   | **数据存储内存大小：** 内部数据存储的大小。                      |
-    | `DATASTORE_LRU_SIZE`           | `1k`   | global | 否   | **数据存储 LRU 大小：** 每个工作进程共享数据存储 LRU 的槽数。接受整数或 `k`/`m` 简写（例如 `1k`、`10k`、`1m`）。 |
+    | `DATASTORE_LRU_SIZE`           | `10k`  | global | 否   | **数据存储 LRU 大小：** 每个工作进程共享数据存储 LRU 的槽数。接受整数或 `k`/`m` 简写（例如 `1k`、`10k`、`1m`）。 |
     | `CACHESTORE_MEMORY_SIZE`       | `64m`  | global | 否   | **缓存存储内存大小：** 内部缓存存储的大小。                      |
     | `CACHESTORE_IPC_MEMORY_SIZE`   | `16m`  | global | 否   | **缓存存储 IPC 内存大小：** 内部缓存存储 (ipc) 的大小。          |
     | `CACHESTORE_MISS_MEMORY_SIZE`  | `16m`  | global | 否   | **缓存存储未命中内存大小：** 内部缓存存储（未命中）的大小。      |
@@ -928,14 +933,14 @@ bwcli plugin backup restore /path/to/backup/backup-sqlite-2023-08-15_12-34-56.zi
 ```
 
 !!! tip "安全第一"
-    在任何恢复操作之前，备份插件会自动在临时位置创建您当前数据库状态的备份。如果您需要还原恢复操作，这提供了一个额外的保障。该安全转储的路径会被记录到日志中。失败的恢复会保留当前运行的数据库：SQLite 先把转储导入一个私有副本，只有导入成功才会替换数据库；PostgreSQL 在恢复事务内删除表，失败时会回滚；MariaDB 和 MySQL 无法回滚删除操作，因此会重放安全转储。仅清理早于 `BACKUP_ROTATION` 的归档的备份任务运行，会刷新备份列表并保留上次备份的日期。
+    在任何恢复操作之前，备份插件会自动在临时位置创建您当前数据库状态的备份。如果您需要还原恢复操作，这提供了一个额外的保障。该安全转储的路径会被记录到日志中。失败的恢复会让 SQLite 和 PostgreSQL 保持原样：SQLite 先把转储导入一个私有副本，只有导入成功才会替换数据库；PostgreSQL 在恢复事务内删除表，失败时会回滚。MariaDB 和 MySQL 无法回滚删除操作：数据库会先被清空，然后重放安全转储，而这次重放也可能失败，从而使数据库不完整。仅清理早于 `BACKUP_ROTATION` 的归档的备份任务运行，会刷新备份列表并保留上次备份的日期。
 
 !!! warning "数据库兼容性"
     备份插件支持 SQLite、MySQL/MariaDB 和 PostgreSQL 数据库。目前不支持 Oracle 数据库的备份和恢复操作。
 
     备份只能恢复到它所来自的同一种数据库引擎——引擎名是文件名的一部分（`backup-mariadb-…`），恢复到其他引擎会在改动任何内容之前被拒绝。如果您在引擎之间做过迁移，两套备份都会留在该目录中：不带参数的 `restore` 会取任意引擎中最新的那个文件，因此请显式给出路径，才能恢复当前引擎的某个较旧备份。
 
-    恢复操作在删除任何表之前，会检查文件名中的引擎标记（MariaDB 和 MySQL 视为不同引擎）、预期 SQL 文件是否存在，以及归档中每个文件的完整性。缺失、重命名或损坏的归档会被拒绝，数据库保持不变。
+    恢复操作在删除任何表之前，会检查文件名中的引擎标记（MariaDB 和 MySQL 视为不同引擎）、预期 SQL 文件是否存在，以及归档中每个文件的完整性。缺失、重命名或损坏的归档，以及不含引擎会执行的任何语句（只有注释）的 SQL 文件，会被拒绝，数据库保持不变。
 
 ### 受控降级
 
@@ -1239,6 +1244,7 @@ STREAM 支持 :warning:
 | 设置                        | 默认值                                                  | 上下文    | 多个 | 描述                                                          |
 | --------------------------- | ------------------------------------------------------- | --------- | ---- | ------------------------------------------------------------- |
 | `USE_BLACKLIST`             | `yes`                                                   | multisite | 否   | **启用黑名单：** 设置为 `yes` 以启用黑名单功能。              |
+| `BLACKLIST_URLS_REFRESH_INTERVAL` | `1h` | multisite | 否 | **URL 刷新间隔：** 再次下载前缓存必须达到的最短时间。接受不带单位的秒数或时间后缀（`ms`、`s`、`m`、`h`、`d`、`w`、`M`、`y`）。 |
 | `BLACKLIST_COMMUNITY_LISTS` | `ip:danmeuk-tor-exit ua:mitchellkrogza-bad-user-agents` | multisite | 否   | **社区黑名单：** 选择预配置的社区维护的黑名单以包含在阻止中。 |
 
 === "社区黑名单"
@@ -1250,8 +1256,12 @@ STREAM 支持 :warning:
     | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
     | `ip:danmeuk-tor-exit`                     | Tor 出口节点 IP (dan.me.uk)                                                                                                                                                 | `https://www.dan.me.uk/torlist/?exit`                                                                                                 |
     | `ua:mitchellkrogza-bad-user-agents`       | Nginx 阻止不良机器人、垃圾邮件引荐来源、漏洞扫描器、用户代理、恶意软件、广告软件、勒索软件、恶意网站，具有反 DDOS、Wordpress 主题检测器阻止和针对重复违规者的 Fail2Ban Jail | `https://raw.githubusercontent.com/mitchellkrogza/nginx-ultimate-bad-bot-blocker/master/_generator_lists/bad-user-agents.list`        |
-    | `ip:laurent-minne-data-shield-aggressive` | Data-Shield IPv4 Blocklist - Laurent M. - 适用于 Web 应用, WordPress, VPS (Apache/Nginx)                                                                                    | `https://raw.githubusercontent.com/duggytuxy/Data-Shield_IPv4_Blocklist/refs/heads/main/prod_data-shield_ipv4_blocklist.txt`          |
-    | `ip:laurent-minne-data-shield-critical`   | Data-Shield IPv4 Blocklist - Laurent M. - 适用于 DMZs, SaaS, API 和关键资产                                                                                                 | `https://raw.githubusercontent.com/duggytuxy/Data-Shield_IPv4_Blocklist/refs/heads/main/prod_critical_data-shield_ipv4_blocklist.txt` |
+    | `ip:laurent-minne-data-shield-aggressive` | Data-Shield IPv4 Blocklist (Community Standard) - Laurent M.                                                                                                                | `https://raw.githubusercontent.com/duggytuxy/Data-Shield_IPv4_Blocklist/refs/heads/main/prod_data-shield_ipv4_blocklist.txt`          |
+
+    !!! info "Data-Shield Pro"
+        [Data-Shield Pro](https://data-shield.eu/?utm_source=external-docs&utm_medium=cta&utm_campaign=bunkerweb-docs) 是付费订阅，包含 Critical 配置：在 Standard 列表的基础上增加更多被阻止的来源，用于更严格的入站过滤，但误拦合法流量的风险更高。原 `ip:laurent-minne-data-shield-critical` 预设已停用，现在下载免费的 Community Standard 列表。
+
+        Pro 源需要身份验证，而 BunkerWeb 没有单独的订阅源凭据设置。嵌入 URL 设置中的凭据（`http://user:pass@url`）会保存在该设置中，并显示在 Web 界面和日志里。因此请遵循[供应商指南](https://data-shield.eu/docs/?utm_source=external-docs&utm_medium=cta&utm_campaign=bunkerweb-docs)：不要把设备令牌放进 URL，而是在您自己的网络中使用中继，即一个向上游进行身份验证、并仅向您的 BunkerWeb 实例提供该文件的服务，然后将中继 URL 添加到 `BLACKLIST_IP_URLS`。HTTP Basic 选项以设备 ID 作为用户名、令牌作为密码，但这会把令牌保存在该设置中。订阅用户可在[订阅者门户](https://feeds.data-shield.eu/?utm_source=external-docs&utm_medium=cta&utm_campaign=bunkerweb-docs)中管理设备。
 
     **配置：** 指定多个列表，以空格分隔。例如：
     ```yaml
@@ -1260,9 +1270,6 @@ STREAM 支持 :warning:
 
     !!! tip "社区与手动配置"
         社区黑名单提供了一种方便的方式来开始使用经过验证的黑名单源。您可以将它们与手动 URL 配置一起使用，以实现最大的灵活性。
-
-    !!! note "致谢"
-        感谢 Laurent Minne 贡献了 [Data-Shield 阻止列表](https://duggytuxy.github.io/#)！
 
 === "IP 地址"
     **这是做什么的：** 根据访问者的 IP 地址或网络阻止访问。
@@ -1386,7 +1393,7 @@ STREAM 支持 :warning:
     所有 `*_URLS` 设置都支持 HTTP/HTTPS URL 以及使用 `file:///` 前缀的本地文件路径。使用 `http://user:pass@url` 格式支持基本身份验证。
 
 !!! tip "定期更新"
-    来自 URL 的黑名单会每小时自动下载和更新，以确保您的保护措施始终能应对最新的威胁。
+    任务每小时运行一次。`BLACKLIST_URLS_REFRESH_INTERVAL` 设置再次下载前 URL 缓存必须达到的最短时间（默认：`1h`）。对于每天最多允许下载一次的提供商，请使用 `24h`；设置为 `0` 则每次任务运行时都下载。缓存仍有效或下载失败时，会保留上次的有效条目。在此插件内，各服务共享 URL 缓存：最短的间隔可能触发下载，因此对于有下载频率限制的同一 URL，请在所有使用它的服务上设置相同的间隔。
 
 ### 示例配置
 
@@ -2422,15 +2429,26 @@ CrowdSec 是一种现代的开源安全引擎，它基于行为分析和社区�
 | `USE_CROWDSEC`              | `no`                   | multisite | 否   | **启用 CrowdSec：** 设置为 `yes` 以启用 CrowdSec 拦截器。                                             |
 | `CROWDSEC_API`              | `http://crowdsec:8080` | multisite    | 否   | **CrowdSec API URL：** CrowdSec 本地 API 服务的地址。                                                 |
 | `CROWDSEC_API_KEY`          |                        | multisite    | 否   | **CrowdSec API 密钥：** 用于向 CrowdSec API 进行身份验证的 API 密钥，使用 `cscli bouncers add` 获取。 |
+| `CROWDSEC_API_SSL_VERIFY`           |                        | multisite | 否   | **CrowdSec API SSL 验证：** 当 `CROWDSEC_API` 为 `https` URL 时，验证 CrowdSec 本地 API 的 TLS 证书（`yes` 或 `no`）。留空则遵循 `CROWDSEC_APPSEC_SSL_VERIFY`。证书必须由 BunkerWeb 信任的 CA 签发。                                                                                     |
+| `CROWDSEC_API_TLS_AUTH`             | `no`                   | multisite | 否   | **TLS 客户端认证：** 使用 TLS 客户端证书（双向 TLS）而非 API 密钥向本地 API 认证。需要 `https` 的 `CROWDSEC_API` 以及下面的证书和密钥。AppSec 仍使用 API 密钥。                                                                                                                          |
+| `CROWDSEC_API_TLS_CERT_PRIORITY`    | `file`                 | multisite | 否   | **客户端证书优先级：** 客户端证书和密钥的来源：`file`（路径）或 `data`（base64/PEM）。                                                                                                                                                                                                   |
+| `CROWDSEC_API_TLS_CERT`             |                        | multisite | 否   | **客户端证书路径：** 提供给本地 API 的 PEM 客户端证书（优先级 `file`，scheduler 可读，由其缓存并分发）。                                                                                                                                                                                 |
+| `CROWDSEC_API_TLS_CERT_DATA`        |                        | multisite | 否   | **客户端证书数据：** base64 或明文 PEM 格式的客户端证书（优先级 `data`）。                                                                                                                                                                                                               |
+| `CROWDSEC_API_TLS_KEY`              |                        | multisite | 否   | **客户端密钥路径：** 与证书匹配的 PEM 私钥（优先级 `file`，scheduler 可读）。密钥不得加密。                                                                                                                                                                                              |
+| `CROWDSEC_API_TLS_KEY_DATA`         |                        | multisite | 否   | **客户端密钥数据：** base64 或明文 PEM 格式的客户端私钥（优先级 `data`）。                                                                                                                                                                                                               |
 | `CROWDSEC_MODE`             | `live`                 | multisite    | 否   | **操作模式：** `live`（为每个请求查询 API）或 `stream`（定期缓存所有决策）。                          |
 | `CROWDSEC_ENABLE_INTERNAL`  | `no`                   | multisite    | 否   | **内部流量：** 设置为 `yes` 以根据 CrowdSec 决策检查内部流量。                                        |
 | `CROWDSEC_REQUEST_TIMEOUT`  | `1s`                   | multisite | 否   | **请求超时：** 在实时模式下向 CrowdSec 本地 API 发出 HTTP 请求的超时时间（以毫秒为单位）。 支持时间后缀（ms、s、m、h、d、w、M、y）；无后缀的数字单位为毫秒。 |
+| `CROWDSEC_STREAM_REQUEST_TIMEOUT`   | `15s`                  | multisite | 否   | **Stream 请求超时：** stream 模式下从本地 API 拉取决策的请求超时时间。支持时间后缀（ms、s、m、h、d、w、M、y）；无后缀的数字单位为毫秒。                                                                                                                                                  |
 | `CROWDSEC_EXCLUDE_LOCATION` |                        | multisite    | 否   | **排除的位置：** 从 CrowdSec 检查中排除的位置（URI）列表，以逗号分隔。                                |
+| `CROWDSEC_SCENARIOS_CONTAINING`     |                        | multisite | 否   | **包含的场景：** 仅执行场景包含以下任一逗号分隔子串的决策（例如 `http-,wordpress`）。由本地 API 完成匹配。留空则执行所有决策。                                                                                                                                                           |
+| `CROWDSEC_SCENARIOS_NOT_CONTAINING` |                        | multisite | 否   | **不包含的场景：** 忽略场景包含以下任一逗号分隔子串的决策（例如 `ssh-bf`）。留空则不忽略任何决策。                                                                                                                                                                                       |
 | `CROWDSEC_CACHE_SIZE`          | `100m`                 | global    | 否   | **决策缓存大小：** 所有服务共享的内存；流模式需要两个快照。使用正整数兆字节（`m`/`M`），最小 `1m`。调整大小会清空缓存区；已知决策从磁盘恢复并执行至完成校准。未知 IP 查询 LAPI，故障时放行未知 IP。                                                                                      |
 | `CROWDSEC_METADATA_CACHE_SIZE` | `24m`                  | global    | 否   | **元数据缓存大小：** 所有服务的可选报告元数据使用的独立共享内存。使用正整数兆字节（`m`/`M`），最小值为 `1m`；重载时调整大小会清空此内存区。                                                                                                                                              |
 | `CROWDSEC_CACHE_EXPIRATION` | `1s`                   | multisite | 否   | **缓存过期时间：** 在实时模式下，IP 决策的缓存过期时间（以秒为单位）。 支持时间后缀（ms、s、m、h、d、w、M、y）；无后缀的数字单位为秒。 |
 | `CROWDSEC_UPDATE_FREQUENCY` | `10s`                  | multisite | 否   | **更新频率：** 在流模式下，从 CrowdSec API 拉取新的/过期的决策的频率（以秒为单位）。 支持时间后缀（ms、s、m、h、d、w、M、y）；无后缀的数字单位为秒。 |
 | `CROWDSEC_BAN_REFRESH` | `0`                    | multisite | 否   | **CrowdSec 封禁续期：** 将 CrowdSec 的拦截转为短期 BunkerWeb 封禁，并在 CrowdSec 决策持续期间续期。该值是再次询问 CrowdSec 之前封禁最长持续的时间。0 表示禁用。设置了 `CROWDSEC_EXCLUDE_LOCATION` 的服务不会获得 CrowdSec 封禁。支持时间后缀（ms、s、m、h、d、w、M、y）；无后缀的数字单位为秒。 |
+| `CROWDSEC_USAGE_METRICS`            | `yes`                  | multisite | 否   | **使用指标：** 每 15 分钟向 CrowdSec API 发送使用指标（已检查和已拦截的请求、活动决策、bouncer 版本和操作系统），使其显示在 `cscli metrics` 中。设为 `no` 则不发送任何内容。                                                                                                             |
 
 !!! info "`CROWDSEC_EXCLUDE_LOCATION` 的匹配方式"
     每个以逗号分隔的条目都会排除该 URI **及其下的所有内容**：`/health` 会跳过 `/health` 和 `/health/live`，但不会跳过 `/healthcheck`——路径其余部分之前始终需要一个分隔符。排除是彻底的：被排除的请求既不会到达 Local API，也不会到达 AppSec 组件，因此不要排除仍希望被检查的路径。尤其不要排除 `/crowdsec-internal`：机器人检测从该路径提供其质询资源，排除它会静默地禁用质询。
@@ -2445,11 +2463,18 @@ CrowdSec 是一种现代的开源安全引擎，它基于行为分析和社区�
 | `CROWDSEC_APPSEC_SEND_TIMEOUT`    | `100ms`       | multisite | 否   | **发送超时：** 向 AppSec 组件发送数据的超时时间（以毫秒为单位）。 支持时间后缀（ms、s、m、h、d、w、M、y）；无后缀的数字单位为毫秒。 |
 | `CROWDSEC_APPSEC_PROCESS_TIMEOUT` | `500ms`       | multisite | 否   | **处理超时：** 在 AppSec 组件中处理请求的超时时间（以毫秒为单位）。 支持时间后缀（ms、s、m、h、d、w、M、y）；无后缀的数字单位为毫秒。 |
 | `CROWDSEC_ALWAYS_SEND_TO_APPSEC`  | `no`          | multisite | 否   | **始终发送：** 设置为 `yes` 以始终将请求发送到 AppSec，即使存在 IP 级别的决策。   |
+| `CROWDSEC_APPSEC_DROP_UNREADABLE_BODY` | `no`          | multisite | 否   | **丢弃无法读取的请求体：** 设置为 `yes` 时，拒绝请求体无法读取的请求（gRPC，或在 lua-nginx-module 0.10.26 上不带 `Content-Length` 的 HTTP/2+），而不是不带请求体发送给 AppSec。 |
 | `CROWDSEC_APPSEC_SSL_VERIFY`      | `no`          | multisite | 否   | **SSL 验证：** 设置为 `yes` 以验证 AppSec 组件的 SSL 证书。                       |
 
 !!! info "关于操作模式"
     - **实时模式**会为每个传入的请求查询 CrowdSec API，提供实时的保护，但会增加延迟。
     - **流模式**先下载初始快照，再轮询新增和删除的决策以更新本地缓存，从而减少延迟，但应用新决策会略有延迟。
+
+#### 双向 TLS 与决策过滤
+
+- **到本地 API 的 TLS：** `CROWDSEC_API_SSL_VERIFY` 会依据 BunkerWeb 信任的 CA 验证 `https` 的 `CROWDSEC_API` 的证书。默认留空，此时遵循 `CROWDSEC_APPSEC_SSL_VERIFY`（默认 `no`）。设置为 `yes` 或 `no` 则仅对本地 API 生效；`no` 适用于使用自签名证书的本地 API。
+- **客户端证书：** 设置 `CROWDSEC_API_TLS_AUTH=yes` 后，bouncer 向本地 API 出示客户端证书而不是 API 密钥。以 scheduler 可读的文件（`CROWDSEC_API_TLS_CERT`、`CROWDSEC_API_TLS_KEY`）或 base64/PEM 数据（`CROWDSEC_API_TLS_CERT_DATA`、`CROWDSEC_API_TLS_KEY_DATA`）提供证书及未加密的密钥；`CROWDSEC_API_TLS_CERT_PRIORITY` 选择使用哪一组。scheduler 会检查两者是否匹配，并为各实例缓存。若证书对缺失或无效，会记录错误，该服务对本地 API 的请求会像本地 API 不可达时一样失败，而 AppSec 仍会继续检查：绝不会回退到 API 密钥。修改任一 CrowdSec 设置会重新生成缓存副本。AppSec 组件仍使用 API 密钥。
+- **场景过滤：** `CROWDSEC_SCENARIOS_CONTAINING` 和 `CROWDSEC_SCENARIOS_NOT_CONTAINING` 将 bouncer 拉取（stream 模式）或查询（live 模式）的决策限制为场景包含或不包含任一逗号分隔子串的决策。两者默认为空：执行所有决策。
 
 #### 按服务的端点
 
@@ -2881,7 +2906,7 @@ DNSBL（域名系统黑名单）插件通过对照外部 DNSBL 服务器检查�
 | 设置         | 默认值                                              | 上下文    | 多个 | 描述                                                      |
 | ------------ | --------------------------------------------------- | --------- | ---- | --------------------------------------------------------- |
 | `USE_DNSBL`  | `no`                                                | multisite | 否   | 启用 DNSBL：设置为 `yes` 以启用对传入连接的 DNSBL 检查。  |
-| `DNSBL_LIST` | `bl.blocklist.de sbl.spamhaus.org xbl.spamhaus.org` | global    | 否   | DNSBL 服务器：要检查的 DNSBL 服务器域名列表，以空格分隔。 |
+| `DNSBL_LIST` | `bl.blocklist.de sbl.spamhaus.org xbl.spamhaus.org` | multisite | 否   | DNSBL 服务器：要检查的 DNSBL 服务器域名列表，以空格分隔。 |
 
 **忽略列表**
 
@@ -4979,6 +5004,11 @@ ModSecurity 插件将功能强大的 [ModSecurity](https://modsecurity.org) Web 
     ModSecurity 会将完整请求体缓冲到内存中，并且无法为数 GB 的上传设置上限，这可能导致 worker OOM。如果——**并且仅当**——某个反向代理 URL *专门* 用于文件上传（例如专用的 `/upload` 端点），请在该 URL 上设置 `REVERSE_PROXY_MODSECURITY_N: "no"`，以便在其 `location` 块中生成 `modsecurity off;`。不要在混合用途的 URL 上禁用它：否则该 location 提供的所有内容都会失去 WAF 覆盖。
 
     为了在绕过 ModSecurity 后仍保护上传内容，请将其与文件扫描插件配合使用，例如 [ClamAV](https://github.com/bunkerity/bunkerweb-plugins/tree/main/clamav) 或 [VirusTotal](https://github.com/bunkerity/bunkerweb-plugins/tree/main/virustotal)——它们检查上传文件本身，而不是原始请求体。
+
+!!! warning "Range 请求"
+    启用 ModSecurity 期间，连接器会对 BunkerWeb 自身生成的响应（静态文件和缓存响应）忽略 `Range` 和 `If-Range` 请求头，并移除 `Accept-Ranges`。这些响应会完整返回（200 而不是 206），因此客户端无法选择其中哪些字节被检查。未缓存的反向代理请求仍会带着 `Range` 头到达后端，因此后端可以返回 206，且只有该部分可供检查。
+
+    请保持该服务的 ModSecurity 开启。如果某个路径确实需要字节范围（视频、可续传下载），请仅为该路径关闭 ModSecurity：在专用于这些文件的反向代理 URL 上设置 `REVERSE_PROXY_MODSECURITY_N=no`，或添加一个 `server-http` 自定义配置，其中包含该路径的 `location`，并在其中写入 `modsecurity off;`。该路径之外的所有内容仍会被检查。
 
 ### 可用的 CRS 版本
 
@@ -7141,6 +7171,42 @@ SSL 插件为您的 BunkerWeb 保护的网站提供强大的 SSL/TLS 加密功�
 
 !!! warning "协议选择"
     由于已知的漏洞，默认情况下有意禁用了对 SSLv3、TLSv1.0 和 TLSv1.1 等旧协议的支持。只有在您绝对需要支持旧版客户端并了解这样做的安全隐患时，才启用这些协议。
+
+### 后量子密钥交换
+
+在默认的 `SSL_ECDH_CURVE=auto` 下，只要生成配置的 OpenSSL 接受，BunkerWeb 就会把混合组 `X25519MLKEM768`（X25519 加 ML-KEM-768）排在经典组之前提供。混合交换保留 X25519 的保护，并增加后量子部分，因此被记录的流量在未来量子计算机面前依然受到保护。它只在 TLS 1.3 下、且仅与提供该组的客户端协商；其他客户端会回退到经典组。
+
+`auto` 的选择方式：
+
+- 生成配置时，BunkerWeb 使用与 NGINX 应用 `ssl_ecdh_curve` 相同的调用，询问本地 OpenSSL 接受 `X25519MLKEM768`、`X25519`、`prime256v1`、`secp384r1`、`secp521r1` 和 `X448` 中的哪些，并按此顺序写入被接受的组。拒绝 X25519 和 X448 的 FIPS OpenSSL 最终只会得到 NIST 组。
+- 如果没有任何组被接受，则写入 `prime256v1:secp384r1` 并记录一条警告。
+- 除 `auto` 之外的任何值都会原样写入。
+
+该检测在生成配置的主机（Scheduler）上运行，而不是在提供流量的主机上运行，生成的值会发送给所有实例。在 Docker 镜像中两者都使用 OpenSSL 3.5。使用 Linux 软件包时，较新发行版上的 Scheduler 可能生成较旧发行版上的实例不认识的组，此时 NGINX 会拒绝该配置。请让 Scheduler 及其实例使用同一代 OpenSSL，或自行设置 `SSL_ECDH_CURVE`。
+
+| 目标 | OpenSSL | `auto` 是否提供 `X25519MLKEM768` |
+| --- | --- | --- |
+| BunkerWeb、Scheduler 和 all-in-one 镜像（Debian 13 基础） | 3.5.x | 是 |
+| Debian 13 | 3.5.x | 是 |
+| Debian 12 | 3.0.x | 否 |
+| Ubuntu 26.04 | 3.5.x | 是 |
+| Ubuntu 24.04 | 3.0.x | 否 |
+| Ubuntu 22.04 | 3.0.x | 否 |
+| Fedora 44 | 3.5.x | 是 |
+| RHEL 10 | 3.5.x | 是 |
+| RHEL 9 | 3.5.x | 需检查 |
+| RHEL 8 | 1.1.1 | 否 |
+
+RHEL 9 自 9.7 起提供 OpenSSL 3.5，但 Red Hat 在系统加密策略中将混合组设为可选（`update-crypto-policies --set DEFAULT:PQ`）。请按下文方法检查实际协商的组。Linux 软件包使用主机自带的 OpenSSL。
+
+!!! warning "固定取值会移除混合组"
+    诸如 `SSL_ECDH_CURVE=X25519:prime256v1:secp384r1` 这样在加固指南中常见的值会被原样写入，因此不再提供 `X25519MLKEM768`。若要固定自己的列表并保留混合组，请以 `X25519MLKEM768` 开头，且仅限 OpenSSL 接受它的主机。
+
+要检查服务器协商的结果，请在装有 OpenSSL 3.5 或更新版本的机器上运行以下命令。出现 `Negotiated TLS1.3 group: X25519MLKEM768` 一行即表示使用了混合交换：
+
+```bash
+openssl s_client -connect example.com:443 -tls1_3 -groups X25519MLKEM768 </dev/null 2>&1 | grep 'Negotiated TLS1.3 group'
+```
 
 ### 配置示例
 
