@@ -1,0 +1,21 @@
+tests/unit/linux/test_linux_wrapper_symlink_hardening.py
+  s_b55c3315b22e57::t_63c84b85f5e112 287,289-294,299-303
+  s_b55c3315b22e57::t_177097f39874ce 295-297
+  s_b55c3315b22e57::t_22f6f58b4f025c 298
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "32a36da16cbce1022bfd84aacf8d9d39c7adbfe2",
+  "prompts": {},
+  "sessions": {
+    "s_b55c3315b22e57": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27ac9-bd08-7031-b8f9-2a6e74fd6883",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

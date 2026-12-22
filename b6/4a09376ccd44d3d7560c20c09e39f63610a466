@@ -1,0 +1,409 @@
+src/common/core/crowdsec/README.zh.md
+  s_35b59079c77c94::t_913264e67a11b5 393
+  s_d1352624f5d2d3::t_c7e6aabb4c5754 372,414
+  s_227b6302c3c379::t_753eeb8abf3ec9 367-371,373-392,397-406,412-413,415-416
+  s_227b6302c3c379::t_fed6ea8dda1b0d 417
+tests/unit/common/test_crowdsec_behaviour_lua.py
+  s_35b59079c77c94::t_0052dd46286f2b 6,63,72
+tests/unit/jobs/test_crowdsec_port_settings.py
+  s_e7b9f38be76637::t_8329d6a77a4959 1-8,10,13-22,25-65,78-92,94-98,112-119,140-147,154-156,174-191,198-204,211-219,224-232,239-240
+  s_227b6302c3c379::t_60bceb312be43d 277
+  s_f877a3fa598f72::t_3e407179e87fb1 120-139
+  s_8521fc06c03e56::t_4254d27b6a653e 68-76
+  s_d1352624f5d2d3::t_8eadabba6c7af4 93,157-173
+  s_227b6302c3c379::t_a274b1fa492b36 9,11-12,23-24,241-276,278-323
+  s_e7b9f38be76637::t_d036dd9a059e87 66-67,77,99-111,148-153,192-197,205-210,220-223,233-238
+src/common/core/crowdsec/README.fr.md
+  s_227b6302c3c379::t_753eeb8abf3ec9 367-371,373-392,397-406,412-413,415-416
+  s_35b59079c77c94::t_913264e67a11b5 393
+  s_208d28cfca7e84::t_59773269884586 372,414
+  s_227b6302c3c379::t_88dd7f72f7e2f3 417
+src/common/core/crowdsec/cache_partition.lua
+  s_227b6302c3c379::t_753eeb8abf3ec9 20-34,36,38-40,43,60,67-76,83-85
+tests/unit/common/test_crowdsec_bouncer_stream_coverage_lua.py
+  s_35b59079c77c94::t_0052dd46286f2b 139
+  s_227b6302c3c379::t_753eeb8abf3ec9 73
+  s_b2647c475327f1::t_f956c28082a227 23,25-26
+  s_b2647c475327f1::t_9426c6b7505f2f 22,24,27
+docs/de/features.md
+  s_227b6302c3c379::t_753eeb8abf3ec9 2265-2269,2271-2290,2295-2304,2310-2311,2313-2314
+  s_35b59079c77c94::t_913264e67a11b5 2291
+  s_d1352624f5d2d3::t_c7e6aabb4c5754 2270,2312
+  s_227b6302c3c379::t_c7cc42ff630876 2315
+docs/features.md
+  s_35b59079c77c94::t_913264e67a11b5 2328
+  s_d1352624f5d2d3::t_c7e6aabb4c5754 2307,2349
+  s_227b6302c3c379::t_753eeb8abf3ec9 2302-2306,2308-2327,2332-2341,2347-2348,2350-2351
+  s_227b6302c3c379::t_51f50e7df26173 2352
+tests/unit/common/test_request_work_counts_luajit.py
+  s_82b61bd8d11dca::t_68d38f1afcd343 242-243,248-249
+  s_35b59079c77c94::t_0052dd46286f2b 98
+src/common/core/crowdsec/lib/plugins/crowdsec/url.lua
+  s_51a762cc0ee627::t_170b419aaeefde 527
+  s_35b59079c77c94::t_77d83678843a16 5-526
+  s_35b59079c77c94::t_c217cea41b357d 1-4
+src/common/core/crowdsec/lib/sync.lua
+  s_35b59079c77c94::t_2ebc894f70f452 30-33,35-41,81-102,106-120,122-130,132-133,137,140-148,150-157,160-169,172-190,192-200,202-211,213
+  s_35b59079c77c94::t_d36047a9fa283a 1-29,34,42-72,103-105,121,134-136,138-139,158-159,170-171,191,201,212,214-227,229-232
+  s_35b59079c77c94::t_ec529c253205d4 73-80,131,149,228
+src/common/core/crowdsec/jobs/crowdsec-conf.py
+  s_227b6302c3c379::t_753eeb8abf3ec9 17-18,22-23,41-62,66-74,100-104
+src/common/core/crowdsec/lib/LICENSE
+  s_35b59079c77c94::t_c217cea41b357d 1-21
+tests/unit/common/test_crowdsec_ban_captcha_coverage_lua.py
+  s_69d546cfe400c4::t_4972d8c146685b 122-125
+  s_35b59079c77c94::t_0052dd46286f2b 54,67,75,83,88,103,138,163,185
+  s_35b59079c77c94::t_9169d4f520f41f 109-119
+tests/unit/common/test_crowdsec_upstream_port_lua.py
+  s_e7b9f38be76637::t_9ed1aff6f855d2 360-369
+  s_e7b9f38be76637::t_604a7e281047c1 145-150
+  s_e5305f64e04591::t_46a3cfa1486d9b 941-942,961,980,1031,1205,1212,1219,1221-1222,1226,1233
+  s_227b6302c3c379::t_aa1dc8c3e5eeaf 269-290,295-301,305,307-312,314-322,324-333,337-338,341-342,344-345,348,377,379-381,383,511-515,517-518,520-529,531-538,580-584,589-595
+  s_e7b9f38be76637::t_3bf6037c3e8cdd 153-162,164-169,171-174
+  s_e7b9f38be76637::t_a28f39c492a65a 163,170
+  s_baae47e02dd602::t_420543852399c2 761-790,793-794
+  s_35b59079c77c94::t_cb6f251dd68420 874-886,891-900
+  s_e6fefbf0286140::t_7f67033ce56f86 925
+  s_baae47e02dd602::t_fd364b5e1ec79c 791
+  s_e6fefbf0286140::t_641ba90af252b9 926-927
+  s_227b6302c3c379::t_12178e408cb676 291-294,530,539
+  s_227b6302c3c379::t_426403f312ba78 304,306,313,323,334
+  s_e2923c7c92d2e4::t_1807b897728048 735-751,753-760,795-837
+  s_e6fefbf0286140::t_bdacfb2059b98d 1054-1084,1086-1104,1106-1181,1183,1185-1189
+  s_e7b9f38be76637::t_2fe759c3254bf5 351-352,356-358,420-421,465,467-468,472
+  s_e6fefbf0286140::t_1ed1d751068bfb 1182,1184
+  s_227b6302c3c379::t_4474c2ca919be8 585-588
+  s_e7b9f38be76637::t_20fcd5189d6e88 359,370
+  s_e7b9f38be76637::t_d036dd9a059e87 343,346,353-355
+  s_e7b9f38be76637::t_f2e7e768392248 115-141
+  s_35b59079c77c94::t_aefbadab6bdbf5 888-890
+  s_99e238bf1ec0ae::t_21c133afc34655 860-862
+  s_35b59079c77c94::t_6f9a15520c3d43 887
+  s_e5305f64e04591::t_f82b35e4748a78 1020,1037,1217,1231
+  s_e7b9f38be76637::t_c5419390943f1e 178-206,209-232,262-266,371-376
+  s_e7b9f38be76637::t_071cf88c27375b 235-261
+  s_35b59079c77c94::t_d8b7c3c24e299a 596-734,838-843,849-859,863-873
+  s_e5305f64e04591::t_e878b24302b528 901-910,913-924,928-940,943-960,962-979,981-1019,1021-1030,1032-1036,1038-1053,1190-1204,1206-1211,1213-1216,1218,1220,1223-1225,1227-1230,1232
+  s_e2923c7c92d2e4::t_5cd1c04cd2a0e1 752
+  s_baae47e02dd602::t_7732e1437c63bf 792
+  s_e6fefbf0286140::t_dea6718938474a 912
+  s_e6fefbf0286140::t_cb084cbe1cd3a5 1085,1105
+  s_69d546cfe400c4::t_4972d8c146685b 844-848
+  s_e7b9f38be76637::t_bdb57aef80937f 1-114,142-144,151-152,175-177,207-208,233-234,267-268,302-303,335-336,339-340,347,349-350,378,382,384-419,422-464,466,469-471,473-510,540-579
+  s_227b6302c3c379::t_6730805bc60903 516,519
+  s_baae47e02dd602::t_2a0f4e2d1be401 911
+src/common/core/crowdsec/jobs/crowdsec_conf_utils.py
+  s_227b6302c3c379::t_753eeb8abf3ec9 12-14,22,28,30-31,40,48,59-60,63,69-75,107-113,121-122,130,132-190
+  s_d1352624f5d2d3::t_4f5230eef98ba5 21,117-119
+  s_35b59079c77c94::t_ddde39d46d1432 41,64
+tests/unit/README.md
+  s_b2647c475327f1::t_6ef9d662eaac84 179
+src/common/core/crowdsec/lib/plugins/crowdsec/osinfo.lua
+  s_35b59079c77c94::t_c217cea41b357d 1-3
+  s_35b59079c77c94::t_77d83678843a16 4-70
+src/common/core/crowdsec/lib/UPSTREAM.md
+  s_e6fefbf0286140::t_a3adfb1232d4d3 223
+  s_e6fefbf0286140::t_752b5c50cd411b 217-219
+  s_35b59079c77c94::t_7e67f5328cd105 114,119,122,129,136,148,152,154,159,163,167,169,176,182-184,186,190,192,196,199,204,210,227,229,234,239,247,279,282,284
+  s_35b59079c77c94::t_cb6f251dd68420 166
+  s_35b59079c77c94::t_a4a11610c8ddaa 9-15
+  s_e2923c7c92d2e4::t_201172465e087a 220,224
+  s_b2647c475327f1::t_2add3075aa8b58 30-50
+  s_b2647c475327f1::t_6ef9d662eaac84 78,262-274,323
+  s_35b59079c77c94::t_cebfcc6b175e86 301-302,309
+  s_35b59079c77c94::t_124fc4a97dbb15 1-8,16-29,51-77,79-113,115-118,120-121,123-128,130-135,137,140-147,149-151,153,155-158,160-162,164-165,168,170-175,177-181,185,187-189,191,193-195,197-198,200-203,205-209,211-213,225-226,228,230-233,235-238,240-246,248-261,275-278,280-281,283,285-300,303-308,310-311,315-316,321-322,324-328,330-339
+  s_e5305f64e04591::t_730c22f883dbc5 138-139,214-216,221-222,312-314,317-320,329
+docs/fr/features.md
+  s_35b59079c77c94::t_913264e67a11b5 2253
+  s_d1352624f5d2d3::t_c7e6aabb4c5754 2232,2274
+  s_227b6302c3c379::t_753eeb8abf3ec9 2227-2231,2233-2252,2257-2266,2272-2273,2275-2276
+  s_227b6302c3c379::t_6c0835d42d33a3 2277
+src/common/core/crowdsec/lib/plugins/crowdsec/flag.lua
+  s_35b59079c77c94::t_c217cea41b357d 1-3
+  s_35b59079c77c94::t_77d83678843a16 4-46
+src/common/core/crowdsec/lib/plugins/crowdsec/config.lua
+  s_35b59079c77c94::t_c217cea41b357d 1-4
+  s_35b59079c77c94::t_77d83678843a16 9-32,35-46,66,83-88,107,121,135,141-150,164-174,180,182-186,191-192
+  s_24ea8a975be2bd::t_aeac614d2fb3bf 55-57
+  s_35b59079c77c94::t_8e1f1ade70a778 8,33-34,131-134,136
+src/common/core/crowdsec/plugin.json
+  s_35b59079c77c94::t_ddde39d46d1432 232-239,302-303
+  s_d1352624f5d2d3::t_4f5230eef98ba5 37-38,41-43
+  s_227b6302c3c379::t_753eeb8abf3ec9 35-36,39-40,44-101,148-156,167-186,240,296-301,304
+tests/unit/test_secret_setting_catalog.py
+  s_227b6302c3c379::t_753eeb8abf3ec9 45-47
+src/common/core/crowdsec/README.es.md
+  s_35b59079c77c94::t_913264e67a11b5 389
+  s_227b6302c3c379::t_753eeb8abf3ec9 363-367,369-388,393-402,408-409,411-412
+  s_d1352624f5d2d3::t_c7e6aabb4c5754 368,410
+  s_227b6302c3c379::t_ddb62ba37aa426 413
+src/common/core/crowdsec/lib/crowdsec.lua
+  s_35b59079c77c94::t_a36ada96a18855 700-709,715-718,737-746,757,804-808,811
+  s_35b59079c77c94::t_ec529c253205d4 880
+  s_e5305f64e04591::t_d79e4a14dfc547 767-770
+  s_35b59079c77c94::t_5a5ba71e6a13ff 60,421,430-450,455-468,471,482
+  s_35b59079c77c94::t_16913f84dd5198 45-59,61-71,143
+  s_35b59079c77c94::t_29de202657b135 81,112-142,153-154,208-221,223,225,227-233,243-246,315,317-318,320-326,328-329,331-333,335,338-347,349,351-384,387-391,393,396-399,401,418-419,565-566,593-594,596,598-605,612-626,630-632,710-714,722-736,747-756,862
+  s_35b59079c77c94::t_e0187a6e3feb31 7-9,13,16-23
+  s_35b59079c77c94::t_478f2152ee3629 469-470,486-488,518,537,544-564
+  s_35b59079c77c94::t_9a72dea2142fe2 149,186,222,224,226,234-242
+  s_35b59079c77c94::t_f6e546dd3e9fb1 812-813
+  s_35b59079c77c94::t_c217cea41b357d 1-4
+  s_35b59079c77c94::t_707bdf8b0f825c 542-543
+  s_35b59079c77c94::t_cb6f251dd68420 451-454
+  s_e5305f64e04591::t_b7d74d1736d413 719-721
+src/common/core/crowdsec/lib/plugins/crowdsec/live.lua
+  s_35b59079c77c94::t_c217cea41b357d 1-4
+  s_35b59079c77c94::t_de375b83cc60a5 5-14,18-57,59-83,85-106,108-114,117
+  s_35b59079c77c94::t_77d83678843a16 15-17,58,84,107,115-116,118-120
+src/common/core/crowdsec/lib/plugins/crowdsec/metrics.lua
+  s_e2923c7c92d2e4::t_ca62a6d3c526c8 12-15,305,314-315,329-332
+  s_e6fefbf0286140::t_32be83da445810 166
+  s_baae47e02dd602::t_3da7ece582b169 306-313
+  s_35b59079c77c94::t_a5ab31c8f288e4 16-20,25-29,31-35,43-44,47-49,129-131,134-140,153,159,172,174,176-178,181,183-187,193,195,217-221,224-225,227,233-240,243-244,251-255,259,273-277,280,283-289,292,294-295,298-300,302-304,316-319,322-328,333,335-345,347-348
+  s_e6fefbf0286140::t_14eac0e79e385f 61-73,75,77-90,92-93
+  s_e5305f64e04591::t_aa143f9b6ae4ce 21-24,45-46,50-60,74,76,91,94-128,160,163,165,167-170,173,179-180,182,188-192,245,278-279,334,346
+  s_35b59079c77c94::t_77d83678843a16 5-11,30,36-42,132-133,141-152,154-158,161-162,164,171,175,194,196-216,222-223,226,228-232,241-242,246-250,256-258,260-272,281-282,290-291,293,296-297,301,320-321,349-350
+  s_35b59079c77c94::t_c217cea41b357d 1-4
+src/common/core/crowdsec/lib/plugins/crowdsec/challenge.lua
+  s_35b59079c77c94::t_c217cea41b357d 1-3
+  s_35b59079c77c94::t_77d83678843a16 4-48
+src/common/core/crowdsec/crowdsec.lua
+  s_35b59079c77c94::t_e33b85bc1c7a95 3,33,180,302-307
+  s_35b59079c77c94::t_b37c003b4e0689 308-309
+src/common/core/crowdsec/README.de.md
+  s_227b6302c3c379::t_753eeb8abf3ec9 365-369,371-390,395-404,410-411,413-414
+  s_35b59079c77c94::t_913264e67a11b5 391
+  s_d1352624f5d2d3::t_c7e6aabb4c5754 370,412
+  s_227b6302c3c379::t_6898c2cc7324e5 415
+tests/unit/common/test_crowdsec_control_already_absent_lua.py
+  s_35b59079c77c94::t_c0287264dc83cb 173
+tests/unit/lua_crowdsec_fakes.lua
+  s_35b59079c77c94::t_0052dd46286f2b 225,258,271,276,278,287-288,413-414,420,484,487
+  s_227b6302c3c379::t_753eeb8abf3ec9 32-34
+tests/unit/test_lua_crowdsec_rewritten.lua
+  s_35b59079c77c94::t_0052dd46286f2b 28
+docs/es/features.md
+  s_35b59079c77c94::t_913264e67a11b5 2316
+  s_d1352624f5d2d3::t_c7e6aabb4c5754 2295,2337
+  s_227b6302c3c379::t_753eeb8abf3ec9 2290-2294,2296-2315,2320-2329,2335-2336,2338-2339
+  s_227b6302c3c379::t_fb2b25c90027dd 2340
+src/common/core/crowdsec/README.md
+  s_208d28cfca7e84::t_59773269884586 374,416
+  s_227b6302c3c379::t_753eeb8abf3ec9 369-373,375-394,399-408,414-415,417-418
+  s_35b59079c77c94::t_913264e67a11b5 395
+  s_227b6302c3c379::t_f8f3d05715c492 419
+src/common/core/crowdsec/misc/crowdsec.conf
+  s_d1352624f5d2d3::t_4f5230eef98ba5 3-5
+  s_35b59079c77c94::t_ddde39d46d1432 23-24
+  s_227b6302c3c379::t_753eeb8abf3ec9 6-8,18-21,58
+src/common/core/crowdsec/lib/plugins/crowdsec/captcha.lua
+  s_35b59079c77c94::t_77d83678843a16 5-27,30,33,36,39-42,44-45,48,53-56,79,108,112-115
+  s_35b59079c77c94::t_c217cea41b357d 1-4
+  s_35b59079c77c94::t_bba14fa711feaa 28-29,31-32,34-35,37-38,43,46-47,49-52,57-78,80-107,109-111
+docs/zh/features.md
+  s_227b6302c3c379::t_753eeb8abf3ec9 2300-2304,2306-2325,2330-2339,2345-2346,2348-2349
+  s_d1352624f5d2d3::t_c7e6aabb4c5754 2305,2347
+  s_35b59079c77c94::t_913264e67a11b5 2326
+  s_227b6302c3c379::t_828c1b84e75d96 2350
+src/common/core/crowdsec/lib/plugins/crowdsec/ban.lua
+  s_35b59079c77c94::t_77d83678843a16 5-81
+  s_35b59079c77c94::t_c217cea41b357d 1-4
+src/common/core/crowdsec/lib/plugins/crowdsec/template.lua
+  s_51a762cc0ee627::t_170b419aaeefde 16
+  s_35b59079c77c94::t_77d83678843a16 4-15
+  s_35b59079c77c94::t_c217cea41b357d 1-3
+tests/unit/common/test_crowdsec_iputils_bitop_coverage_lua.py
+  s_35b59079c77c94::t_0052dd46286f2b 16
+  s_b2647c475327f1::t_692fbd3b0c07ac 21,114,139,156
+  s_b2647c475327f1::t_3f88ac94b79429 1,4-5,14,23,25-27,74,77,157-171,173-181,183-193,195-200
+  s_b2647c475327f1::t_2add3075aa8b58 172,182,194,201
+src/common/core/crowdsec/lib/decision_cache.lua
+  s_227b6302c3c379::t_753eeb8abf3ec9 11-15,17,21-22
+  s_35b59079c77c94::t_edd49f57b28129 154-178
+  s_35b59079c77c94::t_ec529c253205d4 134-136
+  s_35b59079c77c94::t_0cd7f4aee80441 179
+tests/unit/common/test_crowdsec_url_coverage_lua.py
+  s_35b59079c77c94::t_0052dd46286f2b 8
+src/common/core/crowdsec/control.lua
+  s_227b6302c3c379::t_753eeb8abf3ec9 184-187,193-197,214,216-226
+src/common/core/crowdsec/lib/plugins/crowdsec/iputils.lua
+  s_35b59079c77c94::t_c217cea41b357d 1-5
+  s_b2647c475327f1::t_200de13df0ba06 10-13,88,95,160,190-193
+  s_35b59079c77c94::t_77d83678843a16 6-9,14-87,89-94,96-122,131-142,144-159,161-189,194-213
+  s_35b59079c77c94::t_41f3928ff7c18f 123-130,143
+src/common/core/crowdsec/lib/plugins/crowdsec/utils.lua
+  s_35b59079c77c94::t_cb503c3fa97035 65-66,68,72-74,77,99,101-105,110-115,118-127,132-133,136-141,143-145
+  s_35b59079c77c94::t_77d83678843a16 5-64,67,69-71,75-76,78-98,100,106-109,116-117,128-131,134-135,142,146-232
+  s_35b59079c77c94::t_c217cea41b357d 1-4
+src/common/core/crowdsec/lib/plugins/crowdsec/stream.lua
+  s_35b59079c77c94::t_d8537b7278de3c 5-11,14,16-42,44-49,51-66,69-71,73-83,85-89,91-121,124-125,128-131,134
+  s_35b59079c77c94::t_ec529c253205d4 67-68
+  s_35b59079c77c94::t_77d83678843a16 13,15,43,50,72,84,90,122-123,126-127,132-133,135-137
+  s_35b59079c77c94::t_40b39f024c2f5a 12
+  s_35b59079c77c94::t_c217cea41b357d 1-4
+src/common/core/crowdsec/tls_client.lua
+  s_35b59079c77c94::t_22524d59e6b6d5 40-43,57-63,76-80
+  s_e7b9f38be76637::t_8c57937897c7bc 1-39,44-56,64-75,81-83
+tests/unit/common/test_crowdsec_lib_helpers_coverage_lua.py
+  s_24ea8a975be2bd::t_aeac614d2fb3bf 66-68,82
+  s_35b59079c77c94::t_57c915226dbd4c 74-76
+CHANGELOG.md
+  s_227b6302c3c379::t_753eeb8abf3ec9 11,29,53-55
+  s_35b59079c77c94::t_e987cae45b2f4f 30,92
+  s_d1352624f5d2d3::t_8eadabba6c7af4 28
+tests/unit/common/test_crowdsec_bouncer_live_coverage_lua.py
+  s_35b59079c77c94::t_d8b7c3c24e299a 98
+  s_35b59079c77c94::t_9169d4f520f41f 393-399,401-412,414-415,417-428
+  s_b2647c475327f1::t_f956c28082a227 34,36-37
+  s_b2647c475327f1::t_9426c6b7505f2f 33,35,38
+  s_227b6302c3c379::t_753eeb8abf3ec9 71,134-138,271-273
+  s_35b59079c77c94::t_94e9c364c9395f 400,413,416
+  s_35b59079c77c94::t_0052dd46286f2b 152
+  s_35b59079c77c94::t_e9b7c198142ef4 390-392
+  s_35b59079c77c94::t_22c1d444703ad7 429
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b64a09376ccd44d3d7560c20c09e39f63610a466",
+  "prompts": {},
+  "sessions": {
+    "s_208d28cfca7e84": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27928-301c-7391-b7aa-ffd1989799d7",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_227b6302c3c379": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa04f582-5007-43b7-b7d9-a9ed303f735e",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_24ea8a975be2bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "acd92c72-872c-4407-8832-238c9213d3d9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_35b59079c77c94": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ebf0a88f-0dd7-4201-90fe-da1046c983e1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_51a762cc0ee627": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27939-9599-7523-9179-90232faf6dcd",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_69d546cfe400c4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ab36cdca-a172-4ee6-a522-89bdc289bd05",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_82b61bd8d11dca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1ffb351f-879d-4e19-be0e-115568718ac0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_8521fc06c03e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "10ed045f-0bb1-4845-a452-8e4981b21a12",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_99e238bf1ec0ae": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27937-f92f-7912-85aa-171ce56351b5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_b2647c475327f1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6d524385-6702-47ec-9970-3da767248a37",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_baae47e02dd602": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "acd30f67-0314-4010-8342-b6cb9edbe273",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_d1352624f5d2d3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0af62986-674a-42a1-96fc-561165bc523d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e2923c7c92d2e4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a016986-2369-45fe-b869-9b9c4c59e00c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e5305f64e04591": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5285d877-48fe-4f3d-bb6c-4f8f4df9df01",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e6fefbf0286140": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1f4b49c4-4c2b-4f6d-959c-3ab00e30aece",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e7b9f38be76637": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7572ed5f-6bcb-48cf-afce-7b7944cff235",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_f877a3fa598f72": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27939-a19d-7500-b730-f23a1b1774c9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

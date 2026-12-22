@@ -1,0 +1,382 @@
+src/deps/src/modsecurity/test/test-cases/regression/operator-rxGlobal.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 276-725
+src/deps/src/modsecurity/src/utils/regex.h
+  s_a2dd9a8260379d::t_ea52c39707ca33 74-75
+src/deps/src/modsecurity/src/utils/msc_tree.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 942,954,965,982,1003,1017,1044,1124,1129,1137,1144
+src/deps/src/modsecurity/test/test-cases/data/setvar-error-onearg.lua
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-5
+src/deps/misc/modsecurity-transaction-h.patch
+  s_a2dd9a8260379d::t_ea52c39707ca33 1
+src/deps/src/modsecurity/test/test-cases/data/geo/README.txt
+  s_a2dd9a8260379d::t_ea52c39707ca33 5-28
+src/common/core/modsecurity/README.zh.md
+  s_fe8a26ee2e936c::t_1ca4d92d7f7abb 75,77,79
+  s_fe8a26ee2e936c::t_41e5a1bb3558f9 78
+  s_6113d1cc77fd6f::t_44855b68925b74 76
+src/deps/src/modsecurity-nginx/win32/README.md
+  s_a2dd9a8260379d::t_ea52c39707ca33 7-8,10-11,22-23,29-30,33-37,44-181,183-277,287-301,318
+src/deps/src/modsecurity/SECURITY.md
+  s_a2dd9a8260379d::t_ea52c39707ca33 9-18
+src/deps/src/modsecurity/test/test-cases/regression/variable-MULTIPART_UNMATCHED_BOUNDARY.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 5,56-421,426-725
+src/deps/src/modsecurity/src/operators/operator.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 24,74-110,113,117-124,153-154,160-164,168-169,174-176
+src/deps/src/modsecurity/test/test-cases/regression/request-body-parser-without-library.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-448
+src/deps/src/modsecurity-nginx/win32/docker/build-nginx.sh
+  s_a2dd9a8260379d::t_ea52c39707ca33 3,5-9,11-14,16-21,23,26,29,51-53,61-67
+src/deps/src/modsecurity/test/test-cases/regression/variable-MULTIPART_INVALID_HEADER_FOLDING.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 58
+src/deps/src/modsecurity/test/test-cases/regression/request-body-parser-multipart-truncated.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-55
+src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_header_filter.c
+  s_a2dd9a8260379d::t_ea52c39707ca33 4,27-31,41,151-181,187-189,199-204,207,210,214-221,226,243-249,254-275,278-335,348-360,366,380-383,387-388,408-436,442,457-485,488-490,501,510,518,523,542-587,590-595,597-601,603,605-621,624-756,763-767,772-918,923,926-927,930,934,939-950,962,974,982-997,1000-1002,1022-1025,1041-1048,1051-1055,1057-1079,1090-1093,1101-1105,1112-1186,1209
+src/deps/src/modsecurity/test/test-cases/regression/variable-FILES_TMP_CONTENT.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-569
+src/deps/src/modsecurity/modsecurity.conf-recommended
+  s_a2dd9a8260379d::t_ea52c39707ca33 43-44,52-53,88,104-156,172,195-196,200-202
+src/deps/src/modsecurity/test/test-cases/data/lua-getvar-tx-rule-id.lua
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-5
+src/deps/src/modsecurity/test/test-cases/regression/variable-MULTIPART_FILENAME_CHARSET.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 51,104,157,637
+src/deps/src/modsecurity/test/test-cases/regression/operator-rx-dollar-endonly.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-94
+src/deps/src/modsecurity/headers/modsecurity/variable_value.h
+  s_a2dd9a8260379d::t_ea52c39707ca33 115-119
+src/deps/src/modsecurity/src/collection/backend/in_memory-per_process.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 25,197-221,224-226,233-240
+src/deps/src/modsecurity/test/test-cases/data/lua-getvars-rule-id.lua
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-5
+src/deps/src/modsecurity/test/test-cases/data/pm-fail-links.data
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-5
+src/deps/src/modsecurity/src/utils/acmp.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 69-70,239-240,244,264-273,276-283,285-287,297,358,434-435,446-447
+src/deps/src/modsecurity/test/test-cases/regression/misc-lua-getvar-unknown-variable.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-324
+src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_common.h
+  s_a2dd9a8260379d::t_ea52c39707ca33 4,60,86-88,104-117,119,122-161,165-175,182-191,199-204,207,213-217,221-224,266-268
+src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_access.c
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-1224
+src/deps/src/modsecurity/src/utils/string.h
+  s_a2dd9a8260379d::t_ea52c39707ca33 106-121
+src/deps/src/modsecurity/src/collection/backend/lmdb.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 388-389,583-607,618-620,646-650,658-659
+src/deps/deps.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 246,248,253,255-256
+src/deps/src/modsecurity/src/parser/seclang-parser.yy
+  s_a2dd9a8260379d::t_ea52c39707ca33 1718-1719
+src/deps/src/modsecurity/src/utils/ip_tree.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 67,98,142-143
+src/deps/src/modsecurity/src/utils/regex.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 90,94-95,107,168,179,186-201,251-258,271-273,328-330,332-353,355-388,396,402-409
+src/deps/src/modsecurity/test/test-cases/regression/variable-OUTBOUND_DATA_ERROR.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 122
+src/deps/src/modsecurity/test/test-cases/regression/misc-escaped-quote-after-macro-expansion.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 214
+src/deps/src/modsecurity-nginx/.oss-scanner/threat_model.md
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-110
+src/deps/src/modsecurity/examples/simple_example_using_c/basic_rules.conf
+  s_a2dd9a8260379d::t_ea52c39707ca33 67,72
+src/deps/src/modsecurity/src/rule_with_operator.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 51,86-88,173-175,184-185,268-270,281-283,304-305,308-309
+src/deps/src/modsecurity/src/operators/rx_global.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 29-33,37,61,68-73,86,88-92,108-110,114
+src/deps/src/modsecurity/test/test-cases/data/setvar-error-table.lua
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-5
+src/deps/misc/modsecurity-nginx-config.patch
+  s_a2dd9a8260379d::t_dfc92b17213e00 1
+src/deps/src/modsecurity/test/test-cases/regression/operator-rx.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 470-659
+src/deps/src/modsecurity-nginx/win32/docker/Dockerfile
+  s_a2dd9a8260379d::t_ea52c39707ca33 8,27-29,39-44,49-51,55,58,62-64,67-68,70-71,75-77,85-90,95-96,135,140-155,158,163-164,166-169,181-182,185-186
+src/deps/src/modsecurity/.oss-scanner/threat_model.md
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-166
+src/deps/src/modsecurity/src/operators/rx.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 29-33,37,61,68-73,87,89-93
+src/deps/src/modsecurity/test/test-cases/regression/auditlog-producer.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-56
+src/common/core/modsecurity/README.md
+  s_fe8a26ee2e936c::t_1ca4d92d7f7abb 75,77,79
+  s_6113d1cc77fd6f::t_44855b68925b74 76
+  s_fe8a26ee2e936c::t_41e5a1bb3558f9 78
+src/deps/src/modsecurity/test/test-cases/regression/variable-variation-exclusion.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 117-234
+src/deps/misc/modsecurity-transaction-cc.patch
+  s_a2dd9a8260379d::t_ea52c39707ca33 1
+src/deps/misc/modsecurity.patch
+  s_a2dd9a8260379d::t_ea52c39707ca33 1,4,6-8,10,12,15
+src/deps/src/modsecurity/test/test-cases/regression/issue-3601.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-528
+src/deps/src/modsecurity/test/test-cases/regression/operator-ipMatch-nul.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-1016
+src/deps/src/modsecurity/test/regression/regression.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 297-308,321-332,451-458
+src/deps/src/modsecurity/test/test-cases/regression/variable-MULTIPART_STRICT_ERROR.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 527,532,630-631,637,683-684,690,736-737,743,793-794,800,850-851,857-1767
+src/deps/src/modsecurity/test/test-cases/regression/collection-regular_expression_key_escape.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-222
+src/deps/src/modsecurity/test/test-cases/regression/config-update-target-by-id-regex.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-915
+src/deps/src/modsecurity/test/test-cases/unit/operator-ipmatch-nul.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-58
+src/deps/src/modsecurity/src/engine/lua.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 28,270-278,306-313,353-355,358-359,361-365,367-369,372-374,386,426-429
+src/deps/src/modsecurity/src/actions/set_sid.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 35
+src/deps/src/modsecurity/test/test-cases/regression/request-body-parser-multipart.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 62,120,178,236,294,351,690,750,809,868,927,1040,1102,1163,1225,1287,1349,1411,1472,1528,1533,1535,1590,1595,1597,1653,1658,1660,1716,1721,1723,1779,1784,1786,1842,1847,1849,1905,1910,1912,1968,1973,1975,2031,2036,2038,2094,2099,2101,2157,2162,2164,2220,2225,2227,2283,2288,2290,2356,2361,2363,2428,2433,2435,2514,3418,3438,3464,3469-3985
+src/deps/src/modsecurity/README.md
+  s_a2dd9a8260379d::t_ea52c39707ca33 118-127,459-465
+src/deps/src/modsecurity/Makefile.am
+  s_a2dd9a8260379d::t_ea52c39707ca33 63,71
+src/deps/src/modsecurity/test/test-cases/regression/config-update-target-by-id.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 178,221-265,271-545
+src/deps/src/modsecurity/test/test-cases/regression/offset-variable-replaced.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-279
+src/deps/src/modsecurity/test/test-cases/unit/operator-pm-fail-links.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-100
+src/deps/src/modsecurity/test/test-cases/regression/operator-verifycpf.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 47-138
+src/deps/src/modsecurity/test/test-suite.in
+  s_a2dd9a8260379d::t_ea52c39707ca33 29,32-33,45,48,51,55,85,91,94,100,102-104,107,117,119-120,122,133,149,226-229
+src/deps/src/modsecurity/test/test-cases/data/lua-getvar-rule-id.lua
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-9
+src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_module.c
+  s_a2dd9a8260379d::t_ea52c39707ca33 4,36-40,43,195-243,269-302,306-313,318-322,325-329,332-348,351-355,357-377,384-404,408-421,424-425,438-446,448-452,459-471,482,486-493,498-499,502-530,532-533,572-590,598,606-610,613,618,627-632,674-677,679,684,713-716,718,723,757-760,762,767,803-809,845,851-866,906-908,921-922,934-950,967-996,1033-1035,1105,1108,1115-1116,1136-1168,1189-1238,1252-1256
+src/deps/src/modsecurity/src/actions/transformations/normalise_path.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 18-19,30-43,45-51,54,57,59-61,63-67,69-70,72-76,78-81,83-86,88-90,93-100,102-104,106-107,110-117,119-122,125-128,130
+src/deps/src/modsecurity/test/test-cases/regression/action-ctl_rule_remove_target_by_tag.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 337-426
+src/deps/src/modsecurity/test/test-cases/regression/operator-ipMatchFromFile.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 140-184
+src/deps/src/modsecurity/test/test-cases/regression/request-body-parser-xml-into-args.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-330
+src/deps/src/modsecurity/test/test-cases/regression/config-upload_file_mode.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-159
+src/deps/src/modsecurity/test/test-cases/regression/variable-INBOUND_DATA_ERROR.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 106
+src/deps/src/modsecurity/src/actions/set_rsc.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 35
+src/deps/src/modsecurity/test/test-cases/regression/transformation-normalise-path.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-1650
+src/deps/src/modsecurity/test/test-cases/regression/variable-RESPONSE_BODY.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 90-134
+src/deps/src/modsecurity/test/test-cases/regression/collection-lua.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 313-527
+src/deps/src/modsecurity/test/test-cases/regression/operator-pm-rule-matched-phrase.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-90
+src/deps/src/modsecurity/src/actions/set_uid.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 35
+src/deps/src/modsecurity/build/win32/CMakeLists.txt
+  s_a2dd9a8260379d::t_ea52c39707ca33 39,97,165-172,303-325
+src/deps/src/modsecurity/src/operators/validate_byte_range.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 138-142
+src/deps/src/modsecurity/headers/modsecurity/rules_set_properties.h
+  s_a2dd9a8260379d::t_ea52c39707ca33 34,100,195-221,638
+src/deps/src/modsecurity/src/request_body_processor/xml.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 170,177-196,309-311,361,381,384
+src/deps/src/modsecurity/src/request_body_processor/multipart.h
+  s_a2dd9a8260379d::t_ea52c39707ca33 60,74,81,83-84,165-199,216-221,300
+src/deps/src/modsecurity-nginx/.travis.yml
+  s_a2dd9a8260379d::t_ea52c39707ca33 20,34-35,40-41
+src/deps/src/modsecurity/test/test-cases/regression/config-response_body_phase4.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-406
+src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_body_filter.c
+  s_a2dd9a8260379d::t_ea52c39707ca33 4,62-85,130-137,169-170,183-190,202,208,216-222
+CHANGELOG.md
+  s_fe8a26ee2e936c::t_1ca4d92d7f7abb 16,18-19
+  s_a32063221b7127::t_7529e92d0f6b82 17
+src/deps/src/modsecurity/test/test-cases/regression/collection-regular_expression_key_scope.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-394
+src/deps/src/modsecurity/src/request_body_processor/xml.h
+  s_a2dd9a8260379d::t_ea52c39707ca33 99
+src/deps/src/modsecurity-nginx/README.md
+  s_a2dd9a8260379d::t_ea52c39707ca33 2,4,24,41-56,62,76-180,244,252-294,340-452,466,490,496,501-503,509-514,520-522,529-530,535-536
+src/deps/src/modsecurity/CHANGES
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-134
+src/deps/src/modsecurity/test/test-cases/regression/config-secrequestbodyaccess.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-227
+src/deps/src/modsecurity/test/test-cases/regression/request-body-parser-multipart-part-header-error.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-395
+src/deps/src/modsecurity/headers/modsecurity/transaction.h
+  s_a2dd9a8260379d::t_ea52c39707ca33 435-438,440
+src/deps/misc/modsecurity-nginx-http3.patch
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-3,7,15-18,20-21,23-29,33-35
+src/deps/src/modsecurity/test/test-cases/regression/operator-pm-rule-fail-links.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-178
+src/deps/src/modsecurity/configure.ac
+  s_a2dd9a8260379d::t_ea52c39707ca33 83,287-291,313
+src/deps/src/modsecurity/test/test-cases/unit/operator-pm-matched-phrase.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-83
+src/deps/misc/modsecurity-nginx-log.patch
+  s_a2dd9a8260379d::t_ea52c39707ca33 1
+src/deps/src/modsecurity/src/anchored_set_variable.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 19,21,72-90,93-94,96,98,111-112,115,121,135-139,141-145,163,169,171,184,191,197
+src/deps/src/modsecurity/test/regression/regression_test.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 185,201,264,270-273,419,432
+src/deps/src/modsecurity/src/collection/backend/lmdb.h
+  s_a2dd9a8260379d::t_ea52c39707ca33 120-126,129-131
+src/deps/src/modsecurity-nginx/SECURITY.md
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-73
+src/deps/src/modsecurity/headers/modsecurity/collection/collection.h
+  s_a2dd9a8260379d::t_ea52c39707ca33 183-185
+src/deps/src/modsecurity/src/utils/msc_tree.h
+  s_a2dd9a8260379d::t_ea52c39707ca33 26-27,100,102-104
+src/deps/src/modsecurity/.oss-scanner/Dockerfile
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-37
+src/deps/src/modsecurity/src/collection/backend/in_memory-per_process.h
+  s_a2dd9a8260379d::t_ea52c39707ca33 102-108,125-128
+src/deps/src/modsecurity-nginx/win32/docker/.gitattributes
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-4
+src/deps/src/modsecurity/test/test-cases/data/setvar-tx.lua
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-6
+src/deps/src/modsecurity/src/rule_message.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 33,45,47-49,59-62
+src/deps/src/modsecurity/test/test-cases/regression/action-ctl_rule_remove_target_by_id.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 426-560
+src/deps/src/modsecurity/src/anchored_variable.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 42
+src/deps/src/modsecurity/src/modsecurity.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 45-71,107,150-153,155
+src/common/core/modsecurity/README.de.md
+  s_fe8a26ee2e936c::t_1ca4d92d7f7abb 75,77,79
+  s_fe8a26ee2e936c::t_41e5a1bb3558f9 78
+  s_6113d1cc77fd6f::t_44855b68925b74 76
+src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_log.c
+  s_a2dd9a8260379d::t_ea52c39707ca33 4,40-52,56,81-171,176,179-188
+  s_a2dd9a8260379d::t_9e187ed20a45c7 189
+src/deps/src/modsecurity/src/operators/operator.h
+  s_a2dd9a8260379d::t_ea52c39707ca33 29-33,136-155,157,168-176
+src/deps/src/modsecurity/src/operators/verify_svnr.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 95
+src/deps/src/modsecurity/test/test-cases/data/lua-getvar-unknown.lua
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-9
+src/deps/src/modsecurity/test/test-cases/data/lua-getvars-rule.lua
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-5
+src/deps/src/modsecurity/src/request_body_processor/multipart.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 35,50-53,55,90,100,137,155-160,173-179,289-336,341,353,370,379,384,390,394-399,409,421-433,448,462,468-472,489-490,497-498,524,541-542,548,550-553,566,584,594,598,612-619,627,738-739,742,758-760,839,855,871,909,913,916-917,921,926-927,930-932,943,946-956,958-961,963,996,1030,1059,1071,1081,1100-1102,1123,1360-1371,1380-1386,1392-1398,1799-1817,1872-1876,1892-1896,1918,1931
+src/deps/src/modsecurity/src/operators/ip_match.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 21,42-70
+src/deps/src/modsecurity/test/test-cases/data/lua-getvar-name-from-request.lua
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-8
+src/deps/src/modsecurity/test/test-cases/regression/config-body_limits.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 43,89,374,420,826-1820
+src/deps/src/modsecurity/src/operators/verify_ssn.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 127
+src/deps/src/modsecurity/test/test-cases/regression/offset-variable.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 2565-2692
+src/deps/src/modsecurity/test/test-cases/regression/operator-detectxss.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 416-1090
+src/deps/src/modsecurity-nginx/.oss-scanner/Dockerfile
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-55
+src/deps/src/modsecurity/test/test-cases/regression/variable-MULTIPART_FILENAME.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 329,382,435
+src/common/core/modsecurity/README.es.md
+  s_fe8a26ee2e936c::t_1ca4d92d7f7abb 75,77,79
+  s_6113d1cc77fd6f::t_44855b68925b74 76
+  s_fe8a26ee2e936c::t_41e5a1bb3558f9 78
+src/deps/src/modsecurity/src/operators/verify_cpf.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 125
+src/deps/src/modsecurity/test/test-cases/data/setvar-error-nodot.lua
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-5
+src/deps/src/modsecurity/src/utils/geo_lookup.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 270-277
+src/deps/src/modsecurity/test/test-cases/regression/variable-GEO.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 865-910
+src/deps/src/modsecurity/src/parser/seclang-parser.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 3184-3185,3188,3192,3198,3202,3206,3210,3214,3218,3222,3226,3230,3234,3238,3242,3253,3257,3264,3268,3273,3277,3331,3335,3342,3346,3351,3355,3389,3393,3397,3401,3405,3409,3414,3418,3424,3428,3434,3438,3444,3448,3455,3459,3466,3470,3474,3478,3482,3486,3490,3494,3498,3502,3506,3510,3514,3518,3522,3526,3530,3534,3538,3542,3546,3550,3554,3558,3562,3566,3570,3574,3578,3582,3586,3590,3594,3598,3602,3606,3610,3614,3618,3622,3626,3630,3634,3638,3642,3646,3650,3654,3658,3662,3666,3670,3674,3678,3682,3686,3690,3694,3698,3702,3706,3710,3714,3718,3722,3726,3730,3734,3738,3742,3746,3750,3754,3758,3762,3766,3770,3774,3778,3782,3786,3790,3794,3798,3802,3806,3810,3814,3818,3822,3826,3830,3834,3838,3842,3846,3850,3854,3858,3862,3866,3870,3874,3878,3882,3886,3890,3894,3898,3902,3906,3910,3914,3918,3922,3926,3930,3934,3938,3942,3946,3950,3954,3958,3962,3966,3970,3974,3978,3982,3986,3990,3994,3998,4002,4006,4010,4014,4018,4022,4026,4030,4034,4038,4042,4046,4050,4054,4058,4062,4066,4070,4074,4078,4082,4086,4090,4094,4098,4102,4106,4110,4114,4118,4122,4126,4130,4134,4138,4142,4146,4150,4154,4158,4162,4166,4170,4174,4178,4182,4186,4190,4194,4198,4202,4206,4210,4214,4218,4222,4226,4230,4234,4238,4242,4246,4250,4254,4258,4262,4266,4270,4274,4278,4282,4286,4290,4294,4298,4302,4306,4310,4314,4318,4322,4326,4330,4334,4338,4342,4346,4350,4354,4358,4362,4366,4370,4374,4378,4382,4386,4390,4394,4398,4402,4406,4410,4414,4418,4422,4426,4430,4434,4438,4442,4446,4450,4454,4458,4462,4466,4470,4474,4478,4482,4486,4490,4494,4498,4502,4506,4510,4514,4518,4522,4526,4530,4534,4538,4542,4546,4550,4554,4558,4562,4566,4570,4574,4578,4582,4586,4590,4594,4598,4602,4606,4610,4614,4618,4622,4626,4630,4634,4638,4642,4646,4650,4654,4658,4662,4666,4670,4674,4678,4682,4686,4690,4694,4698,4702,4706,4710,4714,4718,4722,4726,4730,4734,4738,4742,4746,4750,4754,4758,4762,4766,4770,4774,4778,4782,4786,4790,4794,4798,4802,4806,4810,4814,4818,4822,4829,4833,4840,4844,4851,4855,4862,4866,4873,4877,4884,4888,4895,4899,4906,4910,4917,4921,4928,4932,4939,4943,4950,4954,4961,4965,4969,4973,4977,4981,4985,4989,4993,4997,5001,5005,5009,5013,5017,5021,5026,5030,5034,5038,5043,5047,5051,5055,5059,5063,5067,5071,5075,5079,5084,5088,5093,5097,5101,5105,5109,5113,5117,5121,5125,5129,5133,5137,5141,5145,5149,5153,5157,5161,5165,5169,5173,5177,5181,5185,5189,5193,5197,5201,5205,5209,5213,5217,5221,5225,5229,5233,5237,5241,5245,5249,5253,5257,5261,5265,5269,5273,5277,5281,5285,5289,5293,5297,5301,5305,5309,5313,5317,5321,5325,5329,5333,5337,5341,5345,5349,5353,5357,5361,5365,5369,5373,5377,5381,5385,5389,5393,5397,5401,5405,5409,5413,5417,5421,5425,5429,5433,5437,5441,5445,5449,5453,5457,5461,5465,5469,5473,5477,5481,5485,5489,5493,5497,5501,5505,5509,5513,5517,5521,5525,5529,5533,5537,5541,5545,5549,5553,5557,5561,5565,5569,5573,5577,5581,5585,5589,5593,5597,5601,5605,5609,5613,5617,5621,5625,5629,5633,5637,5641,5645,5649,5653,5657,5661,5665,5669,5673,5677,5681,5685,5689,5693,5697,5701,5705,5709,5713,5717,5721,5725,5729,5733,5737,5741,5745,5749,5753,5757,5761,5765,5769,5773,5777,5781,5785,5789,5793,5797,5801,5805,5809,5813,5817,5821,5825,5830,5834,5839,5843,5849,5853,5859,5863,7431-7463,7495,7497
+src/deps/src/modsecurity/test/test-cases/regression/operator-validate-byte-range.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 44-180
+src/deps/src/modsecurity-nginx/CHANGES
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-169,176,184
+src/deps/src/modsecurity/test/test-cases/data/setvar-error-unknown-collection.lua
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-5
+src/deps/src/modsecurity/test/test-cases/regression/operator-pm-rule-high-bytes.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-131
+src/deps/src/modsecurity/test/test-cases/unit/operator-pm-high-bytes.json
+  s_a2dd9a8260379d::t_ea52c39707ca33 1-92
+src/common/core/modsecurity/README.fr.md
+  s_6113d1cc77fd6f::t_44855b68925b74 76
+  s_fe8a26ee2e936c::t_1ca4d92d7f7abb 75,77,79
+  s_fe8a26ee2e936c::t_41e5a1bb3558f9 78
+src/deps/src/modsecurity/src/transaction.cc
+  s_a2dd9a8260379d::t_ea52c39707ca33 67-93,713-740,767-800,802,825,827-828,854,856,967-974,999-1000,1008-1022,1024,1026,1029-1032,1036-1043,1045-1046,1048,1207-1208,1210-1211,1217,1229,1232-1241,1269-1279,1283-1284,1292-1294,1296,1298,1301-1304,1308-1315,1317-1318,1320
+src/deps/misc/modsecurity-nginx-module.patch
+  s_a2dd9a8260379d::t_ea52c39707ca33 2,7,58,89
+  s_483788dc269e1d::t_827dd8b510b9eb 1,3-4,85,88,92,96-97
+src/deps/src/modsecurity/headers/modsecurity/modsecurity.h
+  s_a2dd9a8260379d::t_ea52c39707ca33 193,201
+src/deps/src/modsecurity/test/regression/regression_test.h
+  s_a2dd9a8260379d::t_ea52c39707ca33 54-55
+src/deps/src/modsecurity/src/variables/variable.h
+  s_a2dd9a8260379d::t_ea52c39707ca33 24-25,181,186-195,677-684,686-693,700-705,708-711
+docs/de/features.md
+  s_227b6302c3c379::t_3ebad9d7a05192 4539-4543
+docs/es/features.md
+  s_227b6302c3c379::t_85a1aea90dc90a 4591-4595
+docs/features.md
+  s_227b6302c3c379::t_d484c6efdaf43f 4606-4610
+docs/fr/features.md
+  s_227b6302c3c379::t_9f992bac4ad643 4491-4495
+docs/zh/features.md
+  s_227b6302c3c379::t_e800dca722b128 4601-4605
+src/deps/src/modsecurity/test/test-cases/data/pm-high-bytes.data
+  s_a2dd9a8260379d::t_953733e2f11299 1-2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e5f5b3f53c6c64fa685a2ed43c153fb0d6ce09c4",
+  "prompts": {},
+  "sessions": {
+    "s_227b6302c3c379": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa04f582-5007-43b7-b7d9-a9ed303f735e",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_483788dc269e1d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e930214b-2cc0-4c38-8bec-f8b7a4d464db",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_6113d1cc77fd6f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "00f47c33-7182-4a6c-8941-5c1fa62f7760",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_a2dd9a8260379d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a278ac-e854-7340-bb98-77ca8f71c98a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_a32063221b7127": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c632b570-83f7-4c02-a5bc-3e912a64edb3",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_fe8a26ee2e936c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5bd57f72-21c2-4c59-ae52-9f9fcec97559",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

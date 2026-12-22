@@ -1,0 +1,21 @@
+src/ui/app/static/js/pages/configs.js
+  s_0fa5aa472cb044::t_b3cbfc2a0d25cc 115,118,123,130,498-500
+src/ui/app/static/js/pages/instances.js
+  s_0fa5aa472cb044::t_b3cbfc2a0d25cc 142
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9a5f537f99acce59139a0ba152a73277a94c0ba3",
+  "prompts": {},
+  "sessions": {
+    "s_0fa5aa472cb044": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27939-af26-7353-96d5-41c591b4e77e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

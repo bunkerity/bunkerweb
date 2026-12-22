@@ -1,0 +1,26 @@
+tests/unit/deps/test_modsecurity_expand_env.py
+  s_f877a3fa598f72::t_0e468695bd5a32 1-56,60-70,73,75
+  s_f877a3fa598f72::t_676e04e062fb61 57-59,71-72,74,76-81
+src/deps/misc/modsecurity-system-cc.patch
+  s_f877a3fa598f72::t_a309ea5cdfcd93 1-53
+src/deps/deps.json
+  s_f877a3fa598f72::t_a309ea5cdfcd93 249
+src/deps/src/modsecurity/src/utils/system.cc
+  s_f877a3fa598f72::t_51f6660434340d 26,153-156,172-186,193
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "27c9a548c1582e3ffdca9c82dfc2a93c9eef811c",
+  "prompts": {},
+  "sessions": {
+    "s_f877a3fa598f72": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27939-a19d-7500-b730-f23a1b1774c9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

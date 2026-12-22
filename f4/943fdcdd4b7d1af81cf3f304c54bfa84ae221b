@@ -1,0 +1,27 @@
+src/api/Dockerfile
+  s_c58df205652dfc::t_d94e59424b8b30 52
+src/ui/Dockerfile
+  s_c58df205652dfc::t_d94e59424b8b30 93
+src/autoconf/Dockerfile
+  s_c58df205652dfc::t_d94e59424b8b30 51
+src/all-in-one/Dockerfile
+  s_c58df205652dfc::t_d94e59424b8b30 183
+src/scheduler/Dockerfile
+  s_c58df205652dfc::t_d94e59424b8b30 64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f4943fdcdd4b7d1af81cf3f304c54bfa84ae221b",
+  "prompts": {},
+  "sessions": {
+    "s_c58df205652dfc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27acb-49ec-7652-8095-ffa86d50eba6",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
