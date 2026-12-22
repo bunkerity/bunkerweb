@@ -1,0 +1,53 @@
+.github/workflows/container-build.yml
+  s_50cc0cd424a710::t_d8641d507078d7 211
+.github/workflows/scorecards-analysis.yml
+  s_50cc0cd424a710::t_d8641d507078d7 22,28
+.github/workflows/push-packagecloud.yml
+  s_50cc0cd424a710::t_d8641d507078d7 64,153
+.github/workflows/integration-tests.yml
+  s_50cc0cd424a710::t_d8641d507078d7 428
+  s_54aaa3105ef436::t_e189166a556ae9 56,59,69-71,92-93
+.github/workflows/doc-to-pdf.yml
+  s_50cc0cd424a710::t_d8641d507078d7 33,45
+.github/workflows/release.yml
+  s_50cc0cd424a710::t_d8641d507078d7 546
+.github/workflows/linux-build.yml
+  s_50cc0cd424a710::t_d8641d507078d7 146
+.github/workflows/codeql.yml
+  s_54aaa3105ef436::t_e189166a556ae9 39
+  s_50cc0cd424a710::t_d8641d507078d7 41,47
+.github/workflows/dev.yml
+  s_54aaa3105ef436::t_e189166a556ae9 121-125
+.github/workflows/ui.yml
+  s_54aaa3105ef436::t_e189166a556ae9 83-84
+.github/workflows/push-docker.yml
+  s_50cc0cd424a710::t_d8641d507078d7 88,111,150
+.github/workflows/plumber.yml
+  s_50cc0cd424a710::t_d8641d507078d7 27
+.github/workflows/1.7-dev.yml
+  s_54aaa3105ef436::t_e189166a556ae9 128-132,156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "13347127c318eb3c4c61e7a5bca93d9db6c863ec",
+  "prompts": {},
+  "sessions": {
+    "s_50cc0cd424a710": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a297a8-33c6-71b3-984f-f0f77fb5a373",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_54aaa3105ef436": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e4fd6639-7026-4566-8071-e9ca5636048c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
