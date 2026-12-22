@@ -271,7 +271,10 @@ if [ "$integration" != "Kubernetes" ] ; then
     exit 1
   fi
 
-  if [ "$integration" != "Linux" ] && [ "$integration" != "All-in-one" ] && grep -q "crowdsec" tests/"$type"/"$category".yml ; then
+  # Every spec, not only crowdsec: the bunkerweb container logs through Docker's syslog driver to this
+  # container's address. With nobody there, Docker's log copier stalls on each line it cannot send, the
+  # container's stderr pipe fills, and the NGINX workers block in pipe_write for seconds (redis;cluster_slot_migration).
+  if [ "$integration" != "Linux" ] && [ "$integration" != "All-in-one" ] ; then
     robust_docker_pull "tests/misc/docker/syslog.yml" "syslog"
     # shellcheck disable=SC2181
     if [ $? -ne 0 ] ; then
