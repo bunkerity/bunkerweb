@@ -1773,13 +1773,6 @@ function restart_stack () {
             return 1
         fi
 
-        docker compose -f tests/docker/docker-compose.scheduler.yml up -d
-        # shellcheck disable=SC2181
-        if [ $? -ne 0 ] ; then
-            log "UTILS" "❌" "🐳 Failed to start BunkerWeb Scheduler"
-            return 1
-        fi
-
         if [ "$type" == "ui" ] ; then
             docker compose -f tests/docker/docker-compose.ui.yml down
             # shellcheck disable=SC2181
@@ -1822,6 +1815,13 @@ function restart_stack () {
                 return 1
             fi
         done
+
+        docker compose -f tests/docker/docker-compose.scheduler.yml up -d
+        # shellcheck disable=SC2181
+        if [ $? -ne 0 ] ; then
+            log "UTILS" "❌" "🐳 Failed to start BunkerWeb Scheduler"
+            return 1
+        fi
 
         restart_dockerized_services=0
         if [ "$integration" == "Autoconf" ] || [ "$restart_services" -eq 1 ] ; then
@@ -2171,6 +2171,9 @@ function restart_stack () {
                 fi
             fi
         else
+            # Keep shutdown messages out of the next action's logs.
+            docker exec -u 0 bunkerweb-linux systemctl stop bunkerweb-scheduler || return 1
+
             docker exec -u 0 bunkerweb-linux journalctl --rotate --vacuum-time=1s
             docker exec -u 0 bunkerweb-linux truncate -s 0 /var/log/bunkerweb/error.log
             docker exec -u 0 bunkerweb-linux truncate -s 0 /var/log/bunkerweb/access.log
@@ -2203,10 +2206,10 @@ function restart_stack () {
                 fi
             done
 
-            docker exec -u 0 bunkerweb-linux systemctl restart bunkerweb-scheduler
+            docker exec -u 0 bunkerweb-linux systemctl start bunkerweb-scheduler
             # shellcheck disable=SC2181
             if [ $? -ne 0 ] ; then
-                log "UTILS" "❌" "🐧 Failed to restart BunkerWeb Scheduler service"
+                log "UTILS" "❌" "🐧 Failed to start BunkerWeb Scheduler service"
                 return 1
             fi
 
