@@ -80,9 +80,25 @@ def settled():
     wait_for("the instance to report ok", lambda: health() == "ok", 240)
 
 
-def logs_since(epoch):
-    result = docker("logs", "--since", str(epoch), CONTAINER)
-    return result.stdout + result.stderr
+def logs_since(epoch, timeout=120, step=0.5):
+    """The container's output since ``epoch``, once docker has delivered everything the container wrote.
+
+    ``docker logs`` can trail what the container wrote: an instance that already answers can still be missing
+    its last lines. Counting what one early read returned made ``kept-config-failure`` see one NGINX start where
+    the entrypoint had made two (CI run 49509506250). A marker written through PID 1's stdout queues behind
+    every earlier line of that stream, so seeing it proves they are all there.
+    """
+    marker = f"bw-probe-flush-{time.time_ns()}"
+    inside(f"echo {marker} > /proc/1/fd/1")  # as the image's own user: root cannot open another user's /proc/1/fd
+    deadline = time.monotonic() + timeout
+    while True:
+        result = docker("logs", "--since", str(epoch), CONTAINER)
+        text = result.stdout + result.stderr
+        if marker in text:
+            return text
+        if time.monotonic() >= deadline:
+            raise SystemExit(f"docker did not deliver the container's output within {timeout}s")
+        time.sleep(step)
 
 
 def restart_and_watch():
