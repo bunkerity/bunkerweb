@@ -8,15 +8,18 @@ Hier ist die Liste der "offiziellen" Plugins, die wir pflegen (weitere Informati
 
 |      Name      | Version | Beschreibung                                                                                                                                                              |                                                Link                                                 |
 | :------------: | :-----: | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------------: |
-| **Authentik**  |  1.11   | Schützen Sie Ihre Webdienste mit der Authentik-Forward-Authentifizierung (auth_request) für Single Sign-On.                                                               |  [bunkerweb-plugins/authentik](https://github.com/bunkerity/bunkerweb-plugins/tree/main/authentik)  |
-|   **ClamAV**   |  1.11   | Scannt hochgeladene Dateien automatisch mit der ClamAV-Antiviren-Engine und lehnt die Anfrage ab, wenn eine Datei als bösartig erkannt wird.                              |     [bunkerweb-plugins/clamav](https://github.com/bunkerity/bunkerweb-plugins/tree/main/clamav)     |
-| **Cloudflare** |  1.11   | Konfigurieren Sie die vertrauenswürdigen IPs von Cloudflare, verwalten Sie Origin-CA-Zertifikate und synchronisieren Sie BunkerWeb-Sperren mit einer Cloudflare-IP-Liste. | [bunkerweb-plugins/cloudflare](https://github.com/bunkerity/bunkerweb-plugins/tree/main/cloudflare) |
-|   **Coraza**   |  1.11   | Überprüft Anfragen mit der Coraza WAF (Alternative zu ModSecurity).                                                                                                       |     [bunkerweb-plugins/coraza](https://github.com/bunkerity/bunkerweb-plugins/tree/main/coraza)     |
-|  **Discord**   |  1.11   | Sendet Sicherheitsbenachrichtigungen über einen Webhook an einen Discord-Kanal.                                                                                           |    [bunkerweb-plugins/discord](https://github.com/bunkerity/bunkerweb-plugins/tree/main/discord)    |
-|   **Matrix**   |  1.11   | Sendet Sicherheitsbenachrichtigungen über die Matrix-API an einen Matrix-Raum.                                                                                            |     [bunkerweb-plugins/matrix](https://github.com/bunkerity/bunkerweb-plugins/tree/main/matrix)     |
-|   **Slack**    |  1.11   | Sendet Sicherheitsbenachrichtigungen über einen Webhook an einen Slack-Kanal.                                                                                             |      [bunkerweb-plugins/slack](https://github.com/bunkerity/bunkerweb-plugins/tree/main/slack)      |
-| **VirusTotal** |  1.11   | Scannt hochgeladene Dateien automatisch mit der VirusTotal-API und lehnt die Anfrage ab, wenn eine Datei als bösartig erkannt wird.                                       | [bunkerweb-plugins/virustotal](https://github.com/bunkerity/bunkerweb-plugins/tree/main/virustotal) |
-|  **WebHook**   |  1.11   | Sendet Sicherheitsbenachrichtigungen über einen Webhook an einen benutzerdefinierten HTTP-Endpunkt.                                                                       |    [bunkerweb-plugins/webhook](https://github.com/bunkerity/bunkerweb-plugins/tree/main/webhook)    |
+| **Authentik** | 1.13 | Schützen Sie Ihre Webdienste mit der Authentik-Forward-Authentifizierung (auth_request) für Single Sign-On. | [bunkerweb-plugins/authentik](https://github.com/bunkerity/bunkerweb-plugins/tree/main/authentik) |
+| **ClamAV** | 1.13 | Scannt hochgeladene Dateien automatisch mit der ClamAV-Antiviren-Engine und lehnt die Anfrage ab, wenn eine Datei als bösartig erkannt wird. | [bunkerweb-plugins/clamav](https://github.com/bunkerity/bunkerweb-plugins/tree/main/clamav) |
+| **Cloudflare** | 1.13 | Konfigurieren Sie die vertrauenswürdigen IPs von Cloudflare, verwalten Sie Origin-CA-Zertifikate und synchronisieren Sie BunkerWeb-Sperren mit einer Cloudflare-IP-Liste. | [bunkerweb-plugins/cloudflare](https://github.com/bunkerity/bunkerweb-plugins/tree/main/cloudflare) |
+| **Coraza** | 1.13 | Überprüft Anfragen mit der Coraza WAF (Alternative zu ModSecurity). | [bunkerweb-plugins/coraza](https://github.com/bunkerity/bunkerweb-plugins/tree/main/coraza) |
+| **Discord** | 1.13 | Sendet Sicherheitsbenachrichtigungen über einen Webhook an einen Discord-Kanal. | [bunkerweb-plugins/discord](https://github.com/bunkerity/bunkerweb-plugins/tree/main/discord) |
+| **Matrix** | 1.13 | Sendet Sicherheitsbenachrichtigungen über die Matrix-API an einen Matrix-Raum. | [bunkerweb-plugins/matrix](https://github.com/bunkerity/bunkerweb-plugins/tree/main/matrix) |
+| **open-appsec** | 1.13 | Überprüft Anfragen mit der Machine-Learning-WAF open-appsec über einen Sidecar-Agenten und lehnt ab, was dieser blockiert. | [bunkerweb-plugins/openappsec](https://github.com/bunkerity/bunkerweb-plugins/tree/main/openappsec) |
+| **SentinelOne** | 1.13 | Prüft Hashes hochgeladener Dateien und Client-IPs mit der SentinelOne-API und lehnt Anfragen anhand der Hash-Reputation oder von Threat-Intelligence-Indikatoren ab. | [bunkerweb-plugins/sentinelone](https://github.com/bunkerity/bunkerweb-plugins/tree/main/sentinelone) |
+| **Slack** | 1.13 | Sendet Sicherheitsbenachrichtigungen über einen Webhook an einen Slack-Kanal. | [bunkerweb-plugins/slack](https://github.com/bunkerity/bunkerweb-plugins/tree/main/slack) |
+| **SysWarden** | 1.13 | Synchronisiert BunkerWeb-Sperren mit SysWarden für nftables-Blockierung auf Kernel-Ebene und importiert SysWarden-Blocklisten und -Whitelists. | [bunkerweb-plugins/syswarden](https://github.com/bunkerity/bunkerweb-plugins/tree/main/syswarden) |
+| **VirusTotal** | 1.13 | Prüft Hashes hochgeladener Dateien und Client-IPs mit der VirusTotal-API und lehnt Anfragen ab, wenn konfigurierte Reputationsschwellen überschritten werden. | [bunkerweb-plugins/virustotal](https://github.com/bunkerity/bunkerweb-plugins/tree/main/virustotal) |
+| **WebHook** | 1.13 | Sendet Sicherheitsbenachrichtigungen über einen Webhook an einen benutzerdefinierten HTTP-Endpunkt. | [bunkerweb-plugins/webhook](https://github.com/bunkerity/bunkerweb-plugins/tree/main/webhook) |
 
 ## Web-UI-Verwaltung und Community-Katalog
 
@@ -43,7 +46,7 @@ Setzen Sie die Web-UI-Umgebungsvariable `USE_PLUGIN_CATALOG=no`, um Katalog-Anfr
 
 Wenn Sie externe Plugins schnell installieren möchten, können Sie die Einstellung `EXTERNAL_PLUGIN_URLS` verwenden. Sie akzeptiert eine durch Leerzeichen getrennte Liste von URLs, die jeweils auf ein komprimiertes (zip-Format) Archiv mit einem oder mehreren Plugins verweisen.
 
-Sie können den folgenden Wert verwenden, wenn Sie die offiziellen Plugins automatisch installieren möchten: `EXTERNAL_PLUGIN_URLS=https://github.com/bunkerity/bunkerweb-plugins/archive/refs/tags/v1.11.zip`
+Sie können den folgenden Wert verwenden, wenn Sie die offiziellen Plugins automatisch installieren möchten: `EXTERNAL_PLUGIN_URLS=https://github.com/bunkerity/bunkerweb-plugins/archive/refs/tags/v1.13.zip`
 
 Jede URL kann `https://`, `file:///` für ein bereits im Dateisystem des Schedulers vorhandenes Archiv (Air-Gap-Installationen) oder einfaches `http://` sein. Einfaches `http://` ist veraltet: Es protokolliert eine Warnung und wird in BunkerWeb 1.7.0 abgelehnt. Ein Download ist auf 50 MiB begrenzt. Um eine URL auf einen bekannten Inhalt festzupinnen, hängen Sie den SHA-256-Digest des Archivs als Fragment an:
 
@@ -308,6 +311,7 @@ plugin /
          blueprints / <blueprint_file(s)>
               templates / <blueprint_template(s)>
     jobs / my-job.py
+    bwcli / my-command.py
     templates / my-template.json
           my-template / configs / conf_type / conf_name.conf
     plugin.lua
@@ -326,6 +330,8 @@ plugin /
   Dieser Ordner wird verwendet, um bestehende Flask-Blueprints zu überschreiben oder neue zu erstellen. Darin können Sie Blueprint-Dateien und einen optionalen **templates**-Unterordner für Blueprint-spezifische Vorlagen einschließen.
 
 - **jobs py-Datei** : Benutzerdefinierte Python-Dateien, die als Jobs vom Scheduler ausgeführt werden.
+
+- **bwcli-Ordner** : Python-Dateien (oder ausführbare Dateien), die die `bwcli`-CLI um benutzerdefinierte Befehle erweitern.
 
 - **my-template.json** : Fügen Sie [benutzerdefinierte Vorlagen](concepts.md#templates) hinzu, um die Standardwerte von Einstellungen zu überschreiben und benutzerdefinierte Konfigurationen einfach anzuwenden.
 
@@ -385,7 +391,7 @@ Hier sind die Details der Felder:
 |   `stream`    |      ja       | string | Informationen zur Stream-Unterstützung: `no`, `yes` oder `partial`.                                                                          |
 |  `settings`   |      ja       | dict   | Liste der Einstellungen Ihres Plugins.                                                                                                       |
 |    `jobs`     |     nein      | list   | Liste der Jobs Ihres Plugins.                                                                                                                |
-|    `bwcli`    |     nein      | dict   | Ordnet CLI-Befehlsnamen den in dem 'bwcli'-Verzeichnis des Plugins gespeicherten Dateien zu, um CLI-Plugins verfügbar zu machen.             |
+|    `bwcli`    |     nein      | dict   | Ordnet CLI-Befehlsnamen den in dem `bwcli`-Verzeichnis des Plugins gespeicherten Dateien zu, um CLI-Plugins verfügbar zu machen.             |
 | `extensions`  |     nein      | dict   | Optionale Control-Plane-Erweiterungen: API-Routen, Datenbanktabellen, Konfigurationscompiler und Deklarationen. Siehe [Erweiterungen](#extensions). |
 
 ### Ausführungsreihenfolge
@@ -530,10 +536,10 @@ Plugin-Übersetzungen sind kein `extensions`-Schlüssel: siehe [Plugin-Übersetz
 
 ### CLI-Befehle
 
-Plugins können das 'bwcli'-Tool mit benutzerdefinierten Befehlen erweitern, die unter 'bwcli plugin <plugin_id> ...' ausgeführt werden:
+Plugins können das `bwcli`-Tool mit benutzerdefinierten Befehlen erweitern, die unter `bwcli plugin <plugin_id> ...` ausgeführt werden:
 
-1. Fügen Sie ein 'bwcli'-Verzeichnis in Ihrem Plugin hinzu und legen Sie eine Datei pro Befehl ab (zum Beispiel 'bwcli/list.py'). Die CLI fügt den Plugin-Pfad zu 'sys.path' hinzu, bevor die Datei ausgeführt wird.
-2. Deklarieren Sie die Befehle im optionalen 'bwcli'-Abschnitt von 'plugin.json', indem Sie jeden Befehlsnamen seinem ausführbaren Dateinamen zuordnen.
+1. Fügen Sie ein `bwcli`-Verzeichnis in Ihrem Plugin hinzu und legen Sie eine Datei pro Befehl ab (zum Beispiel `bwcli/list.py`). Die CLI fügt den Plugin-Pfad zu `sys.path` hinzu, bevor die Datei ausgeführt wird.
+2. Deklarieren Sie die Befehle im optionalen `bwcli`-Abschnitt von `plugin.json`, indem Sie jeden Befehlsnamen seinem ausführbaren Dateinamen zuordnen.
 
 ```json
 {
@@ -544,7 +550,7 @@ Plugins können das 'bwcli'-Tool mit benutzerdefinierten Befehlen erweitern, die
 }
 ```
 
-Der Scheduler stellt die deklarierten Befehle automatisch bereit, sobald das Plugin installiert ist. Core-Plugins wie 'backup' in 'src/common/core/backup' folgen demselben Muster.
+Der Scheduler stellt die deklarierten Befehle automatisch bereit, sobald das Plugin installiert ist. Core-Plugins wie `backup` in `src/common/core/backup` folgen demselben Muster.
 
 ### Konfigurationen
 
@@ -744,6 +750,8 @@ BunkerWeb verwendet einen internen Job-Scheduler für periodische Aufgaben wie d
 Der Exit-Code eines Jobs ist ein Protokoll: `sys.exit(1)` bedeutet „etwas hat sich geändert", was das Cache-Verzeichnis des Jobs (`/var/cache/bunkerweb/<plugin_id>/`) an die Instanzen ausliefert und sie zum Reload auffordert. `sys.exit(0)` bedeutet, der Job war erfolgreich und hat nichts geändert; `sys.exit(3)` bedeutet, der Job hat etwas geändert, der Lauf ist aber fehlgeschlagen (zum Beispiel eine Erneuerung, die für einige Zertifikate gelang und für andere scheiterte): der Lauf wird als fehlgeschlagen protokolliert, das Cache-Verzeichnis wird aber trotzdem ausgeliefert und der Reload trotzdem angefordert; jeder andere Code ist ein Fehlschlag. Einen Wert zurückzugeben statt zu exiten bewirkt nichts — Rückgabewerte werden verworfen und als `0` protokolliert.
 
 Das Ausliefern des Caches genügt, solange die Instanzen Ihre Dateien zur **Laufzeit** lesen. Wenn eines Ihrer `confs/`-Templates *liest*, was der Job geschrieben hat — etwa eine heruntergeladene Liste inline einbindet oder ein zwischengespeichertes Zertifikat mit `is_file()` prüft —, genügt das nicht: Die Konfiguration, die die Instanzen neu laden, ist die, die vor dem Lauf Ihres Jobs gerendert wurde, und erwähnt das neue Material nicht. Deklarieren Sie `"regenerate": true` an diesem Job, und BunkerWeb rendert die Konfiguration erneut, liefert sie aus und lädt neu. Das kostet ein vollständiges Rendern plus einen zusätzlichen Dispatch der Jobs Ihres Plugins, setzen Sie es also nur, wenn ein Template den Cache tatsächlich liest, und stellen Sie sicher, dass der Job mit `0` endet, wenn es nichts Neues zu schreiben gibt.
+
+Das Flag greift bei **jedem** Exit `1`. Wenn Ihr Job das Rendern an eine engere Bedingung knüpfen will — er beendet sich mit `1`, damit neue Dateien ausgeliefert werden, aber nur einige dieser Läufe ändern, was ein Template ausgeben würde —, lassen Sie das Flag weg und fordern Sie das Rendern selbst unter Ihrer eigenen Bedingung an: `JOB.db.checked_changes(["config"], plugins_changes=["<your plugin id>"], value=True)`. Tun Sie nicht beides; das Flag zu deklarieren *und* die Funktion zusätzlich von Hand aufzurufen, rendert zweimal. Der mitgelieferte Job `modsecurity/download-crs-plugins` ist das ausgearbeitete Beispiel.
 
 !!! warning "Unbekannte Schlüssel werden abgelehnt"
     Job-Einträge akzeptieren `name`, `file`, `every`, `reload`, `async` und `regenerate` und sonst nichts. Ein falsch geschriebener Schlüssel (`"regenrate"`) lässt das gesamte Plugin die Validierung nicht bestehen und wird ignoriert, wobei der fehlerhafte Schlüssel in den Logs genannt wird — absichtlich, damit ein Tippfehler ein Flag nicht stillschweigend deaktivieren kann.

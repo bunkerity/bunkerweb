@@ -6,17 +6,20 @@ BunkerWeb 附带一个插件系统，可以轻松添加新功能。安装插件�
 
 以下是我们维护的“官方”插件列表（更多信息请参阅 [bunkerweb-plugins](https://github.com/bunkerity/bunkerweb-plugins) 仓库）：
 
-|      名称      | 版本 | 描述                                                                                           |                                                链接                                                 |
-| :------------: | :--: | :--------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------: |
-| **Authentik**  | 1.11 | 使用 Authentik 转发认证（auth_request）为您的 Web 服务提供单点登录（SSO）保护。                |  [bunkerweb-plugins/authentik](https://github.com/bunkerity/bunkerweb-plugins/tree/main/authentik)  |
-|   **ClamAV**   | 1.11 | 使用 ClamAV 杀毒引擎自动扫描上传的文件，并在检测到文件为恶意时拒绝请求。                       |     [bunkerweb-plugins/clamav](https://github.com/bunkerity/bunkerweb-plugins/tree/main/clamav)     |
-| **Cloudflare** | 1.11 | 配置 Cloudflare 的可信 IP，管理 Origin CA 证书，并将 BunkerWeb 封禁同步到 Cloudflare IP 列表。 | [bunkerweb-plugins/cloudflare](https://github.com/bunkerity/bunkerweb-plugins/tree/main/cloudflare) |
-|   **Coraza**   | 1.11 | 使用 Coraza WAF（ModSecurity 的替代品）检查请求。                                              |     [bunkerweb-plugins/coraza](https://github.com/bunkerity/bunkerweb-plugins/tree/main/coraza)     |
-|  **Discord**   | 1.11 | 使用 Webhook 将安全通知发送到 Discord 频道。                                                   |    [bunkerweb-plugins/discord](https://github.com/bunkerity/bunkerweb-plugins/tree/main/discord)    |
-|   **Matrix**   | 1.11 | 使用 Matrix API 将安全通知发送到 Matrix 房间。                                                 |     [bunkerweb-plugins/matrix](https://github.com/bunkerity/bunkerweb-plugins/tree/main/matrix)     |
-|   **Slack**    | 1.11 | 使用 Webhook 将安全通知发送到 Slack 频道。                                                     |      [bunkerweb-plugins/slack](https://github.com/bunkerity/bunkerweb-plugins/tree/main/slack)      |
-| **VirusTotal** | 1.11 | 使用 VirusTotal API 自动扫描上传的文件，并在检测到文件为恶意时拒绝请求。                       | [bunkerweb-plugins/virustotal](https://github.com/bunkerity/bunkerweb-plugins/tree/main/virustotal) |
-|  **WebHook**   | 1.11 | 使用 Webhook 将安全通知发送到自定义 HTTP 端点。                                                |    [bunkerweb-plugins/webhook](https://github.com/bunkerity/bunkerweb-plugins/tree/main/webhook)    |
+|名称|版本|描述|链接|
+|:-:|:-:|:--|:-:|
+| **Authentik** | 1.13 | 使用 Authentik 转发认证（auth_request）为您的 Web 服务提供单点登录（SSO）保护。 | [bunkerweb-plugins/authentik](https://github.com/bunkerity/bunkerweb-plugins/tree/main/authentik) |
+| **ClamAV** | 1.13 | 使用 ClamAV 杀毒引擎自动扫描上传的文件，并在检测到文件为恶意时拒绝请求。 | [bunkerweb-plugins/clamav](https://github.com/bunkerity/bunkerweb-plugins/tree/main/clamav) |
+| **Cloudflare** | 1.13 | 配置 Cloudflare 的可信 IP，管理 Origin CA 证书，并将 BunkerWeb 封禁同步到 Cloudflare IP 列表。 | [bunkerweb-plugins/cloudflare](https://github.com/bunkerity/bunkerweb-plugins/tree/main/cloudflare) |
+| **Coraza** | 1.13 | 使用 Coraza WAF（ModSecurity 的替代品）检查请求。 | [bunkerweb-plugins/coraza](https://github.com/bunkerity/bunkerweb-plugins/tree/main/coraza) |
+| **Discord** | 1.13 | 使用 Webhook 将安全通知发送到 Discord 频道。 | [bunkerweb-plugins/discord](https://github.com/bunkerity/bunkerweb-plugins/tree/main/discord) |
+| **Matrix** | 1.13 | 使用 Matrix API 将安全通知发送到 Matrix 房间。 | [bunkerweb-plugins/matrix](https://github.com/bunkerity/bunkerweb-plugins/tree/main/matrix) |
+| **open-appsec** | 1.13 | 通过边车代理使用 open-appsec 机器学习 WAF 检查请求，并拒绝其拦截的请求。 | [bunkerweb-plugins/openappsec](https://github.com/bunkerity/bunkerweb-plugins/tree/main/openappsec) |
+| **SentinelOne** | 1.13 | 使用 SentinelOne API 检查上传文件的哈希值和客户端 IP，并根据哈希信誉或威胁情报指标拒绝请求。 | [bunkerweb-plugins/sentinelone](https://github.com/bunkerity/bunkerweb-plugins/tree/main/sentinelone) |
+| **Slack** | 1.13 | 使用 Webhook 将安全通知发送到 Slack 频道。 | [bunkerweb-plugins/slack](https://github.com/bunkerity/bunkerweb-plugins/tree/main/slack) |
+| **SysWarden** | 1.13 | 将 BunkerWeb 封禁同步到 SysWarden 以实现内核级 nftables 拦截，并导入 SysWarden 的黑名单和白名单。 | [bunkerweb-plugins/syswarden](https://github.com/bunkerity/bunkerweb-plugins/tree/main/syswarden) |
+| **VirusTotal** | 1.13 | 使用 VirusTotal API 检查上传文件的哈希值和客户端 IP，并在超过已配置的信誉阈值时拒绝请求。 | [bunkerweb-plugins/virustotal](https://github.com/bunkerity/bunkerweb-plugins/tree/main/virustotal) |
+| **WebHook** | 1.13 | 使用 Webhook 将安全通知发送到自定义 HTTP 端点。 | [bunkerweb-plugins/webhook](https://github.com/bunkerity/bunkerweb-plugins/tree/main/webhook) |
 
 ## Web UI 管理与社区目录
 
@@ -43,7 +46,7 @@ BunkerWeb 附带一个插件系统，可以轻松添加新功能。安装插件�
 
 如果您想快速安装外部插件，可以使用 `EXTERNAL_PLUGIN_URLS` 设置。它接受一个以空格分隔的 URL 列表，每个 URL 指向一个包含一个或多个插件的压缩（zip 格式）存档。
 
-如果您想自动安装官方插件，可以使用以下值：`EXTERNAL_PLUGIN_URLS=https://github.com/bunkerity/bunkerweb-plugins/archive/refs/tags/v1.11.zip`
+如果您想自动安装官方插件，可以使用以下值：`EXTERNAL_PLUGIN_URLS=https://github.com/bunkerity/bunkerweb-plugins/archive/refs/tags/v1.13.zip`
 
 每个 URL 可以是 `https://`、`file:///`（指向调度器文件系统上已有的存档，用于气隙安装），或普通的 `http://`。普通 `http://` 已被弃用：它会记录一条警告，并将在 BunkerWeb 1.7.0 中被拒绝。下载大小限制为 50 MiB。要将某个 URL 固定到已知内容，请在其后附加存档的 SHA-256 摘要作为片段：
 
@@ -127,7 +130,7 @@ EXTERNAL_PLUGIN_URLS=https://github.com/bunkerity/bunkerweb-plugins/archive/refs
 
         ```shell
         sudo chgrp -R 100100 bw-data && \
-        sudo chmod -R 770 bw-data
+        chmod -R 770 bw-data
         ```
 
     然后，您可以在启动 Docker 堆栈时挂载该卷：
@@ -309,6 +312,7 @@ plugin /
          blueprints / <blueprint_file(s)>
               templates / <blueprint_template(s)>
     jobs / my-job.py
+    bwcli / my-command.py
     templates / my-template.json
           my-template / configs / conf_type / conf_name.conf
     plugin.lua
@@ -327,6 +331,8 @@ plugin /
   此文件夹用于覆盖现有的 Flask 蓝图或创建新的蓝图。在内部，您可以包含蓝图文件和一个可选的 **templates** 子文件夹，用于蓝图特定的模板。
 
 - **jobs py 文件**：由调度器作为作业执行的自定义 Python 文件。
+
+- **bwcli 文件夹**：通过自定义命令扩展 `bwcli` CLI 的 Python（或可执行）文件。
 
 - **my-template.json**：添加[自定义模板](concepts.md#templates)以覆盖设置的默认值并轻松应用自定义配置。
 
@@ -386,7 +392,7 @@ cd myplugin
 |   `stream`    |  是   | 字符串 | 关于流支持的信息：`no`、`yes` 或 `partial`。                                |
 |  `settings`   |  是   |  字典  | 您的插件的设置列表。                                                        |
 |    `jobs`     |  否   |  列表  | 您的插件的作业列表。                                                        |
-|    `bwcli`    |  否   |  字典  | 将 CLI 命令名称映射到存储在插件 'bwcli' 目录中的文件，以公开 CLI 插件。     |
+|    `bwcli`    |  否   |  字典  | 将 CLI 命令名称映射到存储在插件的 `bwcli` 目录中的文件，以公开 CLI 插件。     |
 | `extensions`  |  否   |  字典  | 可选的控制平面扩展：API 路由、数据库表、配置编译器和声明。参见[扩展](#extensions)。 |
 
 ### 执行顺序
@@ -743,6 +749,8 @@ BunkerWeb 使用内部作业调度器来执行定期任务，例如使用 certbo
 任务的退出码是一种协议：`sys.exit(1)` 表示"发生了变化"，会把该任务的缓存目录（`/var/cache/bunkerweb/<plugin_id>/`）下发给各实例并要求它们重载。`sys.exit(0)` 表示任务成功且没有任何变化；`sys.exit(3)` 表示任务已经改变了某些内容但本次运行失败（例如部分证书续期成功、另一些失败）：该次运行记为失败，但缓存目录仍会被下发，重载仍会被请求；其他任何返回码都视为失败。用 return 返回一个值而不是 exit 不会产生任何效果——返回值会被丢弃，并记录为 `0`。
 
 只要实例是在**运行时**读取您的文件，下发缓存就已足够。但如果您某个 `confs/` 模板会*读取*该任务写入的内容——例如内联一份下载的列表，或用 `is_file()` 探测某个缓存证书——那么仅下发缓存就不够了：实例重载所用的配置是在您的任务运行之前渲染好的，并不会提及新内容。请在该任务上声明 `"regenerate": true`，BunkerWeb 就会重新渲染配置、下发并重载。这会带来一次完整渲染外加一次对您插件任务的额外调度开销，因此只应在某个模板确实会读取该缓存时才设置它，并确保任务在没有新内容可写时以 `0` 退出。
+
+该标志会在**每次**退出码为 `1` 时触发。如果您的任务希望在更窄的条件下才渲染——它以 `1` 退出是为了让新文件被下发，但其中只有部分运行会改变模板的输出——请不要设置该标志，而是在您自己的条件下自行请求渲染：`JOB.db.checked_changes(["config"], plugins_changes=["<your plugin id>"], value=True)`。不要两者同时使用；既声明该标志又手动调用，会渲染两次。随附的 `modsecurity/download-crs-plugins` 任务就是一个完整示例。
 
 !!! warning "未知的键会被拒绝"
     任务条目只接受 `name`、`file`、`every`、`reload`、`async` 和 `regenerate`，不接受其他任何键。拼写错误的键（如 `"regenrate"`）会导致整个插件校验失败并被忽略，日志中会点名出错的那个键——这是故意的，这样一个拼写错误就不会悄无声息地禁用某个标志。

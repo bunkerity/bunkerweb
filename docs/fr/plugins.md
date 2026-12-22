@@ -8,15 +8,18 @@ Voici la liste des plugins "officiels" que nous maintenons (voir le dépôt [bun
 
 |       Nom       | Version | Description                                                                                                                                               |                                                Lien                                                 |
 | :-------------: | :-----: | :-------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------: |
-|  **Authentik**  |  1.11   | Protégez vos services web avec l'authentification déléguée Authentik (auth_request) pour l'authentification unique (SSO).                                 |  [bunkerweb-plugins/authentik](https://github.com/bunkerity/bunkerweb-plugins/tree/main/authentik)  |
-|   **ClamAV**    |  1.11   | Analyse automatiquement les fichiers téléchargés avec le moteur antivirus ClamAV et rejette la demande lorsqu'un fichier est détecté comme malveillant.   |     [bunkerweb-plugins/clamav](https://github.com/bunkerity/bunkerweb-plugins/tree/main/clamav)     |
-| **Cloudflare**  |  1.11   | Configurez les IP de confiance de Cloudflare, gérez les certificats Origin CA et synchronisez les bannissements BunkerWeb vers une liste d'IP Cloudflare. | [bunkerweb-plugins/cloudflare](https://github.com/bunkerity/bunkerweb-plugins/tree/main/cloudflare) |
-|   **Coraza**    |  1.11   | Inspectez les requêtes à l'aide du WAF Coraza (alternative à ModSecurity).                                                                                |     [bunkerweb-plugins/coraza](https://github.com/bunkerity/bunkerweb-plugins/tree/main/coraza)     |
-|  **Discorde**   |  1.11   | Envoyez des notifications de sécurité à un canal Discord à l'aide d'un Webhook.                                                                           |    [bunkerweb-plugins/discord](https://github.com/bunkerity/bunkerweb-plugins/tree/main/discord)    |
-|   **Matrix**    |  1.11   | Envoyez des notifications de sécurité à un salon Matrix à l'aide de l'API Matrix.                                                                         |     [bunkerweb-plugins/matrix](https://github.com/bunkerity/bunkerweb-plugins/tree/main/matrix)     |
-|    **Lâche**    |  1.11   | Envoyez des notifications de sécurité à un canal Slack à l'aide d'un Webhook.                                                                             |      [bunkerweb-plugins/slack](https://github.com/bunkerity/bunkerweb-plugins/tree/main/slack)      |
-| **VirusTotal**  |  1.11   | Analyse automatiquement les fichiers téléchargés à l'aide de l'API VirusTotal et rejette la demande lorsqu'un fichier est détecté comme malveillant.      | [bunkerweb-plugins/virustotal](https://github.com/bunkerity/bunkerweb-plugins/tree/main/virustotal) |
-| **Crochet Web** |  1.11   | Envoyez des notifications de sécurité à un point de terminaison HTTP personnalisé à l'aide d'un Webhook.                                                  |    [bunkerweb-plugins/webhook](https://github.com/bunkerity/bunkerweb-plugins/tree/main/webhook)    |
+| **Authentik** | 1.13 | Protégez vos services web avec l'authentification déléguée Authentik (auth_request) pour l'authentification unique (SSO). | [bunkerweb-plugins/authentik](https://github.com/bunkerity/bunkerweb-plugins/tree/main/authentik) |
+| **ClamAV** | 1.13 | Analyse automatiquement les fichiers téléchargés avec le moteur antivirus ClamAV et rejette la demande lorsqu'un fichier est détecté comme malveillant. | [bunkerweb-plugins/clamav](https://github.com/bunkerity/bunkerweb-plugins/tree/main/clamav) |
+| **Cloudflare** | 1.13 | Configurez les IP de confiance de Cloudflare, gérez les certificats Origin CA et synchronisez les bannissements BunkerWeb vers une liste d'IP Cloudflare. | [bunkerweb-plugins/cloudflare](https://github.com/bunkerity/bunkerweb-plugins/tree/main/cloudflare) |
+| **Coraza** | 1.13 | Inspectez les requêtes à l'aide du WAF Coraza (alternative à ModSecurity). | [bunkerweb-plugins/coraza](https://github.com/bunkerity/bunkerweb-plugins/tree/main/coraza) |
+| **Discord** | 1.13 | Envoyez des notifications de sécurité à un canal Discord à l'aide d'un Webhook. | [bunkerweb-plugins/discord](https://github.com/bunkerity/bunkerweb-plugins/tree/main/discord) |
+| **Matrix** | 1.13 | Envoyez des notifications de sécurité à un salon Matrix à l'aide de l'API Matrix. | [bunkerweb-plugins/matrix](https://github.com/bunkerity/bunkerweb-plugins/tree/main/matrix) |
+| **open-appsec** | 1.13 | Inspectez les requêtes avec le WAF à apprentissage automatique open-appsec via un agent sidecar et rejetez ce qu'il bloque. | [bunkerweb-plugins/openappsec](https://github.com/bunkerity/bunkerweb-plugins/tree/main/openappsec) |
+| **SentinelOne** | 1.13 | Vérifiez les empreintes des fichiers téléchargés et les IP des clients avec l'API SentinelOne et rejetez les requêtes selon la réputation de l'empreinte ou les indicateurs de renseignement sur les menaces. | [bunkerweb-plugins/sentinelone](https://github.com/bunkerity/bunkerweb-plugins/tree/main/sentinelone) |
+| **Slack** | 1.13 | Envoyez des notifications de sécurité à un canal Slack à l'aide d'un Webhook. | [bunkerweb-plugins/slack](https://github.com/bunkerity/bunkerweb-plugins/tree/main/slack) |
+| **SysWarden** | 1.13 | Synchronisez les bannissements BunkerWeb vers SysWarden pour un blocage nftables au niveau du noyau et importez les listes de blocage et les listes blanches de SysWarden. | [bunkerweb-plugins/syswarden](https://github.com/bunkerity/bunkerweb-plugins/tree/main/syswarden) |
+| **VirusTotal** | 1.13 | Vérifiez les empreintes des fichiers téléchargés et les IP des clients avec l'API VirusTotal et rejetez les requêtes lorsque les seuils de réputation configurés sont dépassés. | [bunkerweb-plugins/virustotal](https://github.com/bunkerity/bunkerweb-plugins/tree/main/virustotal) |
+| **WebHook** | 1.13 | Envoyez des notifications de sécurité à un point de terminaison HTTP personnalisé à l'aide d'un Webhook. | [bunkerweb-plugins/webhook](https://github.com/bunkerity/bunkerweb-plugins/tree/main/webhook) |
 
 ## Gestion depuis l'UI web et catalogue communautaire
 
@@ -43,7 +46,7 @@ Définissez la variable d'environnement de l'UI web `USE_PLUGIN_CATALOG=no` pour
 
 Si vous souhaitez installer rapidement des plugins externes, vous pouvez utiliser ce `EXTERNAL_PLUGIN_URLS` paramètre. Il prend une liste d'URL séparées par des espaces, chacune pointant vers une archive compressée (format zip) contenant un ou plusieurs plugins.
 
-Vous pouvez utiliser la valeur suivante si vous souhaitez installer automatiquement les plugins officiels : `EXTERNAL_PLUGIN_URLS=https://github.com/bunkerity/bunkerweb-plugins/archive/refs/tags/v1.11.zip`
+Vous pouvez utiliser la valeur suivante si vous souhaitez installer automatiquement les plugins officiels : `EXTERNAL_PLUGIN_URLS=https://github.com/bunkerity/bunkerweb-plugins/archive/refs/tags/v1.13.zip`
 
 Chaque URL peut être en `https://`, en `file:///` pour une archive déjà présente sur le système de fichiers du planificateur (installations en air-gap), ou en simple `http://`. Le simple `http://` est déprécié : il journalise un avertissement et sera refusé dans BunkerWeb 1.7.0. Un téléchargement est limité à 50 Mio. Pour épingler une URL à un contenu connu, ajoutez l'empreinte SHA-256 de l'archive sous forme de fragment :
 
@@ -136,9 +139,9 @@ La première étape consiste à installer le plugin en plaçant ses fichiers dan
     services:
     ...
       bw-scheduler:
-      image: bunkerity/bunkerweb-scheduler:1.7.0-alpha
-      volumes:
-        - ./bw-data:/data
+        image: bunkerity/bunkerweb-scheduler:1.7.0-alpha
+        volumes:
+          - ./bw-data:/data
     ...
     ```
 
@@ -230,9 +233,9 @@ La première étape consiste à installer le plugin en plaçant ses fichiers dan
     spec:
       accessModes:
         - ReadWriteOnce
-      resources:
-        requests:
-          storage: 5Gi
+    resources:
+      requests:
+        storage: 5Gi
     ```
 
     Vous pouvez maintenant ajouter le montage de volume et un conteneur d'initialisation pour provisionner automatiquement le volume :
@@ -309,6 +312,7 @@ plugin /
          blueprints / <blueprint_file(s)>
               templates / <blueprint_template(s)>
     jobs / my-job.py
+    bwcli / my-command.py
     templates / my-template.json
           my-template / configs / conf_type / conf_name.conf
     plugin.lua
@@ -327,6 +331,8 @@ plugin /
   Ce dossier est utilisé pour remplacer les blueprints Flask existants ou en créer de nouveaux. À l'intérieur, vous pouvez inclure des fichiers de blueprint et un **** sous-dossier de modèles facultatif pour les modèles spécifiques aux blueprints.
 
 - **jobs py file** : Fichiers Python personnalisés exécutés en tant que jobs par le planificateur.
+
+- **Dossier bwcli** : Fichiers Python (ou exécutables) qui étendent la CLI `bwcli` via des commandes personnalisées.
 
 - **my-template.json** : Ajoutez [des modèles personnalisés](concepts.md#templates) pour remplacer les valeurs par défaut des paramètres et appliquer facilement des configurations personnalisées.
 
@@ -386,7 +392,7 @@ Voici le détail des champs :
 |   `stream`    |     oui     | corde | Informations sur la prise en charge des flux : `no`, `yes` ou `partial`.                                                              |
 |  `settings`   |     oui     | Dict  | Liste des paramètres de votre plugin.                                                                                                 |
 |    `jobs`     |     Non     | liste | Liste des jobs de votre plugin.                                                                                                       |
-|    `bwcli`    |     Non     | dict  | Associer les noms de commandes CLI aux fichiers stockés dans le répertoire 'bwcli' du plugin pour exposer les plugins CLI.            |
+|    `bwcli`    |     Non     | dict  | Associer les noms de commandes CLI aux fichiers stockés dans le répertoire `bwcli` du plugin pour exposer les plugins CLI.            |
 | `extensions`  |     Non     | dict  | Extensions optionnelles du plan de contrôle : routes API, tables de base de données, compilateur de configuration et déclarations. Voir [Extensions](#extensions). |
 
 ### Ordre d'exécution
@@ -531,10 +537,10 @@ Les traductions de plugins ne sont pas une clé `extensions` : voir [Traductions
 
 ### Commandes CLI
 
-Les plugins peuvent étendre l'outil 'bwcli' avec des commandes personnalisées qui s'exécutent sous 'bwcli plugin <plugin_id> ...':
+Les plugins peuvent étendre l'outil `bwcli` avec des commandes personnalisées qui s'exécutent sous `bwcli plugin <plugin_id> ...` :
 
-1. Ajoutez un répertoire 'bwcli' dans votre plugin et déposez-y un fichier par commande (par exemple 'bwcli/list.py'). La CLI ajoute le chemin du plugin à 'sys.path' avant d'exécuter le fichier.
-2. Déclarez les commandes dans la section optionnelle 'bwcli' de 'plugin.json', en associant chaque nom de commande à son nom de fichier exécutable.
+1. Ajoutez un répertoire `bwcli` dans votre plugin et déposez-y un fichier par commande (par exemple `bwcli/list.py`). La CLI ajoute le chemin du plugin à `sys.path` avant d'exécuter le fichier.
+2. Déclarez les commandes dans la section optionnelle `bwcli` de `plugin.json`, en associant chaque nom de commande à son nom de fichier exécutable.
 
 ```json
 {
@@ -545,7 +551,7 @@ Les plugins peuvent étendre l'outil 'bwcli' avec des commandes personnalisées 
 }
 ```
 
-Le planificateur expose automatiquement les commandes déclarées une fois le plugin installé. Les plugins principaux, tels que 'backup' dans 'src/common/core/backup', suivent le même modèle.
+Le planificateur expose automatiquement les commandes déclarées une fois le plugin installé. Les plugins principaux, tels que `backup` dans `src/common/core/backup`, suivent le même modèle.
 
 ### Configurations
 
@@ -746,6 +752,8 @@ Le code de sortie d'un job est un protocole : `sys.exit(1)` signifie « quelque 
 
 Livrer le cache suffit tant que les instances lisent vos fichiers à l'**exécution**. Si l'un de vos templates `confs/` *lit* ce que le job a écrit — en insérant une liste téléchargée, ou en sondant un certificat en cache avec `is_file()` — alors cela ne suffit pas : la configuration que les instances rechargent est celle qui a été rendue avant l'exécution de votre job, et elle ne mentionne pas le nouveau contenu. Déclarez `"regenerate": true` sur ce job et BunkerWeb rend à nouveau la configuration, la livre et recharge. Cela coûte un rendu complet plus une dispatch supplémentaire des jobs de votre plugin, ne l'activez donc que lorsqu'un template lit réellement le cache, et assurez-vous que le job sorte avec `0` quand il n'a rien de nouveau à écrire.
 
+L'indicateur se déclenche à **chaque** sortie `1`. Si votre job veut un rendu sous une condition plus étroite — il sort avec `1` pour faire livrer de nouveaux fichiers, mais seules certaines de ces exécutions changent ce qu'un template produirait — laissez l'indicateur désactivé et demandez le rendu vous-même, sous votre propre condition : `JOB.db.checked_changes(["config"], plugins_changes=["<your plugin id>"], value=True)`. Ne faites pas les deux : déclarer l'indicateur *et* l'appeler à la main provoque deux rendus. Le job fourni `modsecurity/download-crs-plugins` en est l'exemple détaillé.
+
 !!! warning "Les clés inconnues sont refusées"
     Les entrées de job acceptent `name`, `file`, `every`, `reload`, `async` et `regenerate`, et rien d'autre. Une clé mal orthographiée (`"regenrate"`) fait échouer la validation de tout le plugin et le fait ignorer, la clé fautive étant nommée dans les journaux — délibérément, pour qu'une faute de frappe ne puisse pas désactiver silencieusement un indicateur.
 
@@ -801,7 +809,7 @@ Par exemple, vous pouvez obtenir les arguments de requête dans votre modèle co
 
 !!! warning "Jeton CSRF"
 
-    Please note that every form submission is protected via a CSRF token, you will need to include the following snippet into your forms :
+    Notez que chaque soumission de formulaire est protégée par un jeton CSRF ; vous devrez inclure l'extrait suivant dans vos formulaires :
     ```html
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
     ```

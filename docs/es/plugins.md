@@ -6,17 +6,20 @@ BunkerWeb viene con un sistema de plugins que permite añadir fácilmente nuevas
 
 Aquí está la lista de plugins "oficiales" que mantenemos (consulta el repositorio [bunkerweb-plugins](https://github.com/bunkerity/bunkerweb-plugins) para más información):
 
-|     Nombre     | Versión | Descripción                                                                                                                                              |                                               Enlace                                                |
-| :------------: | :-----: | :------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------: |
-| **Authentik**  |  1.11   | Proteja sus servicios web con la autenticación delegada de Authentik (auth_request) para el inicio de sesión único (SSO).                                |  [bunkerweb-plugins/authentik](https://github.com/bunkerity/bunkerweb-plugins/tree/main/authentik)  |
-|   **ClamAV**   |  1.11   | Escanea automáticamente los archivos subidos con el motor antivirus ClamAV y deniega la solicitud cuando un archivo es detectado como malicioso.         |     [bunkerweb-plugins/clamav](https://github.com/bunkerity/bunkerweb-plugins/tree/main/clamav)     |
-| **Cloudflare** |  1.11   | Configure las IP de confianza de Cloudflare, gestione los certificados Origin CA y sincronice los baneos de BunkerWeb con una lista de IP de Cloudflare. | [bunkerweb-plugins/cloudflare](https://github.com/bunkerity/bunkerweb-plugins/tree/main/cloudflare) |
-|   **Coraza**   |  1.11   | Inspecciona las solicitudes usando el WAF de Coraza (alternativa a ModSecurity).                                                                         |     [bunkerweb-plugins/coraza](https://github.com/bunkerity/bunkerweb-plugins/tree/main/coraza)     |
-|  **Discord**   |  1.11   | Envía notificaciones de seguridad a un canal de Discord usando un Webhook.                                                                               |    [bunkerweb-plugins/discord](https://github.com/bunkerity/bunkerweb-plugins/tree/main/discord)    |
-|   **Matrix**   |  1.11   | Envía notificaciones de seguridad a una sala de Matrix usando la API de Matrix.                                                                          |     [bunkerweb-plugins/matrix](https://github.com/bunkerity/bunkerweb-plugins/tree/main/matrix)     |
-|   **Slack**    |  1.11   | Envía notificaciones de seguridad a un canal de Slack usando un Webhook.                                                                                 |      [bunkerweb-plugins/slack](https://github.com/bunkerity/bunkerweb-plugins/tree/main/slack)      |
-| **VirusTotal** |  1.11   | Escanea automáticamente los archivos subidos con la API de VirusTotal y deniega la solicitud cuando un archivo es detectado como malicioso.              | [bunkerweb-plugins/virustotal](https://github.com/bunkerity/bunkerweb-plugins/tree/main/virustotal) |
-|  **WebHook**   |  1.11   | Envía notificaciones de seguridad a un punto final HTTP personalizado usando un Webhook.                                                                 |    [bunkerweb-plugins/webhook](https://github.com/bunkerity/bunkerweb-plugins/tree/main/webhook)    |
+| Nombre | Versión | Descripción | Enlace |
+| :---: | :---: | :--- | :---: |
+| **Authentik** | 1.13 | Proteja sus servicios web con la autenticación delegada de Authentik (auth_request) para el inicio de sesión único (SSO). | [bunkerweb-plugins/authentik](https://github.com/bunkerity/bunkerweb-plugins/tree/main/authentik) |
+| **ClamAV** | 1.13 | Escanea automáticamente los archivos subidos con el motor antivirus ClamAV y deniega la solicitud cuando un archivo es detectado como malicioso. | [bunkerweb-plugins/clamav](https://github.com/bunkerity/bunkerweb-plugins/tree/main/clamav) |
+| **Cloudflare** | 1.13 | Configure las IP de confianza de Cloudflare, gestione los certificados Origin CA y sincronice los baneos de BunkerWeb con una lista de IP de Cloudflare. | [bunkerweb-plugins/cloudflare](https://github.com/bunkerity/bunkerweb-plugins/tree/main/cloudflare) |
+| **Coraza** | 1.13 | Inspecciona las solicitudes usando el WAF de Coraza (alternativa a ModSecurity). | [bunkerweb-plugins/coraza](https://github.com/bunkerity/bunkerweb-plugins/tree/main/coraza) |
+| **Discord** | 1.13 | Envía notificaciones de seguridad a un canal de Discord usando un Webhook. | [bunkerweb-plugins/discord](https://github.com/bunkerity/bunkerweb-plugins/tree/main/discord) |
+| **Matrix** | 1.13 | Envía notificaciones de seguridad a una sala de Matrix usando la API de Matrix. | [bunkerweb-plugins/matrix](https://github.com/bunkerity/bunkerweb-plugins/tree/main/matrix) |
+| **open-appsec** | 1.13 | Inspecciona las solicitudes con el WAF de aprendizaje automático open-appsec mediante un agente sidecar y deniega lo que este bloquea. | [bunkerweb-plugins/openappsec](https://github.com/bunkerity/bunkerweb-plugins/tree/main/openappsec) |
+| **SentinelOne** | 1.13 | Comprueba los hashes de los archivos subidos y las IP de los clientes con la API de SentinelOne y deniega las solicitudes según la reputación del hash o los indicadores de inteligencia de amenazas. | [bunkerweb-plugins/sentinelone](https://github.com/bunkerity/bunkerweb-plugins/tree/main/sentinelone) |
+| **Slack** | 1.13 | Envía notificaciones de seguridad a un canal de Slack usando un Webhook. | [bunkerweb-plugins/slack](https://github.com/bunkerity/bunkerweb-plugins/tree/main/slack) |
+| **SysWarden** | 1.13 | Sincroniza los baneos de BunkerWeb con SysWarden para el bloqueo con nftables a nivel de kernel e importa las listas de bloqueo y las listas blancas de SysWarden. | [bunkerweb-plugins/syswarden](https://github.com/bunkerity/bunkerweb-plugins/tree/main/syswarden) |
+| **VirusTotal** | 1.13 | Comprueba los hashes de los archivos subidos y las IP de los clientes con la API de VirusTotal y deniega las solicitudes cuando se superan los umbrales de reputación configurados. | [bunkerweb-plugins/virustotal](https://github.com/bunkerity/bunkerweb-plugins/tree/main/virustotal) |
+| **WebHook** | 1.13 | Envía notificaciones de seguridad a un punto final HTTP personalizado usando un Webhook. | [bunkerweb-plugins/webhook](https://github.com/bunkerity/bunkerweb-plugins/tree/main/webhook) |
 
 ## Gestión desde la UI web y catálogo comunitario
 
@@ -43,12 +46,12 @@ Establece la variable de entorno de la UI web `USE_PLUGIN_CATALOG=no` para desha
 
 Si quieres instalar rápidamente plugins externos, puedes usar la configuración `EXTERNAL_PLUGIN_URLS`. Acepta una lista de URLs separadas por espacios, cada una apuntando a un archivo comprimido (formato zip) que contiene uno o más plugins.
 
-Puedes usar el siguiente valor si quieres instalar automáticamente los plugins oficiales: `EXTERNAL_PLUGIN_URLS=https://github.com/bunkerity/bunkerweb-plugins/archive/refs/tags/v1.11.zip`
+Puedes usar el siguiente valor si quieres instalar automáticamente los plugins oficiales: `EXTERNAL_PLUGIN_URLS=https://github.com/bunkerity/bunkerweb-plugins/archive/refs/tags/v1.13.zip`
 
 Cada URL puede ser `https://`, `file:///` para un archivo ya presente en el sistema de archivos del programador (instalaciones air-gapped), o simplemente `http://`. El simple `http://` está obsoleto: registra una advertencia y se rechazará en BunkerWeb 1.7.0. Una descarga está limitada a 50 MiB. Para fijar una URL a un contenido conocido, añade el digest SHA-256 del archivo como fragmento:
 
 ```
-EXTERNAL_PLUGIN_URLS=https://github.com/bunkerity/bunkerweb-plugins/archive/refs/tags/v1.13.zip#sha256=<64 dígitos hexadecimales>
+EXTERNAL_PLUGIN_URLS=https://github.com/bunkerity/bunkerweb-plugins/archive/refs/tags/v1.13.zip#sha256=<64 hexadecimal digits>
 ```
 
 El fragmento nunca se envía al servidor. Si los bytes descargados no coinciden con el digest, no se instala nada desde esa URL y el trabajo falla. Calcula el digest con `sha256sum` sobre una copia de confianza.
@@ -127,7 +130,7 @@ El primer paso es instalar el plugin colocando sus archivos dentro de la carpeta
 
         ```shell
         sudo chgrp -R 100100 bw-data && \
-        sudo chmod -R 770 bw-data
+        chmod -R 770 bw-data
         ```
 
     Luego puedes montar el volumen al iniciar tu pila de Docker:
@@ -302,20 +305,21 @@ El primer paso es instalar el plugin colocando sus archivos dentro de la carpeta
 Así es como se ve la estructura de un plugin:
 ```
 plugin /
-    confs / tipo_conf / nombre_conf.conf
+    confs / conf_type / conf_name.conf
     ui / actions.py
          hooks.py
          template.html
-         blueprints / <archivo(s)_blueprint>
-              templates / <plantilla(s)_blueprint>
-    jobs / mi-trabajo.py
-    templates / mi-plantilla.json
-          mi-plantilla / configs / tipo_conf / nombre_conf.conf
+         blueprints / <blueprint_file(s)>
+              templates / <blueprint_template(s)>
+    jobs / my-job.py
+    bwcli / my-command.py
+    templates / my-template.json
+          my-template / configs / conf_type / conf_name.conf
     plugin.lua
     plugin.json
 ```
 
-- **nombre_conf.conf**: Añade [configuraciones personalizadas de NGINX](advanced.md#custom-configurations) (como plantillas de Jinja2).
+- **conf_name.conf**: Añade [configuraciones personalizadas de NGINX](advanced.md#custom-configurations) (como plantillas de Jinja2).
 
 - **actions.py**: Script para ejecutar en el servidor Flask. Este script se ejecuta en un contexto de Flask, dándote acceso a librerías y utilidades como `jinja2` y `requests`.
 
@@ -328,7 +332,9 @@ plugin /
 
 - **archivo py de trabajos**: Archivos Python personalizados ejecutados como trabajos por el programador.
 
-- **mi-plantilla.json**: Añade [plantillas personalizadas](concepts.md#templates) para sobrescribir los valores predeterminados de las configuraciones y aplicar configuraciones personalizadas fácilmente.
+- **carpeta bwcli**: Archivos Python (o ejecutables) que amplían la CLI `bwcli` mediante comandos personalizados.
+
+- **my-template.json**: Añade [plantillas personalizadas](concepts.md#templates) para sobrescribir los valores predeterminados de las configuraciones y aplicar configuraciones personalizadas fácilmente.
 
 - **plugin.lua**: Código ejecutado en NGINX usando el [módulo LUA de NGINX](https://github.com/openresty/lua-nginx-module).
 
@@ -339,8 +345,8 @@ plugin /
 El primer paso es crear una carpeta que contendrá el plugin:
 
 ```shell
-mkdir miplugin && \
-cd miplugin
+mkdir myplugin && \
+cd myplugin
 ```
 
 ### Metadatos
@@ -349,26 +355,26 @@ Un archivo llamado **plugin.json** y escrito en la raíz de la carpeta del plugi
 
 ```json
 {
-  "id": "miplugin",
-  "name": "Mi Plugin",
-  "description": "Solo un plugin de ejemplo.",
+  "id": "myplugin",
+  "name": "My Plugin",
+  "description": "Just an example plugin.",
   "version": "1.0",
   "stream": "partial",
   "settings": {
     "DUMMY_SETTING": {
       "context": "multisite",
       "default": "1234",
-      "help": "Aquí está la ayuda de la configuración.",
+      "help": "Here is the help of the setting.",
       "id": "dummy-id",
-      "label": "Configuración de ejemplo",
+      "label": "Dummy setting",
       "regex": "^.*$",
       "type": "text"
     }
   },
   "jobs": [
     {
-      "name": "mi-trabajo",
-      "file": "mi-trabajo.py",
+      "name": "my-job",
+      "file": "my-job.py",
       "every": "hour"
     }
   ]
@@ -386,7 +392,7 @@ Aquí están los detalles de los campos:
 |   `stream`    |     sí      | cadena | Información sobre el soporte de stream: `no`, `yes` o `partial`.                                                                               |
 |  `settings`   |     sí      |  dict  | Lista de las configuraciones de tu plugin.                                                                                                     |
 |    `jobs`     |     no      | lista  | Lista de los trabajos de tu plugin.                                                                                                            |
-|    `bwcli`    |     no      |  dict  | Mapea los nombres de los comandos de la CLI a los archivos almacenados en el directorio 'bwcli' del plugin para exponer los plugins de la CLI. |
+|    `bwcli`    |     no      |  dict  | Mapea los nombres de los comandos de la CLI a los archivos almacenados en el directorio `bwcli` del plugin para exponer los plugins de la CLI. |
 | `extensions`  |     no      |  dict  | Extensiones opcionales del plano de control: rutas de API, tablas de base de datos, compilador de configuración y declaraciones. Ver [Extensiones](#extensions). |
 
 ### Orden de ejecución
@@ -531,10 +537,10 @@ Las traducciones de plugins no son una clave `extensions`: ver [Traducciones de 
 
 ### Comandos de CLI
 
-Los plugins pueden extender la herramienta 'bwcli' con comandos personalizados que se ejecutan bajo 'bwcli plugin <plugin_id> ...':
+Los plugins pueden extender la herramienta `bwcli` con comandos personalizados que se ejecutan bajo `bwcli plugin <plugin_id> ...`:
 
-1. Agregue un directorio 'bwcli' en su plugin y coloque un archivo por comando (por ejemplo, 'bwcli/list.py'). La CLI agrega la ruta del plugin a 'sys.path' antes de ejecutar el archivo.
-2. Declare los comandos en la sección opcional 'bwcli' de 'plugin.json', mapeando cada nombre de comando a su nombre de archivo ejecutable.
+1. Agregue un directorio `bwcli` en su plugin y coloque un archivo por comando (por ejemplo, `bwcli/list.py`). La CLI agrega la ruta del plugin a `sys.path` antes de ejecutar el archivo.
+2. Declare los comandos en la sección opcional `bwcli` de `plugin.json`, mapeando cada nombre de comando a su nombre de archivo ejecutable.
 
 ```json
 {
@@ -545,7 +551,7 @@ Los plugins pueden extender la herramienta 'bwcli' con comandos personalizados q
 }
 ```
 
-El planificador expone automáticamente los comandos declarados una vez que se instala el plugin. Los plugins principales, como 'backup' en 'src/common/core/backup', siguen el mismo patrón.
+El planificador expone automáticamente los comandos declarados una vez que se instala el plugin. Los plugins principales, como `backup` en `src/common/core/backup`, siguen el mismo patrón.
 
 ### Configuraciones
 
@@ -572,7 +578,7 @@ Consulta la [documentación de plantillas](concepts.md#templates) para obtener m
 
 #### Script principal
 
-Internamente, BunkerWeb utiliza el [módulo LUA de NGINX](https://github.com/openresty/lua-nginx-module) para ejecutar código dentro de NGINX. Los plugins que necesiten ejecutar código deben proporcionar un archivo lua en el directorio raíz de la carpeta del plugin utilizando el valor `id` de **plugin.json** como su nombre. Aquí hay un ejemplo llamado **miplugin.lua**:
+Internamente, BunkerWeb utiliza el [módulo LUA de NGINX](https://github.com/openresty/lua-nginx-module) para ejecutar código dentro de NGINX. Los plugins que necesiten ejecutar código deben proporcionar un archivo lua en el directorio raíz de la carpeta del plugin utilizando el valor `id` de **plugin.json** como su nombre. Aquí hay un ejemplo llamado **myplugin.lua**:
 
 ```lua
 local class     = require "middleclass"
@@ -645,7 +651,7 @@ Las funciones declaradas se llaman automáticamente durante contextos específic
 function myplugin.client_hello(hello)
     -- hello (solo lectura): service (nil en el servidor predeterminado), ip (nil si se desconoce la dirección del cliente), raw y family
     -- (dirección binaria del par de ngx.ssl.raw_client_addr()), quic, proxy_protocol, real_ip, trusted, peer_trusted
-    return nil -- o "drop" / "detect" y un motivo
+    return nil -- or "drop" / "detect" and a reason
 end
 ```
 
@@ -657,7 +663,7 @@ Un plugin que banea desde el ClientHello puede pasar `{ if_absent = true }` como
 
 Todas las directivas del [módulo LUA de NGINX](https://github.com/openresty/lua-nginx-module) y del [módulo LUA de stream de NGINX](https://github.com/openresty/stream-lua-nginx-module) están disponibles. Además de eso, puedes usar las librerías LUA incluidas en BunkerWeb: consulta [este script](https://github.com/bunkerity/bunkerweb/blobsrc/deps/clone.sh) para la lista completa.
 
-Si necesitas librerías adicionales, puedes ponerlas en la carpeta raíz del plugin y acceder a ellas prefijándolas con el ID de tu plugin. Aquí hay un ejemplo de archivo llamado **mialibreria.lua**:
+Si necesitas librerías adicionales, puedes ponerlas en la carpeta raíz del plugin y acceder a ellas prefijándolas con el ID de tu plugin. Aquí hay un ejemplo de archivo llamado **mylibrary.lua**:
 
 ```lua
 local _M = {}
@@ -669,14 +675,14 @@ end
 return _M
 ```
 
-Y aquí está cómo puedes usarla desde el archivo **miplugin.lua**:
+Y aquí está cómo puedes usarla desde el archivo **myplugin.lua**:
 
 ```lua
-local mialibreria = require "miplugin.mialibreria"
+local mylibrary = require "myplugin.mylibrary"
 
 ...
 
-mialibreria.dummy()
+mylibrary.dummy()
 
 ...
 ```
@@ -704,7 +710,7 @@ Recuperar el valor de una configuración:
 ```lua
 local myvar = self.variables["DUMMY_SETTING"]
 if not myvar then
-    self.logger:log(ngx.ERR, "no se puede recuperar la configuración DUMMY_SETTING")
+    self.logger:log(ngx.ERR, "can't retrieve setting DUMMY_SETTING")
 else
     self.logger:log(ngx.NOTICE, "DUMMY_SETTING = " .. value)
 end
@@ -715,9 +721,9 @@ Almacenar algo en la caché local:
 ```lua
 local ok, err = self.datastore:set("plugin_myplugin_something", "somevalue")
 if not ok then
-    self.logger:log(ngx.ERR, "no se puede guardar plugin_myplugin_something en el datastore: " .. err)
+    self.logger:log(ngx.ERR, "can't save plugin_myplugin_something into datastore : " .. err)
 else
-    self.logger:log(ngx.NOTICE, "se guardó correctamente plugin_myplugin_something en el datastore")
+    self.logger:log(ngx.NOTICE, "successfully saved plugin_myplugin_something into datastore")
 end
 ```
 
@@ -726,11 +732,11 @@ Comprobar si una dirección IP es global:
 ```lua
 local ret, err = utils.ip_is_global(ngx.ctx.bw.remote_addr)
 if ret == nil then
-    self.logger:log(ngx.ERR, "error al comprobar si la IP " .. ngx.ctx.bw.remote_addr .. " es global o no: " .. err)
+    self.logger:log(ngx.ERR, "error while checking if IP " .. ngx.ctx.bw.remote_addr .. " is global or not : " .. err)
 elseif not ret then
-    self.logger:log(ngx.NOTICE, "la IP " .. ngx.ctx.bw.remote_addr .. " no es global")
+    self.logger:log(ngx.NOTICE, "IP " .. ngx.ctx.bw.remote_addr .. " is not global")
 else
-    self.logger:log(ngx.NOTICE, "la IP " .. ngx.ctx.bw.remote_addr .. " es global")
+    self.logger:log(ngx.NOTICE, "IP " .. ngx.ctx.bw.remote_addr .. " is global")
 end
 ```
 
@@ -745,6 +751,8 @@ BunkerWeb utiliza un programador de trabajos interno para tareas periódicas com
 El código de salida de un job es un protocolo: `sys.exit(1)` significa "algo cambió", lo que envía el directorio de caché del job (`/var/cache/bunkerweb/<plugin_id>/`) a las instancias y les pide que recarguen. `sys.exit(0)` significa que el job tuvo éxito y no cambió nada; `sys.exit(3)` significa que el job cambió algo pero la ejecución falló (por ejemplo una renovación que funcionó para algunos certificados y falló para otros): la ejecución se registra como fallida, pero el directorio de caché se envía igualmente y la recarga se pide igualmente; cualquier otro código es un fallo. Devolver un valor en lugar de salir no hace nada — los valores de retorno se descartan y se registran como `0`.
 
 Enviar la caché es suficiente mientras las instancias lean sus archivos en **tiempo de ejecución**. Si una de sus plantillas `confs/` *lee* lo que el job escribió — incrustando una lista descargada, o comprobando un certificado en caché con `is_file()` — entonces no basta: la configuración que las instancias recargan es la que se renderizó antes de que su job se ejecutara, y no menciona el nuevo material. Declare `"regenerate": true` en ese job y BunkerWeb renderiza la configuración de nuevo, la envía y recarga. Cuesta un renderizado completo más un despacho extra de los jobs de su plugin, así que actívelo solo cuando una plantilla realmente lea la caché, y asegúrese de que el job salga con `0` cuando no tenga nada nuevo que escribir.
+
+El flag se activa en **cada** salida `1`. Si su job quiere un renderizado bajo una condición más estrecha — sale con `1` para que se envíen archivos nuevos, pero solo algunas de esas ejecuciones cambian lo que emitiría una plantilla — deje el flag desactivado y pida usted mismo el renderizado, bajo su propia condición: `JOB.db.checked_changes(["config"], plugins_changes=["<your plugin id>"], value=True)`. No haga ambas cosas; declarar el flag *y* llamarlo a mano renderiza dos veces. El job `modsecurity/download-crs-plugins` incluido es el ejemplo trabajado.
 
 !!! warning "Las claves desconocidas se rechazan"
     Las entradas de job aceptan `name`, `file`, `every`, `reload`, `async` y `regenerate`, y nada más. Una clave mal escrita (`"regenrate"`) hace que todo el plugin falle la validación y sea ignorado, nombrando la clave incorrecta en los registros — deliberadamente, para que una errata no pueda desactivar silenciosamente un flag.
@@ -794,7 +802,7 @@ Podemos dejar de lado el archivo **actions.py** y empezar a **usar solo la plant
 Por ejemplo, puedes obtener los argumentos de la solicitud en tu plantilla de esta manera:
 
 ```html
-<p>argumentos de la solicitud: {{ request.args.get() }}.</p>
+<p>request args : {{ request.args.get() }}.</p>
 ```
 
 #### Actions.py
@@ -816,14 +824,14 @@ Esto te permite recuperar datos cuando haces un **GET** de la plantilla, y usar 
 
 ```python
 def pre_render(**kwargs)
-  return <datos_pre_render>
+  return <pre_render_data>
 ```
 
 BunkerWeb te enviará este tipo de respuesta:
 
 
 ```python
-return jsonify({"status": "ok|ko", "code" : XXX, "data": <datos_pre_render>}), 200
+return jsonify({"status": "ok|ko", "code" : XXX, "data": <pre_render_data>}), 200
 ```
 
 **Función <*id_plugin*>**
@@ -831,14 +839,14 @@ return jsonify({"status": "ok|ko", "code" : XXX, "data": <datos_pre_render>}), 2
 Esto te permite recuperar datos cuando haces un **POST** desde el punto final de la plantilla, que debe usarse en AJAX.
 
 ```python
-def miplugin(**kwargs)
-  return <datos_id_plugin>
+def myplugin(**kwargs)
+  return <plugin_id_data>
 ```
 
 BunkerWeb te enviará este tipo de respuesta:
 
 ```python
-return jsonify({"message": "ok", "data": <datos_id_plugin>}), 200
+return jsonify({"message": "ok", "data": <plugin_id_data>}), 200
 ```
 
 **A qué puedes acceder desde action.py**
@@ -891,9 +899,9 @@ function(app=app, db=db, api_client=api_client, bw_instances_utils=bw_instances_
 ```python
 from flask import request
 
-def miplugin(**kwargs) :
-	mi_valor_formulario = request.form["mi_entrada_formulario"]
-  return mi_valor_formulario
+def myplugin(**kwargs) :
+	my_form_value = request.form["my_form_input"]
+  return my_form_value
 ```
 
 - Acceder a la configuración de la aplicación
@@ -930,10 +938,10 @@ Esta documentación describe los ganchos de ciclo de vida utilizados para gestio
     from flask import request, Response
 
     def before_request():
-        print("Antes de la solicitud: validando la solicitud...", flush=True)
+        print("Before-request: Validating request...", flush=True)
         # Realizar autenticación, validación o registro aquí
         if not is_valid_request(request): # Estamos en el contexto de la aplicación
-            return Response("¡Solicitud inválida!", status=400)
+            return Response("Invalid request!", status=400)
 
     def is_valid_request(request):
         # Lógica de validación ficticia
@@ -950,14 +958,14 @@ Esta documentación describe los ganchos de ciclo de vida utilizados para gestio
     from flask import request
 
     def after_request(response):
-        print("Después de la solicitud: registrando la respuesta...", flush=True)
+        print("After-request: Logging response...", flush=True)
         # Realizar registro, limpieza o modificaciones de la respuesta aquí
         log_response(response)
         return response
 
     def log_response(response):
         # Lógica de registro ficticia
-        print("Respuesta registrada:", response, flush=True)
+        print("Response logged:", response, flush=True)
     ```
 === "teardown_request"
     Estos ganchos se invocan cuando el contexto de la solicitud se está desmontando. Estos ganchos se utilizan para liberar recursos o manejar errores que ocurrieron durante el ciclo de vida de la solicitud.
@@ -966,7 +974,7 @@ Esta documentación describe los ganchos de ciclo de vida utilizados para gestio
 
     ```python
     def teardown_request(error=None):
-        print("Desmontaje de la solicitud: limpiando recursos...", flush=True)
+        print("Teardown-request: Cleaning up resources...", flush=True)
         # Realizar limpieza, liberar recursos o manejar errores aquí
         if error:
             handle_error(error)
@@ -974,11 +982,11 @@ Esta documentación describe los ganchos de ciclo de vida utilizados para gestio
 
     def handle_error(error):
         # Lógica de manejo de errores ficticia
-        print("Error encontrado:", error, flush=True)
+        print("Error encountered:", error, flush=True)
 
     def cleanup_resources():
         # Lógica de limpieza de recursos ficticia
-        print("Los recursos han sido limpiados.", flush=True)
+        print("Resources have been cleaned up.", flush=True)
     ```
 === "context_processor"
     Estos ganchos se utilizan para inyectar contexto adicional en las plantillas o vistas. Enriquecen el contexto de tiempo de ejecución pasando datos comunes (como información del usuario o configuraciones) a las plantillas.
@@ -989,7 +997,7 @@ Esta documentación describe los ganchos de ciclo de vida utilizados para gestio
 
     ```python
     def context_processor() -> dict:
-        print("Procesador de contexto: inyectando datos de contexto...", flush=True)
+        print("Context-processor: Injecting context data...", flush=True)
         # Devolver un diccionario que contenga datos de contexto para las plantillas/vistas
         return {
             "current_user": "John Doe",
@@ -1021,16 +1029,16 @@ from os.path import dirname
 from flask import Blueprint, render_template
 
 # Definir el blueprint
-mi_blueprint = Blueprint('mi_blueprint', __name__, template_folder=dirname(__file__) + '/templates') # La carpeta de plantillas se establece para evitar conflictos con el blueprint original
+my_blueprint = Blueprint('my_blueprint', __name__, template_folder=dirname(__file__) + '/templates') # La carpeta de plantillas se establece para evitar conflictos con el blueprint original
 
 # Definir una ruta dentro del blueprint
-@mi_blueprint.route('/mi_blueprint')
-def mi_pagina_blueprint():
-    return render_template('mi_blueprint.html')
+@my_blueprint.route('/my_blueprint')
+def my_blueprint_page():
+    return render_template('my_blueprint.html')
 ```
 
 
-En este ejemplo, se crea un blueprint llamado `mi_blueprint` y se define una ruta `/mi_blueprint` dentro de él.
+En este ejemplo, se crea un blueprint llamado `my_blueprint` y se define una ruta `/my_blueprint` dentro de él.
 
 #### Sobrescribir un Blueprint existente
 
@@ -1047,7 +1055,7 @@ instances = Blueprint('instances', __name__, template_folder=dirname(__file__) +
 
 @instances.route('/instances')
 def override_instances():
-    return "Mi nueva página de instancias"
+    return "My new instances page"
 ```
 
 En este escenario, al acceder a la URL `/instances` se mostrará "Mi nueva página de instancias" porque el blueprint `instances`, registrado en último lugar, sobrescribe el blueprint `instances` original.
