@@ -1284,6 +1284,20 @@ Par défaut, le conteneur expose :
 - 8443/tcp pour HTTPS
 - 8443/udp pour QUIC
 - 7000/tcp pour l'accès à l'interface utilisateur web sans BunkerWeb en façade (non recommandé pour la production)
+- 8888/tcp pour l'API lorsque `SERVICE_API=yes` (usage interne ; préférez l'exposer via BunkerWeb en reverse proxy plutôt que de la publier directement)
+
+L'image tout-en-un est livrée avec plusieurs services intégrés, qui peuvent être contrôlés à l'aide de variables d'environnement :
+
+- `SERVICE_UI=yes` (par défaut) - Active le service d'interface utilisateur Web
+- `SERVICE_SCHEDULER=yes` (par défaut) - Active le service Scheduler
+- `SERVICE_WORKER` - Vaut `yes` par défaut lorsque le Scheduler est activé ; définissez-le explicitement pour désactiver le Worker local ou l’exécuter sans Scheduler
+- `SERVICE_API=no` (par défaut) - Désactive le service API (plan de contrôle FastAPI)
+- `AUTOCONF_MODE=no` (par défaut) - Active le service autoconf
+- `USE_REDIS=yes` (par défaut) - Active l'instance [Redis](#redis-integration) intégrée
+- `USE_CROWDSEC=no` (par défaut) - L'intégration [CrowdSec](#crowdsec-integration) est désactivée par défaut
+- `DATABASE_URI=sqlite:////var/lib/bunkerweb/db.sqlite3` (par défaut) - `/var/lib/bunkerweb` est un lien symbolique vers `/data/lib` dans le conteneur, de sorte que le fichier SQLite persiste dans `/data/lib/db.sqlite3` ; définissez une DSN externe pour utiliser une autre base de données
+- `HIDE_SERVICE_LOGS=` (optionnel) - Liste de services séparés par des virgules à masquer dans les logs du conteneur. Valeurs acceptées : `api`, `autoconf`, `bunkerweb`, `crowdsec`, `broker`, `redis`, `scheduler`, `worker`, `ui`, `nginx.access`, `nginx.error`, `modsec`.
+- **Journalisation** : L'image tout-en-un diffuse stdout et stderr de chaque service vers la sortie du conteneur. Utilisez `docker logs bunkerweb-aio` (ou votre pilote de journalisation de conteneur préféré) pour consulter les logs et gérer leur rotation. L'image n'écrit pas de fichiers de log sur disque pour ses services Python.
 
 Un volume nommé (ou un bind mount) est nécessaire pour conserver la base SQLite, le cache et les sauvegardes stockés sous `/data` dans le conteneur :
 
@@ -1342,18 +1356,6 @@ volumes:
     sudo chgrp -R 100100 bw-data && \
     sudo chmod -R 770 bw-data
     ```
-
-L'image tout-en-un est livrée avec plusieurs services intégrés, qui peuvent être contrôlés à l'aide de variables d'environnement :
-
-- `SERVICE_UI=yes` (par défaut) - Active le service d'interface utilisateur Web
-- `SERVICE_SCHEDULER=yes` (par défaut) - Active le service Scheduler
-- `SERVICE_WORKER` - Vaut `yes` par défaut lorsque le Scheduler est activé ; définissez-le explicitement pour désactiver le Worker local ou l’exécuter sans Scheduler
-- `SERVICE_API=no` (par défaut) - Désactive le service API (plan de contrôle FastAPI)
-- `AUTOCONF_MODE=no` (par défaut) - Active le service autoconf
-- `USE_REDIS=yes` (par défaut) : active l' [ instance](#redis-integration) Redis intégrée
-- `USE_CROWDSEC=no` (par défaut) - [ L'intégration CrowdSec](#crowdsec-integration) est désactivée par défaut
-- `HIDE_SERVICE_LOGS=` (optionnel) - Liste de services séparés par des virgules à masquer dans les logs du conteneur. Valeurs acceptées : `api`, `autoconf`, `bunkerweb`, `crowdsec`, `broker`, `redis`, `scheduler`, `worker`, `ui`, `nginx.access`, `nginx.error`, `modsec`.
-- **Journalisation** : L'image tout-en-un diffuse stdout et stderr de chaque service vers la sortie du conteneur. Utilisez `docker logs bunkerweb-aio` (ou votre pilote de journalisation de conteneur préféré) pour consulter les logs et gérer leur rotation. L'image n'écrit pas de fichiers de log sur disque pour ses services Python.
 
 ### Intégration de l'API
 
@@ -1812,7 +1814,7 @@ volumes:
 !!! warning "Utilisation d'un dossier local pour les données persistantes"
     Le Scheduler s'exécute en tant qu' **utilisateur non privilégié avec UID 101 et GID 101** à l'intérieur du conteneur. Cela renforce la sécurité : en cas d'exploitation d'une vulnérabilité, l'attaquant ne disposera pas des privilèges de root complet (UID/GID 0).
 
-    However, if you use a **local folder for persistent data**, you must **set the correct permissions** so the unprivileged user can write data to it. For example:
+    Cependant, si vous utilisez un **dossier local pour les données persistantes**, vous devez **définir les bonnes permissions** afin que l'utilisateur non privilégié puisse y écrire des données. Par exemple :
 
     ```shell
     mkdir bw-data && \
@@ -1820,21 +1822,21 @@ volumes:
     chmod 770 bw-data
     ```
 
-    Alternatively, if the folder already exists:
+    Ou, si le dossier existe déjà :
 
     ```shell
     chown -R root:101 bw-data && \
     chmod -R 770 bw-data
     ```
 
-    If you are using [Docker in rootless mode](https://docs.docker.com/engine/security/rootless) or [Podman](https://podman.io/), UIDs and GIDs in the container will be mapped to different ones on the host. You will first need to check your initial subuid and subgid:
+    Si vous utilisez [Docker en mode rootless](https://docs.docker.com/engine/security/rootless) ou [Podman](https://podman.io/), les UID et GID du conteneur seront remappés vers d'autres sur l'hôte. Vous devrez d'abord vérifier vos subuid et subgid initiaux :
 
     ```shell
     grep ^$(whoami): /etc/subuid && \
     grep ^$(whoami): /etc/subgid
     ```
 
-    For example, if you have a value of **100000**, the mapped UID/GID will be **100100** (100000 + 100):
+    Par exemple, si vous avez une valeur de **100000**, l'UID/GID remappé sera **100100** (100000 + 100) :
 
     ```shell
     mkdir bw-data && \
@@ -1842,7 +1844,7 @@ volumes:
     chmod 770 bw-data
     ```
 
-    Or if the folder already exists:
+    Ou si le dossier existe déjà :
 
     ```shell
     sudo chgrp -R 100100 bw-data && \
@@ -1878,7 +1880,7 @@ docker compose -f docker-compose.bwcli.yml --profile tools run --rm bwcli capabi
 
 L'image exige un montage inscriptible sur `/var/lib/bunkerweb/backups` avant toute ouverture de base par une commande de sauvegarde. `bwcli plugin backup save` accepte `--directory PATH` ; `-d` reste l'option de débogage.
 
-Cette image contient toujours le module de base de données. En revanche, `bwcli` lancé **dans le conteneur d'une instance** (`docker exec <bw container> bwcli …`) n'en dispose pas : il s'authentifie avec `/var/lib/bunkerweb/instance-credential.json` si le fichier existe, sinon avec l'`API_TOKEN` global.
+Cette image dédiée embarque toujours un module de base de données, la note sur les identifiants qui suit ne s'applique donc pas à elle : lorsque `bwcli` s'exécute plutôt **dans le conteneur d'une instance BunkerWeb** (`docker exec <bw container> bwcli …`, qui n'embarque aucun module de base de données local), il s'authentifie avec l'identifiant propre à l'instance, lu dans `/var/lib/bunkerweb/instance-credential.json` lorsque ce fichier existe (instance enrôlée), et avec l'`API_TOKEN` global dans le cas contraire.
 
 ### Paramètres du conteneur Scheduler
 
@@ -1897,11 +1899,15 @@ Le Scheduler est le worker du plan de contrôle qui lit les paramètres, rend le
 | Setting                         | Description                                                                                                                                                                                                                                                                                 | Valeurs acceptées                          | Défaut                                     |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------ |
 | `HEALTHCHECK_INTERVAL`          | Secondes entre les healthchecks du Scheduler                                                                                                                                                                                                                                                | Secondes entières                          | `30`                                       |
-| `RELOAD_MIN_TIMEOUT`            | Secondes minimales entre deux reloads successifs                                                                                                                                                                                                                                            | Secondes entières                          | `5`                                        |
+| `RELOAD_MIN_TIMEOUT`            | Borne inférieure, en secondes, du temps que le Worker attend la réponse d'une instance à une demande de reload : l'attente est la plus grande valeur entre 30 secondes, cette valeur et 3 secondes par service, sans jamais dépasser 120 secondes                                           | Secondes entières                          | `5`                                        |
 | `DISABLE_CONFIGURATION_TESTING` | Sauter les tests de configuration avant application                                                                                                                                                                                                                                         | `yes` ou `no`                              | `no`                                       |
-| `IGNORE_FAIL_SENDING_CONFIG`    | Continuer même si certaines instances ne reçoivent pas la config                                                                                                                                                                                                                            | `yes` ou `no`                              | `no`                                       |
+| `IGNORE_FAIL_SENDING_CONFIG`    | Recharger les autres instances même si une instance encore active ne reçoit pas la config                                                                                                                                                                                                                            | `yes` ou `no`                              | `no`                                       |
 | `IGNORE_REGEX_CHECK`            | Ignorer la validation regex des paramètres (partagé avec autoconf)                                                                                                                                                                                                                          | `yes` ou `no`                              | `no`                                       |
 | `TZ`                            | Fuseau horaire pour les logs du Scheduler, tâches type cron, sauvegardes, dates et planification `JOBS_DAILY_TIME` / `JOBS_WEEKLY_DAY`                                                                                                                                                       | Nom de base TZ (ex. `UTC`, `Europe/Paris`) | unset (défaut conteneur, généralement UTC) |
+
+`RELOAD_MIN_TIMEOUT`, `DISABLE_CONFIGURATION_TESTING` et `IGNORE_FAIL_SENDING_CONFIG` sont lus par `push-configs` et par le reload qui suit une tâche, et les deux s'exécutent dans le Worker, un conteneur à part. Le Scheduler transmet au Worker, à chaque envoi de tâches, les valeurs qu'il détient pour ces trois paramètres : définissez-les donc sur le Scheduler, car une valeur définie uniquement sur le Worker ne s'applique que si le Scheduler n'en détient aucune. Une valeur non valide (`yes` ou `no` ; pour `RELOAD_MIN_TIMEOUT`, une durée en secondes) est ignorée avec un avertissement dans le journal. Avant chaque envoi, le Scheduler interroge (ping) toutes les instances et marque `down` celle qui ne répond pas, et `push-configs` laisse les instances `down` hors du push, avec ou sans `IGNORE_FAIL_SENDING_CONFIG` : une instance déjà injoignable quand un changement est envoyé n'en fait pas partie, et le changement est acquitté pour les autres. Le paramètre concerne une instance encore `up` qui n'accepte pas le push : avec `yes`, les autres instances sont rechargées et le changement n'est pas marqué comme appliqué, de sorte que le push suivant atteint l'instance manquée dès qu'elle est de retour. Une instance qui revient est resynchronisée par le push suivant ; le Scheduler en envoie un quand une instance passe de `down` à `up`.
+
+Le Worker déclare aussi cette attente à l'instance avec la demande de reload, et l'instance dimensionne son contrôle de configuration (`nginx -t`) à partir de celle-ci : elle répond dans cette attente moins 5 secondes, alors qu'un appel sans cette valeur garde un budget de 25 secondes, dont le contrôle obtient au plus 15. Un reload demandé depuis l'interface web ou via l'API est dimensionné de la même façon, à partir du nombre de services.
 
 `JOBS_DAILY_TIME` exécute les tâches quotidiennes à l'heure locale `HH:MM` (par défaut `03:00`). `JOBS_WEEKLY_DAY` exécute les tâches hebdomadaires à cette heure un jour de la semaine (par défaut `sunday`).
 
@@ -1946,10 +1952,10 @@ Le conteneur UI respecte aussi `TZ` pour localiser les logs et les tâches plani
 
 Par défaut, le conteneur BunkerWeb écoute (à l'intérieur du conteneur) sur **8080/tcp** pour **HTTP**, **8443/tcp** pour **HTTPS** et **8443/udp** pour **QUIC**.
 
-!! avertissement "Ports privilégiés en mode rootless ou lors de l'utilisation de Podman"
+!!! warning "Ports privilégiés en mode rootless ou lors de l'utilisation de Podman"
     Si vous utilisez [Docker en mode rootless](https://docs.docker.com/engine/security/rootless) et que vous souhaitez rediriger les ports privilégiés (< 1024) tels que 80 et 443 vers BunkerWeb, veuillez vous référer aux prérequis [ici](https://docs.docker.com/engine/security/rootless/#exposing-privileged-ports).
 
-    If you are using [Podman](https://podman.io/), you can lower the minimum number for unprivileged ports:
+    Si vous utilisez [Podman](https://podman.io/), vous pouvez abaisser le numéro minimal des ports non privilégiés :
     ```shell
     sudo sysctl net.ipv4.ip_unprivileged_port_start=1
     ```
@@ -2231,7 +2237,7 @@ Le script d'installation facile est un outil puissant conçu pour rationaliser l
 
 #### Installation interactive
 
-Lorsqu'il est exécuté sans aucune option, le script passe en mode interactif qui vous guide tout au long du processus d'installation. Le flux interactif utilise une TUI en ligne via [gum](https://github.com/charmbracelet/gum) — menus à flèches avec curseur `❯` et champs de mot de passe masqués.
+Lorsqu'il est exécuté sans aucune option, le script passe en mode interactif qui vous guide tout au long du processus d'installation. Le flux interactif utilise une TUI en ligne — menus à flèches avec curseur `❯` et champs de mot de passe masqués — fournie par [gum](https://github.com/charmbracelet/gum) (Charmbracelet, MIT, binaire statique d'environ 5 Mo).
 
 !!! info "gum est récupéré de façon éphémère au premier lancement interactif"
     L'installateur télécharge gum la première fois qu'une invite interactive est nécessaire et l'exécute depuis un répertoire temporaire pendant la durée du script — **rien n'est installé à l'échelle du système** :
@@ -2248,20 +2254,26 @@ Lorsqu'il est exécuté sans aucune option, le script passe en mode interactif q
 
 Passez `--no-tui` (ou définissez `BW_INSTALL_TUI=no`) pour ignorer tous les niveaux de TUI, ou `--tui` pour abandonner si aucune TUI ne peut s'afficher. **Installations isolées (air-gapped)** : combinez `--no-tui` avec `--yes` et les drapeaux `--*` / variables `*_INPUT` appropriés ; aucun appel réseau n'est effectué pour la couche TUI.
 
+Si l'installateur est lancé via un pipe (`curl … | bash`) ou si stdin n'est pas un TTY, il s'arrête avec une erreur explicite au lieu d'enchaîner toutes les valeurs par défaut — utilisez dans ce cas `--yes` avec les drapeaux `--*` appropriés pour les installations non interactives.
+
 Il vous sera demandé de faire les choix suivants :
 
 1.  **Type d'installation**: sélectionnez les composants que vous souhaitez installer.
     *   **Full Stack (par défaut)**: une installation tout-en-un comprenant BunkerWeb, le Scheduler et l'interface utilisateur Web.
-    *   **Manager**: Installe le Scheduler et l'interface utilisateur Web, destinés à gérer un ou plusieurs travailleurs BunkerWeb distants.
+    *   **Manager**: Installe le Scheduler et l'interface utilisateur Web, destinés à gérer un ou plusieurs travailleurs BunkerWeb distants. Peut inclure en option le service API.
     *   **Worker**: Installe uniquement l'instance BunkerWeb, qui peut être gérée par un gestionnaire distant.
     *   **Planificateur uniquement** : installe uniquement le composant Planificateur.
     *   **Interface utilisateur Web uniquement** : installe uniquement le composant Interface utilisateur Web.
-2.  **Assistant d’installation** : activez-le si le mode inclut l’UI et le prend en charge. Le mode Manager le désactive toujours.
-3.  **Intégration CrowdSec** : l’invite interactive est proposée en Full Stack ; les options CLI permettent aussi de l’activer en Manager.
+    *   **API uniquement** : installe uniquement le service API pour l'accès programmatique.
+2.  **Assistant d'installation** : choisissez d'activer l'assistant de configuration web lorsque le mode sélectionné inclut l'interface utilisateur Web et prend en charge l'assistant. Le mode Manager désactive toujours l'assistant.
+3.  **Intégration CrowdSec** : choisissez d'installer le moteur de sécurité CrowdSec pour une protection avancée contre les menaces en temps réel. L'invite interactive n'est proposée que pour les installations Full Stack ; les options de la CLI permettent aussi d'activer CrowdSec pour les installations Manager.
 4.  **CrowdSec AppSec**: si vous choisissez d'installer CrowdSec, vous pouvez également activer le composant Application Security (AppSec), qui ajoute des fonctionnalités WAF.
-5.  **Redis/Valkey**: active Redis/Valkey pour partager les sessions, métriques et données de sécurité entre nœuds (clustering et équilibrage de charge). Installation locale ou serveur existant. Disponible pour Full Stack et Manager uniquement.
-6.  **Résolveurs DNS** : pour les installations Full Stack, Manager et Worker, choisissez DNS4EU, Quad9, Cloudflare, Google et/ou une liste personnalisée d'IP de résolveurs. La valeur par défaut est DNS4EU et Cloudflare (`86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1`).
-7.  **Service API** : choisissez d'activer le service API BunkerWeb optionnel. Il est désactivé par défaut sur les installations Linux.
+5.  **Intégration Redis/Valkey** : activez Redis/Valkey pour partager les données de session, les métriques et les données de sécurité entre les nœuds, afin de bénéficier d'un clustering et d'une répartition de charge fluides. Vous pouvez l'installer localement ou pointer vers un serveur existant. Disponible uniquement pour les installations Full Stack et Manager.
+6.  **Base de données** : pour les installations Full Stack et Manager, choisissez SQLite, une installation locale de MariaDB/PostgreSQL ou une base de données externe existante.
+7.  **Utilisateur administrateur de l'interface web** : pour les installations qui comprennent l'interface utilisateur, choisissez de pré-créer ou non le premier utilisateur administrateur. L'installateur propose par défaut d'en créer un lorsque l'assistant est désactivé.
+8.  **Résolveurs DNS** : pour les installations Full Stack, Manager et Worker, choisissez DNS4EU, Quad9, Cloudflare, Google et/ou une liste personnalisée d'IP de résolveurs. La valeur par défaut est DNS4EU et Cloudflare (`86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1`).
+9.  **HTTPS de l'API interne** : pour les installations Full Stack, Manager et Worker, choisissez d'activer ou non HTTPS pour la communication interne de l'API entre le Scheduler/Manager et les instances BunkerWeb/Worker (par défaut : HTTP uniquement).
+10. **Service API** : pour les installations Full Stack et Manager, choisissez d'activer ou non le service API externe optionnel. Il est désactivé par défaut sur les installations Linux.
 
 !!! info "Installations du gestionnaire et du Scheduler"
     En **Manager** ou **Scheduler Only**, l'installeur demande les IP ou noms d'hôte des instances. Cette liste est facultative ; si elle est vide, il avertit et vous pouvez ajouter les instances plus tard.
@@ -2272,25 +2284,24 @@ Pour les configurations non interactives ou automatisées, le script peut être 
 
 **Options générales :**
 
-| Option                  | Description                                                                                               |
-| ----------------------- | --------------------------------------------------------------------------------------------------------- |
-| `-v, --version VERSION` | Spécifie la version de BunkerWeb à installer (par exemple, `1.7.0~alpha`).                                     |
-| `-w, --enable-wizard`   | Active l'assistant de configuration.                                                                      |
-| `-n, --no-wizard`       | Désactive l'assistant d'installation.                                                                     |
-| `--api`, `--enable-api` | Active le service API (FastAPI) systemd (désactivé par défaut).                                           |
-| `--no-api`              | Désactive explicitement le service API.                                                                   |
+| Option | Description |
+| ------ | ----------- |
+| `-v, --version VERSION` | Spécifie la version de BunkerWeb à installer (par exemple, `1.7.0~alpha`). |
+| `-w, --enable-wizard` | Active l'assistant de configuration. |
+| `-n, --no-wizard` | Désactive l'assistant d'installation. |
+| `-y, --yes` | S'exécute en mode non interactif en utilisant les réponses par défaut pour toutes les invites. |
+| `--tui` | Exige une TUI (gum téléchargé ou whiptail existant) et abandonne si aucune TUI ne peut s'afficher. |
+| `--no-tui` | Désactive toutes les couches de TUI et utilise les invites en texte brut historiques. Équivaut à `BW_INSTALL_TUI=no`. |
+| `-f, --force` | Force l'installation à se poursuivre même sur une version du système d'exploitation non prise en charge. |
+| `--force-type-change` | Autorise `--<type>` à différer du type d'installation détecté lors d'une mise à niveau (uniquement pour les migrations HA intentionnelles). |
+| `-q, --quiet` | Installation silencieuse (supprime la sortie ; implique `--yes`). |
+| `--api`, `--enable-api` | Active le service API (FastAPI) systemd (désactivé par défaut). |
+| `--no-api` | Désactive explicitement le service API. |
 | `--server-ip IP` | Adresse IPv4 ou nom d'hôte (1 à 253 caractères parmi `A-Za-z0-9.-`) affiché dans les URL après installation. Remplace la détection automatique. N'est pas lu depuis l'environnement. |
-| `--epel` | Installer `epel-release` sur une distribution RHEL si absent. |
-| `--no-epel` | Ne pas installer `epel-release`. |
-| `--dry-run` | Afficher les installations prévues sans les exécuter. |
-| `-y, --yes`             | S'exécute en mode non interactif en utilisant les réponses par défaut pour toutes les invites.            |
-| `--tui`                 | Force une TUI (gum ou whiptail). Échec immédiat si aucune des deux ne peut être installée.                |
-| `--no-tui`              | Désactive toutes les couches de TUI et utilise les invites en texte brut. Équivaut à `BW_INSTALL_TUI=no`. |
-| `--force-type-change` | Autoriser un changement explicite de type d’installation lors de la mise à niveau, pour une migration HA intentionnelle. |
-| `-f, --force`           | Force l'installation à se poursuivre même sur une version du système d'exploitation non prise en charge.  |
-| `-q, --quiet`           | Installation silencieuse (suppression de la sortie).                                                      |
-| `-h, --help`            | Affiche le message d'aide avec toutes les options disponibles.                                            |
-| `--dry-run`             | Montrez ce qui serait installé sans le faire.                                                             |
+| `--epel` | Installe `epel-release` sur les distributions de la famille RHEL s'il est absent. |
+| `--no-epel` | N'installe pas `epel-release` sur les distributions de la famille RHEL. |
+| `-h, --help` | Affiche le message d'aide avec toutes les options disponibles. |
+| `--dry-run` | Montre ce qui serait installé sans le faire. |
 
 **Types d'installation :**
 
@@ -2318,7 +2329,7 @@ Pour les configurations non interactives ou automatisées, le script peut être 
 
 | Option                      | Description                                                                                            |
 | --------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `--instances "IP1 IP2"`     | Liste séparée par des espaces des instances BunkerWeb (requise pour les modes gestionnaire/Scheduler). |
+| `--instances "IP1 IP2"`     | Liste séparée par des espaces des instances BunkerWeb (facultative pour les modes gestionnaire/Scheduler ; vous pourrez ajouter des workers plus tard). |
 | `--manager-ip IPs`          | IPs du gestionnaire/Scheduler à mettre en liste blanche (requis pour worker en mode non-interactif).   |
 | `--dns-resolvers "IP1 IP2"` | IPs des résolveurs DNS personnalisés (pour les installations full, manager ou worker).                 |
 | `--api-https`               | Activer HTTPS pour la communication API interne (par défaut : HTTP uniquement).                        |
@@ -2451,15 +2462,16 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
 
 !!! warning "Remarques importantes sur la compatibilité des options"
 
-    **CrowdSec Limitations:**
+    **Limitations de CrowdSec :**
 
-    - Les options CrowdSec (`--crowdsec`, `--crowdsec-appsec`) sont compatibles avec `--full` (défaut) et `--manager`. L'invite interactive n'apparaît qu'en Full Stack ; utilisez les options CLI en Manager.
-    - Ils ne peuvent pas être utilisés avec les installations `--worker`, `--scheduler-only`, `--ui-only` ou `--api-only`
+    - Les options CrowdSec (`--crowdsec`, `--crowdsec-appsec`) sont compatibles avec les types d'installation `--full` (par défaut) et `--manager`
+    - L'invite interactive CrowdSec n'est proposée qu'en Full Stack ; utilisez les options CLI pour Manager
+    - Elles ne peuvent pas être utilisées avec les installations `--worker`, `--scheduler-only`, `--ui-only` ou `--api-only`
 
-    **Limitations Redis :**
+    **Limitations de Redis :**
 
-    - Les options Redis (`--redis`, `--redis-*`) ne sont compatibles qu'avec `--full` (par défaut) et `--manager`
-    - Elles ne peuvent pas être utilisées avec `--worker`, `--scheduler-only`, `--ui-only` ou `--api-only`
+    - Les options Redis (`--redis`, `--redis-*`) ne sont compatibles qu'avec les types d'installation `--full` (par défaut) et `--manager`
+    - Elles ne peuvent pas être utilisées avec les installations `--worker`, `--scheduler-only`, `--ui-only` ou `--api-only`
 
     **Disponibilité du service API :**
 
@@ -2468,13 +2480,15 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
     - Utilisez `--api-only` pour une installation dédiée du service API
 
     **Exigences relatives aux instances :**
-    - L `--instances` 'option n'est valable qu'avec `--manager` les types d `--scheduler-only` 'installation et
-    - La liste `--instances` est facultative pendant l'installation ; si elle est vide, l'installeur avertit et vous pouvez ajouter les instances plus tard
-    - Format: `--instances "192.168.1.10 192.168.1.11 192.168.1.12"`
+
+    - L'option `--instances` n'est valable qu'avec les types d'installation `--manager` et `--scheduler-only`
+    - La liste est facultative pendant l'installation ; si elle est vide, l'installeur avertit et vous pouvez ajouter les workers plus tard
+    - Format : `--instances "192.168.1.10 192.168.1.11 192.168.1.12"`
 
     **Interactif vs non interactif :**
+
     - Le mode interactif (par défaut) vous demandera les valeurs requises manquantes
-    - Le mode non interactif (`--yes`) nécessite que toutes les options nécessaires soient fournies via la ligne de commande
+    - Le mode non interactif (`--yes`) exige toujours les valeurs qui ne peuvent pas recevoir de valeur par défaut sûre, comme `--manager-ip` pour les installations Worker et les champs minimaux de la base de données externe (`--db-engine`, `--db-host` et `--db-password`)
 
 #### Secrets, mises à niveau et installations reprises {#installer-upgrades-and-resumes}
 
@@ -2542,7 +2556,9 @@ Cela permet une intégration transparente et prête à l'emploi pour une préven
 
 #### Après l'installation
 
-L'installeur fournit les étapes adaptées au mode choisi :
+Une fois l'installation terminée, le script fournit les étapes suivantes propres au mode choisi pour vous aider à démarrer avec votre déploiement BunkerWeb.
+
+**Aperçu des modes d'installation :**
 
 | Mode | Composants | Ports | Fichiers de configuration |
 | ---- | ---------- | ----- | ------------------------- |
@@ -2553,35 +2569,57 @@ L'installeur fournit les étapes adaptées au mode choisi :
 | UI Only | UI | UI 7000 | `/etc/bunkerweb/ui.env` |
 | API Only | API externe | API 8888 | `/etc/bunkerweb/api.env` |
 
-**Avec l'assistant (Full Stack uniquement)**, accédez à `https://your-server-ip/setup`, créez le premier service, puis configurez certificats TLS et sécurité.
+**Avec l'assistant de configuration activé (Full Stack uniquement) :**
 
-**Sans assistant :**
+1. Accédez à l'assistant de configuration à l'adresse : `https://your-server-ip/setup`
+2. Suivez la configuration guidée pour mettre en place votre premier service protégé
+3. Configurez les certificats SSL/TLS et les autres paramètres de sécurité
 
-- **Full Stack** : configurez `/etc/bunkerweb/variables.env` puis `sudo systemctl restart bunkerweb bunkerweb-scheduler`.
-- **Manager** : configurez `DATABASE_URI` si l'installation ne l'a pas fait. L'UI écoute par défaut sur `127.0.0.1:7000` ; exposez-la volontairement via reverse proxy, tunnel SSH ou `LISTEN_ADDR`.
-- **Worker** : configurez `/etc/bunkerweb/variables.env` puis `sudo systemctl restart bunkerweb`.
-- **Scheduler Only** : configurez `DATABASE_URI` dans `/etc/bunkerweb/scheduler.env`, puis `sudo systemctl restart bunkerweb-scheduler`.
-- **UI Only** : configurez `DATABASE_URI` dans `/etc/bunkerweb/ui.env`, puis `sudo systemctl restart bunkerweb-ui`.
-- **API Only** : configurez `DATABASE_URI` dans `/etc/bunkerweb/api.env`, puis `sudo systemctl restart bunkerweb-api`.
+**Sans assistant de configuration :**
 
-!!! info "Base partagée"
-    Manager, Scheduler, UI et API séparés nécessitent une base partagée via `DATABASE_URI`. L'installeur écrit la valeur dans `/etc/bunkerweb/variables.env` lorsqu'il installe ou raccorde la base en Full Stack ou Manager ; sinon, renseignez les fichiers d'environnement concernés. Exemple : `mariadb+pymysql://user:password@host:port/database`, ou `postgresql://`, `mysql+pymysql://`, `sqlite:////path/to/db.sqlite`.
+Selon votre type d'installation :
+
+- **Full Stack** : modifiez `/etc/bunkerweb/variables.env` pour les paramètres de BunkerWeb, puis redémarrez : `sudo systemctl restart bunkerweb bunkerweb-scheduler`
+- **Manager** : si vous n'avez pas configuré de base de données pendant l'installation, configurez la connexion à la base partagée (`DATABASE_URI`) pour le Scheduler et l'interface utilisateur Web. L'interface utilisateur Web écoute par défaut sur `127.0.0.1:7000` ; exposez-la volontairement via un reverse proxy, un tunnel SSH ou en modifiant `LISTEN_ADDR`.
+- **Worker** : modifiez `/etc/bunkerweb/variables.env` pour les paramètres de BunkerWeb, puis redémarrez : `sudo systemctl restart bunkerweb`
+- **Scheduler Only** : configurez `DATABASE_URI` dans `/etc/bunkerweb/scheduler.env`, puis redémarrez : `sudo systemctl restart bunkerweb-scheduler`
+- **UI Only** : configurez `DATABASE_URI` dans `/etc/bunkerweb/ui.env`, puis redémarrez : `sudo systemctl restart bunkerweb-ui`
+- **API Only** : configurez `DATABASE_URI` dans `/etc/bunkerweb/api.env`, puis redémarrez : `sudo systemctl restart bunkerweb-api`
+
+!!! info "Configuration de la base de données"
+    Les déploiements autonomes de Manager, Scheduler, UI et API nécessitent une base de données partagée via le paramètre `DATABASE_URI`. Lorsque le script d'installation facile installe ou raccorde une base de données en mode Full Stack ou Manager, il écrit `DATABASE_URI` dans `/etc/bunkerweb/variables.env` ; sinon, définissez-le manuellement dans les fichiers d'environnement du service. Le format est : `mariadb+pymysql://user:password@host:port/database` (ou `postgresql://`, `mysql+pymysql://`, `sqlite:////path/to/db.sqlite`).
 
 !!! info "Configuration du broker de jobs"
-    Depuis 1.7, le Scheduler envoie les jobs et `bunkerweb-worker` (Celery) les exécute via un broker Redis/Valkey. Sans broker joignable, la stack reste saine mais aucun certificat, liste de blocage, base GeoIP ni sauvegarde n'est actualisé.
+    Depuis la 1.7, le Scheduler ne fait que *distribuer* les jobs — `bunkerweb-worker` (Celery) les exécute, et
+    les deux communiquent via un **broker** Redis/Valkey. Sans broker joignable, la stack démarre
+    proprement, se déclare saine et n'exécute **aucun** job d'arrière-plan : ni renouvellement de certificats, ni
+    actualisation des listes de blocage ou de GeoIP, ni sauvegarde.
 
-    L'installeur peut provisionner `bunkerweb-broker` sur `127.0.0.1:6380`, avec `/etc/bunkerweb/broker.conf`, et inscrit `CELERY_BROKER_URL` dans `/etc/bunkerweb/variables.env`, lu par Worker et API. Utilisez `--no-broker` pour l'ignorer ou `--broker-url redis://:password@host:6379/0` pour un broker existant.
+    Le script d'installation facile provisionne un service dédié `bunkerweb-broker` sur `127.0.0.1:6380`
+    (configuration dans `/etc/bunkerweb/broker.conf`) et écrit `CELERY_BROKER_URL` dans
+    `/etc/bunkerweb/variables.env`. Le Worker et l'API lisent tous deux ce fichier avant le leur,
+    donc une seule entrée couvre les deux. Ignorez-le avec `--no-broker`, ou pointez vers un broker existant
+    avec `--broker-url redis://:password@host:6379/0`.
 
-    Avec une installation par paquets, Redis/Valkey est une dépendance activée après installation. Un Redis de distribution non configuré sur `127.0.0.1:6379` fonctionne avec l'URL par défaut. Deux modifications le cassent silencieusement :
+    Vous installez plutôt depuis les paquets ? Le paquet `redis-server`/`valkey` est une dépendance obligatoire et
+    le postinstall l'active : un Redis de distribution **non configuré** sur `127.0.0.1:6379` fonctionne tel quel —
+    la valeur par défaut de `CELERY_BROKER_URL` pointe vers lui. Deux choses le cassent, toutes deux silencieusement :
 
-    - **Mot de passe** : `requirepass` entraîne `NOAUTH` avec l'URL non authentifiée. Définissez `CELERY_BROKER_URL=redis://:<password>@127.0.0.1:6379/0`.
-    - **Partage avec le datastore WAF plafonné** : une politique `volatile-*`/`allkeys-*` peut supprimer les baux avec TTL et provoquer des envois de configuration concurrents. Utilisez un broker distinct en `maxmemory-policy noeviction`. Sans `maxmemory`, le Redis de distribution n'évince rien.
+    - **Un mot de passe.** L'URL par défaut n'est pas authentifiée : avec `requirepass`, chaque envoi
+      échoue avec `NOAUTH`. Définissez `CELERY_BROKER_URL=redis://:<password>@127.0.0.1:6379/0`.
+    - **Le partager avec le datastore du WAF sous un plafond `maxmemory`.** Le broker détient des baux de correction
+      avec TTL que toute politique `volatile-*`/`allkeys-*` peut évincer en cours de route, provoquant
+      des envois de configuration en double. Donnez au broker sa propre instance avec `maxmemory-policy
+      noeviction`, exactement comme les stacks Docker fournies et le script d'installation facile. Un Redis
+      de distribution **sans** `maxmemory` n'évince jamais rien, ce qui explique pourquoi la valeur par défaut du paquet est sûre.
 
-    Pour un broker réseau, utilisez `rediss://` avec vérification explicite : `rediss://:<password>@broker.example.com:6379/0?ssl_cert_reqs=required`. Une URL `rediss://` seule négocie TLS sans vérifier le certificat.
+    Pour un broker joint via le réseau, utilisez `rediss://` et définissez `ssl_cert_reqs` explicitement —
+    une URL `rediss://` nue négocie TLS **sans vérifier le certificat** :
+    `rediss://:<password>@broker.example.com:6379/0?ssl_cert_reqs=required`.
 
 ### Installation à l'aide du gestionnaire de paquets
 
-Veuillez vous assurer que **NGINX 1.30.9 est installé avant d'installer BunkerWeb** (1.30.8 sur Fedora 44, voir ci-dessous). Pour toutes les distributions, il est obligatoire d'utiliser des paquets préconstruits à partir du [dépôt officiel NGINX](https://nginx.org/en/linux_packages.html). La compilation de NGINX à partir des sources ou l'utilisation de paquets provenant de différents dépôts ne fonctionnera pas avec les paquets officiels préconstruits de BunkerWeb. Cependant, vous avez la possibilité de construire BunkerWeb à partir des sources.
+Veuillez vous assurer que **NGINX 1.30.9 est installé avant d'installer BunkerWeb**. Pour toutes les distributions, il est obligatoire d'utiliser des paquets préconstruits à partir du [dépôt officiel NGINX](https://nginx.org/en/linux_packages.html). La compilation de NGINX à partir des sources ou l'utilisation de paquets provenant de différents dépôts ne fonctionnera pas avec les paquets officiels préconstruits de BunkerWeb. Cependant, vous avez la possibilité de construire BunkerWeb à partir des sources.
 
 === "Debian Bookworm/Trixie"
 
@@ -2680,10 +2718,10 @@ Veuillez vous assurer que **NGINX 1.30.9 est installé avant d'installer BunkerW
         sudo dnf config-manager setopt updates-testing.enabled=1
         ```
 
-    Fedora ne fournit pas encore NGINX 1.30.9. Le paquet BunkerWeb pour Fedora 44 exige NGINX 1.30.8 des dépôts de Fedora
+    Le paquet BunkerWeb pour Fedora 44 exige NGINX 1.30.9 des dépôts de Fedora
 
     ```shell
-    sudo dnf install -y --allowerasing nginx-1.30.8
+    sudo dnf install -y --allowerasing nginx-1.30.9
     ```
 
     !!! example "Désactiver l'assistant d'installation"
@@ -2697,8 +2735,8 @@ Veuillez vous assurer que **NGINX 1.30.9 est installé avant d'installer BunkerW
 
     ```shell
     curl -s https://repo.bunkerweb.io/install/script.rpm.sh | sudo bash && \
-    sudo dnf makecache && \
-    sudo -E dnf install -y --allowerasing bunkerweb-1.7.0~alpha
+  	sudo dnf makecache && \
+  	sudo -E dnf install -y --allowerasing bunkerweb-1.7.0~alpha
     ```
 
     Pour empêcher la mise à jour des paquets NGINX et/ou BunkerWeb lors de l'exécution de `dnf upgrade`, vous pouvez utiliser la commande suivante :
@@ -2710,7 +2748,7 @@ Veuillez vous assurer que **NGINX 1.30.9 est installé avant d'installer BunkerW
 
 === "RedHat"
 
-    La première étape consiste à ajouter le dépôt officiel NGINX. Créez le fichier suivant dans /etc/yum.repos.d/nginx.repo :
+    La première étape consiste à ajouter le dépôt officiel NGINX. Créez le fichier suivant dans `/etc/yum.repos.d/nginx.repo` :
 
     ```conf
     [nginx-stable]
@@ -3082,7 +3120,6 @@ Le contrôleur `bw-autoconf` surveille votre orchestrateur et écrit les changem
 | `KUBERNETES_SSL_CA_CERT`                | Chemin vers un bundle CA personnalisé pour l'API Kubernetes                                          | Chemin de fichier                                  | unset           |
 | `USE_KUBERNETES_FQDN`                   | Utiliser `<pod>.<ns>.pod.<domain>` plutôt que l'IP du Pod comme hostname d'instance                  | `yes` ou `no`                                      | `yes`           |
 | `KUBERNETES_INGRESS_CLASS`              | Ne traiter que les ingress avec cette classe                                                         | Chaîne                                             | unset (toutes)  |
-| `KUBERNETES_GATEWAY_MODE`               | Utiliser le contrôleur Gateway API au lieu des Ingress                                               | `yes` ou `no`                                      | `no`            |
 | `KUBERNETES_GATEWAY_CLASS`              | Ne traiter que les Gateways avec cette classe                                                        | Chaîne                                             | unset (toutes)  |
 | `KUBERNETES_SKIP_FOREIGN_CLASSES`       | Si `yes` et qu'aucun filtre de classe n'est défini, ignore les Ingress et Gateways dont l'IngressClass ou la GatewayClass appartient à un autre contrôleur. Nécessite get/list/watch sur `ingressclasses` / `gatewayclasses` | `yes` ou `no`                                      | `no`            |
 | `KUBERNETES_INGRESS_CONTROLLER`         | Identifiant de contrôleur qui marque une IngressClass comme appartenant à BunkerWeb (`spec.controller`) | Chaîne                                          | `bunkerweb.io/ingress-controller` |
@@ -3243,7 +3280,7 @@ BunkerWeb est recommandé en **[DaemonSet](https://kubernetes.io/docs/concepts/w
 
 Depuis 1.7, l'API, le Worker et le broker de jobs sont nécessaires : le Scheduler transmet les jobs via l'API au broker et le Worker les exécute. Les manifests de référence déclarent les Deployments `bunkerweb-api`, `bunkerweb-worker`, `bunkerweb-jobs-broker` et les Services `svc-bunkerweb-api`, `svc-bunkerweb-jobs-broker` : voir [`misc/integrations/k8s.mariadb.yml`](https://github.com/bunkerity/bunkerweb/tree/v1.7.0-alpha/misc/integrations/k8s.mariadb.yml). Sans eux, la stack semble saine mais ne renouvelle aucun certificat, n'actualise aucune liste et n'effectue aucune sauvegarde.
 
-Le broker Redis/Valkey est **séparé** du stockage partagé décrit ci-dessous. Il exige `noeviction` pour ne jamais perdre de jobs ; le stockage est généralement plafonné avec éviction. `maxmemory-policy` étant un réglage par serveur, deux bases sur le même serveur ne permettent pas ces deux politiques.
+Le broker de jobs est une instance Redis/Valkey **distincte** du magasin de données partagé décrit ci-dessous, et le manifest de référence le déclare pour cette raison comme son propre Deployment `bunkerweb-jobs-broker` : un broker doit être configuré en `noeviction` pour que les jobs en file ne soient jamais abandonnés, alors qu'un magasin de données est normalement plafonné et libre d'évincer. `maxmemory-policy` est un réglage par serveur et jamais par base de données : un seul serveur ne peut donc pas porter les deux réglages.
 
 Compte tenu de la présence de plusieurs instances BunkerWeb, il est nécessaire d'établir un magasin de données partagé implémenté en tant que [ service Redis](https://redis.io/) ou [Valkey](https://valkey.io/). Ce service sera utilisé par les instances pour mettre en cache et partager des données entre elles. Vous trouverez de plus amples informations sur les paramètres Redis/Valkey [ici](features.md#redis).
 
@@ -3283,7 +3320,7 @@ De plus, **il est crucial de définir la `KUBERNETES_MODE` variable d'environnem
 
 #### Utilisation de la charte Helm (recommandé)
 
-La méthode recommandée pour installer Kubernetes est d'utiliser la charte Helm disponible à l'adresse `https://github.com/bunkerity/bunkerweb-helm`:
+La méthode recommandée pour installer Kubernetes est d'utiliser la charte Helm disponible à l'adresse `https://repo.bunkerweb.io/charts` :
 
 ```shell
 helm repo add bunkerweb https://repo.bunkerweb.io/charts
@@ -3491,7 +3528,7 @@ scheduler:
 
 ###### Structure du déploiement avec contrôleur (mode automatique recommandé)
 
-Créez un déploiement Kubernetes avec deux conteneurs :
+**Configuration recommandée** avec découverte automatique :
 
 ```yaml
 apiVersion: apps/v1
@@ -3537,10 +3574,11 @@ spec:
               value: "info"
 ```
 
-**Points clés :**
-- **Annotation obligatoire** : `bunkerweb.io/INSTANCE: "yes"` doit être ajoutée dans `template.metadata.annotations` (au même niveau que `labels`)
-- **Variable d'environnement obligatoire** : `KUBERNETES_MODE: "yes"` active le mode Kubernetes
-- **Pas de service headless nécessaire** : le controller communique directement avec les pods
+**Points clés pour le mode automatique :**
+- ✅ **Annotation obligatoire** : `bunkerweb.io/INSTANCE: "yes"` au niveau du pod
+- ✅ **Variable d'environnement obligatoire** : `KUBERNETES_MODE: "yes"`
+- ✅ **Pas de service headless nécessaire** : le contrôleur communique directement avec les pods via l'API Kubernetes
+- ✅ **Pas besoin de configurer manuellement** `BUNKERWEB_INSTANCES`
 
 ###### Structure du déploiement sans contrôleur (mode manuel)
 
@@ -5062,26 +5100,26 @@ networks:
     ...
     services:
       bunkerweb:
-      image: bunkerity/bunkerweb:1.7.0-alpha
-      ...
-      deploy:
-        mode: global
-        placement:
-        constraints:
-          - "node.role == worker"
-        labels:
-        - "bunkerweb.INSTANCE=yes"
-        - "bunkerweb.NAMESPACE=my-namespace" # Set the namespace for the BunkerWeb instance
+        image: bunkerity/bunkerweb:1.7.0-alpha
+        ...
+        deploy:
+          mode: global
+          placement:
+            constraints:
+              - "node.role == worker"
+          labels:
+            - "bunkerweb.INSTANCE=yes"
+            - "bunkerweb.NAMESPACE=my-namespace" # Set the namespace for the BunkerWeb instance
       ...
       bw-autoconf:
-      image: bunkerity/bunkerweb-autoconf:1.7.0-alpha
-      environment:
-        NAMESPACES: "my-namespace my-other-namespace" # Only listen to these namespaces
-        ...
-      deploy:
-        placement:
-        constraints:
-          - "node.role == worker"
+        image: bunkerity/bunkerweb-autoconf:1.7.0-alpha
+        environment:
+          NAMESPACES: "my-namespace my-other-namespace" # Only listen to these namespaces
+          ...
+        deploy:
+          placement:
+            constraints:
+              - "node.role == worker"
     ...
     ```
 

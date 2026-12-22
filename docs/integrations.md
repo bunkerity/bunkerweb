@@ -1909,11 +1909,15 @@ The scheduler is the control-plane worker that reads settings, renders configs, 
 | Setting                         | Description                                                                                                                                                                                                                                                       | Accepted values                                | Default                                |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | -------------------------------------- |
 | `HEALTHCHECK_INTERVAL`          | Seconds between scheduler health checks                                                                                                                                                                                                                           | Integer seconds                                | `30`                                   |
-| `RELOAD_MIN_TIMEOUT`            | Minimum seconds between successive reloads                                                                                                                                                                                                                        | Integer seconds                                | `5`                                    |
+| `RELOAD_MIN_TIMEOUT`            | Lower bound, in seconds, of how long the worker waits for an instance to answer a reload request: the wait is the largest of 30 seconds, this value and 3 seconds per service, never more than 120 seconds                                                        | Integer seconds                                | `5`                                    |
 | `DISABLE_CONFIGURATION_TESTING` | Skip config tests before applying                                                                                                                                                                                                                                 | `yes` or `no`                                  | `no`                                   |
-| `IGNORE_FAIL_SENDING_CONFIG`    | Proceed even if some instances fail to receive a config                                                                                                                                                                                                           | `yes` or `no`                                  | `no`                                   |
+| `IGNORE_FAIL_SENDING_CONFIG`    | Reload the other instances even if one that was up fails to receive a config                                                                                                                                                                                                           | `yes` or `no`                                  | `no`                                   |
 | `IGNORE_REGEX_CHECK`            | Skip regex validation for settings (shared with autoconf)                                                                                                                                                                                                         | `yes` or `no`                                  | `no`                                   |
 | `TZ`                            | Time zone for scheduler logs, cron-like jobs, backups, timestamps, and `JOBS_DAILY_TIME` / `JOBS_WEEKLY_DAY` scheduling                                                                                                                                         | TZ database name (e.g., `UTC`, `Europe/Paris`) | unset (container default, usually UTC) |
+
+`RELOAD_MIN_TIMEOUT`, `DISABLE_CONFIGURATION_TESTING` and `IGNORE_FAIL_SENDING_CONFIG` are read by `push-configs` and by the reload that follows a job, and both run in the worker, a container of its own. The scheduler forwards the values it holds for these three settings to the worker with every job dispatch, so set them on the scheduler: a value set on the worker alone applies only when the scheduler holds none. A value that is not valid (`yes` or `no`; for `RELOAD_MIN_TIMEOUT`, a duration in seconds) is ignored with a warning in the log. Before each dispatch the scheduler pings every instance and marks an unreachable one `down`, and `push-configs` leaves `down` instances out of the push, with or without `IGNORE_FAIL_SENDING_CONFIG`: an instance that is already unreachable when a change is dispatched is not part of it, and the change is acknowledged for the others. The setting covers an instance that is still `up` and then fails to take the push: with `yes`, the other instances are reloaded and the change is not marked as applied, so the next push reaches the missed instance once it is back. An instance that comes back is re-synchronised by the next push; the scheduler dispatches one when an instance goes from `down` to `up`.
+
+The worker also declares this wait to the instance with the reload request, and the instance sizes its configuration check (`nginx -t`) from it: it answers within that wait minus 5 seconds, where a call without it keeps a 25-second budget, of which the check gets at most 15. A reload asked from the web UI or through the API is sized the same way, from the number of services.
 
 `JOBS_DAILY_TIME` runs daily jobs at local `HH:MM` time (default `03:00`). `JOBS_WEEKLY_DAY` runs weekly jobs at that time on a day of the week (default `sunday`).
 
@@ -2629,7 +2633,7 @@ Depending on your installation type:
 
 ### Installation using package manager
 
-Please ensure that you have **NGINX 1.30.9 installed before installing BunkerWeb** (1.30.8 on Fedora 44, see below). For all distributions, it is mandatory to use prebuilt packages from the [official NGINX repository](https://nginx.org/en/linux_packages.html). Compiling NGINX from source or using packages from different repositories will not work with the official prebuilt packages of BunkerWeb. However, you have the option to build BunkerWeb from source.
+Please ensure that you have **NGINX 1.30.9 installed before installing BunkerWeb**. For all distributions, it is mandatory to use prebuilt packages from the [official NGINX repository](https://nginx.org/en/linux_packages.html). Compiling NGINX from source or using packages from different repositories will not work with the official prebuilt packages of BunkerWeb. However, you have the option to build BunkerWeb from source.
 
 === "Debian Bookworm/Trixie"
 
@@ -2728,10 +2732,10 @@ Please ensure that you have **NGINX 1.30.9 installed before installing BunkerWeb
         sudo dnf config-manager setopt updates-testing.enabled=1
         ```
 
-    Fedora does not ship NGINX 1.30.9 yet. The BunkerWeb package for Fedora 44 requires NGINX 1.30.8 from Fedora's repositories
+    The BunkerWeb package for Fedora 44 requires NGINX 1.30.9 from Fedora's repositories
 
     ```shell
-    sudo dnf install -y --allowerasing nginx-1.30.8
+    sudo dnf install -y --allowerasing nginx-1.30.9
     ```
 
     !!! example "Disable the setup wizard"

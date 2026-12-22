@@ -27,10 +27,10 @@ Si estás interesado en la oferta de BunkerWeb Cloud, no dudes en [contactarnos]
 
 ```mermaid
 graph LR
-    A[Cliente] -->|HTTPS| B[ejemplo.com]
-    B -->|Resolución DNS| C[Load Balancer54984654.bunkerweb.cloud]
-    C -->|Tráfico| D[BunkerWeb CloudWAF + Reverse Proxy]
-    D -->|HTTPS/HTTP| E[Servidor ejemplo.comInfraestructura Cliente]
+    A[Client] -->|HTTPS| B[example.com]
+    B -->|DNS Resolution| C[Load Balancer54984654.bunkerweb.cloud]
+    C -->|Traffic| D[BunkerWeb CloudWAF + Reverse Proxy]
+    D -->|HTTPS/HTTP| E[Server example.comClient Infrastructure]
 
     style C fill:#e1f5fe,color:#222
     style D fill:#f3e5f5,color:#222
@@ -41,13 +41,13 @@ graph LR
 
 ```mermaid
 graph LR
-    A[Clientes] -->|HTTPS| B[ejemplo.comotro-ejemplo.comun-otro-ejemplo.com]
-    B -->|Resolución DNS| C[Load Balancer54984654.bunkerweb.cloud]
-    C -->|Tráfico| D[BunkerWeb CloudWAF + Reverse ProxySSL SNI Habilitado]
-    D -->|HTTPS con SNI| E[Gateway ClienteReverse Proxy/LB]
-    E -->|Enrutamiento interno| F[Servicio 1]
-    E -->|Enrutamiento interno| G[Servicio 2]
-    E -->|Enrutamiento interno| H[Servicio N]
+    A[Clients] -->|HTTPS| B[example.comother-example.coman-other-example.com]
+    B -->|DNS Resolution| C[Load Balancer54984654.bunkerweb.cloud]
+    C -->|Traffic| D[BunkerWeb CloudWAF + Reverse ProxySSL SNI Enabled]
+    D -->|HTTPS with SNI| E[Client GatewayReverse Proxy/LB]
+    E -->|Internal routing| F[Service 1]
+    E -->|Internal routing| G[Service 2]
+    E -->|Internal routing| H[Service N]
 
     style C fill:#e1f5fe,color:#222
     style D fill:#f3e5f5,color:#222
@@ -83,8 +83,8 @@ Para que el tráfico de tu dominio sea procesado por BunkerWeb Cloud, debes conf
 **Configuración requerida:**
 
 ```dns
-ejemplo.com.        IN  CNAME  54984654.bunkerweb.cloud.
-www.ejemplo.com.    IN  CNAME  54984654.bunkerweb.cloud.
+example.com.        IN  CNAME  54984654.bunkerweb.cloud.
+www.example.com.    IN  CNAME  54984654.bunkerweb.cloud.
 ```
 
 **Importante:** Reemplaza `54984654` con tu identificador de load balancer proporcionado durante la suscripción.
@@ -94,8 +94,8 @@ www.ejemplo.com.    IN  CNAME  54984654.bunkerweb.cloud.
 Verifica la resolución DNS:
 
 ```bash
-dig ejemplo.com
-nslookup ejemplo.com
+dig example.com
+nslookup example.com
 ```
 
 El resultado debería apuntar a tu punto final de BunkerWeb Cloud.
@@ -108,7 +108,7 @@ Para un servicio simple alojado en tu infraestructura:
 
 **Configuración en la IU de BunkerWeb:**
 
-1. **Server Name**: `ejemplo.com`
+1. **Server Name**: `example.com`
 2. **Use Reverse Proxy**: `yes`
 3. **Reverse Proxy Host**: `185.87.1.100:443` (IP de tu servidor)
 
@@ -130,20 +130,20 @@ Server Name Indication (SNI) es **esencial** cuando:
 
 ```yaml
 # Servicio 1
-SERVICE_NAME: ejemplo-com
-SERVER_NAME: ejemplo.com
-REVERSE_PROXY_HOST: https://gateway.interno.dominio.com
+SERVICE_NAME: example-com
+SERVER_NAME: example.com
+REVERSE_PROXY_HOST: https://gateway.internal.domain.com
 REVERSE_PROXY_PORT: 443
 REVERSE_PROXY_SSL_SNI: yes
-REVERSE_PROXY_SSL_SNI_NAME: ejemplo.com
+REVERSE_PROXY_SSL_SNI_NAME: example.com
 
 # Servicio 2
-SERVICE_NAME: otro-ejemplo-com
-SERVER_NAME: otro-ejemplo.com
-REVERSE_PROXY_HOST: https://gateway.interno.dominio.com
+SERVICE_NAME: other-example-com
+SERVER_NAME: other-example.com
+REVERSE_PROXY_HOST: https://gateway.internal.domain.com
 REVERSE_PROXY_PORT: 443
 REVERSE_PROXY_SSL_SNI: yes
-REVERSE_PROXY_SSL_SNI_NAME: otro-ejemplo.com
+REVERSE_PROXY_SSL_SNI_NAME: other-example.com
 ```
 
 Puedes encontrar todas las opciones de configuración en la [Documentación de Reverse Proxy](https://docs.bunkerweb.io/latest/settings/#reverse-proxy)
@@ -161,9 +161,9 @@ SNI permite a BunkerWeb Cloud:
 
 ```mermaid
 graph LR
-    A[Cliente] --> B[BunkerWeb]
-    B --> C["Gateway (certificado por defecto)"]
-    C --> D[Error SSL]
+    A[Client] --> B[BunkerWeb]
+    B --> C["Gateway (default certificate)"]
+    C --> D[SSL Error]
 
     style B fill:#f3e5f5,color:#222
     style C fill:#fff3e0,color:#222
@@ -174,9 +174,9 @@ graph LR
 
 ```mermaid
 graph LR
-    A[Cliente] --> B[BunkerWeb]
-    B --> C["Gateway (certificado específico ejemplo.com)"]
-    C --> D[Servicio Correcto]
+    A[Client] --> B[BunkerWeb]
+    B --> C["Gateway (example.com specific certificate)"]
+    C --> D[Correct Service]
 
     style B fill:#f3e5f5,color:#222
     style C fill:#e8f5e8,color:#222
@@ -211,10 +211,10 @@ Si tu arquitectura se ve así:
 
 ```mermaid
 graph LR
-    A[BunkerWeb Cloud] --> B[Gateway Cliente]
-    B --> C[Servicio 1]
-    B --> D[Servicio 2]
-    B --> E[Servicio 3]
+    A[BunkerWeb Cloud] --> B[Client Gateway]
+    B --> C[Service 1]
+    B --> D[Service 2]
+    B --> E[Service 3]
 
     style A fill:#f3e5f5,color:#222
     style B fill:#fff3e0,color:#222
@@ -228,13 +228,13 @@ graph LR
 ```yaml
 # Configuración para ejemplo.com
 REVERSE_PROXY_SSL_SNI: yes
-REVERSE_PROXY_SSL_SNI_NAME: ejemplo.com
+REVERSE_PROXY_SSL_SNI_NAME: example.com
 REVERSE_PROXY_SSL_VERIFY: no  # Si el certificado es autofirmado en el lado del cliente
 REVERSE_PROXY_HEADERS: Host $host
 
 # Configuración para api.ejemplo.com
 REVERSE_PROXY_SSL_SNI: yes
-REVERSE_PROXY_SSL_SNI_NAME: api.ejemplo.com
+REVERSE_PROXY_SSL_SNI_NAME: api.example.com
 REVERSE_PROXY_SSL_VERIFY: no
 REVERSE_PROXY_HEADERS: Host $host
 ```
@@ -256,10 +256,10 @@ Cuando tu arquitectura utiliza un gateway/proxy inverso en el lado del cliente p
 # Configuración para soportar SNI con múltiples servicios
 server {
     listen 443 ssl http2;
-    server_name ejemplo.com;
+    server_name example.com;
 
-    ssl_certificate /path/to/ejemplo.com.crt;
-    ssl_certificate_key /path/to/ejemplo.com.key;
+    ssl_certificate /path/to/example.com.crt;
+    ssl_certificate_key /path/to/example.com.key;
     ssl_protocols TLSv1.2 TLSv1.3;
     ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256;
     ssl_prefer_server_ciphers off;
@@ -287,10 +287,10 @@ server {
 
 server {
     listen 443 ssl http2;
-    server_name api.ejemplo.com;
+    server_name api.example.com;
 
-    ssl_certificate /path/to/api.ejemplo.com.crt;
-    ssl_certificate_key /path/to/api.ejemplo.com.key;
+    ssl_certificate /path/to/api.example.com.crt;
+    ssl_certificate_key /path/to/api.example.com.key;
     ssl_protocols TLSv1.2 TLSv1.3;
     ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256;
     ssl_prefer_server_ciphers off;
@@ -328,7 +328,7 @@ services:
       - --providers.file.filename=/etc/traefik/dynamic.yml
       - --entrypoints.websecure.address=:443
       - --certificatesresolvers.myresolver.acme.tlschallenge=true
-      - --certificatesresolvers.myresolver.acme.email=admin@ejemplo.com
+      - --certificatesresolvers.myresolver.acme.email=admin@example.com
       - --certificatesresolvers.myresolver.acme.storage=/letsencrypt/acme.json
     ports:
       - "443:443"
@@ -339,28 +339,28 @@ services:
       - ./dynamic.yml:/etc/traefik/dynamic.yml:ro
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.dashboard.rule=Host(`traefik.ejemplo.com`)"
+      - "traefik.http.routers.dashboard.rule=Host(`traefik.example.com`)"
       - "traefik.http.routers.dashboard.tls.certresolver=myresolver"
 
   service1:
     image: your-app:latest
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.service1.rule=Host(`ejemplo.com`)"
+      - "traefik.http.routers.service1.rule=Host(`example.com`)"
       - "traefik.http.routers.service1.entrypoints=websecure"
       - "traefik.http.routers.service1.tls.certresolver=myresolver"
       - "traefik.http.services.service1.loadbalancer.server.port=8080"
-      - "traefik.http.routers.service1.middlewares=security-headers"
+      - "traefik.http.routers.service1.middlewares=security-headers,compress"
 
   api-service:
     image: your-api:latest
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.api.rule=Host(`api.ejemplo.com`)"
+      - "traefik.http.routers.api.rule=Host(`api.example.com`)"
       - "traefik.http.routers.api.entrypoints=websecure"
       - "traefik.http.routers.api.tls.certresolver=myresolver"
       - "traefik.http.services.api.loadbalancer.server.port=3000"
-      - "traefik.http.routers.api.middlewares=security-headers,rate-limit"
+      - "traefik.http.routers.api.middlewares=security-headers,rate-limit,compress"
 ```
 
 **Configuración dinámica (dynamic.yml):**
@@ -385,23 +385,28 @@ http:
         burst: 100
         average: 50
 
+    compress:
+      compress: {}
+
   routers:
     service1:
-      rule: "Host(`ejemplo.com`)"
+      rule: "Host(`example.com`)"
       service: "service1"
       tls:
         certResolver: "myresolver"
       middlewares:
         - "security-headers"
+        - "compress"
 
     api:
-      rule: "Host(`api.ejemplo.com`)"
+      rule: "Host(`api.example.com`)"
       service: "api-service"
       tls:
         certResolver: "myresolver"
       middlewares:
         - "security-headers"
         - "rate-limit"
+        - "compress"
 
   services:
     service1:
@@ -421,6 +426,8 @@ http:
           interval: "30s"
 ```
 
+Si defines el middleware en `dynamic.yml`, normalmente basta con actualizar el archivo, porque Traefik recarga automáticamente los cambios del proveedor de archivos. Si defines el middleware mediante etiquetas de Docker, debes recrear el contenedor afectado para que Docker exponga a Traefik las etiquetas actualizadas.
+
 </details>
 
 ##### Apache
@@ -431,7 +438,7 @@ http:
 ```apache
 # Configuración Apache con SNI
 <VirtualHost *:443>
-    ServerName ejemplo.com
+    ServerName example.com
     DocumentRoot /var/www/html
 
     # Configuración SSL
@@ -439,8 +446,8 @@ http:
     SSLProtocol all -SSLv3 -TLSv1 -TLSv1.1
     SSLCipherSuite ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256
     SSLHonorCipherOrder off
-    SSLCertificateFile /path/to/ejemplo.com.crt
-    SSLCertificateKeyFile /path/to/ejemplo.com.key
+    SSLCertificateFile /path/to/example.com.crt
+    SSLCertificateKeyFile /path/to/example.com.key
 
     # Cabeceras de seguridad
     Header always set X-Frame-Options DENY
@@ -462,18 +469,18 @@ http:
     </Proxy>
 
     # Registros
-    ErrorLog ${APACHE_LOG_DIR}/ejemplo.com_error.log
-    CustomLog ${APACHE_LOG_DIR}/ejemplo.com_access.log combined
+    ErrorLog ${APACHE_LOG_DIR}/example.com_error.log
+    CustomLog ${APACHE_LOG_DIR}/example.com_access.log combined
 </VirtualHost>
 
 <VirtualHost *:443>
-    ServerName api.ejemplo.com
+    ServerName api.example.com
 
     SSLEngine on
     SSLProtocol all -SSLv3 -TLSv1 -TLSv1.1
     SSLCipherSuite ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256
-    SSLCertificateFile /path/to/api.ejemplo.com.crt
-    SSLCertificateKeyFile /path/to/api.ejemplo.com.key
+    SSLCertificateFile /path/to/api.example.com.crt
+    SSLCertificateKeyFile /path/to/api.example.com.key
 
     ProxyPass / http://api-service:3000/
     ProxyPassReverse / http://api-service:3000/
@@ -483,8 +490,8 @@ http:
     ProxyTimeout 300
     ProxyBadHeader Ignore
 
-    ErrorLog ${APACHE_LOG_DIR}/api.ejemplo.com_error.log
-    CustomLog ${APACHE_LOG_DIR}/api.ejemplo.com_access.log combined
+    ErrorLog ${APACHE_LOG_DIR}/api.example.com_error.log
+    CustomLog ${APACHE_LOG_DIR}/api.example.com_access.log combined
 </VirtualHost>
 
 # Configuración de módulos requeridos
@@ -528,7 +535,7 @@ defaults
     maxconn 2000
 
 frontend https_frontend
-    bind *:443 ssl crt /etc/ssl/certs/ejemplo.com.pem crt /etc/ssl/certs/api.ejemplo.com.pem
+    bind *:443 ssl crt /etc/ssl/certs/example.com.pem crt /etc/ssl/certs/api.example.com.pem
 
     # Cabeceras de seguridad
     http-response set-header X-Frame-Options DENY
@@ -537,10 +544,10 @@ frontend https_frontend
     http-response set-header Strict-Transport-Security "max-age=31536000; includeSubDomains"
 
     # Enrutamiento basado en SNI
-    acl is_ejemplo hdr(host) -i ejemplo.com
-    acl is_api hdr(host) -i api.ejemplo.com
+    acl is_example hdr(host) -i example.com
+    acl is_api hdr(host) -i api.example.com
 
-    use_backend service1_backend if is_ejemplo
+    use_backend service1_backend if is_example
     use_backend api_backend if is_api
 
     default_backend service1_backend
@@ -578,13 +585,13 @@ Probar la configuración SSL:
 
 ```bash
 # Prueba de conectividad SSL
-openssl s_client -connect tu-dominio.com:443 -servername tu-dominio.com
+openssl s_client -connect your-domain.com:443 -servername your-domain.com
 
 # Verificación de cabeceras
-curl -I https://tu-dominio.com
+curl -I https://your-domain.com
 
 # Prueba SNI
-curl -H "Host: ejemplo.com" https://54984654.bunkerweb.cloud
+curl -H "Host: example.com" https://54984654.bunkerweb.cloud
 ```
 
 #### Mejores prácticas para Gateways
@@ -626,7 +633,7 @@ La lista actualizada está disponible aquí: https://repo.bunkerweb.io/cloud/ips
 # En tu configuración de servidor
 server {
     listen 443 ssl;
-    server_name ejemplo.com;
+    server_name example.com;
 
     # Lista blanca de IP de BunkerWeb Cloud
     allow 192.168.1.0/24;
@@ -634,8 +641,8 @@ server {
     allow 172.16.0.0/12;
     deny all;
 
-    ssl_certificate /path/to/ejemplo.com.crt;
-    ssl_certificate_key /path/to/ejemplo.com.key;
+    ssl_certificate /path/to/example.com.crt;
+    ssl_certificate_key /path/to/example.com.key;
 
     location / {
         proxy_pass http://service1:8080;
@@ -655,7 +662,7 @@ geo $bunkerweb_ip {
 
 server {
     listen 443 ssl;
-    server_name ejemplo.com;
+    server_name example.com;
 
     if ($bunkerweb_ip = 0) {
         return 403;
@@ -686,9 +693,9 @@ http:
           depth: 1
 
   routers:
-    ejemplo-router:
-      rule: "Host(`ejemplo.com`)"
-      service: "ejemplo-service"
+    example-router:
+      rule: "Host(`example.com`)"
+      service: "example-service"
       middlewares:
         - "bunkerweb-whitelist"
         - "security-headers"
@@ -696,7 +703,7 @@ http:
         certResolver: "myresolver"
 
     api-router:
-      rule: "Host(`api.ejemplo.com`)"
+      rule: "Host(`api.example.com`)"
       service: "api-service"
       middlewares:
         - "bunkerweb-whitelist"
@@ -713,7 +720,7 @@ services:
     image: your-app:latest
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.service1.rule=Host(`ejemplo.com`)"
+      - "traefik.http.routers.service1.rule=Host(`example.com`)"
       - "traefik.http.routers.service1.middlewares=bunkerweb-whitelist"
       - "traefik.http.middlewares.bunkerweb-whitelist.ipwhitelist.sourcerange=192.168.1.0/24,10.0.0.0/16,172.16.0.0/12"
 ```
@@ -727,7 +734,7 @@ services:
 
 ```apache
 <VirtualHost *:443>
-    ServerName ejemplo.com
+    ServerName example.com
 
     # Lista blanca de IP de BunkerWeb Cloud
     <RequireAll>
@@ -737,8 +744,8 @@ services:
     </RequireAll>
 
     SSLEngine on
-    SSLCertificateFile /path/to/ejemplo.com.crt
-    SSLCertificateKeyFile /path/to/ejemplo.com.key
+    SSLCertificateFile /path/to/example.com.crt
+    SSLCertificateKeyFile /path/to/example.com.key
 
     ProxyPass / http://service1:8080/
     ProxyPassReverse / http://service1:8080/
@@ -752,7 +759,7 @@ services:
 
 # Configuración alternativa con mod_authz_core
 <VirtualHost *:443>
-    ServerName api.ejemplo.com
+    ServerName api.example.com
 
     <Directory />
         <RequireAny>
@@ -776,7 +783,7 @@ services:
 ```haproxy
 # Configuración en haproxy.cfg
 frontend bunkerweb_frontend
-    bind *:443 ssl crt /path/to/certificados/
+    bind *:443 ssl crt /path/to/certificates/
 
     # ACL para la lista blanca de BunkerWeb Cloud
     acl bunkerweb_ips src 192.168.1.0/24 10.0.0.0/16 172.16.0.0/12
@@ -789,10 +796,10 @@ frontend bunkerweb_frontend
     http-response set-header X-Content-Type-Options nosniff
 
     # Enrutamiento
-    acl is_ejemplo hdr(host) -i ejemplo.com
-    acl is_api hdr(host) -i api.ejemplo.com
+    acl is_example hdr(host) -i example.com
+    acl is_api hdr(host) -i api.example.com
 
-    use_backend app_servers if is_ejemplo
+    use_backend app_servers if is_example
     use_backend api_servers if is_api
 
     default_backend app_servers
@@ -851,7 +858,7 @@ iptables -A INPUT -j LOG --log-prefix "DROPPED: "
 # Guardar reglas
 iptables-save > /etc/iptables/rules.v4
 
-echo "Configuración de iptables aplicada con éxito"
+echo "iptables configuration applied successfully"
 ```
 
 </details>
@@ -906,11 +913,11 @@ real_ip_header X-Real-IP;
 
 server {
     listen 443 ssl http2;
-    server_name ejemplo.com;
+    server_name example.com;
 
     # Configuración SSL
-    ssl_certificate /path/to/ejemplo.com.crt;
-    ssl_certificate_key /path/to/ejemplo.com.key;
+    ssl_certificate /path/to/example.com.crt;
+    ssl_certificate_key /path/to/example.com.key;
 
     location / {
         proxy_pass http://service1:8080;
@@ -945,12 +952,12 @@ log_format real_ip '$remote_addr - $remote_user [$time_local] '
 LoadModule remoteip_module modules/mod_remoteip.so
 
 <VirtualHost *:443>
-    ServerName ejemplo.com
+    ServerName example.com
 
     # Configuración SSL
     SSLEngine on
-    SSLCertificateFile /path/to/ejemplo.com.crt
-    SSLCertificateKeyFile /path/to/ejemplo.com.key
+    SSLCertificateFile /path/to/example.com.crt
+    SSLCertificateKeyFile /path/to/example.com.key
 
     # Configurar direcciones IP de confianza
     RemoteIPHeader X-Real-IP
@@ -1009,8 +1016,8 @@ frontend https_frontend
     capture request header X-Forwarded-For len 50
 
     # Enrutamiento
-    acl is_ejemplo hdr(host) -i ejemplo.com
-    use_backend app_servers if is_ejemplo
+    acl is_example hdr(host) -i example.com
+    use_backend app_servers if is_example
 
     default_backend app_servers
 
@@ -1047,16 +1054,16 @@ http:
             - "127.0.0.1/32"
 
   routers:
-    ejemplo-router:
-      rule: "Host(`ejemplo.com`)"
-      service: "ejemplo-service"
+    example-router:
+      rule: "Host(`example.com`)"
+      service: "example-service"
       middlewares:
         - "real-ip"
       tls:
         certResolver: "myresolver"
 
   services:
-    ejemplo-service:
+    example-service:
       loadBalancer:
         servers:
           - url: "http://service1:8080"
@@ -1098,13 +1105,13 @@ accessLog:
 # Test 1: Verificar cabeceras recibidas
 curl -H "X-Real-IP: 203.0.113.1" \
      -H "X-Forwarded-For: 203.0.113.1, 192.168.1.100" \
-     https://ejemplo.com/test-ip
+     https://example.com/test-ip
 
 # Test 2: Analizar registros
 tail -f /var/log/nginx/access.log | grep "203.0.113.1"
 
 # Test 3: Prueba desde diferentes fuentes
-curl -v https://ejemplo.com/whatismyip
+curl -v https://example.com/whatismyip
 ```
 
 #### Mejores prácticas de REAL_IP
@@ -1130,7 +1137,7 @@ curl -v https://ejemplo.com/whatismyip
 __Probar detección de IP__
 
 ```bash
-curl -H "X-Real-IP: 1.2.3.4" https://tu-dominio.com/debug-headers
+curl -H "X-Real-IP: 1.2.3.4" https://your-domain.com/debug-headers
 ```
 
 ### Monitorización y Observabilidad
@@ -1200,7 +1207,7 @@ Configura alertas de Grafana para:
 
 ```bash
 # Comprobar configuración SNI
-openssl s_client -connect backend.com:443 -servername ejemplo.com
+openssl s_client -connect backend.com:443 -servername example.com
 
 # Comprobar certificados de backend
 openssl x509 -in certificate.crt -text -noout
@@ -1230,16 +1237,16 @@ openssl x509 -in certificate.crt -text -noout
 
 ```bash
 # Prueba de conectividad
-curl -v https://tu-dominio.com
+curl -v https://your-domain.com
 
 # Prueba con cabeceras personalizadas
-curl -H "Host: ejemplo.com" -v https://54984654.bunkerweb.cloud
+curl -H "Host: example.com" -v https://54984654.bunkerweb.cloud
 
 # Verificación DNS
-dig +trace ejemplo.com
+dig +trace example.com
 
 # Prueba SSL
-openssl s_client -connect ejemplo.com:443 -servername ejemplo.com
+openssl s_client -connect example.com:443 -servername example.com
 ```
 
 #### Soporte Técnico
@@ -1279,12 +1286,30 @@ Por defecto, el contenedor expone:
 - 7000/tcp para el acceso a la interfaz de usuario web sin BunkerWeb delante (no recomendado para producción)
 - 8888/tcp para la API cuando `SERVICE_API=yes` (uso interno; prefiere exponerla a través de BunkerWeb como un proxy inverso en lugar de publicarla directamente)
 
+La imagen Todo en Uno viene con varios servicios integrados, que se pueden controlar mediante variables de entorno:
+
+- `SERVICE_UI=yes` (predeterminado) - Habilita el servicio de la interfaz de usuario web
+- `SERVICE_SCHEDULER=yes` (predeterminado) - Habilita el servicio del Programador
+- `SERVICE_WORKER` - Por defecto `yes` cuando el Scheduler está habilitado; configúralo explícitamente para desactivar el worker local o ejecutarlo sin Scheduler.
+- `SERVICE_API=no` (predeterminado) - Deshabilita el servicio de la API (plano de control de FastAPI)
+- `AUTOCONF_MODE=no` (predeterminado) - Habilita el servicio de autoconfiguración
+- `USE_REDIS=yes` (predeterminado) - Habilita la instancia de [Redis](#redis-integration) integrada
+- `USE_CROWDSEC=no` (predeterminado) - La integración con [CrowdSec](#crowdsec-integration) está deshabilitada por defecto
+- `DATABASE_URI=sqlite:////var/lib/bunkerweb/db.sqlite3` (predeterminado) - `/var/lib/bunkerweb` es un enlace simbólico a `/data/lib` dentro del contenedor, por lo que el archivo SQLite persiste en `/data/lib/db.sqlite3`; establécelo en un DSN externo para usar otra base de datos
+- `HIDE_SERVICE_LOGS=` (opcional) - Lista separada por comas de servicios cuyos registros se silencian en los logs del contenedor. Valores admitidos: `api`, `autoconf`, `bunkerweb`, `crowdsec`, `broker`, `redis`, `scheduler`, `worker`, `ui`, `nginx.access`, `nginx.error`, `modsec`.
+- **Registros**: La imagen todo en uno envía el stdout y el stderr de cada servicio a la salida del contenedor. Usa `docker logs bunkerweb-aio` (o tu controlador de logs de contenedores preferido) para ver y rotar los logs. La imagen no escribe archivos de log en disco para sus servicios Python.
+
 Se requiere un volumen nombrado (o un bind mount) para persistir la base de datos SQLite, la caché y las copias de seguridad almacenadas en `/data` dentro del contenedor:
 
 ```yaml
 services:
   bunkerweb-aio:
     image: bunkerity/bunkerweb-all-in-one:1.7.0-alpha
+    container_name: bunkerweb-aio
+    ports:
+      - "80:8080/tcp"
+      - "443:8443/tcp"
+      - "443:8443/udp"
     volumes:
       - bw-storage:/data
 ...
@@ -1332,17 +1357,6 @@ volumes:
     sudo chmod -R 770 bw-data
     ```
 
-La imagen Todo en Uno viene con varios servicios integrados, que se pueden controlar mediante variables de entorno:
-
-- `SERVICE_UI=yes` (predeterminado) - Habilita el servicio de la interfaz de usuario web
-- `SERVICE_SCHEDULER=yes` (predeterminado) - Habilita el servicio del Programador
-- `SERVICE_WORKER` - Por defecto `yes` cuando el Scheduler está habilitado; configúralo explícitamente para desactivar el worker local o ejecutarlo sin Scheduler.
-- `SERVICE_API=no` (predeterminado) - Deshabilita el servicio de la API (plano de control de FastAPI)
-- `AUTOCONF_MODE=no` (predeterminado) - Habilita el servicio de autoconfiguración
-- `USE_REDIS=yes` (predeterminado) - Habilita la instancia de [Redis](#redis-integration) integrada
-- `USE_CROWDSEC=no` (predeterminado) - La integración con [CrowdSec](#crowdsec-integration) está deshabilitada por defecto
-- `HIDE_SERVICE_LOGS=` (opcional) - Lista separada por comas de servicios cuyos registros se silencian en los logs del contenedor. Valores admitidos: `api`, `autoconf`, `bunkerweb`, `crowdsec`, `broker`, `redis`, `scheduler`, `worker`, `ui`, `nginx.access`, `nginx.error`, `modsec`.
-- **Registros**: La imagen todo en uno envía el stdout y el stderr de cada servicio a la salida del contenedor. Usa `docker logs bunkerweb-aio` (o tu controlador de logs de contenedores preferido) para ver y rotar los logs. La imagen no escribe archivos de log en disco para sus servicios Python.
 
 ### Integración de la API
 
@@ -1654,6 +1668,8 @@ docker run -d \
 *   El registro del bouncer todavía se realiza contra la API remota.
 *   Para reutilizar una clave de bouncer existente, proporciona `CROWDSEC_API_KEY` con tu token pregenerado.
 
+---
+
 !!! tip "Más opciones"
     Para una cobertura completa de todas las opciones de CrowdSec (escenarios personalizados, registros, solución de problemas y más), consulta la [documentación del plugin de BunkerWeb CrowdSec](features.md#crowdsec) o visita el [sitio web oficial de CrowdSec](https://www.crowdsec.net/?utm_source=external-docs&utm_medium=cta&utm_campaign=bunker-web-docs).
 
@@ -1881,10 +1897,10 @@ La imagen exige montar `/var/lib/bunkerweb/backups` con escritura antes de que c
 de backup abra la base. `bwcli plugin backup save` acepta `--directory PATH`; `-d` sigue siendo
 la opción de depuración del comando del plugin.
 
-La imagen dedicada siempre incluye un módulo de base de datos. En cambio, cuando `bwcli` se ejecuta
+Esta imagen dedicada siempre incluye un módulo de base de datos, por lo que la nota de credenciales que sigue no se aplica a ella: en cambio, cuando `bwcli` se ejecuta
 **dentro del contenedor de una instancia BunkerWeb** (`docker exec <bw container> bwcli …`, sin
 módulo local de base), se autentica con su credencial en `/var/lib/bunkerweb/instance-credential.json`
-si existe, o con el `API_TOKEN` global en caso contrario.
+si existe (una instancia enrolada), o con el `API_TOKEN` global en caso contrario.
 
 ### Configuraciones del contenedor del programador
 
@@ -1903,11 +1919,15 @@ El programador es el worker del plano de control que lee configuraciones, genera
 | Setting                         | Descripción                                                                                                                                                                                                                                                                                    | Valores aceptados                             | Predeterminado                               |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | -------------------------------------------- |
 | `HEALTHCHECK_INTERVAL`          | Segundos entre healthchecks del programador                                                                                                                                                                                                                                                    | Segundos enteros                              | `30`                                         |
-| `RELOAD_MIN_TIMEOUT`            | Segundos mínimos entre recargas consecutivas                                                                                                                                                                                                                                                   | Segundos enteros                              | `5`                                          |
+| `RELOAD_MIN_TIMEOUT`            | Límite inferior, en segundos, del tiempo que el Worker espera a que una instancia responda a una solicitud de recarga: la espera es el mayor valor entre 30 segundos, este valor y 3 segundos por servicio, nunca más de 120 segundos                                                          | Segundos enteros                              | `5`                                          |
 | `DISABLE_CONFIGURATION_TESTING` | Saltar pruebas de configuración antes de aplicar                                                                                                                                                                                                                                               | `yes` o `no`                                  | `no`                                         |
-| `IGNORE_FAIL_SENDING_CONFIG`    | Continuar incluso si algunas instancias no reciben la configuración                                                                                                                                                                                                                            | `yes` o `no`                                  | `no`                                         |
+| `IGNORE_FAIL_SENDING_CONFIG`    | Recargar las demás instancias aunque una que estaba activa no reciba la configuración                                                                                                                                                                                                                            | `yes` o `no`                                  | `no`                                         |
 | `IGNORE_REGEX_CHECK`            | Omitir validación regex de configuraciones (compartido con autoconf)                                                                                                                                                                                                                           | `yes` o `no`                                  | `no`                                         |
 | `TZ`                            | Zona horaria para logs del programador, jobs tipo cron, backups, marcas de tiempo y la programación `JOBS_DAILY_TIME` / `JOBS_WEEKLY_DAY`                                                                                                                                                    | Nombre en base TZ (ej. `UTC`, `Europe/Paris`) | unset (default de contenedor, suele ser UTC) |
+
+`RELOAD_MIN_TIMEOUT`, `DISABLE_CONFIGURATION_TESTING` e `IGNORE_FAIL_SENDING_CONFIG` los leen `push-configs` y la recarga que sigue a un trabajo, y ambos se ejecutan en el Worker, un contenedor aparte. El Scheduler reenvía al Worker, con cada despacho de trabajos, los valores que tiene para estos tres ajustes; por eso conviene configurarlos en el Scheduler: un valor definido solo en el Worker se aplica únicamente cuando el Scheduler no tiene ninguno. Un valor no válido (`yes` o `no`; en `RELOAD_MIN_TIMEOUT`, una duración en segundos) se ignora con una advertencia en el log. Antes de cada despacho, el Scheduler hace ping a todas las instancias y marca como `down` la que no responde, y `push-configs` deja fuera del envío las instancias `down`, con o sin `IGNORE_FAIL_SENDING_CONFIG`: una instancia que ya no responde cuando se despacha un cambio no forma parte de él, y el cambio se da por aplicado para las demás. El ajuste cubre a una instancia que sigue `up` y que luego no acepta el envío: con `yes`, las demás instancias se recargan y el cambio no se marca como aplicado, de modo que el siguiente envío llega a la instancia omitida cuando vuelva. Una instancia que vuelve se resincroniza con el siguiente envío; el Scheduler despacha uno cuando una instancia pasa de `down` a `up`.
+
+El Worker también declara esta espera a la instancia con la solicitud de reload, y la instancia dimensiona su comprobación de configuración (`nginx -t`) a partir de ella: responde dentro de esa espera menos 5 segundos, mientras que una llamada sin ese valor conserva un presupuesto de 25 segundos, de los que la comprobación recibe como máximo 15. Un reload solicitado desde la interfaz web o a través de la API se dimensiona de la misma forma, a partir del número de servicios.
 
 `JOBS_DAILY_TIME` ejecuta los trabajos diarios a la hora local `HH:MM` (predeterminada `03:00`). `JOBS_WEEKLY_DAY` ejecuta los trabajos semanales a esa hora en un día de la semana (predeterminado `sunday`).
 
@@ -2243,7 +2263,7 @@ El script de instalación fácil es una herramienta poderosa diseñada para simp
 
 #### Instalación interactiva
 
-Cuando se ejecuta sin ninguna opción, el script entra en un modo interactivo que te guía a través del proceso de configuración. El flujo interactivo usa una TUI en línea mediante [gum](https://github.com/charmbracelet/gum) — menús con flechas y cursor `❯`, campos de contraseña enmascarados.
+Cuando se ejecuta sin ninguna opción, el script entra en un modo interactivo que te guía a través del proceso de configuración. El flujo interactivo usa una TUI en línea mediante [gum](https://github.com/charmbracelet/gum) (Charmbracelet, MIT, binario estático de ~5 MB) — menús con flechas y cursor `❯`, campos de contraseña enmascarados.
 
 !!! info "gum se obtiene de forma efímera en la primera ejecución interactiva"
     El instalador descarga gum la primera vez que se necesita una indicación interactiva y lo ejecuta desde un directorio temporal durante el script — **no se instala nada a nivel del sistema**:
@@ -2260,25 +2280,29 @@ Cuando se ejecuta sin ninguna opción, el script entra en un modo interactivo qu
 
 Pasa `--no-tui` (o establece `BW_INSTALL_TUI=no`) para saltar todos los niveles de TUI, o `--tui` para abortar si ningún nivel de TUI puede renderizar. **Instalaciones aisladas (air-gapped)**: combina `--no-tui` con `--yes` y los flags `--*` / variables `*_INPUT` apropiados; no se hace ninguna llamada de red para la capa de TUI.
 
+Si el instalador recibe la entrada por una tubería (`curl … | bash`) o si stdin no es un TTY, termina con un error claro en lugar de recorrer todos los valores predeterminados — en ese caso usa `--yes` junto con los flags `--*` adecuados para las instalaciones no interactivas.
+
 Se te pedirá que tomes las siguientes decisiones:
 
 1.  **Tipo de instalación**: Selecciona los componentes que quieres instalar.
     *   **Pila completa (predeterminado)**: Una instalación todo en uno que incluye BunkerWeb, el Programador y la Interfaz de Usuario Web.
-    *   **Gestor**: Instala el Programador y la Interfaz de Usuario Web, destinado a gestionar uno o más trabajadores remotos de BunkerWeb.
+    *   **Gestor**: Instala el Programador y la Interfaz de Usuario Web, destinado a gestionar uno o más trabajadores remotos de BunkerWeb. Puede incluir opcionalmente el servicio API.
     *   **Trabajador**: Instala solo la instancia de BunkerWeb, que puede ser gestionada por un Gestor remoto.
     *   **Solo Programador**: Instala solo el componente del Programador.
     *   **Solo Interfaz de Usuario Web**: Instala solo el componente de la Interfaz de Usuario Web.
     *   **Solo API**: Instala solo el servicio API para acceso programático.
-2.  **Asistente de configuración**: Elige si habilitar el asistente de configuración basado en la web. Esto es muy recomendable para los usuarios primerizos.
-3.  **Integración con CrowdSec**: Opta por instalar el motor de seguridad CrowdSec para una protección avanzada contra amenazas en tiempo real. Disponible solo para instalaciones de Pila completa.
+2.  **Asistente de configuración**: Elige si habilitar el asistente de configuración basado en la web cuando el modo seleccionado incluye la UI web y admite el asistente. El modo Gestor siempre deshabilita el asistente.
+3.  **Integración con CrowdSec**: Opta por instalar el motor de seguridad CrowdSec para una protección avanzada contra amenazas en tiempo real. La pregunta interactiva solo se muestra en las instalaciones de Pila completa; los flags de la CLI también pueden habilitar CrowdSec en las instalaciones de Gestor.
 4.  **CrowdSec AppSec**: Si eliges instalar CrowdSec, también puedes habilitar el componente de Seguridad de Aplicaciones (AppSec), que añade capacidades de WAF.
 5.  **Redis/Valkey**: Activa Redis/Valkey para compartir sesiones, métricas y datos de seguridad entre nodos (clustering y balanceo). Instalación local o servidor existente. Disponible solo para Pila completa y Gestor.
-6.  **Resolvers DNS**: Para instalaciones de Pila completa, Gestor y Trabajador, elija DNS4EU, Quad9, Cloudflare, Google y/o una lista personalizada de IPs de resolvers. El valor predeterminado es DNS4EU y Cloudflare (`86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1`).
-7.  **API interna HTTPS**: Para instalaciones de Pila completa, Gestor y Trabajador, elija si habilitar HTTPS para la comunicación API interna entre el programador/gestor y las instancias BunkerWeb/trabajador (predeterminado: solo HTTP).
-8.  **Servicio de API**: Para instalaciones de Pila completa y Gestor, elige si habilitar el servicio API externo opcional. Está deshabilitado por defecto en las instalaciones de Linux.
+6.  **Base de datos**: Para las instalaciones de Pila completa y Gestor, elige SQLite, una instalación local de MariaDB/PostgreSQL o una base de datos externa existente.
+7.  **Usuario administrador de la UI web**: Para las instalaciones que incluyen la UI, elige si crear de antemano el primer usuario administrador. El instalador propone crearlo por defecto cuando el asistente está deshabilitado.
+8.  **Resolvers DNS**: Para instalaciones de Pila completa, Gestor y Trabajador, elija DNS4EU, Quad9, Cloudflare, Google y/o una lista personalizada de IPs de resolvers. El valor predeterminado es DNS4EU y Cloudflare (`86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1`).
+9.  **API interna HTTPS**: Para instalaciones de Pila completa, Gestor y Trabajador, elija si habilitar HTTPS para la comunicación API interna entre el programador/gestor y las instancias BunkerWeb/trabajador (predeterminado: solo HTTP).
+10. **Servicio de API**: Para instalaciones de Pila completa y Gestor, elige si habilitar el servicio API externo opcional. Está deshabilitado por defecto en las instalaciones de Linux.
 
 !!! info "Instalaciones de Gestor y Programador"
-    Si eliges el tipo de instalación **Gestor** o **Solo Programador**, también se te pedirá que proporciones las direcciones IP o los nombres de host de tus instancias de trabajador de BunkerWeb.
+    Si eliges el tipo de instalación **Gestor** o **Solo Programador**, también se te pedirá que proporciones las direcciones IP o los nombres de host de tus instancias de trabajador de BunkerWeb. Esta lista es opcional durante la instalación; si la dejas vacía, el instalador avisa y puedes añadir workers más tarde.
 
 #### Opciones de línea de comandos
 
@@ -2286,21 +2310,24 @@ Para configuraciones no interactivas o automatizadas, el script se puede control
 
 **Opciones generales:**
 
-| Opción                  | Descripción                                                                                             |
-| :---------------------- | :------------------------------------------------------------------------------------------------------ |
-| `-v, --version VERSION` | Especifica la versión de BunkerWeb a instalar (p. ej., `1.7.0~alpha`).                                       |
-| `-w, --enable-wizard`   | Habilita el asistente de configuración.                                                                 |
-| `-n, --no-wizard`       | Deshabilita el asistente de configuración.                                                              |
-| `-y, --yes`             | Se ejecuta en modo no interactivo usando las respuestas predeterminadas para todas las preguntas.       |
-| `--tui`                 | Fuerza una TUI (gum o whiptail). Aborta si ninguna puede instalarse.                                    |
-| `--no-tui`              | Deshabilita todos los niveles de TUI y usa indicaciones de texto plano. Equivale a `BW_INSTALL_TUI=no`. |
-| `-f, --force`           | Fuerza a que la instalación continúe incluso en una versión de SO no compatible.                        |
-| `-q, --quiet`           | Instalación silenciosa (suprime la salida).                                                             |
-| `--api`, `--enable-api` | Habilita el servicio systemd de la API (FastAPI) (deshabilitado por defecto).                           |
-| `--no-api`              | Deshabilita explícitamente el servicio de la API.                                                       |
+| Opción                  | Descripción                                                                                                                                                                          |
+| :---------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-v, --version VERSION` | Especifica la versión de BunkerWeb a instalar (p. ej., `1.7.0~alpha`).                                                                                                               |
+| `-w, --enable-wizard`   | Habilita el asistente de configuración.                                                                                                                                              |
+| `-n, --no-wizard`       | Deshabilita el asistente de configuración.                                                                                                                                           |
+| `-y, --yes`             | Se ejecuta en modo no interactivo usando las respuestas predeterminadas para todas las preguntas.                                                                                    |
+| `--tui`                 | Exige una TUI (gum descargado o whiptail existente) y aborta si ningún nivel de TUI puede mostrarse.                                                                                 |
+| `--no-tui`              | Deshabilita todos los niveles de TUI y usa indicaciones de texto plano. Equivale a `BW_INSTALL_TUI=no`.                                                                              |
+| `-f, --force`           | Fuerza a que la instalación continúe incluso en una versión de SO no compatible.                                                                                                     |
+| `--force-type-change`   | Permite que `--<type>` difiera del tipo de instalación detectado al actualizar (solo para migraciones HA intencionadas).                                                             |
+| `-q, --quiet`           | Instalación silenciosa (suprime la salida; implica `--yes`).                                                                                                                         |
+| `--api`, `--enable-api` | Habilita el servicio systemd de la API (FastAPI) (deshabilitado por defecto).                                                                                                        |
+| `--no-api`              | Deshabilita explícitamente el servicio de la API.                                                                                                                                    |
 | `--server-ip IP`        | Dirección IPv4 o nombre de host (de 1 a 253 caracteres de `A-Za-z0-9.-`) que se muestra en las URL posteriores a la instalación. Anula la detección automática. No se lee del entorno. |
-| `-h, --help`            | Muestra el mensaje de ayuda con todas las opciones disponibles.                                         |
-| `--dry-run`             | Muestra lo que se instalaría sin hacerlo.                                                               |
+| `--epel`                | Instala `epel-release` en las distribuciones de la familia RHEL si falta.                                                                                                            |
+| `--no-epel`             | No instala `epel-release` en las distribuciones de la familia RHEL.                                                                                                                  |
+| `-h, --help`            | Muestra el mensaje de ayuda con todas las opciones disponibles.                                                                                                                      |
+| `--dry-run`             | Muestra lo que se instalaría sin hacerlo.                                                                                                                                            |
 
 **Tipos de instalación:**
 
@@ -2315,33 +2342,74 @@ Para configuraciones no interactivas o automatizadas, el script se puede control
 
 **Integraciones de seguridad:**
 
-| Opción              | Descripción                                                             |
-| :------------------ | :---------------------------------------------------------------------- |
-| `--crowdsec`        | Instala y configura el motor de seguridad CrowdSec.                     |
-| `--no-crowdsec`     | Omite la instalación de CrowdSec.                                       |
-| `--crowdsec-appsec` | Instala CrowdSec con el componente AppSec (incluye capacidades de WAF). |
-| `--redis`           | Instala y configura Redis localmente.                                   |
-| `--no-redis`        | Omite la integración de Redis.                                          |
+| Opción                  | Descripción                                                             |
+| :---------------------- | :---------------------------------------------------------------------- |
+| `--crowdsec`            | Instala y configura el motor de seguridad CrowdSec.                     |
+| `--no-crowdsec`         | Omite la instalación de CrowdSec.                                       |
+| `--crowdsec-appsec`     | Instala CrowdSec con el componente AppSec (incluye capacidades de WAF). |
+| `--redis`               | Instala y configura Redis localmente.                                   |
+| `--no-redis`            | Omite la integración de Redis.                                          |
+| `--redis-flavor FLAVOR` | Variante de la instalación local: `redis` (predeterminada) o `valkey`.  |
 
 **Opciones avanzadas:**
 
-| Opción                      | Descripción                                                                                           |
-| :-------------------------- | :---------------------------------------------------------------------------------------------------- |
-| `--instances "IP1 IP2"`     | Lista de instancias de BunkerWeb separadas por espacios (requerido para los modos manager/scheduler). |
-| `--manager-ip IPs`          | IPs del manager/scheduler para la lista blanca (requerido para worker en modo no interactivo).        |
-| `--dns-resolvers "IP1 IP2"` | IPs de resolvers DNS personalizados (para instalaciones full, manager o worker).                      |
-| `--api-https`               | Habilitar HTTPS para la comunicación API interna (predeterminado: solo HTTP).                         |
-| `--backup-dir PATH`         | Directorio para almacenar la copia de seguridad automática antes de la actualización.                 |
-| `--no-auto-backup`          | Omitir copia de seguridad automática (DEBE haberla hecho manualmente).                                |
-| `--redis-host HOST`         | Host Redis para un servidor Redis/Valkey existente.                                                   |
-| `--redis-port PORT`         | Puerto Redis para un servidor Redis/Valkey existente.                                                 |
-| `--redis-database DB`       | Número de base de datos Redis.                                                                        |
-| `--redis-username USER`     | Usuario Redis (Redis 6+).                                                                             |
-| `--redis-password PASS`     | Contraseña Redis.                                                                                     |
-| `--redis-ssl`               | Habilitar SSL/TLS para la conexión Redis.                                                             |
-| `--redis-no-ssl`            | Deshabilitar SSL/TLS para la conexión Redis.                                                          |
-| `--redis-ssl-verify`        | Verificar el certificado SSL de Redis.                                                                |
-| `--redis-no-ssl-verify`     | No verificar el certificado SSL de Redis.                                                             |
+| Opción                            | Descripción                                                                                                                                  |
+| :-------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--instances "IP1 IP2"`           | Lista de instancias de BunkerWeb separadas por espacios (opcional para los modos manager/scheduler; puedes añadir workers más tarde).        |
+| `--manager-ip IPs`                | IPs del manager/scheduler para la lista blanca (requerido para worker en modo no interactivo).                                               |
+| `--dns-resolvers "IP1 IP2"`       | IPs de resolvers DNS personalizados (para instalaciones full, manager o worker).                                                             |
+| `--api-https`                     | Habilitar HTTPS para la comunicación API interna (predeterminado: solo HTTP).                                                                |
+| `--backup-dir PATH`               | Directorio para almacenar la copia de seguridad automática antes de la actualización.                                                        |
+| `--no-auto-backup`                | Omitir copia de seguridad automática (DEBE haberla hecho manualmente).                                                                       |
+| `--redis-host HOST`               | Host Redis para un servidor Redis/Valkey existente.                                                                                          |
+| `--redis-port PORT`               | Puerto Redis para un servidor Redis/Valkey existente.                                                                                        |
+| `--redis-database DB`             | Número de base de datos Redis.                                                                                                               |
+| `--redis-username USER`           | Usuario Redis (Redis 6+).                                                                                                                    |
+| `--redis-password PASS`           | Contraseña Redis.                                                                                                                            |
+| `--redis-bind IP`                 | Dirección de enlace de Redis/Valkey para una instalación local de Manager (valor propuesto por defecto: `0.0.0.0`).                          |
+| `--redis-no-password`             | Omite el `requirepass` generado automáticamente al enlazar Redis/Valkey más allá del loopback.                                               |
+| `--redis-maxmemory MB`            | Límite de memoria en MB; `0` o `unlimited` mantiene el valor predeterminado de la distribución.                                              |
+| `--redis-maxmemory-policy POLICY` | Política de expulsión para Redis/Valkey local (predeterminada: `volatile-lru`).                                                              |
+| `--redis-ssl`                     | Habilitar SSL/TLS para la conexión Redis.                                                                                                    |
+| `--redis-no-ssl`                  | Deshabilitar SSL/TLS para la conexión Redis.                                                                                                 |
+| `--redis-ssl-verify`              | Verificar el certificado SSL de Redis.                                                                                                       |
+| `--redis-no-ssl-verify`           | No verificar el certificado SSL de Redis.                                                                                                    |
+
+**Opciones de base de datos (solo `--full` / `--manager`):**
+
+| Opción               | Descripción                                                                                                                                                                                                      |
+| :------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--database ENGINE`  | Estrategia: `mariadb` o `postgresql` (instalación local automática), `external` (usa una base de datos remota existente), `none` (SQLite).                                                                        |
+| `--db-engine ENGINE` | Motor de la base de datos externa: `mariadb`, `mysql` o `postgresql`. Implica `--database external` cuando se indica por sí solo.                                                                                 |
+| `--db-host HOST`     | Host de la base de datos externa (FQDN o IP).                                                                                                                                                                    |
+| `--db-port PORT`     | Puerto TCP de la base de datos externa (valores predeterminados: 3306 para `mariadb`/`mysql`, 5432 para `postgresql`).                                                                                            |
+| `--db-name NAME`     | Nombre de la base de datos (predeterminado: `bw_db`).                                                                                                                                                            |
+| `--db-user USER`     | Usuario de la base de datos (predeterminado: `bunkerweb`).                                                                                                                                                       |
+| `--db-password PASS` | Contraseña de la base de datos — obligatoria con `--database external`. Reglas: 8+ caracteres, sin comillas, barra invertida ni acento grave.                                                                     |
+| `--db-ssl`           | Usa SSL/TLS para la conexión con la base de datos externa.                                                                                                                                                       |
+| `--db-no-ssl`        | No usa SSL/TLS para la conexión con la base de datos externa.                                                                                                                                                    |
+| `--db-ssl-verify`    | Verifica el certificado del servidor de la base de datos externa.                                                                                                                                                |
+| `--db-no-ssl-verify` | Usa SSL pero omite la verificación del certificado.                                                                                                                                                              |
+| `--db-skip-probe`    | No sondea la conectividad con la base de datos externa desde este host. Útil cuando el cliente del motor no está instalado localmente, o cuando la base de datos solo es accesible desde el segmento de red del scheduler. |
+
+**Usuario administrador de la UI web (solo `--full` / `--manager` / `--ui-only`):**
+
+Cuando no se indica ningún flag de administrador de la UI, el instalador interactivo ofrece una pregunta para crear el usuario administrador de la UI web en los tipos de instalación que incluyen la UI. La respuesta predeterminada cambia según el estado del asistente: **Sí** cuando el asistente está deshabilitado (siempre en modo manager; en los demás modos cuando se pasa `--no-wizard`), porque de lo contrario la UI no tiene un inicio de sesión inicial. **No** cuando el asistente está habilitado, porque el asistente recoge el usuario administrador en el primer arranque. Los operadores aún pueden optar por crear el administrador de antemano incluso con el asistente habilitado, lo que omite el paso de administrador del asistente.
+
+| Opción                     | Descripción                                                                                                                                                                                                     |
+| :------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--ui-admin-user NAME`     | Crea de antemano el primer usuario administrador de la UI web con este nombre (omite el paso de administrador del asistente de configuración).                                                                  |
+| `--ui-admin-password PASS` | Contraseña del usuario administrador. Implica la creación del administrador; el nombre de usuario es `admin` si se omite. Se genera automáticamente si se omite. Reglas: 8+ caracteres, minúscula/mayúscula/dígito/especial. |
+| `--no-ui-admin`            | Omite por completo la pregunta de creación del usuario administrador. Si el asistente está deshabilitado, la UI se queda sin inicio de sesión inicial hasta que las credenciales se configuren de otra forma.    |
+| `--ui-https-selfsigned`    | (solo `--manager`) Genera un certificado autofirmado y habilita HTTPS en el listener de la UI web.                                                                                                              |
+| `--no-ui-https-selfsigned` | (solo `--manager`) Deshabilita el HTTPS autofirmado de la UI del manager.                                                                                                                                       |
+
+!!! warning "Notas sobre la base de datos externa"
+
+    - `--database external` requiere `--db-engine`, `--db-host` y `--db-password` en modo no interactivo. `--db-name` y `--db-user` tienen valores predeterminados.
+    - En producción, combina siempre `--db-ssl` con `--db-ssl-verify`. `--db-no-ssl-verify` acepta certificados no autenticados y deja el canal expuesto a un MitM activo.
+    - El instalador sondea la conectividad una vez construido el DSN. Si el cliente del motor (`mariadb` / `mysql` / `psql`) no está instalado localmente, avisa y omite el sondeo. Si el sondeo se ejecuta y falla, el modo interactivo pregunta si se escribe el DSN de todos modos; el modo no interactivo aborta salvo que se indique `--db-skip-probe`.
+    - Sustituye `YourStrongDbPassword` / `YourStrongUiPassw0rd!` de los ejemplos siguientes por valores de un gestor de secretos antes de ejecutar el comando.
 
 **Ejemplo de uso:**
 
@@ -2352,13 +2420,13 @@ sudo ./install-bunkerweb.sh
 # Instalación no interactiva con valores predeterminados (pila completa, asistente habilitado)
 sudo ./install-bunkerweb.sh --yes
 
-# Instalar un nodo Trabajador sin el asistente de configuración
+# Instalar un nodo Trabajador de forma interactiva sin el asistente de configuración
 sudo ./install-bunkerweb.sh --worker --no-wizard
 
 # Instalar una versión específica
 sudo ./install-bunkerweb.sh --version 1.7.0~alpha
 
-# Configuración del Gestor con instancias de trabajador remotas (se requieren instancias)
+# Configuración del Gestor con instancias de trabajador remotas (opcional en el momento de la instalación)
 sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11"
 
 # Gestor con comunicación API interna HTTPS
@@ -2370,8 +2438,29 @@ sudo ./install-bunkerweb.sh --worker --dns-resolvers "1.1.1.1 1.0.0.1" --api-htt
 # Instalación completa con CrowdSec y AppSec
 sudo ./install-bunkerweb.sh --crowdsec-appsec
 
+# Instalación del Gestor con CrowdSec habilitado desde la CLI
+sudo ./install-bunkerweb.sh --manager --crowdsec
+
 # Instalación completa con un servidor Redis existente
 sudo ./install-bunkerweb.sh --redis-host redis.example.com --redis-password "your-strong-password"
+
+# Instalación completa con una base de datos MariaDB externa existente
+sudo ./install-bunkerweb.sh --yes --no-wizard \
+    --database external --db-engine mariadb \
+    --db-host mariadb.example.com --db-port 3306 \
+    --db-name bw_db --db-user bunkerweb --db-password 'YourStrongDbPassword' \
+    --db-ssl --db-ssl-verify \
+    --ui-admin-user admin --ui-admin-password 'YourStrongUiPassw0rd!'
+
+# Instalación completa con una base de datos PostgreSQL externa existente
+sudo ./install-bunkerweb.sh --yes --no-wizard \
+    --database external --db-engine postgresql \
+    --db-host pg.example.com --db-port 5432 \
+    --db-name bw_db --db-user bunkerweb --db-password 'YourStrongDbPassword' \
+    --ui-admin-user admin --ui-admin-password 'YourStrongUiPassw0rd!'
+
+# Crear de antemano el usuario administrador en una instalación completa (la contraseña aleatoria se muestra al final)
+sudo ./install-bunkerweb.sh --no-wizard --ui-admin-user admin
 
 # Instalación silenciosa no interactiva
 sudo ./install-bunkerweb.sh --quiet --yes
@@ -2382,24 +2471,34 @@ sudo ./install-bunkerweb.sh --dry-run
 # Habilitar la API durante la instalación fácil (no interactiva)
 sudo ./install-bunkerweb.sh --yes --api
 
-# Error: CrowdSec no se puede usar con instalaciones de trabajador
+# Error: CrowdSec no se puede usar con instalaciones worker, scheduler-only, ui-only o api-only
 # sudo ./install-bunkerweb.sh --worker --crowdsec  # Esto fallará
 
-# Error: Se requieren instancias para el gestor en modo no interactivo
-# sudo ./install-bunkerweb.sh --manager --yes  # Esto fallará sin --instances
+# Error: el servicio API no está disponible para instalaciones de trabajador
+# sudo ./install-bunkerweb.sh --worker --api  # Esto fallará
+
+# Instalación no interactiva del Gestor sin trabajadores iniciales (el instalador avisa; añada trabajadores más tarde)
+sudo ./install-bunkerweb.sh --manager --yes
+
+# Instalar en modo solo API
+sudo ./install-bunkerweb.sh --api-only
+
+# Gestor con el servicio API habilitado
+sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --api
 ```
 
 !!! warning "Notas importantes sobre la compatibilidad de las opciones"
 
     **Limitaciones de CrowdSec:**
 
-    - Las opciones de CrowdSec (`--crowdsec`, `--crowdsec-appsec`) solo son compatibles con el tipo de instalación `--full` (predeterminado)
-    - No se pueden usar con instalaciones `--manager`, `--worker`, `--scheduler-only`, `--ui-only` o `--api-only`
+    - Las opciones de CrowdSec (`--crowdsec`, `--crowdsec-appsec`) son compatibles con los tipos de instalación `--full` (predeterminado) y `--manager`
+    - La pregunta interactiva de CrowdSec solo se muestra en la pila completa; usa los flags de la CLI para Manager
+    - No se pueden usar con instalaciones `--worker`, `--scheduler-only`, `--ui-only` o `--api-only`
 
     **Limitaciones de Redis:**
 
-    - Las opciones Redis (`--redis`, `--redis-*`) solo son compatibles con `--full` (predeterminado) y `--manager`
-    - No se pueden usar con `--worker`, `--scheduler-only`, `--ui-only` o `--api-only`
+    - Las opciones Redis (`--redis`, `--redis-*`) solo son compatibles con los tipos de instalación `--full` (predeterminado) y `--manager`
+    - No se pueden usar con instalaciones `--worker`, `--scheduler-only`, `--ui-only` o `--api-only`
 
     **Disponibilidad del servicio API:**
 
@@ -2408,13 +2507,15 @@ sudo ./install-bunkerweb.sh --yes --api
     - Usa `--api-only` para una instalación dedicada del servicio API
 
     **Requisitos de las instancias:**
+
     - La opción `--instances` solo es válida con los tipos de instalación `--manager` y `--scheduler-only`
-    - Cuando se usan `--manager` o `--scheduler-only` con `--yes` (modo no interactivo), la opción `--instances` es obligatoria
+    - La lista es opcional durante la instalación; si está vacía, el instalador avisa y puedes añadir workers más tarde
     - Formato: `--instances "192.168.1.10 192.168.1.11 192.168.1.12"`
 
-    **Interactivo vs No interactivo:**
+    **Interactivo vs no interactivo:**
+
     - El modo interactivo (predeterminado) pedirá los valores requeridos que falten
-    - El modo no interactivo (`--yes`) requiere que todas las opciones necesarias se proporcionen a través de la línea de comandos
+    - El modo no interactivo (`--yes`) sigue requiriendo los valores que no se pueden fijar por defecto de forma segura, como `--manager-ip` en las instalaciones Worker y los campos mínimos de la base de datos externa (`--db-engine`, `--db-host` y `--db-password`)
 
 #### Secretos, actualizaciones e instalaciones reanudadas {#installer-upgrades-and-resumes}
 
@@ -2482,19 +2583,38 @@ Esto proporciona una integración perfecta y lista para usar para una potente pr
 
 #### Después de la instalación
 
-Dependiendo de tus elecciones durante la instalación:
+Una vez completada la instalación, el script ofrece los siguientes pasos específicos de cada modo para ayudarte a poner en marcha tu despliegue de BunkerWeb.
 
-**Con el asistente de configuración habilitado:**
+**Resumen de los modos de instalación:**
 
-1.  Accede al asistente de configuración en: `https://tu-ip-de-servidor/setup`
-2.  Sigue la configuración guiada para configurar tu primer servicio protegido
-3.  Configura los certificados SSL/TLS y otras configuraciones de seguridad
+| Modo           | Componentes                | Puertos                                                                                | Archivos de configuración                                                                                                    |
+| -------------- | -------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Pila completa  | BunkerWeb + Scheduler + UI | HTTP/HTTPS (80/443), UI (7000), API interna (5000), Opcional: API externa (8888)       | `/etc/bunkerweb/variables.env`, `/etc/bunkerweb/scheduler.env`, `/etc/bunkerweb/ui.env`, Opcional: `/etc/bunkerweb/api.env`  |
+| Gestor         | Scheduler + UI             | UI (7000), API interna (5000), Opcional: API externa (8888)                            | `/etc/bunkerweb/scheduler.env`, `/etc/bunkerweb/ui.env`, `/etc/bunkerweb/variables.env`, Opcional: `/etc/bunkerweb/api.env`  |
+| Trabajador     | Solo BunkerWeb             | HTTP/HTTPS (80/443)                                                                    | `/etc/bunkerweb/variables.env`                                                                                               |
+| Solo Scheduler | Scheduler                  | API interna (5000)                                                                     | `/etc/bunkerweb/scheduler.env`, `/etc/bunkerweb/variables.env`                                                               |
+| Solo UI        | UI web                     | UI (7000)                                                                              | `/etc/bunkerweb/ui.env`                                                                                                      |
+| Solo API       | API externa                | API (8888)                                                                             | `/etc/bunkerweb/api.env`                                                                                                     |
+
+**Con el asistente de configuración habilitado (solo Pila completa):**
+
+1. Accede al asistente de configuración en: `https://tu-ip-de-servidor/setup`
+2. Sigue la configuración guiada para configurar tu primer servicio protegido
+3. Configura los certificados SSL/TLS y otras configuraciones de seguridad
 
 **Sin el asistente de configuración:**
 
-1.  Edita `/etc/bunkerweb/variables.env` para configurar BunkerWeb manualmente
-2.  Añade la configuración de tu servidor y los servicios protegidos
-3.  Reinicia el programador: `sudo systemctl restart bunkerweb-scheduler`
+Según tu tipo de instalación:
+
+- **Pila completa**: Edita `/etc/bunkerweb/variables.env` para configurar BunkerWeb y luego reinicia: `sudo systemctl restart bunkerweb bunkerweb-scheduler`
+- **Gestor**: Si no configuraste una base de datos durante la instalación, configura la conexión a la base de datos compartida (`DATABASE_URI`) para el Scheduler y la UI web. La UI web escucha por defecto en `127.0.0.1:7000`; expónla de forma intencionada mediante un reverse proxy, un túnel SSH o cambiando `LISTEN_ADDR`.
+- **Trabajador**: Edita `/etc/bunkerweb/variables.env` para configurar BunkerWeb y luego reinicia: `sudo systemctl restart bunkerweb`
+- **Solo Scheduler**: Configura `DATABASE_URI` en `/etc/bunkerweb/scheduler.env` y luego reinicia: `sudo systemctl restart bunkerweb-scheduler`
+- **Solo UI**: Configura `DATABASE_URI` en `/etc/bunkerweb/ui.env` y luego reinicia: `sudo systemctl restart bunkerweb-ui`
+- **Solo API**: Configura `DATABASE_URI` en `/etc/bunkerweb/api.env` y luego reinicia: `sudo systemctl restart bunkerweb-api`
+
+!!! info "Configuración de la base de datos"
+    Los despliegues independientes de Manager, Scheduler, UI y API necesitan una base de datos compartida mediante el ajuste `DATABASE_URI`. Cuando el script de instalación fácil instala o configura una base de datos para el modo Pila completa o Gestor, escribe `DATABASE_URI` en `/etc/bunkerweb/variables.env`; de lo contrario, defínelo manualmente en los archivos de entorno del servicio. El formato es: `mariadb+pymysql://user:password@host:port/database` (o `postgresql://`, `mysql+pymysql://`, `sqlite:////path/to/db.sqlite`).
 
 !!! info "Configuración del broker de jobs"
     Desde 1.7 el Scheduler solo *envía* jobs; `bunkerweb-worker` (Celery) los ejecuta y se comunican
@@ -2523,7 +2643,7 @@ Dependiendo de tus elecciones durante la instalación:
 
 ### Instalación mediante el gestor de paquetes
 
-Asegúrate de tener **NGINX 1.30.9 instalado antes de instalar BunkerWeb** (1.30.8 en Fedora 44, ver más abajo). Para todas las distribuciones, es obligatorio usar los paquetes precompilados del [repositorio oficial de NGINX](https://nginx.org/en/linux_packages.html). Compilar NGINX desde el código fuente o usar paquetes de diferentes repositorios no funcionará con los paquetes precompilados oficiales de BunkerWeb. Sin embargo, tienes la opción de compilar BunkerWeb desde el código fuente.
+Asegúrate de tener **NGINX 1.30.9 instalado antes de instalar BunkerWeb**. Para todas las distribuciones, es obligatorio usar los paquetes precompilados del [repositorio oficial de NGINX](https://nginx.org/en/linux_packages.html). Compilar NGINX desde el código fuente o usar paquetes de diferentes repositorios no funcionará con los paquetes precompilados oficiales de BunkerWeb. Sin embargo, tienes la opción de compilar BunkerWeb desde el código fuente.
 
 === "Debian Bookworm/Trixie"
 
@@ -2622,10 +2742,10 @@ Asegúrate de tener **NGINX 1.30.9 instalado antes de instalar BunkerWeb** (1.30
         sudo dnf config-manager setopt updates-testing.enabled=1
         ```
 
-    Fedora aún no incluye NGINX 1.30.9. El paquete de BunkerWeb para Fedora 44 requiere NGINX 1.30.8 de los repositorios de Fedora
+    El paquete de BunkerWeb para Fedora 44 requiere NGINX 1.30.9 de los repositorios de Fedora
 
     ```shell
-    sudo dnf install -y --allowerasing nginx-1.30.8
+    sudo dnf install -y --allowerasing nginx-1.30.9
     ```
 
     !!! example "Deshabilitar el asistente de configuración"
@@ -3027,7 +3147,6 @@ El controlador `bw-autoconf` vigila tu orquestador y escribe cambios en la base 
 | `KUBERNETES_SSL_CA_CERT`                | Ruta a un bundle de CA personalizado para la API de Kubernetes                                  | Ruta de archivo                                    | unset           |
 | `USE_KUBERNETES_FQDN`                   | Usar `<pod>.<ns>.pod.<domain>` en vez de la IP del pod como hostname de instancia               | `yes` o `no`                                       | `yes`           |
 | `KUBERNETES_INGRESS_CLASS`              | Procesar solo los ingress con esta clase                                                        | Cadena                                             | unset (todas)   |
-| `KUBERNETES_GATEWAY_MODE`               | Usar el controlador de Gateway API en lugar de Ingress                                          | `yes` o `no`                                       | `no`            |
 | `KUBERNETES_GATEWAY_CLASS`              | Procesar solo los Gateways con esta clase                                                       | Cadena                                             | unset (todas)   |
 | `KUBERNETES_SKIP_FOREIGN_CLASSES`       | Si es `yes` y no hay filtro de clase definido, omite los Ingress y Gateways cuya IngressClass o GatewayClass pertenezca a otro controlador. Requiere get/list/watch sobre `ingressclasses` / `gatewayclasses` | `yes` o `no`                                       | `no`            |
 | `KUBERNETES_INGRESS_CONTROLLER`         | ID de controlador que marca una IngressClass como propia de BunkerWeb (`spec.controller`)       | Cadena                                             | `bunkerweb.io/ingress-controller` |
@@ -3182,8 +3301,8 @@ El estado se publica solo para recursos propios: `GatewayClass.spec.controllerNa
     - El controlador de Ingress solo gestiona las ConfigMap que tienen la anotación `bunkerweb.io/CONFIG_TYPE`.
     - Añade `bunkerweb.io/CONFIG_SITE` si quieres limitar la configuración a un único servicio (el nombre del servidor debe existir);
       déjala sin definir para aplicarla globalmente.
-    - Una ConfigMap de tipo `settings` transporta ajustes en lugar de un archivo de configuración. Sin `bunkerweb.io/CONFIG_SITE`, `SERVER_NAME`, `MULTISITE` e `IS_DRAFT` se ignoran con una advertencia, porque gobiernan la lista de servicios. Con `bunkerweb.io/CONFIG_SITE`, las claves se aplican a ese servicio y `SERVER_NAME` sigue definiendo su lista de alias.
     - Al quitar la anotación o eliminar la ConfigMap, se elimina la configuración personalizada correspondiente en BunkerWeb.
+    - Una ConfigMap de tipo `settings` transporta ajustes en lugar de un archivo de configuración. Sin `bunkerweb.io/CONFIG_SITE`, `SERVER_NAME`, `MULTISITE` e `IS_DRAFT` se ignoran con una advertencia, porque gobiernan la lista de servicios. Con `bunkerweb.io/CONFIG_SITE`, las claves se aplican a ese servicio y `SERVER_NAME` sigue definiendo su lista de alias.
 
 Para una configuración óptima, se recomienda definir BunkerWeb como un **[DaemonSet](https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/)**, lo que asegura que se cree un pod en todos los nodos, mientras que la **autoconfiguración, el programador, la API y el worker** se definen cada uno como un **[Deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) de una sola réplica**.
 
@@ -3251,98 +3370,98 @@ helm install -f myvalues.yaml mybunkerweb bunkerweb/bunkerweb
 
 La lista completa de valores se encuentra en el archivo [charts/bunkerweb/values.yaml](https://github.com/bunkerity/bunkerweb-helm/blob/main/charts/bunkerweb/values.yaml) del repositorio [bunkerity/bunkerweb-helm](https://github.com/bunkerity/bunkerweb-helm).
 
-#### Sidecar Container + Helm
+#### Contenedor Sidecar + Helm
 
-This documentation explains how to deploy BunkerWeb as a sidecar to protect your Kubernetes applications. In this architecture, each application has its own BunkerWeb container acting as a security reverse proxy.
+Esta documentación explica cómo desplegar BunkerWeb como sidecar para proteger tus aplicaciones de Kubernetes. En esta arquitectura, cada aplicación tiene su propio contenedor BunkerWeb que actúa como reverse proxy de seguridad.
 
-##### Architecture
+##### Arquitectura
 
 ```mermaid
 flowchart TB
 
-  %% ---------- Estilos ----------
+  %% ---------- Styles ----------
   classDef scheduler     fill:#eef2ff,stroke:#4c1d95,stroke-width:1px,rx:6px,ry:6px;
   classDef podContainer  fill:none,stroke:#9ca3af,stroke-width:1px,stroke-dasharray:6 3,rx:6px,ry:6px;
   classDef component     fill:#f9fafb,stroke:#6b7280,stroke-width:1px,rx:4px,ry:4px;
   classDef lb            fill:#e0f2fe,stroke:#0369a1,stroke-width:1px,rx:6px,ry:6px;
 
-  %% ---------- Arriba: Programador ----------
-  SCHED["Programador de BunkerWeb (centralizado)<br/>+ IU + MariaDB + Redis"]:::scheduler
+  %% ---------- Top: Scheduler ----------
+  SCHED["BunkerWeb Scheduler (centralized)<br/>+ UI + MariaDB + Redis"]:::scheduler
 
-  %% ---------- Grupo de Pods ----------
+  %% ---------- Pods Group ----------
   subgraph PODS["Pods"]
-    %% Pod de aplicación 1 ----------
-    subgraph POD1["Pod de aplicación"]
+    %% Application Pod 1 ----------
+    subgraph POD1["Application Pod"]
       BW1["BunkerWeb"]:::component
-      APP1["Aplicación<br/>(puerto 80)"]:::component
-      BW1 -->|solicitudes legítimas| APP1
+      APP1["Application<br/>(port 80)"]:::component
+      BW1 -->|legitimate requests| APP1
     end
     class POD1 podContainer
 
-    %% Pod de aplicación 2 ----------
-    subgraph POD2["Pod de aplicación"]
+    %% Application Pod 2 ----------
+    subgraph POD2["Application Pod"]
       BW2["BunkerWeb"]:::component
-      APP2["Aplicación<br/>(puerto XX)"]:::component
-      BW2 -->|solicitudes legítimas| APP2
+      APP2["Application<br/>(port XX)"]:::component
+      BW2 -->|legitimate requests| APP2
     end
     class POD2 podContainer
   end
 
-  %% ---------- Balanceador de carga (inferior) ----------
-  LB["Balanceador de carga"]:::lb
+  %% ---------- Load Balancer (bottom) ----------
+  LB["Load Balancer"]:::lb
 
-  %% El programador controla las instancias de BunkerWeb (API)---
+  %% ---------- Wiring (visible, semantic) ----------
   %% The Scheduler controls the BunkerWeb instances (API)
   SCHED -->|API 5000| BW1
   SCHED -->|API 5000| BW2
-  %% El balanceador de carga envía tráfico a BunkerWeb
+
   %% The load balancer sends traffic to BunkerWeb
   LB -->|HTTP/HTTPS| BW1
   LB -->|HTTP/HTTPS| BW2
-  %% ---------- Auxiliar de diseño (oculto) ----------
-  %% Coloca el balanceador de carga debajo del grupo PODS
+
+  %% ---------- Layout helper (hidden) ----------
   %% Place the load balancer under the entire PODS group
   PODS --> LB
   linkStyle 6 stroke-width:0px,stroke:transparent;
 ```
 
-##### Prerequisites
+##### Requisitos previos
 
-- A working Kubernetes cluster
-- Helm 3.x installed
-- BunkerWeb Helm chart deployed with:
-  - `scheduler` enabled
-  - `ui` enabled
-  - `mariadb` enabled (to store configurations)
-  - `redis` enabled (for synchronization)
-  - `controller` enabled (recommended for automatic sidecar discovery)
-  - `bunkerweb.replicas: 0` (no standalone deployment)
+- Un clúster de Kubernetes en funcionamiento
+- Helm 3.x instalado
+- Chart de Helm de BunkerWeb desplegado con:
+  - `scheduler` habilitado
+  - `ui` habilitado
+  - `mariadb` habilitado (para almacenar las configuraciones)
+  - `redis` habilitado (para la sincronización)
+  - `controller` habilitado (recomendado para el descubrimiento automático de sidecars)
+  - `bunkerweb.replicas: 0` (sin despliegue independiente)
 
-##### Sidecar Discovery Modes
+##### Modos de descubrimiento de sidecars
 
-BunkerWeb offers two modes for sidecar discovery:
+BunkerWeb ofrece dos modos para el descubrimiento de sidecars:
 
-###### Mode 1: Automatic Discovery (Controller - Recommended)
+###### Modo 1: descubrimiento automático (Controller - recomendado)
 
-The **BunkerWeb controller** automatically discovers pods with BunkerWeb sidecars without manual configuration.
+El **controller de BunkerWeb** descubre automáticamente los pods con sidecars de BunkerWeb sin configuración manual.
 
-**Advantages:**
-- ✅ Automatic discovery of new sidecars
-- ✅ No need to manually maintain `BUNKERWEB_INSTANCES`
-- ✅ Automatic scaling
+**Ventajas:**
+- ✅ Descubrimiento automático de nuevos sidecars
+- ✅ No hace falta mantener `BUNKERWEB_INSTANCES` manualmente
+- ✅ Escalado automático
 
-**Configuration:**
+**Configuración:**
 
-1. Enable the controller in `values.yaml`:
+1. Habilita el controller en `values.yaml`:
 ```yaml
 controller:
   enabled: true
   tag: "1.7.0~alpha"
 ```
 
-2. For each sidecar, add:
-   - **Pod annotation**: `bunkerweb.io/INSTANCE: "yes"`
-   - **Environment variable**: `KUBERNETES_MODE: "yes"`
+2. Para cada sidecar, añade:
+   - **Anotación del pod**: `bunkerweb.io/INSTANCE: "yes"`
+   - **Variable de entorno**: `KUBERNETES_MODE: "yes"`
 
   ```yaml
   apiVersion: apps/v1
@@ -3360,16 +3479,16 @@ controller:
         labels:
           app: nginx-bw
         annotations:
-          # Mandatory annotation for auto-discovery when using bunkerweb-controller
+          # Anotación obligatoria para el descubrimiento automático al usar bunkerweb-controller
           bunkerweb.io/INSTANCE: "yes"
       spec:
         containers:
-          # Random WebApp you want to protect
+          # Aplicación web cualquiera que quieras proteger
           - name: nginx
             image: nginx:latest
             ports:
               - containerPort: 80
-          # Sidecar BunkerWeb
+          # Sidecar de BunkerWeb
           - name: bunkerweb
             image: bunkerity/bunkerweb:latest
             ports:
@@ -3397,36 +3516,36 @@ controller:
     ports:
       - name: http
         port: 80
-        targetPort: 8080 # BunkerWeb exposed port
+        targetPort: 8080 # Puerto expuesto de BunkerWeb
   ```
 
-3. **No need for headless service** - the controller communicates directly with pods
+3. **No hace falta un servicio headless**: el controller se comunica directamente con los pods
 
-4. **No need** to manually configure the scheduler with `BUNKERWEB_INSTANCES` - the controller handles discovery
+4. **No hace falta** configurar manualmente el scheduler con `BUNKERWEB_INSTANCES`: el controller se encarga del descubrimiento
 
-###### Mode 2: Manual Configuration (BUNKERWEB_INSTANCES)
+###### Modo 2: configuración manual (BUNKERWEB_INSTANCES)
 
-Explicit configuration of each instance via the `BUNKERWEB_INSTANCES` environment variable.
+Configuración explícita de cada instancia mediante la variable de entorno `BUNKERWEB_INSTANCES`.
 
-**Advantages:**
-- ✅ Precise control over managed instances
-- ✅ Useful for complex multi-namespace environments
+**Ventajas:**
+- ✅ Control preciso de las instancias gestionadas
+- ✅ Útil para entornos complejos con varios espacios de nombres
 
-**Configuration:**
+**Configuración:**
 
-See the following sections for details.
+Consulta las secciones siguientes para más detalles.
 
-##### Step 1: Scheduler Configuration
+##### Paso 1: configuración del scheduler
 
-The BunkerWeb scheduler is the central component that distributes configurations to all sidecars.
+El scheduler de BunkerWeb es el componente central que distribuye las configuraciones a todos los sidecars.
 
-###### Option A: With Controller (Recommended)
+###### Opción A: con Controller (recomendado)
 
-If you're using the controller for automatic discovery, **no special configuration is needed** for the scheduler. The controller will automatically detect pods with the `bunkerweb.io/INSTANCE: "yes"` annotation.
+Si usas el controller para el descubrimiento automático, **no se necesita ninguna configuración especial** para el scheduler. El controller detectará automáticamente los pods con la anotación `bunkerweb.io/INSTANCE: "yes"`.
 
-###### Option B: Manual Configuration with `BUNKERWEB_INSTANCES`
+###### Opción B: configuración manual con `BUNKERWEB_INSTANCES`
 
-In your BunkerWeb chart `values.yaml`, configure the `BUNKERWEB_INSTANCES` environment variable with the URLs of all your headless services:
+En el `values.yaml` de tu chart de BunkerWeb, configura la variable de entorno `BUNKERWEB_INSTANCES` con las URL de todos tus servicios headless:
 
 ```yaml
 scheduler:
@@ -3436,16 +3555,16 @@ scheduler:
       value: "http://app1-bunkerweb-workers.namespace.svc.cluster.local:5000 http://app2-bunkerweb-workers.namespace.svc.cluster.local:5000"
 ```
 
-**Important:**
-- Separate URLs with spaces
-- Use port **5000** (BunkerWeb internal API)
-- Format: `http://<service-name>.<namespace>.svc.cluster.local:5000`
+**Importante:**
+- Separa las URL con espacios
+- Usa el puerto **5000** (API interna de BunkerWeb)
+- Formato: `http://<service-name>.<namespace>.svc.cluster.local:5000`
 
-##### Step 2: Creating the Deployment with Sidecar
+##### Paso 2: creación del Deployment con sidecar
 
-###### Deployment Structure with Controller (Automatic Mode - Recommended)
+###### Estructura del Deployment con Controller (modo automático - recomendado)
 
-**Recommended configuration** with automatic discovery:
+**Configuración recomendada** con descubrimiento automático:
 
 ```yaml
 apiVersion: apps/v1
@@ -3463,24 +3582,24 @@ spec:
       labels:
         app: my-app
       annotations:
-        bunkerweb.io/INSTANCE: "yes"  # Enable automatic discovery
+        bunkerweb.io/INSTANCE: "yes"  # Habilitar el descubrimiento automático
     spec:
       containers:
-        # Your application
+        # Tu aplicación
         - name: my-app
           image: my-image:latest
           ports:
-            - containerPort: 80  # Port your app listens on
+            - containerPort: 80  # Puerto en el que escucha tu aplicación
 
-        # BunkerWeb Sidecar
+        # Sidecar de BunkerWeb
         - name: bunkerweb
           image: bunkerity/bunkerweb:1.7.0-alpha
           ports:
-            - containerPort: 8080  # Exposed HTTP port
-            - containerPort: 5000  # Internal API (mandatory)
+            - containerPort: 8080  # Puerto HTTP expuesto
+            - containerPort: 5000  # API interna (obligatoria)
           env:
             - name: KUBERNETES_MODE
-              value: "yes"  # Enable Kubernetes mode
+              value: "yes"  # Habilitar el modo Kubernetes
             - name: API_WHITELIST_IP
               value: "127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16"
             - name: MULTISITE
@@ -3491,15 +3610,15 @@ spec:
               value: "info"
 ```
 
-**Key points for automatic mode:**
-- ✅ **Mandatory annotation**: `bunkerweb.io/INSTANCE: "yes"` at pod level
-- ✅ **Mandatory environment variable**: `KUBERNETES_MODE: "yes"`
-- ✅ **No headless service needed**: the controller communicates directly with pods via Kubernetes API
-- ✅ **No need to manually configure** `BUNKERWEB_INSTANCES`
+**Puntos clave del modo automático:**
+- ✅ **Anotación obligatoria**: `bunkerweb.io/INSTANCE: "yes"` a nivel de pod
+- ✅ **Variable de entorno obligatoria**: `KUBERNETES_MODE: "yes"`
+- ✅ **No hace falta un servicio headless**: el controller se comunica directamente con los pods a través de la API de Kubernetes
+- ✅ **No hace falta configurar manualmente** `BUNKERWEB_INSTANCES`
 
-###### Deployment Structure without Controller (Manual Mode)
+###### Estructura del Deployment sin Controller (modo manual)
 
-If you're not using the controller:
+Si no usas el controller:
 
 ```yaml
 apiVersion: apps/v1
@@ -3518,37 +3637,37 @@ spec:
         app: my-app
     spec:
       containers:
-        # Your application
+        # Tu aplicación
         - name: my-app
           image: my-image:latest
           ports:
-            - containerPort: 80  # Port your app listens on
+            - containerPort: 80  # Puerto en el que escucha tu aplicación
 
-        # BunkerWeb Sidecar
+        # Sidecar de BunkerWeb
         - name: bunkerweb
           image: bunkerity/bunkerweb:1.7.0-alpha
           ports:
-            - containerPort: 8080  # Exposed HTTP port
-            - containerPort: 5000  # Internal API (mandatory)
+            - containerPort: 8080  # Puerto HTTP expuesto
+            - containerPort: 5000  # API interna (obligatoria)
           env:
             - name: API_WHITELIST_IP
               value: "127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16"
 ```
 
-###### Important Environment Variables
+###### Variables de entorno importantes
 
-| Variable                  | Value                                                 | Description                                              |
+| Variable                  | Valor                                                 | Descripción                                              |
 | ------------------------- | ----------------------------------------------------- | -------------------------------------------------------- |
-| `KUBERNETES_MODE`         | `yes`                                                 | **Mandatory** for automatic discovery via the controller |
-| `KUBERNETES_GATEWAY_MODE` | `yes` or `no` (if using Gateway API)                  | Use Gateway API mode                                     |
-| `API_WHITELIST_IP`        | `127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16` | IPs allowed to access the API                            |
+| `KUBERNETES_MODE`         | `yes`                                                 | **Obligatoria** para el descubrimiento automático mediante el controller |
+| `KUBERNETES_GATEWAY_MODE` | `yes` o `no` (si usas Gateway API)                    | Usar el modo Gateway API                                 |
+| `API_WHITELIST_IP`        | `127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16` | IP con permiso para acceder a la API                     |
 
 
-##### Step 3: Creating Services
+##### Paso 3: creación de los Services
 
-###### ClusterIP Service (external exposure)
+###### Service ClusterIP (exposición externa)
 
-Service to expose your application through BunkerWeb:
+Service para exponer tu aplicación a través de BunkerWeb:
 
 ```yaml
 apiVersion: v1
@@ -3557,18 +3676,18 @@ metadata:
   name: my-app-bunkerweb
   namespace: your-namespace
 spec:
-  type: ClusterIP  # or LoadBalancer depending on your needs
+  type: ClusterIP  # o LoadBalancer según tus necesidades
   selector:
     app: my-app
   ports:
     - name: http
       port: 80
-      targetPort: 8080  # BunkerWeb port
+      targetPort: 8080  # Puerto de BunkerWeb
 ```
 
-###### Headless Service (internal API) - Conditional
+###### Service headless (API interna) - condicional
 
-**Only required in manual mode (without controller)**:
+**Solo es necesario en modo manual (sin controller)**:
 
 ```yaml
 apiVersion: v1
@@ -3577,7 +3696,7 @@ metadata:
   name: my-app-bunkerweb-workers
   namespace: your-namespace
 spec:
-  clusterIP: None  # Headless service
+  clusterIP: None  # Service headless
   selector:
     app: my-app
   ports:
@@ -3587,30 +3706,30 @@ spec:
       targetPort: 5000
 ```
 
-**Important:**
-- ⚠️ **Not required with controller** - the controller communicates directly with pods via Kubernetes API
-- ✅ **Mandatory without controller** - this service name must be manually added to `BUNKERWEB_INSTANCES`
-- The `selector` must match your deployment labels
+**Importante:**
+- ⚠️ **No es necesario con controller**: el controller se comunica directamente con los pods a través de la API de Kubernetes
+- ✅ **Obligatorio sin controller**: el nombre de este servicio debe añadirse manualmente a `BUNKERWEB_INSTANCES`
+- El `selector` debe coincidir con las etiquetas de tu Deployment
 
-##### Step 4: Reverse Proxy Configuration
+##### Paso 4: configuración del reverse proxy
 
-You have **two options** to configure the reverse proxy:
+Tienes **dos opciones** para configurar el reverse proxy:
 
-###### Option A: Via Web Interface (UI)
+###### Opción A: mediante la interfaz web (UI)
 
-1. Access the BunkerWeb UI
-2. Go to the **"Services"**
-3. Create a new service with:
-   - **Server name**: `my-app.example.com`
-   - **Reverse proxy host**: `http://127.0.0.1:80` (or your app's port)
-   - **Use reverse proxy**: `yes`
-4. Save
+1. Accede a la UI de BunkerWeb
+2. Ve a **"Servicios"**
+3. Crea un nuevo servicio con:
+   - **Nombre del servidor**: `my-app.example.com`
+   - **Host del reverse proxy**: `http://127.0.0.1:80` (o el puerto de tu aplicación)
+   - **Usar reverse proxy**: `yes`
+4. Guarda
 
-The scheduler will automatically send the configuration to the sidecar via the API (port 5000).
+El scheduler enviará automáticamente la configuración al sidecar a través de la API (puerto 5000).
 
-###### Option B: Via Environment Variables
+###### Opción B: mediante variables de entorno
 
-Add these variables in the `bunkerweb` container:
+Añade estas variables en el contenedor `bunkerweb`:
 
 ```yaml
 env:
@@ -3626,122 +3745,122 @@ env:
     value: "/"
 ```
 
-**Note:** The UI option is recommended for centralized and dynamic management.
+**Nota:** La opción de la UI se recomienda para una gestión centralizada y dinámica.
 
-##### Step 5: Deployment
+##### Paso 5: despliegue
 
-###### With Controller (Automatic Mode - Recommended)
+###### Con Controller (modo automático - recomendado)
 
-1. **Deploy your application with the sidecar**:
+1. **Despliega tu aplicación con el sidecar**:
    ```bash
    kubectl apply -f my-app-deployment.yaml
    ```
 
-   Make sure that:
-   - The annotation `bunkerweb.io/INSTANCE: "yes"` is present in `template.metadata.annotations`
-   - The variable `KUBERNETES_MODE: "yes"` is defined in the bunkerweb container
+   Asegúrate de que:
+   - La anotación `bunkerweb.io/INSTANCE: "yes"` está presente en `template.metadata.annotations`
+   - La variable `KUBERNETES_MODE: "yes"` está definida en el contenedor bunkerweb
 
-2. **Verify that the controller detects the sidecar**:
+2. **Verifica que el controller detecta el sidecar**:
    ```bash
    kubectl logs -n bunkerweb deployment/bunkerweb-controller -f
    ```
-   You should see logs indicating the discovery of the new pod.
+   Deberías ver logs que indican el descubrimiento del nuevo pod.
 
-3. **Create the reverse proxy configuration** via the BunkerWeb UI
+3. **Crea la configuración del reverse proxy** mediante la UI de BunkerWeb
 
-4. **Test your application**:
+4. **Prueba tu aplicación**:
    ```bash
    curl -H "Host: my-app.example.com" http://<service-ip>
    ```
 
-###### Without Controller (Manual Mode)
+###### Sin Controller (modo manual)
 
-1. **Deploy your application with the sidecar**:
+1. **Despliega tu aplicación con el sidecar**:
    ```bash
    kubectl apply -f my-app-deployment.yaml
    ```
 
-2. **Add the headless service to `BUNKERWEB_INSTANCES`**:
-   Update your `values.yaml` and upgrade the Helm chart:
+2. **Añade el service headless a `BUNKERWEB_INSTANCES`**:
+   Actualiza tu `values.yaml` y actualiza el chart de Helm:
    ```bash
    helm upgrade bunkerweb bunkerity/bunkerweb -n bunkerweb -f values.yaml
    ```
 
-3. **Verify that the scheduler detects the sidecar**:
+3. **Verifica que el scheduler detecta el sidecar**:
    ```bash
    kubectl logs -n bunkerweb deployment/bunkerweb-scheduler -f
    ```
-   You should see logs indicating the connection to the new worker.
+   Deberías ver logs que indican la conexión con el nuevo worker.
 
-4. **Create the reverse proxy configuration** via the BunkerWeb UI
+4. **Crea la configuración del reverse proxy** mediante la UI de BunkerWeb
 
-5. **Test your application**:
+5. **Prueba tu aplicación**:
    ```bash
    curl -H "Host: my-app.example.com" http://<service-ip>
    ```
 
-###### Common Issues
+###### Problemas comunes
 
-| Issue                            | Cause                                     | Solution                                                   |
+| Problema                         | Causa                                     | Solución                                                   |
 | -------------------------------- | ----------------------------------------- | ---------------------------------------------------------- |
-| Scheduler can't find the sidecar | Missing or misconfigured headless service | Verify the service exists and is in `BUNKERWEB_INSTANCES`  |
-| 502 Bad Gateway error            | App is not accessible from BunkerWeb      | Verify the reverse proxy URL is correct (`127.0.0.1:port`) |
-| Configuration not applied        | Sidecar didn't receive the config         | Check scheduler and sidecar logs                           |
-| Port 5000 not accessible         | Port not exposed in the container         | Add `- containerPort: 5000` in the bunkerweb container     |
+| El scheduler no encuentra el sidecar | Service headless ausente o mal configurado | Verifica que el service existe y está en `BUNKERWEB_INSTANCES` |
+| Error 502 Bad Gateway            | La aplicación no es accesible desde BunkerWeb | Verifica que la URL del reverse proxy es correcta (`127.0.0.1:port`) |
+| Configuración no aplicada        | El sidecar no recibió la configuración    | Revisa los logs del scheduler y del sidecar                |
+| Puerto 5000 no accesible         | Puerto no expuesto en el contenedor       | Añade `- containerPort: 5000` en el contenedor bunkerweb   |
 
-##### Adding a New Application
+##### Añadir una nueva aplicación
 
-###### With Controller (Automatic Mode)
+###### Con Controller (modo automático)
 
-To add a new application protected by BunkerWeb:
+Para añadir una nueva aplicación protegida por BunkerWeb:
 
-1. **Create a new deployment** with the BunkerWeb sidecar with:
-   - Annotation `bunkerweb.io/INSTANCE: "yes"` in `template.metadata.annotations`
-   - Environment variable `KUBERNETES_MODE: "yes"` in the bunkerweb container
+1. **Crea un nuevo Deployment** con el sidecar de BunkerWeb con:
+   - Anotación `bunkerweb.io/INSTANCE: "yes"` en `template.metadata.annotations`
+   - Variable de entorno `KUBERNETES_MODE: "yes"` en el contenedor bunkerweb
 
-2. **Create only the ClusterIP service** (no headless service needed!)
+2. **Crea solo el service ClusterIP** (¡no hace falta un service headless!)
 
-3. **Apply the deployment**:
+3. **Aplica el Deployment**:
    ```bash
    kubectl apply -f new-app-deployment.yaml
    ```
 
-4. **The controller automatically detects the new pod** - no chart redeployment needed!
+4. **El controller detecta automáticamente el nuevo pod**: ¡no hace falta volver a desplegar el chart!
 
-5. **Configure the reverse proxy** in the UI
+5. **Configura el reverse proxy** en la UI
 
-###### Without Controller (Manual Mode)
+###### Sin Controller (modo manual)
 
-To add a new application protected by BunkerWeb:
+Para añadir una nueva aplicación protegida por BunkerWeb:
 
-1. **Create a new deployment** with the BunkerWeb sidecar (as described above)
+1. **Crea un nuevo Deployment** con el sidecar de BunkerWeb (como se describió antes)
 
-2. **Create both services** (ClusterIP + Headless)
+2. **Crea ambos services** (ClusterIP + Headless)
 
-3. **Add the new headless service** to `BUNKERWEB_INSTANCES`:
+3. **Añade el nuevo service headless** a `BUNKERWEB_INSTANCES`:
    ```yaml
    extraEnvs:
      - name: BUNKERWEB_INSTANCES
        value: "http://app1-workers.ns.svc.cluster.local:5000 http://app2-workers.ns.svc.cluster.local:5000"
    ```
 
-4. **Redeploy the chart**:
+4. **Vuelve a desplegar el chart**:
    ```bash
    helm upgrade bunkerweb bunkerity/bunkerweb -n bunkerweb -f values.yaml
    ```
 
-5. **Configure the reverse proxy** in the UI or via env vars
+5. **Configura el reverse proxy** en la UI o mediante variables de entorno
 
-##### Best Practices
+##### Buenas prácticas
 
-✅ **Use the controller** for automatic sidecar discovery (simpler, no headless service needed)
-✅ **Use a single centralized scheduler** to manage all sidecars
-✅ **Always add the annotation** `bunkerweb.io/INSTANCE: "yes"` and environment variable `KUBERNETES_MODE: "yes"` when using controller mode
-✅ **No headless service needed with controller** - only ClusterIP service is sufficient
-✅ **Use the UI** to manage configurations (more flexible)
-✅ **Define resource limits** for containers
-✅ **Use Kubernetes secrets** for sensitive configurations
-✅ **Check logs** of scheduler and sidecars regularly
+✅ **Usa el controller** para el descubrimiento automático de sidecars (más sencillo, sin service headless)
+✅ **Usa un único scheduler centralizado** para gestionar todos los sidecars
+✅ **Añade siempre la anotación** `bunkerweb.io/INSTANCE: "yes"` y la variable de entorno `KUBERNETES_MODE: "yes"` al usar el modo controller
+✅ **No hace falta un service headless con controller**: basta con el service ClusterIP
+✅ **Usa la UI** para gestionar las configuraciones (más flexible)
+✅ **Define límites de recursos** para los contenedores
+✅ **Usa secretos de Kubernetes** para las configuraciones sensibles
+✅ **Revisa los logs** del scheduler y de los sidecars con regularidad
 
 #### Archivos YAML completos
 
@@ -4033,7 +4152,8 @@ Address:        172.26.112.1#53
 
 Non-authoritative answer:
 Name:   myapp.example.com
-Address: 1.2.3.4```
+Address: 1.2.3.4
+```
 
 **Instalación de BunkerWeb**
 
@@ -4222,10 +4342,10 @@ kubectl apply -f bunkerweb-ingress.yaml
 
 # 3. Probar con la IP de BunkerWeb
 BUNKERWEB_IP=$(kubectl get svc -n bunkerweb bunkerweb-external -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
-curl -H "Host: su-dominio.com" http://$BUNKERWEB_IP
+curl -H "Host: your-domain.com" http://$BUNKERWEB_IP
 
 # 4. Una vez validado, cambiar el DNS y luego eliminar el antiguo
-kubectl delete ingress <ingress-antiguo> -n <namespace>
+kubectl delete ingress <old-ingress> -n <namespace>
 ```
 
 ---

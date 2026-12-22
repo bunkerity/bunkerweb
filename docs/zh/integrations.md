@@ -350,7 +350,7 @@ services:
       - "traefik.http.routers.service1.entrypoints=websecure"
       - "traefik.http.routers.service1.tls.certresolver=myresolver"
       - "traefik.http.services.service1.loadbalancer.server.port=8080"
-      - "traefik.http.routers.service1.middlewares=security-headers"
+      - "traefik.http.routers.service1.middlewares=security-headers,compress"
 
   api-service:
     image: your-api:latest
@@ -360,7 +360,7 @@ services:
       - "traefik.http.routers.api.entrypoints=websecure"
       - "traefik.http.routers.api.tls.certresolver=myresolver"
       - "traefik.http.services.api.loadbalancer.server.port=3000"
-      - "traefik.http.routers.api.middlewares=security-headers,rate-limit"
+      - "traefik.http.routers.api.middlewares=security-headers,rate-limit,compress"
 ```
 
 **动态配置 (dynamic.yml)：**
@@ -385,6 +385,9 @@ http:
         burst: 100
         average: 50
 
+    compress:
+      compress: {}
+
   routers:
     service1:
       rule: "Host(`example.com`)"
@@ -393,6 +396,7 @@ http:
         certResolver: "myresolver"
       middlewares:
         - "security-headers"
+        - "compress"
 
     api:
       rule: "Host(`api.example.com`)"
@@ -402,6 +406,7 @@ http:
       middlewares:
         - "security-headers"
         - "rate-limit"
+        - "compress"
 
   services:
     service1:
@@ -420,6 +425,8 @@ http:
           path: "/api/health"
           interval: "30s"
 ```
+
+如果您在 `dynamic.yml` 中定义中间件，通常只需更新该文件即可，因为 Traefik 会自动重新加载文件提供程序的更改。如果您通过 Docker 标签定义中间件，则必须重新创建受影响的容器，Docker 才会向 Traefik 公开更新后的标签。
 
 </details>
 
@@ -1279,12 +1286,30 @@ docker run -d \
 - 7000/tcp 用于在没有 BunkerWeb 前置的情况下的 Web UI 访问（不建议在生产环境中使用）
 - 当 `SERVICE_API=yes` 时，8888/tcp 用于 API（内部使用；建议通过 BunkerWeb 作为反向代理暴露，而不是直接发布）
 
+一体化镜像内置了几个服务，可以通过环境变量来控制：
+
+- `SERVICE_UI=yes` (默认) - 启用 Web UI 服务
+- `SERVICE_SCHEDULER=yes` (默认) - 启用调度器服务
+- `SERVICE_WORKER` - 调度器启用时默认为 `yes`；可显式关闭本地任务 Worker，或在不运行调度器时单独运行 Worker
+- `SERVICE_API=no` (默认) - 禁用 API 服务 (FastAPI 控制平面)
+- `AUTOCONF_MODE=no` (默认) - 启用自动配置服务
+- `USE_REDIS=yes` (默认) - 启用内置的 [Redis](#redis-integration) 实例
+- `USE_CROWDSEC=no` (默认) - [CrowdSec](#crowdsec-integration) 集成默认禁用
+- `DATABASE_URI=sqlite:////var/lib/bunkerweb/db.sqlite3` (默认) - 容器内 `/var/lib/bunkerweb` 符号链接到 `/data/lib`，因此 SQLite 文件持久化保存在 `/data/lib/db.sqlite3`；将其设置为外部 DSN 即可改用其他数据库
+- `HIDE_SERVICE_LOGS=`（可选）- 以逗号分隔的服务列表，用于在容器日志中静音这些服务。支持的值：`api`、`autoconf`、`bunkerweb`、`crowdsec`、`broker`, `redis`、`scheduler`、`worker`、`ui`、`nginx.access`、`nginx.error`、`modsec`。
+- **日志**：一体化镜像会将每个服务的 stdout 和 stderr 输出到容器日志。请使用 `docker logs bunkerweb-aio`（或您偏好的容器日志驱动）来查看和轮转日志；该镜像不会为其 Python 服务写入磁盘日志文件。
+
 需要一个命名卷（或绑定挂载）来持久化容器内 `/data` 目录下的 SQLite 数据库、缓存和备份：
 
 ```yaml
 services:
   bunkerweb-aio:
     image: bunkerity/bunkerweb-all-in-one:1.7.0-alpha
+    container_name: bunkerweb-aio
+    ports:
+      - "80:8080/tcp"
+      - "443:8443/tcp"
+      - "443:8443/udp"
     volumes:
       - bw-storage:/data
 ...
@@ -1332,17 +1357,6 @@ volumes:
     sudo chmod -R 770 bw-data
     ```
 
-一体化镜像内置了几个服务，可以通过环境变量来控制：
-
-- `SERVICE_UI=yes` (默认) - 启用 Web UI 服务
-- `SERVICE_SCHEDULER=yes` (默认) - 启用调度器服务
-- `SERVICE_WORKER` - 调度器启用时默认为 `yes`；可显式关闭本地任务 Worker，或在不运行调度器时单独运行 Worker
-- `SERVICE_API=no` (默认) - 禁用 API 服务 (FastAPI 控制平面)
-- `AUTOCONF_MODE=no` (默认) - 启用自动配置服务
-- `USE_REDIS=yes` (默认) - 启用内置的 [Redis](#redis-integration) 实例
-- `USE_CROWDSEC=no` (默认) - [CrowdSec](#crowdsec-integration) 集成默认禁用
-- `HIDE_SERVICE_LOGS=`（可选）- 以逗号分隔的服务列表，用于在容器日志中静音这些服务。支持的值：`api`、`autoconf`、`bunkerweb`、`crowdsec`、`broker`, `redis`、`scheduler`、`worker`、`ui`、`nginx.access`、`nginx.error`、`modsec`。
-- **日志**：一体化镜像会将每个服务的 stdout 和 stderr 输出到容器日志。请使用 `docker logs bunkerweb-aio`（或您偏好的容器日志驱动）来查看和轮转日志；该镜像不会为其 Python 服务写入磁盘日志文件。
 
 ### API 集成
 
@@ -1708,6 +1722,9 @@ services:
 !!! info "完整列表"
     有关环境变量的完整列表，请参阅文档的[设置部分](features.md)。
 
+!!! tip "跳过带标签的容器"
+    当某个容器应被 autoconf 忽略时，请在控制器上设置 `DOCKER_IGNORE_LABELS`。提供以空格或逗号分隔的标签键列表（例如 `bunkerweb.SERVER_NAME`），或仅提供后缀（`SERVER_NAME`）。任何带有匹配标签的容器或自定义配置来源都会在发现阶段被跳过，并且在转换设置时会忽略该标签。
+
 !!! info "KEEP_CONFIG_ON_RESTART"
     与上述设置不同，`KEEP_CONFIG_ON_RESTART` 由 `bunkerweb` 容器自身的入口点直接从其进程环境中读取，而不是从调度器或数据库读取，因此必须在 `bunkerweb` 容器本身上设置。设置为 `yes`（默认值）时，容器重启会保留之前生成的配置，实例在向调度器请求最新配置期间继续执行其访问控制。如果保留的配置无法启动，实例会回退到加载配置（仅一次），直到调度器推送最新配置。被中断的配置安装（容器被终止、内存不足）不会被保留：下次启动时会改为渲染加载配置。设置为 `no` 则每次重启都渲染加载配置。
 
@@ -1884,11 +1901,15 @@ docker compose -f docker-compose.bwcli.yml --profile tools run --rm bwcli capabi
 | Setting                         | 描述                                                                                                                                                                                   | 接受的值                                | 默认值                        |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- | ----------------------------- |
 | `HEALTHCHECK_INTERVAL`          | 调度器健康检查的间隔秒数                                                                                                                                                               | 整秒                                    | `30`                          |
-| `RELOAD_MIN_TIMEOUT`            | 连续两次 reload 之间的最小秒数                                                                                                                                                         | 整秒                                    | `5`                           |
+| `RELOAD_MIN_TIMEOUT`            | Worker 等待实例响应 reload 请求的时间下限（秒）：实际等待时间取 30 秒、此值和每个服务 3 秒三者中的最大值，最长不超过 120 秒                                                                                                 | 整秒                                    | `5`                           |
 | `DISABLE_CONFIGURATION_TESTING` | 应用前跳过配置测试                                                                                                                                                                     | `yes` 或 `no`                           | `no`                          |
-| `IGNORE_FAIL_SENDING_CONFIG`    | 即便部分实例未收到配置也继续                                                                                                                                                           | `yes` 或 `no`                           | `no`                          |
+| `IGNORE_FAIL_SENDING_CONFIG`    | 即便某个仍在线的实例未收到配置，也重载其余实例                                                                                                                                                           | `yes` 或 `no`                           | `no`                          |
 | `IGNORE_REGEX_CHECK`            | 跳过设置的正则校验（与 autoconf 共享）                                                                                                                                                 | `yes` 或 `no`                           | `no`                          |
 | `TZ`                            | 调度器日志、类 cron 任务、备份、时间戳以及 `JOBS_DAILY_TIME` / `JOBS_WEEKLY_DAY` 调度使用的时区                                                                                                                                      | TZ 数据库名（如 `UTC`、`Europe/Paris`） | unset（容器默认，通常为 UTC） |
+
+`RELOAD_MIN_TIMEOUT`、`DISABLE_CONFIGURATION_TESTING` 和 `IGNORE_FAIL_SENDING_CONFIG` 由 `push-configs` 以及任务之后的 reload 读取，二者都运行在 Worker 中，而 Worker 是独立的容器。调度器在每次分发任务时，会把它为这三个设置持有的值转发给 Worker，因此请在调度器上设置它们：只在 Worker 上设置的值，仅在调度器没有对应值时才生效。无效的值（`yes` 或 `no`；`RELOAD_MIN_TIMEOUT` 为以秒计的时长）会被忽略，并在日志中给出警告。调度器在每次分发前会 ping 所有实例，并把无法访问的实例标记为 `down`；无论是否设置 `IGNORE_FAIL_SENDING_CONFIG`，`push-configs` 都会把 `down` 实例排除在推送之外：分发变更时已经无法访问的实例不属于本次推送，变更会为其他实例确认。该设置针对的是仍为 `up`、随后未能接收推送的实例：设为 `yes` 时，其余实例会被重载，变更不会被标记为已应用，因此该实例恢复后，下一次推送会送达它。恢复的实例由下一次推送重新同步；当实例从 `down` 变为 `up` 时，调度器会分发一次。
+
+Worker 还会在 reload 请求中把这一等待时间告知实例，实例据此确定其配置检查（`nginx -t`）的时间：它在该等待时间减去 5 秒内作出响应；不带该值的调用仍使用 25 秒的预算，其中配置检查最多占 15 秒。通过 Web 界面或 API 发起的 reload 以同样的方式，根据服务数量确定。
 
 `JOBS_DAILY_TIME` 在本地 `HH:MM` 时间运行每日任务（默认 `03:00`）。`JOBS_WEEKLY_DAY` 在一周中的某一天的该时间运行每周任务（默认 `sunday`）。
 
@@ -2235,25 +2256,29 @@ sudo --preserve-env=HTTP_PROXY,HTTPS_PROXY,NO_PROXY,http_proxy,https_proxy,no_pr
 
 使用 `--no-tui`（或设置 `BW_INSTALL_TUI=no`）跳过所有 TUI 层级；使用 `--tui` 在无可用 TUI 时中止。**离线（air-gapped）安装**：组合 `--no-tui` 与 `--yes` 以及相应的 `--*` 标志 / `*_INPUT` 环境变量；TUI 层不会发起任何网络调用。
 
+如果安装程序是通过管道运行（`curl … | bash`），或者标准输入不是 TTY，它会以明确的错误退出，而不是逐项套用所有默认值——此时请将 `--yes` 与相应的 `--*` 标志一起用于非交互式安装。
+
 您将被要求做出以下选择：
 
 1.  **安装类型**：选择您想要安装的组件。
     *   **完整堆栈（默认）**：一个一体化的安装，包括 BunkerWeb、调度器和 Web UI。
-    *   **管理器**：安装调度器和 Web UI，用于管理一个或多个远程 BunkerWeb 工作节点。
+    *   **管理器**：安装调度器和 Web UI，用于管理一个或多个远程 BunkerWeb 工作节点。可以选择包含 API 服务。
     *   **工作节点**：仅安装 BunkerWeb 实例，可由远程管理器管理。
     *   **仅调度器**：仅安装调度器组件。
     *   **仅 Web UI**：仅安装 Web UI 组件。
     *   **仅 API**：仅安装 API 服务以便进行编程访问。
-2.  **设置向导**：选择是否启用基于 Web 的配置向导。强烈建议初次使用的用户选择此项。
-3.  **CrowdSec 集成**：选择安装 CrowdSec 安全引擎，以获得先进的实时威胁防护。仅适用于完整堆栈安装。
+2.  **设置向导**：当所选模式包含 Web UI 且支持该向导时，选择是否启用基于 Web 的配置向导。管理器模式始终禁用该向导。
+3.  **CrowdSec 集成**：选择安装 CrowdSec 安全引擎，以获得先进的实时威胁防护。交互式提示仅在完整堆栈安装中显示；命令行标志也可以为管理器安装启用 CrowdSec。
 4.  **CrowdSec AppSec**：如果您选择安装 CrowdSec，您还可以启用应用程序安全 (AppSec) 组件，它增加了 WAF 功能。
-5.  **Redis/Valkey**：启用 Redis/Valkey 以在节点之间共享会话、指标和安全数据（用于集群与负载均衡）。可本地安装或使用已有服务器。仅适用于完整堆栈和管理器安装。
-6.  **DNS 解析器**：对于完整堆栈、管理器和工作节点安装，可选择 DNS4EU、Quad9、Cloudflare、Google 和/或自定义的解析器 IP 列表。默认是 DNS4EU 和 Cloudflare（`86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1`）。
-7.  **内部 API HTTPS**：对于完整堆栈、管理器和工作节点安装，选择是否为调度器/管理器与 BunkerWeb/工作节点实例之间的内部 API 通信启用 HTTPS（默认：仅 HTTP）。
-8.  **API 服务**：对于完整堆栈和管理器安装，选择是否启用可选的外部 API 服务。在 Linux 安装中，它默认是禁用的。
+5.  **Redis/Valkey 集成**：启用 Redis/Valkey 以在节点之间共享会话、指标和安全数据，实现无缝的集群与负载均衡。可本地安装或指向已有服务器。仅适用于完整堆栈和管理器安装。
+6.  **数据库**：对于完整堆栈和管理器安装，选择 SQLite、本地安装的 MariaDB/PostgreSQL，或已有的外部数据库。
+7.  **Web UI 管理员用户**：对于包含 UI 的安装，选择是否预先创建第一个管理员用户。当向导被禁用时，安装程序默认创建一个。
+8.  **DNS 解析器**：对于完整堆栈、管理器和工作节点安装，可选择 DNS4EU、Quad9、Cloudflare、Google 和/或自定义的解析器 IP 列表。默认是 DNS4EU 和 Cloudflare（`86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1`）。
+9.  **内部 API HTTPS**：对于完整堆栈、管理器和工作节点安装，选择是否为调度器/管理器与 BunkerWeb/工作节点实例之间的内部 API 通信启用 HTTPS（默认：仅 HTTP）。
+10. **API 服务**：对于完整堆栈和管理器安装，选择是否启用可选的外部 API 服务。在 Linux 安装中，它默认是禁用的。
 
 !!! info "管理器和调度器安装"
-    如果您选择**管理器**或**仅调度器**安装类型，系统还会提示您提供您的 BunkerWeb 工作节点实例的 IP 地址或主机名。
+    如果您选择**管理器**或**仅调度器**安装类型，系统还会提示您提供您的 BunkerWeb 工作节点实例的 IP 地址或主机名。安装期间此列表是可选的；如果留空，安装程序会发出警告，您可以稍后再添加工作节点。
 
 #### 命令行选项
 
@@ -2267,7 +2292,7 @@ sudo --preserve-env=HTTP_PROXY,HTTPS_PROXY,NO_PROXY,http_proxy,https_proxy,no_pr
 | `-w, --enable-wizard`   | 启用设置向导。                                                  |
 | `-n, --no-wizard`       | 禁用设置向导。                                                  |
 | `-y, --yes`             | 以非交互模式运行，对所有提示使用默认答案。                      |
-| `--tui`                 | 强制使用 TUI（gum 或 whiptail）。若两者都无法安装则中止。       |
+| `--tui`                 | 要求使用 TUI（下载的 gum 或现有的 whiptail），若没有任何 TUI 层级可渲染则中止。       |
 | `--no-tui`              | 禁用所有 TUI 层级并使用纯文本提示。等同于 `BW_INSTALL_TUI=no`。 |
 | `-f, --force`           | 即使在不受支持的操作系统版本上，也强制继续安装。                |
 | `-q, --quiet`           | 静默安装（抑制输出，隐含 `--yes`）。                                          |
@@ -2276,7 +2301,7 @@ sudo --preserve-env=HTTP_PROXY,HTTPS_PROXY,NO_PROXY,http_proxy,https_proxy,no_pr
 | `--force-type-change` | 允许升级时 `--<type>` 与检测出的安装类型不同，仅用于有意的 HA 迁移。 |
 | `--server-ip IP` | 安装后 URL 中显示的 IPv4 地址或主机名（1 到 253 个由 `A-Za-z0-9.-` 组成的字符），覆盖自动检测。不会从环境变量中读取。 |
 | `--epel` | RHEL 系发行版缺少 `epel-release` 时安装它。 |
-| `--no-epel` | 不安装 `epel-release`。 |
+| `--no-epel` | 在 RHEL 系发行版上不安装 `epel-release`。 |
 | `-h, --help`            | 显示包含所有可用选项的帮助信息。                                |
 | `--dry-run`             | 显示将要安装的内容，但不实际执行。                              |
 
@@ -2306,7 +2331,7 @@ sudo --preserve-env=HTTP_PROXY,HTTPS_PROXY,NO_PROXY,http_proxy,https_proxy,no_pr
 
 | 选项                        | 描述                                                             |
 | --------------------------- | ---------------------------------------------------------------- |
-| `--instances "IP1 IP2"`     | 以空格分隔的 BunkerWeb 实例列表（安装时可选）。 |
+| `--instances "IP1 IP2"`     | 以空格分隔的 BunkerWeb 实例列表（管理器/调度器模式下可选；之后可再添加工作节点）。 |
 | `--manager-ip IPs`          | 管理器/调度器 IP 白名单（在非交互模式下的工作节点中为必需）。    |
 | `--dns-resolvers "IP1 IP2"` | 自定义 DNS 解析器 IP（用于完整、管理器或工作节点安装）。         |
 | `--api-https`               | 为内部 API 通信启用 HTTPS（默认：仅 HTTP）。                     |
@@ -2441,8 +2466,9 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
 
     **CrowdSec 限制：**
 
-    - CrowdSec 选项（`--crowdsec`, `--crowdsec-appsec`）仅与 `--full`（默认）安装类型兼容
-    - 它们不能与 `--manager`, `--worker`, `--scheduler-only`, `--ui-only` 或 `--api-only` 安装一起使用
+    - CrowdSec 选项（`--crowdsec`, `--crowdsec-appsec`）与 `--full`（默认）和 `--manager` 安装类型兼容
+    - 交互式 CrowdSec 提示仅在完整堆栈安装中显示；管理器请使用命令行标志
+    - 它们不能与 `--worker`, `--scheduler-only`, `--ui-only` 或 `--api-only` 安装一起使用
 
     **Redis 限制：**
 
@@ -2457,12 +2483,12 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
 
     **Instances 要求：**
     - `--instances` 选项仅对 `--manager` 和 `--scheduler-only` 安装类型有效
-    - 当使用 `--manager` 或 `--scheduler-only` 并带有 `--yes`（非交互模式）时，`--instances` 选项是强制性的
+    - 安装期间该列表是可选的；如果为空，安装程序会发出警告，您可以稍后再添加工作节点
     - 格式：`--instances "192.168.1.10 192.168.1.11 192.168.1.12"`
 
     **交互式与非交互式：**
     - 交互模式（默认）将提示输入缺失的必需值
-    - 非交互模式（`--yes`）要求通过命令行提供所有必要的选项
+    - 非交互模式（`--yes`）仍然要求提供无法安全设置默认值的值，例如工作节点安装的 `--manager-ip` 以及外部数据库所需的最少字段（`--db-engine`、`--db-host` 和 `--db-password`）
 
 #### 密钥、升级与恢复的安装 {#installer-upgrades-and-resumes}
 
@@ -2530,9 +2556,20 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
 
 #### 安装后
 
-根据您在安装过程中的选择：
+安装完成后，脚本会按模式提供后续步骤，帮助您开始使用 BunkerWeb 部署。
 
-**启用设置向导：**
+**安装模式概览：**
+
+| 模式       | 组件                       | 端口                                                                     | 配置文件                                                                                                                  |
+| ---------- | -------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| 完整堆栈   | BunkerWeb + 调度器 + UI    | HTTP/HTTPS (80/443)、UI (7000)、内部 API (5000)，可选：外部 API (8888)  | `/etc/bunkerweb/variables.env`、`/etc/bunkerweb/scheduler.env`、`/etc/bunkerweb/ui.env`，可选：`/etc/bunkerweb/api.env`  |
+| 管理器     | 调度器 + UI                | UI (7000)、内部 API (5000)，可选：外部 API (8888)                        | `/etc/bunkerweb/scheduler.env`、`/etc/bunkerweb/ui.env`、`/etc/bunkerweb/variables.env`，可选：`/etc/bunkerweb/api.env`  |
+| 工作节点   | 仅 BunkerWeb               | HTTP/HTTPS (80/443)                                                      | `/etc/bunkerweb/variables.env`                                                                                            |
+| 仅调度器   | 调度器                     | 内部 API (5000)                                                          | `/etc/bunkerweb/scheduler.env`、`/etc/bunkerweb/variables.env`                                                            |
+| 仅 UI      | Web UI                     | UI (7000)                                                                | `/etc/bunkerweb/ui.env`                                                                                                   |
+| 仅 API     | 外部 API                   | API (8888)                                                               | `/etc/bunkerweb/api.env`                                                                                                  |
+
+**启用设置向导（仅完整堆栈）：**
 
 1.  在以下地址访问设置向导：`https://your-server-ip/setup`
 2.  按照引导配置来设置您的第一个受保护的服务
@@ -2566,7 +2603,7 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
 
 ### 使用软件包管理器安装
 
-请确保在安装 BunkerWeb 之前**已经安装了 NGINX 1.30.9**（Fedora 44 上为 1.30.8，见下文）。对于所有发行版，强制要求使用来自[官方 NGINX 仓库](https://nginx.org/en/linux_packages.html)的预构建包。从源代码编译 NGINX 或使用来自不同仓库的包将无法与 BunkerWeb 的官方预构建包一起工作。但是，您可以选择从源代码构建 BunkerWeb。
+请确保在安装 BunkerWeb 之前**已经安装了 NGINX 1.30.9**。对于所有发行版，强制要求使用来自[官方 NGINX 仓库](https://nginx.org/en/linux_packages.html)的预构建包。从源代码编译 NGINX 或使用来自不同仓库的包将无法与 BunkerWeb 的官方预构建包一起工作。但是，您可以选择从源代码构建 BunkerWeb。
 
 === "Debian Bookworm/Trixie"
 
@@ -2665,10 +2702,10 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
         sudo dnf config-manager setopt updates-testing.enabled=1
         ```
 
-    Fedora 尚未提供 NGINX 1.30.9。Fedora 44 的 BunkerWeb 软件包要求使用 Fedora 软件仓库中的 NGINX 1.30.8
+    Fedora 44 的 BunkerWeb 软件包要求使用 Fedora 软件仓库中的 NGINX 1.30.9
 
     ```shell
-    sudo dnf install -y --allowerasing nginx-1.30.8
+    sudo dnf install -y --allowerasing nginx-1.30.9
     ```
 
     !!! example "禁用设置向导"
@@ -3067,7 +3104,6 @@ networks:
 | `KUBERNETES_SSL_CA_CERT`                | Kubernetes API 自定义 CA bundle 路径                                        | 文件路径                                           | unset           |
 | `USE_KUBERNETES_FQDN`                   | 使用 `<pod>.<ns>.pod.<domain>` 而不是 Pod IP 作为实例主机名                 | `yes` 或 `no`                                      | `yes`           |
 | `KUBERNETES_INGRESS_CLASS`              | 仅处理该类的 ingress                                                        | 字符串                                             | unset（全部）   |
-| `KUBERNETES_GATEWAY_MODE`               | 使用 Gateway API 控制器而非 Ingress                                         | `yes` 或 `no`                                      | `no`            |
 | `KUBERNETES_GATEWAY_CLASS`              | 仅处理该类的 Gateway                                                        | 字符串                                             | unset（全部）   |
 | `KUBERNETES_SKIP_FOREIGN_CLASSES`       | 为 `yes` 且未设置类过滤器时，跳过其 IngressClass 或 GatewayClass 属于其他控制器的 Ingress 和 Gateway。需要对 `ingressclasses` / `gatewayclasses` 的 get/list/watch 权限 | `yes` 或 `no`                                      | `no`            |
 | `KUBERNETES_INGRESS_CONTROLLER`         | 标记某个 IngressClass 属于 BunkerWeb 的控制器 id（`spec.controller`）      | 字符串                                             | `bunkerweb.io/ingress-controller` |
@@ -4985,6 +5021,9 @@ networks:
 
 !!! info "Swarm 强制设置"
     请注意，在使用 Swarm 集成时，`SWARM_MODE: "yes"` 环境变量是强制性的。
+
+!!! tip "跳过带标签的服务"
+    需要让 autoconf 排除某个 Swarm 服务？请在控制器上设置 `SWARM_IGNORE_LABELS`。提供以空格或逗号分隔的标签键列表（例如 `bunkerweb.SERVER_NAME`）或后缀（`SERVER_NAME`），任何带有这些标签的服务都会在发现阶段被忽略。
 
 ### Swarm 服务
 
