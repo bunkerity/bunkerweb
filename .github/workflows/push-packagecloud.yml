@@ -61,7 +61,7 @@ jobs:
             exit 1
           fi
       - name: Install ruby
-        uses: ruby/setup-ruby@824c0e29fdfc7d689c191c27acc969d2d04b7dd8 # v1.331.0
+        uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
         with:
           ruby-version: "3.0"
       - name: Install packagecloud
@@ -150,7 +150,7 @@ jobs:
           printf '%s  package\n' "$(sha256sum "$file" | cut -d ' ' -f1)" > inventory/package.sha256
           printf 'https://packagecloud.io/bunkerity/%s/packages/%s/%s/download.%s\n' "$REPO" "$DIST" "$filename" "$PACKAGE" > inventory/package.url
       - name: Upload package inventory
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-inventory-package-${{ inputs.LINUX }}-${{ inputs.ARCH }}
           path: inventory/

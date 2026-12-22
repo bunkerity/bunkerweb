@@ -80,8 +80,8 @@ jobs:
         run: |
           pip install --require-hashes -r tests/requirements.txt
           python3 tests/parse.py "ui" --dev
-          echo "Docker_tests=$(cat /tmp/tests/Docker_tests.json || echo "[]")" >> $GITHUB_OUTPUT
-          echo "Linux_tests=$(cat /tmp/tests/Linux_tests.json || echo "[]")" >> $GITHUB_OUTPUT
+          echo "Docker_tests=$(cat /tmp/tests/Docker_tests.json || echo "[]")" >> "$GITHUB_OUTPUT"
+          echo "Linux_tests=$(cat /tmp/tests/Linux_tests.json || echo "[]")" >> "$GITHUB_OUTPUT"
     outputs:
       Docker_tests: ${{ steps.parse_tests.outputs.Docker_tests }}
       Linux_tests: ${{ steps.parse_tests.outputs.Linux_tests }}

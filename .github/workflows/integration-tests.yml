@@ -53,10 +53,10 @@ jobs:
           INPUT_TEST: ${{ inputs.TEST }}
         run: |
           export INTEGRATION=$(echo "$INPUT_TEST" | cut -d ";" -f 1)
-          echo "integration=${INTEGRATION//_/-}" >> $GITHUB_OUTPUT
+          echo "integration=${INTEGRATION//_/-}" >> "$GITHUB_OUTPUT"
 
           export ARCHITECTURE="$(echo "$INPUT_TEST" | cut -d ";" -f 2)"
-          echo "architecture=$ARCHITECTURE" >> $GITHUB_OUTPUT
+          echo "architecture=$ARCHITECTURE" >> "$GITHUB_OUTPUT"
 
           export RUNS_ON="$(echo "$INPUT_TEST" | cut -d ";" -f 3)"
           export TEST="$(echo "$INPUT_TEST" | cut -d ";" -f 4-)"
@@ -66,9 +66,9 @@ jobs:
             export RUNS_ON="$(echo "$TEST" | cut -d ";" -f 1)"
             export TEST="$(echo "$TEST" | cut -d ";" -f 2-)"
           fi
-          echo "runs_on=$RUNS_ON" >> $GITHUB_OUTPUT
-          echo "specs=$SPECS" >> $GITHUB_OUTPUT
-          echo "test=$TEST" >> $GITHUB_OUTPUT
+          echo "runs_on=$RUNS_ON" >> "$GITHUB_OUTPUT"
+          echo "specs=$SPECS" >> "$GITHUB_OUTPUT"
+          echo "test=$TEST" >> "$GITHUB_OUTPUT"
 
           export LINUX_NAME=""
           export PACKAGE=""
@@ -89,8 +89,8 @@ jobs:
           # `linux_name` doubles as the distro leg of linux-build.yml's matrix, and `architecture`
           # already carries the package-flavoured arch (x86_64/aarch64 for rpm, amd64/arm64 for
           # deb) — together they are the artefact name that job uploaded.
-          echo "linux_name=$LINUX_NAME" >> $GITHUB_OUTPUT
-          echo "package=$PACKAGE" >> $GITHUB_OUTPUT
+          echo "linux_name=$LINUX_NAME" >> "$GITHUB_OUTPUT"
+          echo "package=$PACKAGE" >> "$GITHUB_OUTPUT"
 
   test:
     # Measured max of a successful `/ test` job: 76 min (Kubernetes redis, 1.7-dev run 35858109816); 115 = 1.5x, rounded up to 5. A wedged browser used to hold a runner until the 360 min default.
@@ -425,7 +425,7 @@ jobs:
           echo "::group::Events"; timeout 60 kubectl get events -A --sort-by=.lastTimestamp 2>&1 | tail -n 40 || true; echo "::endgroup::"
       - name: Add error image annotation
         if: inputs.TYPE == 'ui' && failure() && hashFiles('error.png') != ''
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: error-screenshot-${{ needs.setup.outputs.integration }}-${{ needs.setup.outputs.test }}
           path: error.png

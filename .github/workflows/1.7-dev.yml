@@ -125,11 +125,11 @@ jobs:
         run: |
           pip install --require-hashes -r tests/requirements.txt
           python3 tests/parse.py "core" --dev
-          echo "Linux_tests=$(cat /tmp/tests/Linux_tests.json || echo "[]")" >> $GITHUB_OUTPUT
-          echo "Docker_tests=$(cat /tmp/tests/Docker_tests.json || echo "[]")" >> $GITHUB_OUTPUT
-          echo "Autoconf_tests=$(cat /tmp/tests/Autoconf_tests.json || echo "[]")" >> $GITHUB_OUTPUT
-          echo "Kubernetes_tests=$(cat /tmp/tests/Kubernetes_tests.json || echo "[]")" >> $GITHUB_OUTPUT
-          echo "All_in_one_tests=$(cat /tmp/tests/All_in_one_tests.json || echo "[]")" >> $GITHUB_OUTPUT
+          echo "Linux_tests=$(cat /tmp/tests/Linux_tests.json || echo "[]")" >> "$GITHUB_OUTPUT"
+          echo "Docker_tests=$(cat /tmp/tests/Docker_tests.json || echo "[]")" >> "$GITHUB_OUTPUT"
+          echo "Autoconf_tests=$(cat /tmp/tests/Autoconf_tests.json || echo "[]")" >> "$GITHUB_OUTPUT"
+          echo "Kubernetes_tests=$(cat /tmp/tests/Kubernetes_tests.json || echo "[]")" >> "$GITHUB_OUTPUT"
+          echo "All_in_one_tests=$(cat /tmp/tests/All_in_one_tests.json || echo "[]")" >> "$GITHUB_OUTPUT"
     outputs:
       Linux_tests: ${{ steps.parse_tests.outputs.Linux_tests }}
       Docker_tests: ${{ steps.parse_tests.outputs.Docker_tests }}
@@ -153,7 +153,7 @@ jobs:
         run: |
           pip install --require-hashes -r tests/requirements.txt
           python3 tests/parse.py "api" --dev
-          echo "Docker_tests=$(cat /tmp/tests/Docker_tests.json || echo "[]")" >> $GITHUB_OUTPUT
+          echo "Docker_tests=$(cat /tmp/tests/Docker_tests.json || echo "[]")" >> "$GITHUB_OUTPUT"
     outputs:
       Docker_tests: ${{ steps.parse_tests.outputs.Docker_tests }}
 
