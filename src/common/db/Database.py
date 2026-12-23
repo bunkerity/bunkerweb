@@ -2526,6 +2526,30 @@ class Database:
                 posted_keys = frozenset(config)
                 config = self._layer_over_stored_global_values(session, config)
 
+            # ``X`` and ``X_0`` of a multiple setting name one row: collapsed here, ``_0`` wins and the rest of the save sees ``X`` alone.
+            zeros = {key for mapping in (config, draft_settings, normalized_file_names) for key in mapping if key.endswith("_0")}
+            if zeros:
+                multiple = [setting.id for setting in session.query(Settings.id).filter(Settings.multiple.isnot(None))]
+                zeros = {zero for zero in zeros if any(zero[:-2] == setting_id or zero[:-2].endswith(f"_{setting_id}") for setting_id in multiple)}
+            for zero in zeros:
+                base = zero[:-2]
+                for mapping in (draft_settings, normalized_file_names):
+                    if zero in mapping:
+                        mapping[base] = mapping.pop(zero)
+                if zero not in config:
+                    continue
+                inherited = config.get(base)
+                config[base] = config.pop(zero)
+                explicit_env_keys = explicit_env_keys | {base} if zero in explicit_env_keys else explicit_env_keys - {base}
+                if posted_keys is not None and zero in posted_keys:
+                    posted_keys = posted_keys - {zero} | {base}
+                if method == "autoconf":
+                    continue  # autoconf sends declarations only, never copies
+                # The Configurator copied the global ``X`` to each service that declares none: those copies follow.
+                for copy in (f"{server}_{base}" for server in config.get("SERVER_NAME", "").split()):
+                    if inherited is not None and config.get(copy) == inherited and copy not in explicit_env_keys and f"{copy}_0" not in zeros:
+                        config[copy] = config[base]
+
             if rename:
                 try:
                     rename_error = self._rename_service_rows(session, *rename)
@@ -3177,10 +3201,6 @@ class Database:
 
                             service_setting = existing_service_settings_dict.get((server_name, key, suffix))
                             full_key = f"{server_name}_{original_key}"
-                            # A base key and its declared ``_0`` form share one row (Configurator also expands the base key): ``_0`` writes it.
-                            zero = f"{original_key}_0"
-                            if contract and zero in service_config and (method == "autoconf" or explicit_only and f"{full_key}_0" in explicit_env_keys):
-                                continue
                             draft_state_posted = draft_state_is_posted(full_key, key)
                             explicit_draft_state = draft_state_for(full_key, key)
 

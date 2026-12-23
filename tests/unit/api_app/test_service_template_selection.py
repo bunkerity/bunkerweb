@@ -54,3 +54,25 @@ def test_named_global_template_still_beats_a_later_global_value(client, template
     assert response.status_code == 200, response.text
     assert templated.save_config({"MAX_CLIENT_SIZE": "5m"}, "api", skip_service_management=True, partial=True)
     assert templated.get_config(methods=False, service=service)["MAX_CLIENT_SIZE"] == "100m"
+
+
+@pytest.mark.parametrize("zero_first", [False, True], ids=["base-first", "zero-first"])
+@pytest.mark.parametrize("verb", ["post", "patch"])
+def test_a_posted_zero_suffixed_value_wins_over_the_base_key(client, templated, verb, zero_first):
+    add_setting(templated, "PROXY_HOST", context="multisite", default="", multiple="proxy")
+    posted = [("PROXY_HOST", "http://base"), ("PROXY_HOST_0", "http://zero")]
+    variables = dict(reversed(posted) if zero_first else posted)
+    if verb == "post":
+        service = "app2.example.com"
+        response = client.post("/services", json={"server_name": service, "variables": variables})
+    else:
+        service = "app1.example.com"
+        response = client.patch(f"/services/{service}", json={"variables": {"PROXY_HOST": "http://old"}})
+        assert response.status_code == 200, response.text
+        response = client.patch(f"/services/{service}", json={"variables": variables})
+    assert response.status_code == 200, response.text
+    assert templated.get_config(methods=False, service=service)["PROXY_HOST"] == "http://zero"
+
+    response = client.patch(f"/services/{service}", json={"variables": {"PROXY_HOST_0": "http://next"}})
+    assert response.status_code == 200, response.text
+    assert templated.get_config(methods=False, service=service)["PROXY_HOST"] == "http://next"

@@ -489,3 +489,136 @@ def test_the_next_save_removes_the_template_rows_an_earlier_replay_stored(db, pl
         run_saver(_TEMPLATED_ENV)
 
     assert _service_rows(db) == [("app1.test", "MAX_CLIENT_SIZE", "100m")]
+
+
+_HOST = "app1.test_REVERSE_PROXY_HOST"
+
+
+def _replay(db, run_saver, build_save_variables, env):
+    run_saver(build_save_variables(_snapshot(db), env, db.get_plugins()), declared=env)
+
+
+def _host_rows(db):
+    with session(db) as s:
+        service = sorted((r.service_id, r.suffix, r.value) for r in s.query(Services_settings).filter_by(setting_id="REVERSE_PROXY_HOST"))
+    return service, _globals(db, "REVERSE_PROXY_HOST")
+
+
+def _install_templated(db, run_saver, env):
+    """The template exists and selects globally, so every service is under its contract."""
+    run_saver(env)
+    assert db.create_template("tpl", name="tpl", settings={"MAX_CLIENT_SIZE": "100m"}, steps=[{"title": "S", "settings": ["MAX_CLIENT_SIZE"]}]) == ""
+    run_saver(env)
+
+
+@pytest.mark.parametrize("templated", [True, False], ids=["template", "no-template"])
+@pytest.mark.parametrize(
+    "declared, stored",
+    [
+        ({_HOST + "_0": "http://zero"}, ([("app1.test", 0, "http://zero")], [])),
+        ({_HOST: "http://base", _HOST + "_0": "http://zero"}, ([("app1.test", 0, "http://zero")], [])),
+        ({_HOST + "_0": "http://zero", _HOST: "http://base"}, ([("app1.test", 0, "http://zero")], [])),
+        ({_HOST + "_1": "http://one"}, ([("app1.test", 1, "http://one")], [])),
+        ({"REVERSE_PROXY_HOST_0": "http://zero"}, ([], [(0, "http://zero", "scheduler")])),
+        ({"REVERSE_PROXY_HOST": "http://base", "REVERSE_PROXY_HOST_0": "http://zero"}, ([], [(0, "http://zero", "scheduler")])),
+        ({_HOST: "http://zero", _HOST + "_0": "http://zero"}, ([("app1.test", 0, "http://zero")], [])),
+        (
+            {"REVERSE_PROXY_HOST": "http://base", "REVERSE_PROXY_HOST_0": "http://zero", _HOST: "http://base"},
+            ([("app1.test", 0, "http://base")], [(0, "http://zero", "scheduler")]),
+        ),
+    ],
+    ids=["zero-alone", "base-then-zero", "zero-then-base", "suffix-one", "global-zero", "global-both", "equal", "service-equals-the-replaced-global"],
+)
+def test_a_value_declared_with_a_suffix_survives_the_replay_until_it_is_removed(db, run_saver, sched_main, templated, declared, stored):
+    base = {k: v for k, v in _TEMPLATED_ENV.items() if "PROPLUG" not in k and (templated or k != "USE_TEMPLATE")}
+    env = base | declared
+    if templated:
+        _install_templated(db, run_saver, env)
+    else:
+        run_saver(env)
+    assert _host_rows(db) == stored  # what the normal save stores
+
+    _replay(db, run_saver, sched_main.build_save_variables, env)
+    assert _host_rows(db) == stored
+
+    # the operator removes it: a new pod's normal save drops it, and the replay that follows does not bring it back
+    run_saver(base)
+    assert _host_rows(db) == ([], [])
+    _replay(db, run_saver, sched_main.build_save_variables, base)
+    assert _host_rows(db) == ([], [])
+
+
+@pytest.mark.parametrize("key", [_HOST, "REVERSE_PROXY_HOST"], ids=["service", "global"])
+def test_the_replay_alone_prunes_a_suffixed_value_no_longer_declared(db, run_saver, sched_main, key):
+    base = {k: v for k, v in _TEMPLATED_ENV.items() if "PROPLUG" not in k}
+    _install_templated(db, run_saver, base | {key + "_0": "http://zero"})
+
+    _replay(db, run_saver, sched_main.build_save_variables, base)
+
+    # a global value stays until the normal save of the next pod, like one declared without suffix: the snapshot holds it
+    assert _host_rows(db) == ([], [] if key == _HOST else [(0, "http://zero", "scheduler")])
+
+
+@pytest.mark.parametrize("prefix", ["app1.test_", ""], ids=["service", "global"])
+def test_the_base_form_takes_over_when_the_zero_form_is_removed(db, run_saver, sched_main, prefix):
+    base = {k: v for k, v in _TEMPLATED_ENV.items() if "PROPLUG" not in k and k != "USE_TEMPLATE"}
+    plain = base | {prefix + "REVERSE_PROXY_HOST": "http://base"}
+    run_saver(plain | {prefix + "REVERSE_PROXY_HOST_0": "http://zero"})
+    expected = ([("app1.test", 0, "http://base")], []) if prefix else ([], [(0, "http://base", "scheduler")])
+
+    run_saver(plain)
+    assert _host_rows(db) == expected
+    _replay(db, run_saver, sched_main.build_save_variables, plain)
+    assert _host_rows(db) == expected
+
+
+_TIMEOUT = "REVERSE_PROXY_CONNECT_TIMEOUT"
+
+
+@pytest.mark.parametrize("templated", [True, False], ids=["template", "no-template"])
+@pytest.mark.parametrize("prefix", ["app1.test_", ""], ids=["service", "global"])
+def test_an_invalid_zero_form_leaves_the_valid_base_value(db, run_saver, sched_main, templated, prefix):
+    env = {k: v for k, v in _TEMPLATED_ENV.items() if "PROPLUG" not in k and (templated or k != "USE_TEMPLATE")}
+    env |= {prefix + _TIMEOUT: "30s", prefix + _TIMEOUT + "_0": "junk"}
+    if templated:
+        _install_templated(db, run_saver, env)
+    else:
+        run_saver(env)
+    expected = ([("app1.test", "30s", "scheduler")], []) if prefix else ([], [(0, "30s", "scheduler")])
+    assert (_services(db, _TIMEOUT), _globals(db, _TIMEOUT)) == expected
+
+    _replay(db, run_saver, sched_main.build_save_variables, env)
+    assert (_services(db, _TIMEOUT), _globals(db, _TIMEOUT)) == expected
+
+
+def test_a_partial_save_of_the_zero_form_replaces_the_stored_value(db, run_saver):
+    run_saver({"MULTISITE": "yes", "SERVER_NAME": "app1.test"})
+    assert db.save_config({"REVERSE_PROXY_HOST": "http://base"}, "api", partial=True, skip_service_management=True) == {"reverseproxy"}
+
+    saved = db.save_config({"REVERSE_PROXY_HOST_0": "http://zero"}, "api", partial=True, skip_service_management=True)
+
+    assert saved == {"reverseproxy"}
+    assert _globals(db, "REVERSE_PROXY_HOST") == [(0, "http://zero", "api")]
+
+
+@pytest.mark.parametrize("method", ["scheduler", "autoconf"])
+@pytest.mark.parametrize("multisite", ["yes", "no"])
+def test_both_forms_of_a_declaration_save_as_the_zero_form(db, run_saver, multisite, method):
+    run_saver({"MULTISITE": multisite, "SERVER_NAME": "app1.test"})
+    prefix = "app1.test_" if multisite == "yes" else ""
+    both = {"MULTISITE": multisite, "SERVER_NAME": "app1.test", prefix + "REVERSE_PROXY_HOST": "http://base", prefix + "REVERSE_PROXY_HOST_0": "http://zero"}
+
+    for _ in range(2):  # insert, then update of the stored row
+        saved = db.save_config(both, method, changed=False, explicit_keys=set(both))
+        assert not isinstance(saved, str), saved
+        service, globals_ = _host_rows(db)
+        assert [row[-1] if multisite == "yes" else row[1] for row in service or globals_] == ["http://zero"]
+
+
+def test_a_zero_suffixed_environment_variable_of_a_plain_setting_replaces_nothing(sched_main):
+    snapshot = _SERVICE | {"PRO_PLAIN": "p", "app.example_PRO_PLAIN": "p"}
+    environ = _SERVICE | {"MULTISITE_0": "no", "app.example_SERVER_NAME_0": "x", "PRO_PLAIN_0": "junk"}
+
+    built = sched_main.build_save_variables(snapshot, environ, _PLUGINS)
+
+    assert (built["MULTISITE"], built.get("SERVER_NAME"), "MULTISITE_0" in built) == ("yes", "app.example", False)

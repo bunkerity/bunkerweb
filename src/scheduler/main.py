@@ -312,7 +312,7 @@ def build_save_variables(snapshot: Dict[str, str], current_environ: Mapping[str,
     restored_ids = {setting_id for plugin in plugins if plugin["method"] != "manual" for setting_id in plugin["settings"]}
     service_ids = set(snapshot.get("SERVER_NAME", "").split()) | set(current_environ.get("SERVER_NAME", "").split())
 
-    def of_plugin(key: str) -> bool:
+    def readings_of(key: str) -> set:
         readings = set()
         # the key as is (global), then behind every service name it starts with (a service name may hold underscores)
         for rest in [key] + [key[at + 1 :] for at, char in enumerate(key) if char == "_" and key[:at] in service_ids]:  # noqa: E203
@@ -321,10 +321,19 @@ def build_save_variables(snapshot: Dict[str, str], current_environ: Mapping[str,
             base, _, suffix = rest.rpartition("_")
             if suffix.isdigit() and multiple_by_id.get(base):
                 readings.add(base)
+        return readings
+
+    def of_plugin(key: str) -> bool:
+        readings = readings_of(key)
         return bool(readings) and readings <= restored_ids
 
     merged = {key: value for key, value in snapshot.items() if not of_plugin(key)}
     merged.update({key: value for key, value in current_environ.items() if key in snapshot or of_plugin(key)})
+    # The snapshot names a `_0` member by its base key. The declared form has to travel too, or its declaration is lost.
+    for key, value in current_environ.items():
+        base = key.removesuffix("_0")
+        if base != key and base in snapshot and any(multiple_by_id.get(setting_id) for setting_id in readings_of(base)):
+            merged[key] = value
     return {key: value for key, value in merged.items() if "CUSTOM_CONF" not in key}
 
 
