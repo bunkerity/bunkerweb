@@ -176,14 +176,24 @@ package.loaded["bunkerweb.utils"] = {
 }
 
 package.loaded["bunkerweb.rediskeys"] = { cluster_mode = function() return false end, escape = function(k) return k end }
+package.loaded["resty.lrucache"] = { new = function()
+    local entries = {}
+    return {
+        get = function(_, k) return entries[k] end,
+        set = function(_, k, v) entries[k] = v end,
+    }
+end }
 
+JSON_ENCODES, JSON_DECODES = 0, 0
 package.loaded["cjson"] = {
     encode = function(t)
+        JSON_ENCODES = JSON_ENCODES + 1
         local parts = {}
         for _, v in ipairs(t) do parts[#parts + 1] = tostring(v) end
         return "[" .. table.concat(parts, ",") .. "]"
     end,
     decode = function(s)
+        JSON_DECODES = JSON_DECODES + 1
         local t = {}
         for n in s:gmatch("%d+") do t[#t + 1] = tonumber(n) end
         return t
