@@ -246,7 +246,7 @@ Limits to know:
 
     | Setting            | Default                                                                                                                                    | Context | Multiple | Description                                                                                                                                      |
     | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-    | `LOG_FORMAT`       | `$host $remote_addr - $request_id $remote_user [$time_local] \"$request\" $status $body_bytes_sent \"$http_referer\" \"$http_user_agent\"` | global  | No       | **Log Format:** The format to use for access logs.                                                                                               |
+    | `LOG_FORMAT`       | `$host $remote_addr - $request_id $bw_log_user [$time_local] \"$request\" $status $body_bytes_sent \"$http_referer\" \"$http_user_agent\"` | global  | No       | **Log Format:** The format to use for access logs.                                                                                               |
     | `ACCESS_LOG`       | `/var/log/bunkerweb/access.log`                                                                                                            | global  | Yes      | **Access Log Path:** File path, `syslog:server=host[:port][,param=value]`, or shared buffer `memory:name:size`; set to `off` to disable logging. |
     | `ERROR_LOG`        | `/var/log/bunkerweb/error.log`                                                                                                             | global  | Yes      | **Error Log Path:** File path, `stderr`, `syslog:server=host[:port][,param=value]`, or `memory:size`.                                            |
     | `LOG_LEVEL`        | `notice`                                                                                                                                   | global  | Yes      | **Log Level:** Verbosity level for error logs. Options: `debug`, `info`, `notice`, `warn`, `error`, `crit`, `alert`, `emerg`.                    |
@@ -2248,7 +2248,7 @@ The existing `CROWDSEC_API_KEY` is a **bouncer key**: it supports reading decisi
 - `CROWDSEC_MANAGEMENT_LOGIN`: the dedicated machine's login.
 - `CROWDSEC_MANAGEMENT_PASSWORD`: that machine's password.
 
-Register the machine using CrowdSec's [Local API authentication procedure](https://doc.crowdsec.net/docs/local_api/authentication/). Store the credentials privately. Leaving either setting empty keeps management unavailable. The same configuration applies to bundled and external engines: requests are sent through the selected BunkerWeb instance, so a bundled Local API can continue listening on localhost. Management HTTPS requests verify the server certificate using BunkerWeb's TLS trust configuration, independently of the AppSec verification setting.
+Register the machine using CrowdSec's [Local API authentication procedure](https://doc.crowdsec.net/docs/local_api/authentication/). Store the credentials privately. Leaving either setting empty keeps management unavailable. The same configuration applies to bundled and external engines: requests are sent through the selected BunkerWeb instance, so a bundled Local API can continue listening on localhost. Management HTTPS requests verify the server certificate using BunkerWeb's TLS trust configuration, independently of the AppSec verification setting; only `CROWDSEC_API_SSL_VERIFY=no` turns that check off.
 
 **Remove CrowdSec decision** is separate from BunkerWeb unban. Web UI removal requires an administrator with write access, configured management credentials, and confirmation of the selected decision; the API must not be in read-only mode. Removing a range affects the entire range. Removing a decision on a shared engine also affects the other bouncers that consume it. The selected ID, scope, target, and remediation are checked again before removal; other decisions and local bans are preserved.
 
@@ -2580,7 +2580,7 @@ Connection settings are `multisite`: an unprefixed value applies to all services
 | `USE_CROWDSEC`              | `no`                   | multisite | no       | **Enable CrowdSec:** Set to `yes` to enable the CrowdSec bouncer.                                               |
 | `CROWDSEC_API`              | `http://crowdsec:8080` | multisite | no       | **CrowdSec API URL:** The address of the CrowdSec Local API service. Leave empty to disable decision lookups.   |
 | `CROWDSEC_API_KEY`          |                        | multisite | no       | **CrowdSec API Key:** The API key for authenticating with the CrowdSec API, obtained using `cscli bouncers add`. |
-| `CROWDSEC_API_SSL_VERIFY`           |                        | multisite | no       | **CrowdSec API SSL Verify:** Verify the TLS certificate of the CrowdSec Local API when `CROWDSEC_API` is an `https` URL (`yes` or `no`). Leave empty to follow `CROWDSEC_APPSEC_SSL_VERIFY`. The certificate must chain to a CA that BunkerWeb trusts.                                                                                                      |
+| `CROWDSEC_API_SSL_VERIFY`           |                        | multisite | no       | **CrowdSec API SSL Verify:** Verify the TLS certificate of the CrowdSec Local API when `CROWDSEC_API` is an `https` URL (`yes` or `no`). Leave empty to follow `CROWDSEC_APPSEC_SSL_VERIFY`. Management requests (`CROWDSEC_MANAGEMENT_LOGIN`) verify it unless this is `no`. The certificate must chain to a CA that BunkerWeb trusts.                                                                                                      |
 | `CROWDSEC_API_TLS_AUTH`             | `no`                   | multisite | no       | **TLS Client Authentication:** Authenticate to the Local API with a TLS client certificate (mutual TLS) instead of the API key. Needs an `https` `CROWDSEC_API` and the certificate and key below. AppSec still uses the API key.                                                                                                                           |
 | `CROWDSEC_API_TLS_CERT_PRIORITY`    | `file`                 | multisite | no       | **Client Certificate Priority:** Source of the client certificate and key: `file` (paths) or `data` (base64/PEM).                                                                                                                                                                                                                                           |
 | `CROWDSEC_API_TLS_CERT`             |                        | multisite | no       | **Client Certificate Path:** PEM client certificate presented to the Local API (priority `file`, readable by the scheduler, which caches and distributes it).                                                                                                                                                                                               |
@@ -2623,7 +2623,7 @@ Connection settings are `multisite`: an unprefixed value applies to all services
 
 #### Mutual TLS and decision filters
 
-- **TLS to the Local API:** `CROWDSEC_API_SSL_VERIFY` verifies the certificate of an `https` `CROWDSEC_API` against the CAs BunkerWeb trusts. Empty by default: it follows `CROWDSEC_APPSEC_SSL_VERIFY` (default `no`). Set `yes` or `no` to decide for the Local API alone; `no` is for a Local API with a self-signed certificate.
+- **TLS to the Local API:** `CROWDSEC_API_SSL_VERIFY` verifies the certificate of an `https` `CROWDSEC_API` against the CAs BunkerWeb trusts. Empty by default: it follows `CROWDSEC_APPSEC_SSL_VERIFY` (default `no`). Management requests (`CROWDSEC_MANAGEMENT_LOGIN`) verify it unless this is `no`. Set `yes` or `no` to decide for the Local API alone; `no` is for a Local API with a self-signed certificate.
 - **Client certificate:** with `CROWDSEC_API_TLS_AUTH=yes` the bouncer presents a client certificate to the Local API instead of the API key. Give the certificate and its unencrypted key as files the scheduler can read (`CROWDSEC_API_TLS_CERT`, `CROWDSEC_API_TLS_KEY`) or as base64/PEM data (`CROWDSEC_API_TLS_CERT_DATA`, `CROWDSEC_API_TLS_KEY_DATA`); `CROWDSEC_API_TLS_CERT_PRIORITY` selects which pair is used. The scheduler checks that the two belong together and caches them for the instances. If the pair is missing or invalid, the error is logged and the Local API requests of that service fail like those to an unreachable Local API, while AppSec keeps checking: it never falls back to the API key. Changing a CrowdSec setting regenerates the cached copy. The AppSec Component keeps using the API key.
 - **Scenario filters:** `CROWDSEC_SCENARIOS_CONTAINING` and `CROWDSEC_SCENARIOS_NOT_CONTAINING` narrow the decisions the bouncer pulls (stream mode) or asks for (live mode) to those whose scenario does, or does not, contain one of the comma-separated substrings. Both are empty by default: every decision is enforced.
 
@@ -5282,6 +5282,8 @@ The OWASP Core Rule Set also supports a range of **plugins** designed to extend 
     * `wordpress-rule-exclusions/v1.0.0` - Download the version 1.0.0 of the plugin.
     * `https://github.com/coreruleset/dos-protection-plugin-modsecurity/archive/refs/heads/main.zip` - Download the plugin directly from the URL.
 
+If a requested plugin cannot be resolved or downloaded, for example because its name is not in the registry, the job keeps the whole previously installed set and logs an error. This lasts until you correct or remove that entry.
+
 !!! warning "False Positives"
     Higher security settings may block legitimate traffic. Start with the default settings and monitor logs before increasing security levels. Be prepared to add exclusion rules for your specific application needs.
 
@@ -5396,7 +5398,7 @@ BunkerWeb evaluates each handshake against the CA bundle and policy you configur
 
 1. The plugin watches HTTPS handshakes on the selected site.
 2. During the TLS exchange, BunkerWeb inspects the client certificate and verifies its chain against your configured trust store.
-3. The verification mode decides whether unauthenticated clients are rejected, allowed with warnings, or accepted for diagnostics.
+3. The verification mode decides whether unauthenticated clients are rejected, let through, or accepted for diagnostics. See "What each mode protects" below.
 4. (Optional) BunkerWeb exposes the verification outcome through `X-SSL-Client-*` headers so your application layer can apply finer-grained logic.
 
 !!! success "Key benefits"
@@ -5411,29 +5413,84 @@ BunkerWeb evaluates each handshake against the CA bundle and policy you configur
 Follow these steps to deploy mutual TLS with confidence:
 
 1. **Enable the feature:** Set `USE_MTLS` to `yes` on the sites that require certificate authentication.
-2. **Provide the CA bundle:** Store the trusted issuers in a PEM file and point `MTLS_CA_CERTIFICATE` to its absolute path.
-3. **Select the verification mode:** Pick `on` for mandatory certificates, `optional` to allow fallbacks, or `optional_no_ca` for temporary diagnostics.
+2. **Provide the CA bundle:** Point `MTLS_CA_CERTIFICATE` at a PEM file readable by the Worker, or supply the bundle inline as base64/PEM data with `MTLS_CA_CERTIFICATE_DATA`. The Worker validates, caches, and distributes the bundle to every instance, so no per-instance mounting is needed.
+3. **Select the verification mode:** Pick `on` for mandatory certificates, `optional` to let clients without a certificate through (and require one only on the paths listed in `MTLS_URL`), or `optional_no_ca` for temporary diagnostics.
 4. **Tune chain depth:** Adjust `MTLS_VERIFY_DEPTH` if your organization issues intermediate certificates beyond the default depth.
 5. **Forward results (optional):** Keep `MTLS_FORWARD_CLIENT_HEADERS` at `yes` when upstream services should inspect the presented certificate.
-6. **Maintain revocation data:** If you publish a CRL, set `MTLS_CRL` so BunkerWeb can deny revoked certificates.
+6. **Maintain revocation data:** If you publish a CRL, set `MTLS_CRL` (or `MTLS_CRL_DATA`) so BunkerWeb can deny revoked certificates.
+7. **Choose what plain HTTP does:** `MTLS_HTTP_POLICY` (`redirect` by default) decides what happens to plain HTTP requests that mTLS should have protected.
+8. **Decide whether certificate failures count toward bans (optional):** `MTLS_COUNT_BAD_BEHAVIOR` (`no` by default) lets Bad Behavior count them.
+
+The Worker validates the whole candidate CA bundle and every CRL before replacing either cached file. A bundle or CRL source that contains a private key is refused, because the published files are copied to every instance. A CRL is refused when it cannot be parsed, or when its issuer is part of the bundle and the signature does not verify against it; a CRL signed by a CA that is absent from the bundle is published with a warning, because NGINX builds the chain from the intermediates the client presents. An unreadable, malformed or mismatched replacement keeps the previous CA/CRL pair and logs an error. Rotate the CA and its CRL together, and correct invalid sources promptly, especially before a CRL expires. Clearing both `MTLS_CRL` and `MTLS_CRL_DATA` deliberately removes revocation checking. Removing the CA configuration, disabling mTLS, or deleting the service removes its cached material; while `USE_MTLS` stays `yes` with any mode other than `optional_no_ca`, `ssl_verify_client` then applies against a built-in placeholder CA, so every client gets a 400 with `on` and every client presenting a certificate gets a 400 with `optional`, until a CA is configured again. Effective removals request a reload.
+
+The `client-cert` job runs every hour, so a CA bundle or CRL file you replace on disk is picked up within the hour. It logs an error for an expired CRL (every client of the CA that signed it is refused until a fresh CRL is published) and for an expired CA certificate. It logs a warning for a CRL that expires within 7 days, for a CA certificate that expires within 30 days, for a certificate of the bundle that is not a CA, and, once at least one CRL is configured, for each CA of the bundle that has no CRL. The warning for a missing CRL names each CA without a CRL: every CA that issues a certificate of the chain, the root included, must have its CRL in the set, or clients whose chain includes a certificate it issued are refused. The job still publishes the material in each case: NGINX refuses the affected clients either way, and keeping older material would be no better.
+
+### What each mode protects
+
+"Reaches your backend" means the request is forwarded to the service once the other BunkerWeb plugins have accepted it too.
+
+- **`on`:** every HTTPS request needs a certificate that validates against the CA bundle. A request with no certificate or an invalid one gets a `400` from NGINX and never reaches your backend. Plain HTTP follows `MTLS_HTTP_POLICY`, on every path.
+- **`optional` without `MTLS_URL`:** enforces nothing by itself. A client without a certificate reaches your backend, on HTTPS and on plain HTTP. A client that presents an invalid certificate is still refused (`400`) on HTTPS. Use it when your application reads the forwarded `X-SSL-Client-*` headers and decides for itself.
+- **`optional` with `MTLS_URL`:** On a matching HTTPS path, if the client presents no certificate, BunkerWeb denies the request, returning `403` by default or closing the connection when `DENY_HTTP_STATUS=444`. On plain HTTP those paths follow `MTLS_HTTP_POLICY`. Other plain HTTP paths pass the mTLS check. On other HTTPS paths, mTLS accepts clients with a valid certificate or with no certificate. NGINX refuses invalid certificates (`400`).
+- **`optional_no_ca`:** for diagnostics, not protection. NGINX asks for a certificate and tolerates the trust-chain errors (self-signed certificate, unknown issuer, untrusted chain), so a client that no CA vouches for still completes the handshake. Any other verification error still refuses the client with a `400` on HTTPS, for example an expired or revoked certificate. Without `MTLS_URL` it enforces nothing. With `MTLS_URL`, the matching paths still need a certificate that validates against a CA bundle, and with no CA bundle configured nothing can validate, so those paths deny every client.
+
+In `SECURITY_MODE=detect`, the denials and redirects that BunkerWeb itself issues (per-path rule, plain HTTP policy, invalid `MTLS_URL` rule) are logged and not enforced, and the request goes on to the next plugin. The handshake-level check of `on` and `optional` is done by NGINX and is not affected by the security mode.
+
+### Plain HTTP requests
+
+A client certificate travels only inside TLS, so the handshake check cannot protect plain HTTP. For a service with `USE_MTLS` set to `yes`, `MTLS_HTTP_POLICY` decides what happens to a plain HTTP request that mTLS should have protected: every path when `MTLS_VERIFY_CLIENT` is `on`, the `MTLS_URL` paths otherwise. Under `optional` or `optional_no_ca` without `MTLS_URL`, mTLS protects nothing on HTTPS, so nothing on HTTP either.
+
+- `redirect` (default): the client gets a `301` to the same URL over HTTPS. A request without a usable `Host` header is denied instead. It keeps the port of the `Host` header, or uses the service's own HTTPS port when the service declares one, as the SSL plugin's redirect does: where the HTTP and HTTPS ports differ without such a declaration and are not the standard 80/443 pair, the client is sent over HTTPS to the HTTP port number, so use `MTLS_HTTP_POLICY=deny` there, or redirect in front of BunkerWeb.
+- `deny`: the request is refused with the deny status (`DENY_HTTP_STATUS`, `403` by default).
+- `allow`: plain HTTP is served as before when `MTLS_VERIFY_CLIENT` is `on`. The `MTLS_URL` paths stay denied.
+
+An HTTPS redirect already issued by the SSL plugin (`REDIRECT_HTTP_TO_HTTPS`, or `AUTO_REDIRECT_HTTP_TO_HTTPS` when it detects HTTPS) comes first, so the policy only sees the plain HTTP requests that redirect lets through. ACME HTTP-01 challenges stay reachable: a plain HTTP `GET` or `HEAD` on `/.well-known/acme-challenge/<token>` is not touched when a solver owns it, which means the local Let's Encrypt solver with the token present, or `LETS_ENCRYPT_PASSTHROUGH` or `ACME_PASSTHROUGH` set to `yes`. Any other path under `/.well-known/acme-challenge/` follows the policy. Set `LISTEN_HTTP` to `no` on the service to close the plain HTTP port entirely.
 
 ### Configuration Settings
 
-| Setting                       | Default | Context   | Multiple | Description                                                                                                                                            |
-| ----------------------------- | ------- | --------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `USE_MTLS`                    | `no`    | multisite | no       | **Use mutual TLS:** Enable client certificate authentication for the current site.                                                                     |
-| `MTLS_CA_CERTIFICATE`         |         | multisite | no       | **Client CA bundle:** Absolute path to the trusted client CA bundle (PEM). Required when `MTLS_VERIFY_CLIENT` is `on` or `optional`; must be readable. |
-| `MTLS_VERIFY_CLIENT`          | `on`    | multisite | no       | **Verify client mode:** Choose whether certificates are required (`on`), optional (`optional`), or accepted without CA validation (`optional_no_ca`).  |
-| `MTLS_URL`                    |         | multisite | yes      | **mTLS URL:** Regex matched against the request URI to enforce a valid client certificate only on matching paths (HTTP only). Requires `MTLS_VERIFY_CLIENT` set to `optional` or `optional_no_ca`. Leave empty to enforce mTLS on the whole site. |
-| `MTLS_VERIFY_DEPTH`           | `2`     | multisite | no       | **Verify depth:** Maximum certificate chain depth accepted for client certificates.                                                                    |
-| `MTLS_FORWARD_CLIENT_HEADERS` | `yes`   | multisite | no       | **Forward client headers:** Propagate verification results (`X-SSL-Client-*` headers with status, DN, issuer, serial, fingerprint, validity window). Client-supplied `X-SSL-*` headers are always stripped on ingress, so these values cannot be spoofed. |
-| `MTLS_CRL`                    |         | multisite | no       | **Client CRL path:** Optional path to a PEM-encoded certificate revocation list. Enforced whenever client-certificate verification is active; never silently skipped.               |
+| Setting                        | Default    | Context   | Multiple | Description                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------ | ---------- | --------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `USE_MTLS`                     | `no`       | multisite | no       | **Use mutual TLS:** Enable client certificate authentication for the current site.                                                                                                                                                                                                                                                                                                                                                                      |
+| `MTLS_CA_CERTIFICATE_PRIORITY` | `file`     | multisite | no       | **Client CA bundle priority:** Source of the client CA bundle: `file` (path) or `data` (base64/PEM).                                                                                                                                                                                                                                                                                                                                                    |
+| `MTLS_CA_CERTIFICATE`          |            | multisite | no       | **Client CA bundle path:** Path to the trusted client CA bundle (PEM), readable by the Worker. Required when `MTLS_VERIFY_CLIENT` is `on` or `optional`.                                                                                                                                                                                                                                                                                             |
+| `MTLS_CA_CERTIFICATE_DATA`     |            | multisite | no       | **Client CA bundle data:** Trusted client CA bundle supplied directly as base64 or plaintext PEM (e.g. through the web UI).                                                                                                                                                                                                                                                                                                                             |
+| `MTLS_VERIFY_CLIENT`           | `on`       | multisite | no       | **Verify client mode:** `on` requires a valid certificate on every HTTPS request. `optional` asks for a certificate, refuses an invalid one and enforces nothing more unless `MTLS_URL` is set. `optional_no_ca` asks for a certificate without validating it against a CA (diagnostics only). See "What each mode protects".                                                                                                                           |
+| `MTLS_URL`                     |            | multisite | yes      | **mTLS URL:** Regex matched against the normalized request URI. On matching HTTPS paths, a client certificate must validate. Matching plain HTTP requests follow `MTLS_HTTP_POLICY`. Use `optional` for per-path protection. Case-sensitive, anchor it on a directory. Leave empty for no per-path rule: with `optional` or `optional_no_ca` nothing is enforced, and requiring a certificate on the whole site needs `MTLS_VERIFY_CLIENT` set to `on`. |
+| `MTLS_HTTP_POLICY`             | `redirect` | multisite | no       | **HTTP policy:** What to do with a plain HTTP request that mTLS should have protected: `redirect` it to HTTPS, `deny` it, or `allow` it (server-wide mode only, the `MTLS_URL` paths stay denied).                                                                                                                                                                                                                                                      |
+| `MTLS_COUNT_BAD_BEHAVIOR`      | `no`       | multisite | no       | **Count mTLS failures in Bad Behavior:** Let Bad Behavior count the `400` that NGINX answers for a missing or invalid client certificate, and the denials mTLS issues itself. When `no`, a client without a valid certificate is not banned for that alone.                                                                                                                                                                                             |
+| `MTLS_VERIFY_DEPTH`            | `2`        | multisite | no       | **Verify depth:** Maximum certificate chain depth accepted for client certificates.                                                                                                                                                                                                                                                                                                                                                                     |
+| `MTLS_FORWARD_CLIENT_HEADERS`  | `yes`      | multisite | no       | **Forward client headers:** Propagate verification results (`X-SSL-Client-*` headers with status, DN, issuer, serial, fingerprint, validity window). Client-supplied `X-SSL-*` headers are always stripped on ingress, so these values cannot be spoofed.                                                                                                                                                                                               |
+| `MTLS_CRL_PRIORITY`            | `file`     | multisite | no       | **Client CRL priority:** Source of the CRL: `file` (path) or `data` (base64/PEM).                                                                                                                                                                                                                                                                                                                                                                       |
+| `MTLS_CRL`                     |            | multisite | no       | **Client CRL path:** Optional path to a PEM-encoded certificate revocation list, readable by the Worker. Applied only when the CA bundle is successfully loaded. NGINX needs a CRL from every CA that issues a certificate of the chain, the root included. An expired CRL refuses the clients of its CA.                                                                                                                                            |
+| `MTLS_CRL_DATA`                |            | multisite | no       | **Client CRL data:** Certificate revocation list supplied directly as base64 or plaintext PEM.                                                                                                                                                                                                                                                                                                                                                          |
 
-!!! tip "Keep certificates up to date"
-    Store CA bundles and revocation lists in a mounted volume that the **BunkerWeb instance** can read: NGINX opens `MTLS_CA_CERTIFICATE` and `MTLS_CRL` itself and no job distributes them, so in a split deployment mounting them only where the Scheduler runs is not enough.
+!!! info "A new CRL or client CA change drops the cached TLS sessions"
+    A CRL or client CA bundle change drops every cached TLS session of the instance once, because the session cache is named after a hash of the published CA bundles and CRLs. A revoked certificate cannot resume an earlier session, and every other client does one full handshake.
+
+!!! tip "Write `MTLS_URL` rules with care"
+    - The match is case-sensitive: `^/admin` does not match `/Admin`. Start the pattern with `(?i)` to ignore case.
+    - The regex runs on the URI as NGINX normalizes it (decoded, dot segments resolved, repeated slashes merged), without the query string, so `/a/../admin` and `//admin` are already covered.
+    - Anchor on a directory, not on a file name. Write `^/admin(/|$)` rather than `^/admin$`, which does not match `/admin/`. A rule anchored on a file name such as `^/admin/index\.html$` does not cover `/admin/` either: NGINX serves it from that file through an internal redirect.
+    - Path parameters such as `/admin;x=1`, and any other normalization your backend applies on top of NGINX's (for example `..;/` or backslashes), are yours to cover in the regex. BunkerWeb matches the URI NGINX sees.
+    - An invalid regex fails closed: every request that no earlier rule matched is denied (`403` by default, connection closed with `DENY_HTTP_STATUS=444`) until you fix it. BunkerWeb logs an error that names the service and the pattern at startup and after each reload.
+
+!!! tip "Configure once, distributed everywhere"
+    CA bundles and revocation lists do not need to be mounted into the BunkerWeb containers. Supply them to the Worker only, as a file path or inline data; the Worker validates them, caches them, and distributes them to every instance. Updates are picked up and redistributed automatically on the next job run.
 
 !!! warning "Provide the CA bundle for strict modes"
-    When `MTLS_VERIFY_CLIENT` is `on` or `optional`, a CA bundle is mandatory. If `MTLS_CA_CERTIFICATE` is empty, BunkerWeb refuses the TLS handshake for that site (`ssl_reject_handshake`) instead of serving it without verifying client certificates; plain HTTP keeps answering, so ACME `http-01` renewal is unaffected. If the path is set but the file is missing or unreadable on the instance, NGINX refuses to load the configuration — on a reload the previous one stays live, on a cold start the instance does not come up. The same holds for `MTLS_CRL`: a revocation list you configure is enforced, never silently skipped. Use `optional_no_ca` only for diagnostics because it weakens client authentication. A refused handshake **is** logged, as `handshake rejected`, in the BunkerWeb instance's NGINX error log (`ERROR_LOG`, `/var/log/bunkerweb/error.log` by default) — not in the Scheduler's. It is written at `info` level while `LOG_LEVEL` defaults to `notice`, so set `LOG_LEVEL=info` to see it.
+    When `MTLS_VERIFY_CLIENT` is `on` or `optional`, the Worker must be able to validate and cache a client CA bundle. Until it has validated and distributed one, every instance falls back to a placeholder CA that no client can chain to. With `on` that means every client is rejected. With `optional` a client that presents no certificate is still allowed through, which is what that mode means; enforcement for those requests comes from `MTLS_URL` when it is set, and nothing enforces them when it is left empty. A client that does present a certificate is rejected, because nothing can be validated against the placeholder. Use `optional_no_ca` only for diagnostics because it weakens client authentication.
+
+!!! warning "mTLS runs before the whitelist"
+    mTLS is evaluated right after the SSL plugin and before the whitelist. A client that matches `WHITELIST_IP`, `WHITELIST_URI`, `WHITELIST_USER_AGENT` (or a default `WHITELIST_RDNS` or `WHITELIST_ASN` entry) still needs a certificate where mTLS requires one. Earlier releases let the whitelist skip the `MTLS_URL` check. To restore that precedence, set `PLUGINS_ORDER_ACCESS` to `ssl whitelist mtls`. If you set `PLUGINS_ORDER_ACCESS` yourself, globally or per service, your value is kept: when it names `whitelist` but not `mtls`, mTLS still runs after the whitelist there, and when it names neither, the plugins it leaves out follow the default order, where mTLS runs before the whitelist. Put `mtls` right after `ssl` in that value.
+
+!!! info "Bad Behavior does not count certificate failures by default"
+    With `MTLS_COUNT_BAD_BEHAVIOR` at `no`, the `400` that NGINX answers when the client certificate is missing or invalid, and the denials mTLS issues itself (per-path rule, plain HTTP policy, invalid `MTLS_URL` regex), are not counted by the Bad Behavior plugin, so a client without a valid certificate is not banned for that alone. Any other `400` on the same service still counts. Set it to `yes` to count them again. The answer to a missing or invalid certificate is now BunkerWeb's `400` error page when the Errors plugin handles `400` (the default, unless `ERRORS` sets a custom page for `400`); otherwise it stays NGINX's stock page.
+
+!!! info "Stream services"
+    Only `on` requires every stream client to present a certificate. Both optional modes still check certificates that clients present. `optional_no_ca` tolerates certain trust-chain errors. A client without a certificate is let through by `optional` and `optional_no_ca`, and `MTLS_URL` and `MTLS_HTTP_POLICY` are HTTP only. A service that listens on both a plain and a TLS stream port asks for certificates on the TLS port only: the plain port stays open, so set `LISTEN_STREAM` to `no` on a service that requires them.
+
+!!! info "`X-SSL-Client-*` headers reach reverse proxy and gRPC upstreams only"
+    BunkerWeb forwards the verification results to services configured with the reverse proxy or gRPC plugins. PHP/FastCGI and custom locations do not receive them: pass the `$ssl_client_*` NGINX variables yourself in your configuration.
 
 !!! info "Trusted certificate vs. verification"
     `ssl_client_certificate` and `ssl_trusted_certificate` are both trust stores for client-certificate verification; the only difference is that the first is advertised to the client in the CertificateRequest and the second is not. BunkerWeb pointed both at the same file, so the second added nothing and has been removed. It is also the store used to verify OCSP responses when `ssl_stapling` is enabled — which BunkerWeb never enables, so aiming it at the *client* CA bundle stayed inert, but it was a trap and it is gone.
@@ -5449,11 +5506,22 @@ Follow these steps to deploy mutual TLS with confidence:
 
     then forward it with `REVERSE_PROXY_HEADERS: "X-SSL-Client-Verify $trusted_ssl_verify"`. `REVERSE_PROXY_HEADERS` alone does not work: `$http_x_ssl_client_verify` is already empty by the time `proxy_set_header` evaluates it, whereas `set` runs in the server-rewrite phase, before the strip.
 
-!!! warning "Per-path mTLS requires optional mode"
-    NGINX's `ssl_verify_client` directive is server-scope only — it cannot be set per `location`. To require a certificate on some paths only, set `MTLS_VERIFY_CLIENT` to `optional` so the handshake completes for every path, then list the protected paths in `MTLS_URL_n`. BunkerWeb enforces the certificate per-request in Lua on the matching URLs. Use `optional` for real enforcement: `optional_no_ca` skips CA chain validation, so a matching URL would accept any presented certificate and provides no meaningful protection. If you leave `MTLS_VERIFY_CLIENT` at `on` while setting `MTLS_URL_n`, NGINX rejects certificate-less clients during the handshake before BunkerWeb can apply the per-path logic, so enforcement stays site-wide (BunkerWeb logs a warning at startup in this case). If an `MTLS_URL_n` value is not a valid regex, BunkerWeb fails closed — requests are denied (`403`) and the offending pattern is logged — rather than silently letting the path through; fix the pattern to restore service.
+!!! info "Inbound `X-SSL-*` headers are always stripped"
+    BunkerWeb removes every client-supplied `X-SSL-*` request header before the request reaches your application, on every site, whether or not mTLS is enabled, and on HTTP/1.1, HTTP/2 and HTTP/3 alike. Only the values BunkerWeb derives from the verified TLS handshake are forwarded, and only when `MTLS_FORWARD_CLIENT_HEADERS` is `yes`, so a client cannot spoof `X-SSL-Client-Verify: SUCCESS`.
+
+    If BunkerWeb sits behind another proxy that terminates mTLS and injects these headers itself, capture the value before the strip and re-publish it. Add a custom `server-http` configuration:
+
+    ```nginx
+    set $trusted_ssl_verify $http_x_ssl_client_verify;
+    ```
+
+    then forward it with `REVERSE_PROXY_HEADERS: "X-SSL-Client-Verify $trusted_ssl_verify"`. `REVERSE_PROXY_HEADERS` alone does not work: `$http_x_ssl_client_verify` is already empty by the time `proxy_set_header` evaluates it, whereas `set` runs in the server-rewrite phase, before the strip.
+
+!!! warning "Configure per-path mTLS"
+    NGINX's `ssl_verify_client` directive is server-scope only: it cannot be set per `location`. To require a certificate on some paths only, set `MTLS_VERIFY_CLIENT` to `optional` so the handshake completes for every path, then list the protected paths in `MTLS_URL_n`. BunkerWeb enforces the certificate per-request in Lua on the matching URLs. Use `optional` for real enforcement: `optional_no_ca` skips the CA check at the handshake, and the per-path check still needs a certificate that validates against a CA bundle, so with no CA bundle configured the matching paths deny every client. If you leave `MTLS_VERIFY_CLIENT` at `on` while setting `MTLS_URL_n`, NGINX rejects certificate-less clients during the handshake before BunkerWeb can apply the per-path logic, so enforcement stays site-wide (BunkerWeb logs a warning at startup in this case).
 
 !!! info "Browser certificate prompts with optional mode"
-    The TLS handshake happens before NGINX knows which URL was requested, so under `optional` NGINX still sends a `CertificateRequest` on every connection. Enforcement becomes per-path, but the handshake-level invitation does not — browsers may still prompt for a certificate on unprotected paths (behaviour varies per browser). On those paths BunkerWeb allows the request whether or not a certificate is presented.
+    The TLS handshake happens before NGINX knows which URL was requested, so under `optional` NGINX still sends a `CertificateRequest` on every connection. Enforcement becomes per-path, but the handshake-level invitation does not: browsers may still prompt for a certificate on unprotected paths (behaviour varies per browser). On other HTTPS paths, mTLS accepts clients with a valid certificate or with no certificate. NGINX refuses invalid certificates.
 
 ### Example Configurations
 
@@ -5471,7 +5539,7 @@ Follow these steps to deploy mutual TLS with confidence:
 
 === "Optional client authentication"
 
-    Allow anonymous users but forward certificate details when a client presents one:
+    Allow anonymous users but forward certificate details when a client presents one. This enforces nothing by itself: your application decides from the forwarded headers:
 
     ```yaml
     USE_MTLS: "yes"
@@ -5498,17 +5566,18 @@ Follow these steps to deploy mutual TLS with confidence:
     USE_MTLS: "yes"
     MTLS_CA_CERTIFICATE: "/etc/bunkerweb/mtls/partner-ca.pem"
     MTLS_VERIFY_CLIENT: "optional"
-    MTLS_URL_1: "^/login"
-    MTLS_URL_2: "^/admin"
+    MTLS_URL_1: "^/login(/|$)"
+    MTLS_URL_2: "^/admin(/|$)"
     MTLS_FORWARD_CLIENT_HEADERS: "yes"
     ```
 
-    | Request          | Certificate         | Result                                  |
-    | ---------------- | ------------------- | --------------------------------------- |
-    | `GET /`          | none                | Allowed (path not under mTLS)           |
-    | `GET /login`     | none                | Denied (`403`)                          |
-    | `GET /login`     | valid               | Allowed, `X-SSL-Client-*` forwarded     |
-    | `GET /login`     | invalid / expired   | Denied (`403`)                          |
+    | Request             | Certificate       | Result                                                                   |
+    | ------------------- | ----------------- | ------------------------------------------------------------------------ |
+    | `GET /`             | none              | Allowed (path not under mTLS)                                            |
+    | `GET /login`        | none              | Denied (`403` by default, connection closed with `DENY_HTTP_STATUS=444`) |
+    | `GET /login`        | valid             | Allowed, `X-SSL-Client-*` forwarded                                      |
+    | any path            | invalid / expired | Refused (`400`) by NGINX                                                 |
+    | `GET /login` (HTTP) | none              | Redirected to HTTPS (`MTLS_HTTP_POLICY` is `redirect`)                   |
 
 ## OpenAPI Validator <img src='../assets/img/pro-icon.svg' alt='crown pro icon' height='24px' width='24px' style='transform : translateY(3px);'> (PRO)
 
