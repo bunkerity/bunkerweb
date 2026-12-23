@@ -1150,7 +1150,12 @@ $(document).ready(() => {
       editor.setReadOnly(
         explicitReadOnly === true || explicitReadOnly === "true",
       );
-    } else if (method !== "ui" && method !== "api" && method !== "default") {
+    } else if (
+      method !== "ui" &&
+      method !== "api" &&
+      method !== "wizard" &&
+      method !== "default"
+    ) {
       editor.setReadOnly(true);
     }
 

@@ -61,6 +61,9 @@
                     {% set setting_default = setting_data.get("default", "") %}
                     {% set setting_method = setting_config.get("method", "default") %}
                     {% set setting_value = setting_config.get("value", setting_default) %}
+                    {% if current_endpoint == "new" or clone %}
+                        {% set setting_method = "default" %}
+                    {% endif %}
                     {% set disabled = not is_editable_method(setting_method, allow_default=True) and (current_endpoint == "global-config" or current_endpoint == "global-settings" or not setting_config.get("global")) %}
                     {% if disabled %}
                         {% set disabled_settings.items = disabled_settings.items + [setting ~ "::" ~ setting_method] %}
