@@ -8,8 +8,8 @@ services:
       context: ../..
       dockerfile: src/bw/Dockerfile
     ports:
-      - 80:80
-      - 443:443
+      - 127.0.0.1:80:80
+      - 127.0.0.1:443:443
     environment:
       API_WHITELIST_IP: "127.0.0.0/8 10.20.30.0/24"
     labels:

@@ -244,3 +244,20 @@ def test_the_framework_still_pins_that_subnet():
     subnets = [c.get("subnet") for c in ((dnsmasq["networks"]["bw-services"].get("ipam") or {}).get("config") or [])]
 
     assert SHARED_SERVICES_SUBNET in subnets
+
+
+# The examples a spec deploys on Docker: `example: <name>` in tests/core.
+DEPLOYED = [
+    c.parent.name
+    for c in COMPOSES
+    if any(f"\nexample: {c.parent.name}\n" in f"\n{s.read_text(encoding='utf-8')}" for s in (ROOT / "tests" / "core").glob("*.yml"))
+]
+
+
+@pytest.mark.parametrize("name", DEPLOYED)
+def test_the_materialised_docker_copy_publishes_on_loopback_only(tmp_path, name):
+    """The example publishes on every interface, as a deployment must; the tested copy must not."""
+    written = _materialise(tmp_path, "Docker", name)
+
+    ports = [port for service in _compose_config(written)["services"].values() for port in service.get("ports") or []]
+    assert all(port.get("host_ip") == "127.0.0.1" for port in ports), ports

@@ -3,7 +3,7 @@ services:
     image: php:fpm-alpine@sha256:972b47917a0e8de6d3c617660f16ab18d2283daeb0c6304e8b4c7f3106207b6d
     container_name: php-fpm
     ports:
-      - "9000:9000"
+      - "127.0.0.1:9000:9000"
     volumes:
       - /var/www/html:/var/www/html
       - /run/php:/run/php

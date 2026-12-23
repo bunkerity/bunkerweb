@@ -32,8 +32,8 @@ config:
   USE_LETS_ENCRYPT_STAGING: "yes"
   # `high` turns these three on; they are not this spec's subject and each one costs the run
   # either a challenge page in front of every assertion (antibot), a DNS round trip (dnsbl) or a
-  # port scan of the client (reverse scan) -- and that last one BLOCKS the runner, whose source
-  # address is the Docker gateway, where 80 and 443 are open because the stack publishes them.
+  # port scan of the client (reverse scan), whose target is the Docker gateway: a port open there
+  # gets the runner blocked.
   #
   # The second, non-default setting each one carries below is belt-and-braces. Historical note:
   # before the 2026-09-01 save-path fix, a switch set back to its own plugin default did NOT

@@ -433,6 +433,9 @@ actions:
   # Docker only, like the deferral arm: the script drives the API on 127.0.0.1:8888 and `cscli` in
   # the `crowdsec` container, and the Linux and Autoconf arms of this file publish neither.
   #
+  # 90 s and not less: `sync-bans` runs once a minute (a little over 60 s), so every lease this long is alive at one
+  # pass, whatever the phase between the two clocks. A 30 s lease can lapse before each pass for minutes on end.
+  #
   # One script, because the property is a sequence: a deny writes a lease, the lease keeps denying
   # after CrowdSec forgot the decision, and it lapses by itself. `restart_stack` stays at its
   # default `true` on the action above, which is what applies the setting below before this
@@ -440,7 +443,7 @@ actions:
   crowdsec_ban_becomes_a_short_lease_that_outlives_the_decision:
     integrations: ["Docker"]
     config:
-      CROWDSEC_BAN_REFRESH: "30s"
+      CROWDSEC_BAN_REFRESH: "90s"
     type: script
     script:
       - "python3"
@@ -454,7 +457,7 @@ actions:
         from http.client import HTTPConnection
         from subprocess import run
 
-        REFRESH = 30
+        REFRESH = 90
         AUTH = "Basic " + base64.b64encode(b"admin:P@ssw0rd").decode()
         PATHS = ("/admin", "/manager", "/phpmyadmin", "/pma", "/wp-admin", "/wp-login")
         started = time.monotonic()
@@ -552,7 +555,7 @@ actions:
         ip = addresses.pop()
 
         # Instance view first, and until the lease is fresh: the request below must be denied by the
-        # lease alone, so it needs most of its 30 s left once the decision is deleted. A request
+        # lease alone, so it needs some of its life left once the decision is deleted. A request
         # that lands after a lease lapsed asks CrowdSec again and renews it, which is also why
         # polling here keeps the lease alive for `sync-bans` to learn.
         fresh = None
@@ -561,7 +564,7 @@ actions:
             found = leases("/bans/instances", ip)
             if found:
                 fresh = found[0]
-                if fresh["exp"] >= REFRESH // 2:
+                if fresh["exp"] >= 15:
                     break
             time.sleep(1)
         else:
@@ -574,8 +577,8 @@ actions:
         if get() != 403:
             fail("the request was not denied while the lease lives")
 
-        # The database view: `sync-bans` learns the instance's bans once a minute. The lease lives
-        # 30 s, so the request in the loop is what keeps one alive for the job to see.
+        # The database view: `sync-bans` learns the instance's bans once a minute. The request in the loop
+        # renews the lease when it lapses, so there is always one for the job to see.
         row = None
         for _ in range(60):
             get()
@@ -601,7 +604,7 @@ actions:
         for _ in range(40):
             get()
             found = leases("/bans/instances", ip)
-            if found and found[0]["exp"] >= REFRESH // 2:
+            if found and found[0]["exp"] >= 15:
                 break
             time.sleep(1)
         else:
@@ -651,7 +654,7 @@ actions:
   unbanning_a_lease_removes_the_crowdsec_decision:
     integrations: ["Docker"]
     config:
-      CROWDSEC_BAN_REFRESH: "30s"
+      CROWDSEC_BAN_REFRESH: "90s"
       # Deleting a decision needs a CrowdSec machine account; the bouncer key can only read. The
       # account is registered by the script below, the credentials are what the API logs in with.
       CROWDSEC_MANAGEMENT_LOGIN: "bw-unban-spec"
@@ -669,7 +672,6 @@ actions:
         from http.client import HTTPConnection
         from subprocess import run
 
-        REFRESH = 30
         AUTH = "Basic " + base64.b64encode(b"admin:P@ssw0rd").decode()
         PATHS = ("/admin", "/manager", "/phpmyadmin", "/pma", "/wp-admin", "/wp-login")
         started = time.monotonic()
@@ -776,15 +778,15 @@ actions:
                 fail(f"{label}: expected one banned address, got {addresses}")
             ip = addresses.pop()
             # The database must hold the lease the instance holds NOW, or the unban revokes a lease id
-            # the row does not carry yet and the row only lapses by itself. `sync-bans` learns once a
-            # minute and a lease lives 30 s, so the two meet only some of the time: keep asking.
+            # the row does not carry yet and the row only lapses by itself. A lease lives longer than the
+            # minute between two `sync-bans` passes, so one pass learns it while it still has 20 s left.
             deadline = time.monotonic() + 240
             while time.monotonic() < deadline:
                 get()
                 found = leases("/bans/instances", ip)
                 status, body = api("GET", "/bans")
                 learned = [r for r in (body.get("data") or []) if r.get("ip") == ip and r.get("kind") == "crowdsec_lease"] if status == 200 else []
-                if found and learned and found[0]["exp"] >= 10 and learned[0]["reason_data"].get("lease_id") == found[0]["reason_data"].get("lease_id"):
+                if found and learned and found[0]["exp"] >= 20 and learned[0]["reason_data"].get("lease_id") == found[0]["reason_data"].get("lease_id"):
                     say(f"{label}: lease on {ip} learned (exp={found[0]['exp']}, scope={found[0].get('ban_scope')}, service={found[0].get('service')})")
                     return ip, found[0]
                 if int(time.monotonic() - started) % 15 == 0:

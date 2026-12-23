@@ -324,6 +324,10 @@ refuses to start the container with "port is already allocated". CrowdSec also d
 hub before reporting healthy, so `generate.py` raises the health timeout to 300s for any spec that
 carries `crowdsec_config`.
 
+The Docker stacks publish every port on `127.0.0.1` only, the copy of a deployed example included: on a
+host with a public address, scanners reached a stack's `:80` and changed what a spec asserted on. The
+Swarm stacks are the exception, because `docker stack deploy` cannot bind a host address.
+
 ## The ui specs and the settings panes
 
 A service or the global configuration has two panes since the settings monolith was split:

@@ -7,8 +7,8 @@ services:
     ports:
       # Not 8888: since 1.7 every stack carries bw-api, which publishes 127.0.0.1:8888 for the
       # api specs, and docker refuses to start CrowdSec with "port is already allocated".
-      - "8889:8080"
-      - "7422:7422"
+      - "127.0.0.1:8889:8080"
+      - "127.0.0.1:7422:7422"
     volumes:
       - /var/log/bunkerweb:/var/log/bunkerweb:ro
       - cs-data:/var/lib/crowdsec/data

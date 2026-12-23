@@ -3,8 +3,8 @@ services:
     image: balabit/syslog-ng:4.10.2@sha256:4c080c73e493b227b0cd1d38d26f13ebd1f8a3bba4046ee52f9e92b963da2b4d
     container_name: syslog
     ports:
-      - "514:514/udp"
-      - "601:601/tcp"
+      - "127.0.0.1:514:514/udp"
+      - "127.0.0.1:601:601/tcp"
     command: --no-caps
     cap_add:
       - NET_BIND_SERVICE # Bind to low ports

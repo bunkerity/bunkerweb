@@ -3,7 +3,7 @@ services:
     image: gvenzl/oracle-free:23-slim-faststart@sha256:d8913e4e4769b6e60197949bef30a4391713afe662b4b4e71a2665c881bdac8b
     container_name: bw-db
     ports:
-      - "1521:1521"
+      - "127.0.0.1:1521:1521"
     environment:
       ORACLE_RANDOM_PASSWORD: "yes"
       APP_USER: "bunkerweb"

@@ -126,6 +126,17 @@ def _widen_api_whitelist(content: str, logger: Logger) -> str:
     return content
 
 
+def _publish_on_loopback(content: str, logger: Logger) -> str:
+    """Publish the copy's ports on 127.0.0.1 only: the runner is the one client of a test stack.
+
+    An example publishes 80 and 443 on every interface, as a real deployment must. Under test that lets
+    scanners reach the stack and change what a spec asserts on (CrowdSec decisions, bans).
+    """
+    content, count = subn(r'^(\s*-\s+["\']?)(\d+(?:-\d+)?:\d+(?:-\d+)?(?:/(?:tcp|udp))?["\']?\s*(?:#.*)?)$', r"\g<1>127.0.0.1:\2", content, flags=MULTILINE)
+    logger.debug(f"Bound {count} published port(s) to 127.0.0.1")
+    return content
+
+
 def _join_test_namespace(content: str, logger: Logger) -> str:
     """Put the example's services in the namespace the test controller watches.
 
@@ -220,6 +231,7 @@ def materialise(logger: Logger, name: str, integration: str, bw_version: str) ->
     elif integration == "Docker":
         content = _externalise_shared_networks(content, logger)
         content = _widen_api_whitelist(content, logger)
+        content = _publish_on_loopback(content, logger)
 
     compose.write_text(content)
     STACK_MARKER.write_text(str(compose))

@@ -3,7 +3,7 @@ services:
     build: ../api
     container_name: custom-api
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     dns:
       - 10.20.30.20
     restart: "unless-stopped"
