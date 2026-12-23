@@ -417,7 +417,7 @@ def test_a_configuration_without_the_api_key_leaves_it_unset(tmp_path):
 
 
 def test_control_requests_follow_the_api_switch():
-    assert control_call("conf.API_SSL_VERIFY = false")["calls"][0]["ssl_verify"] is False
+    assert control_call("conf.MANAGEMENT_SSL_VERIFY = false")["calls"][0]["ssl_verify"] is False
     assert control_call("")["calls"][0]["ssl_verify"] is True
 
 

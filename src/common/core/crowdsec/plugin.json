@@ -35,7 +35,7 @@
     "CROWDSEC_API_SSL_VERIFY": {
       "context": "multisite",
       "default": "",
-      "help": "Verify the TLS certificate of the CrowdSec API when CROWDSEC_API is an https URL (yes or no). Leave empty to follow CROWDSEC_APPSEC_SSL_VERIFY. The certificate must chain to a CA that BunkerWeb trusts.",
+      "help": "Verify the TLS certificate of the CrowdSec API when CROWDSEC_API is an https URL (yes or no). Leave empty to follow CROWDSEC_APPSEC_SSL_VERIFY, except for the management requests (decisions, alerts, allowlists, unban), which verify unless this is no. The certificate must chain to a CA that BunkerWeb trusts.",
       "id": "crowdsec-api-ssl-verify",
       "label": "CrowdSec API SSL verify",
       "regex": "^(yes|no)?$",

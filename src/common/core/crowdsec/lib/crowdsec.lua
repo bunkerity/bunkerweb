@@ -207,6 +207,8 @@ function csmod.init(configFile, userAgent, cachePrefix, cacheFingerprint, config
 
   -- BW local mod: the Local API has its own verification switch. A configuration that does not carry
   -- API_SSL_VERIFY keeps following SSL_VERIFY, as it did before the switch existed.
+  -- control.lua sends the machine password: only an explicit API_SSL_VERIFY=false turns its certificate check off.
+  runtime.conf["MANAGEMENT_SSL_VERIFY"] = runtime.conf["API_SSL_VERIFY"] ~= "false"
   if runtime.conf["API_SSL_VERIFY"] == nil then
     runtime.conf["API_SSL_VERIFY"] = runtime.conf["SSL_VERIFY"]
   else

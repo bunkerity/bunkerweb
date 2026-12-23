@@ -152,8 +152,11 @@ upstream #126, BunkerWeb behaviour on failure. Tests: `test_crowdsec_upstream_po
 policy), the loading if upstream's resty.http path works on BunkerWeb's LuaJIT (see BW-29).
 
 **BW-14. Local API certificate check has its own switch.** `API_SSL_VERIFY` (`init`, `sync.request`): when the key is absent the Local
-API follows `SSL_VERIFY`, as before the switch existed. Source: 2026-12-15 port work (`CROWDSEC_API_SSL_VERIFY`). Tests:
-`test_crowdsec_upstream_port_lua.py::test_api_verification_follows_ssl_verify_when_not_configured`, `::test_126_the_server_certificate_is_verified_unless_the_api_switch_is_off`.
+API follows `SSL_VERIFY`, as before the switch existed. The BunkerWeb management requests (`control.lua`) read
+`MANAGEMENT_SSL_VERIFY` instead, set by `init`: they send the machine password, so only an explicit `API_SSL_VERIFY=false` turns
+their check off. Source: 2026-12-15 port work (`CROWDSEC_API_SSL_VERIFY`). Tests:
+`test_crowdsec_upstream_port_lua.py::test_api_verification_follows_ssl_verify_when_not_configured`, `::test_126_the_server_certificate_is_verified_unless_the_api_switch_is_off`,
+`test_crowdsec_management_tls.py`.
 Obsolete: only if upstream adds a separate switch.
 
 **BW-15. Trailing slash of `API_URL`.** Stripped in `init`. Source: port of upstream #107 (upstream does it too in `init`); keep while

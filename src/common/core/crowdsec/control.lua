@@ -211,7 +211,7 @@ function control.run(conf, _cache, action, params)
 			method = method,
 			headers = headers,
 			body = body and json.encode(body),
-			ssl_verify = conf.API_SSL_VERIFY ~= false,
+			ssl_verify = conf.MANAGEMENT_SSL_VERIFY ~= false,
 		}
 		local connected
 		if conf.USE_TLS_AUTH then
