@@ -1,0 +1,63 @@
+src/ui/app/html_pattern.py
+  s_7580304c5255fa::t_2948410754c7d6 5-10,16,19-20,26,31-71,87-88,95,97,137-218,223,226-230,232,235
+src/ui/app/models/service_easy.py
+  s_7580304c5255fa::t_f0e843bc763062 21,99
+src/ui/app/routes/templates.py
+  s_7580304c5255fa::t_c78defc2a33abc 21,150-151
+src/ui/app/static/js/components/settings-widgets.js
+  s_7580304c5255fa::t_eebf23761a9071 123,125-130,410
+src/ui/app/static/js/components/svc-easy.js
+  s_7580304c5255fa::t_deff75e09a7230 64-77,168-171
+src/ui/app/static/js/modules/setting_controls.js
+  s_7580304c5255fa::t_9cfc0acea24031 3-8,45,50,56-104,117-118,124-125,127-128,181-183,185,187-214,218-238,240,243-272,275-297,375,392,860,924
+src/ui/app/static/js/pages/setup.js
+  s_7580304c5255fa::t_9b5e63227a997c 35-43,450,799
+src/ui/app/static/js/pages/template-settings-page.js
+  s_0becacdf357817::t_4e0b766318618d 341,412-413
+src/ui/app/static/js/pages/template_edit.js
+  s_7580304c5255fa::t_29975c7148384d 279
+src/ui/app/templates/models/compose_pane.html
+  s_7580304c5255fa::t_cf1a0cca15fb35 152,249
+src/ui/app/templates/models/input_setting.html
+  s_7580304c5255fa::t_7e97f5d9df83f8 9,92
+src/ui/app/templates/models/service_easy_pane.html
+  s_7580304c5255fa::t_20ffb5569e62dd 201-202,270
+src/ui/app/templates/setup.html
+  s_7580304c5255fa::t_80bcac4d417349 287,313,383,479,485,521,526,551,555,560,584,588,599,614
+src/ui/main.py
+  s_7580304c5255fa::t_9e9ea74604007f 50,1034
+tests/unit/ui/test_auth_wizard_checks.py
+  s_0becacdf357817::t_eb595d3dc7c1e5 177
+tests/unit/ui/test_compose_page_assembly.py
+  s_7580304c5255fa::t_8fc8e623b414d1 26,284
+tests/unit/ui/test_service_easy_mode.py
+  s_7580304c5255fa::t_2d1d17d297e7a7 737-754
+tests/unit/ui/test_setting_patterns_v_flag.py
+  s_7580304c5255fa::t_46c2b3fb417b68 11-14,25-28,48-72,110-176,250-258,301-311,319,340-341,343-345,347-348,367-369,372,374-379,382-383,385,390-392,397,399,403-404,406-416,421,427-458,474,476-484
+tests/unit/ui/test_ui_js_port34_setup_wizard.py
+  s_7580304c5255fa::t_f84bf51dbb1130 23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "dbbc58193941961103512f8c008aae5047d129c8",
+  "prompts": {},
+  "sessions": {
+    "s_0becacdf357817": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "40b7edf5-c67b-44eb-99bd-3210f21b734b",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_7580304c5255fa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8cff6dd0-4c03-4b09-a288-3f32a6000cd2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
