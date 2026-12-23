@@ -1,0 +1,37 @@
+CHANGELOG.md
+  s_9a8f2758796f40::t_42b4c935837b24 644
+src/api/app/routers/certificates.py
+  s_e507c0ff256f75::t_077112d1daaf8c 19-21
+src/api/app/routers/redirects.py
+  s_e507c0ff256f75::t_2ebc6c9b7b6b1f 16-18
+src/api/app/routers/services.py
+  s_9a8f2758796f40::t_f5a075865ad8b3 360-370
+src/api/app/routers/upstreams.py
+  s_e507c0ff256f75::t_2caad672f7ae88 16-18
+tests/unit/api_app/test_save_error_status.py
+  s_9a8f2758796f40::t_5c7d7fb8dc1d64 1-49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9326ed79846afc548b4e37adaa763ba95be00045",
+  "prompts": {},
+  "sessions": {
+    "s_9a8f2758796f40": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e0034fcb-10c6-4835-a48c-ce8d7308b935",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e507c0ff256f75": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9ea1df6f-920d-45b7-be1c-e42370220d37",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
