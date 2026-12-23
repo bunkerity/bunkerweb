@@ -12,25 +12,25 @@ Agent guide for the BunkerWeb Scheduler in `src/scheduler/`. This is the canonic
 
 The Scheduler is the central orchestrator — the "brain":
 
-1. Saves configuration to the database on startup.
+1. Saves configuration to the database on startup and on `SIGHUP`.
 2. Schedules plugin jobs on `once` / `minute` / `hour` / `day` / `week` cadences and **dispatches** them through the API to Celery workers — execution happens in `src/worker/`.
-3. Generates NGINX configs through the Configurator/Templator pipeline.
-4. Distributes configs, plugins, caches and custom configs to the instances via their API.
-5. Monitors instance health and re-pushes to instances that come back.
-6. Handles failover: backs up known-good configs and restores them when a reload fails.
-7. Polls the database for changes and triggers reload cycles.
+3. Writes custom configs and external/PRO plugins from the database to its own disk, and imports the ones added by hand.
+4. Monitors instance health and dispatches `push-configs` to instances that come back.
+5. Polls the database for changes through the API and triggers the matching work.
+
+It does not render NGINX configs, send anything to the instances or handle failover: the `push-configs` job and the worker do.
 
 ## Critical Rules
 
 - Scheduler orchestrates and dispatches; workers execute. `JobScheduler` must never import or run a job module.
-- Config generation flows through `gen/save_config.py` and `gen/main.py` — invoked as subprocesses with a restricted environment. Do not bypass validation or templating.
+- The scheduler saves the settings through `gen/save_config.py`, a subprocess with a restricted environment. Rendering (`gen/main.py`) is run by `push-configs` in the worker. Do not bypass validation or templating.
 - Change detection is driven by DB metadata flags in `main.py`.
 - Worker-driven reloads live in `src/worker/tasks.py`, not here.
 - Runtime assumes the container filesystem layout under `/usr/share/bunkerweb/` and `/var/tmp/bunkerweb/`.
 
 ## Files
 
-- `main.py` — entry point: main event loop, signal handlers, config-generation orchestration, healthchecks, failover backup/restore, change-detection polling.
+- `main.py` — entry point: main event loop, signal handlers, config saver, custom-config and plugin files, healthchecks, change-detection polling.
 - `JobScheduler.py` — thin `JobScheduler` class. Standalone (it does **not** inherit `ApiCaller`; an `api_client` is injected). Discovers jobs from `plugin.json`, validates them, drives the `schedule` library and dispatches.
 - `api_client.py` — the injected client.
 - `entrypoint.sh` — runs Alembic migrations, detects the integration mode, launches `main.py`.
@@ -41,19 +41,18 @@ The Scheduler is the central orchestrator — the "brain":
 ### Main loop
 
 ```
-Startup -> save_config -> wait for DB init -> restore caches -> check custom configs/plugins
-        -> generate NGINX config -> send to instances -> reload -> dispatch once-jobs
-        -> polling loop:
-             sleep(1) -> run_pending (dispatch due jobs) -> check DB metadata
-             -> on change: set NEED_RELOAD, regenerate, send, reload, failover if needed
+Startup -> wait for API -> save_config -> wait for DB init -> scan custom configs and plugins
+        -> dispatch download jobs -> dispatch once-jobs (push-configs included) -> poll loop:
+             sleep -> run_pending (healthcheck, due jobs) -> read DB metadata
+             -> on change: write custom configs / plugins, refresh settings, dispatch jobs and push-configs
 ```
 
 ### Global state in `main.py`
 
 - `SCHEDULER` (`JobScheduler`): holds the injected API client, the base environment snapshot and the discovered job set — no DB connection, no instance list.
-- `APPLYING_CHANGES` / `BACKING_UP_FAILOVER` (Events): prevent concurrent operations.
+- `APPLYING_CHANGES` (Event): set while a change is applied; `SIGTERM` waits for it and the healthcheck skips its pass.
 - `SCHEDULER_LOCK` (Lock): defined here, passed into `JobScheduler`; serializes `run_single` dispatch and guards the mutable state `main.py` still owns.
-- `SCHEDULER_TASKS_EXECUTOR` (ThreadPoolExecutor): parallel config sends, plugin checks, healthchecks.
+- `SCHEDULER_TASKS_EXECUTOR` (ThreadPoolExecutor): parallel plugin scans and plugin writes at start-up.
 - Flags: `FIRST_START`, `CONFIG_NEED_GENERATION`, `RUN_JOBS_ONCE`, `NEED_RELOAD`, `PLUGINS_NEED_GENERATION`, …
 
 ### JobScheduler internals
@@ -69,7 +68,7 @@ Startup -> save_config -> wait for DB init -> restore caches -> check custom con
 ### Signals
 
 - `SIGTERM`/`SIGINT`: waits up to 30s for `APPLYING_CHANGES` to clear, then shuts down cleanly.
-- `SIGHUP`: runs `save_config.py` to persist the current env vars to the database (used by the Linux integration).
+- `SIGHUP`: runs `save_config.py` to persist the current env vars to the database (used by the Linux integration), then the next tick rescans the custom configs folder.
 
 ### Healthchecks
 
@@ -83,11 +82,14 @@ Startup -> save_config -> wait for DB init -> restore caches -> check custom con
 
 ### Failover
 
-After a successful reload, config/custom_configs/cache are copied to `/var/tmp/bunkerweb/failover/` and cached to the DB. On reload failure the last known-good set is restored and reloaded. Failover state is recorded in DB metadata.
+Not here. The worker keeps the last accepted files and puts them back when an instance refuses a reload (see [../worker/AGENTS.md](../worker/AGENTS.md)). The scheduler only reads the outcome: an instance marked `failover` gets one more `push-configs` when it answers again, and a configuration that already ended in a failover is held for `FAILED_PUSH_HOLD` seconds.
 
 ### Change detection
 
-The inner loop reads `db.get_metadata()` every 1s (3s when read-only) and reacts to `pro_plugins_changed` / `external_plugins_changed` (regenerate plugins, re-run jobs, regenerate config), `custom_configs_changed` (regenerate custom config files), `plugins_config_changed` (regenerate NGINX config, re-run changed plugin jobs) and `instances_changed` (refresh instances, regenerate everything). Changes are timestamped to avoid reprocessing in read-only mode.
+The inner loop reads the metadata through the API every second (every 3 s when read-only) and reacts to `pro_plugins_changed` / `external_plugins_changed` (write plugins, run every once-job, push), `custom_configs_changed` (write custom configs, push), `plugins_config_changed` (re-run the once-jobs of those plugins and push; no filter when a plugin changed in the same tick), `instances_changed` (rewrite files, push) and `certificates_changed` (`deploy-certificates` only). Changes are timestamped to avoid reprocessing.
+
+- The baseline adopted after the start pass keeps the certificate timestamp read **before** the jobs were dispatched, so a certificate raised by one of them is deployed at the next poll.
+- The reload block runs inside the loop's error budget: an API that answers 503 while a change is read is retried, and the scheduler stops only after six consecutive failures.
 
 ## Commands
 
