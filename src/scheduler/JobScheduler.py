@@ -38,6 +38,9 @@ class JobScheduler:
     __WEEKLY_DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
     __DEFAULT_DAILY_TIME = "03:00"
     __DEFAULT_WEEKLY_DAY = "sunday"
+    # Waits before the retries of a failed periodic dispatch. They widen so that a broker that stays down is asked less and less,
+    # and all fit inside the shortest period that is retried (hour).
+    __RETRY_MINUTES = (1, 5, 15)
 
     def __init__(
         self,
@@ -295,12 +298,29 @@ class JobScheduler:
                 except Exception as e:
                     self.__logger.error(f"Exception while scheduling job '{job['name']}' for plugin '{plugin}': {e}")
 
-    def _dispatch_scheduled_job(self, job: dict, plugin_id: str):
-        """Callback for schedule library — dispatches a single periodic job."""
+    @staticmethod
+    def __retry_tag(job_name: str) -> str:
+        return f"retry:{job_name}"
+
+    def _dispatch_scheduled_job(self, job: dict, plugin_id: str, retries: int = 0):
+        """Callback for schedule library — dispatches a single periodic job, or one of its ``retries``."""
+        # This attempt supersedes a pending retry (it also removes the retry that is running now).
+        tag = self.__retry_tag(job["name"])
+        self._schedule.clear(tag)
         self.__logger.info(f"Dispatching scheduled job '{job['name']}' from plugin '{plugin_id}' ...")
         ok, runs = self.dispatch_job(job, plugin_id)
-        if not ok:
-            self.__logger.error(f"Failed to dispatch scheduled job '{job['name']}' from plugin '{plugin_id}'")
+        if ok:
+            return
+        failed = f"Failed to dispatch scheduled job '{job['name']}' from plugin '{plugin_id}'"
+        # A minute job's next run comes before any retry would.
+        if job["every"] == "minute":
+            self.__logger.error(failed)
+        elif retries < len(self.__RETRY_MINUTES):
+            delay = self.__RETRY_MINUTES[retries]
+            self.__logger.warning(f"{failed}, retrying in {delay} minute(s)")
+            self._schedule.every(delay).minutes.do(self._dispatch_scheduled_job, job, plugin_id, retries + 1).tag(tag)
+        else:
+            self.__logger.error(f"{failed} after {retries + 1} attempts, waiting for its next scheduled run")
 
     def run_pending(self) -> bool:
         """Run pending scheduled jobs (dispatches them to workers)."""
@@ -320,7 +340,9 @@ class JobScheduler:
 
         try:
             for job in pending_jobs:
-                job.run()
+                # A periodic run earlier in this tick drops the retry of the same job.
+                if job in self._schedule.jobs:
+                    job.run()
             self.__logger.info("All pending scheduled jobs have been dispatched")
             return True
         except Exception as e:
@@ -372,6 +394,8 @@ class JobScheduler:
                 for job in jobs:
                     if job["name"] == job_name:
                         ok, _ = self.dispatch_job(job, plugin)
+                        if ok:
+                            self._schedule.clear(self.__retry_tag(job_name))
                         return ok
 
             self.__logger.warning(f"Job '{job_name}' not found")
