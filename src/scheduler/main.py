@@ -1741,6 +1741,7 @@ if __name__ == "__main__":
             LOGGER.info("Executing job scheduler ...")
             errors = 0
             _gc_counter = 0
+            changes = {}  # a SIGHUP rescan leaves the loop before the first read
             while RUN and not NEED_RELOAD:
                 try:
                     # SIGHUP: re-read /etc/bunkerweb/configs before the folder gets regenerated

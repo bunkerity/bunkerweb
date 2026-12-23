@@ -1,0 +1,156 @@
+"""The polling loop and the reload block of ``main.py``: a signal during start-up, an API that restarts, two changes in one tick.
+
+The loop lives under ``__main__`` and never ends, so the part from the error budget to the end of the outer
+loop's body is cut out of the syntax tree and run once against fakes.
+"""
+
+import ast
+import importlib.util
+import sys
+from pathlib import Path
+from threading import Event
+from unittest.mock import patch
+
+import pytest
+
+_MAIN_PATH = Path(__file__).resolve().parents[3] / "src" / "scheduler" / "main.py"
+_REAL_MKDIR = Path.mkdir
+
+
+@pytest.fixture(scope="module")
+def scheduler_main(tmp_path_factory):
+    sandbox = tmp_path_factory.mktemp("loop-sandbox")
+
+    def _mkdir(self, *args, **kwargs):
+        target = self if self.is_relative_to(sandbox) or not self.is_absolute() else sandbox.joinpath(*self.parts[1:])
+        return _REAL_MKDIR(target, *args, **kwargs)
+
+    spec = importlib.util.spec_from_file_location("bw_scheduler_main_loop", _MAIN_PATH)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["bw_scheduler_main_loop"] = module
+    with patch.object(Path, "mkdir", _mkdir):
+        spec.loader.exec_module(module)
+    yield module
+    sys.modules.pop("bw_scheduler_main_loop", None)
+
+
+def _loop_source() -> str:
+    for node in ast.walk(ast.parse(_MAIN_PATH.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.While) and ast.unparse(node.test) == "True":
+            starts = [i for i, stmt in enumerate(node.body) if ast.unparse(stmt) == "errors = 0"]
+            if starts:
+                return ast.unparse(ast.Module(body=node.body[starts[-1] :], type_ignores=[]))
+    raise AssertionError("the polling loop was not found in main.py")
+
+
+IDLE = {
+    "pro_plugins_changed": False,
+    "last_pro_plugins_change": None,
+    "external_plugins_changed": False,
+    "last_external_plugins_change": None,
+    "custom_configs_changed": False,
+    "last_custom_configs_change": None,
+    "plugins_config_changed": {},
+    "instances_changed": False,
+    "last_instances_change": None,
+}
+
+
+class _Stopped(Exception):
+    pass
+
+
+class _Api:
+    readonly = False
+
+    def __init__(self, metadata, failures=None, config=None):
+        self.metadata = metadata
+        self.failures = dict(failures or {})  # method name -> how many calls answer 503
+        self.config = config or {}
+        self.endpoint_updates = []
+
+    def _answer(self, name, value):
+        if self.failures.get(name, 0) > 0:
+            self.failures[name] -= 1
+            raise RuntimeError(f"503 from the API on {name}")
+        return value
+
+    def get_metadata(self):
+        return self.metadata
+
+    def get_custom_configs(self):
+        return self._answer("get_custom_configs", ["a config"])
+
+    def get_config(self):
+        return self._answer("get_config", dict(self.config))
+
+    def get_instances(self):
+        return self._answer("get_instances", [{"hostname": "bw"}])
+
+    def update_instance_endpoints(self, instances, port, server_name):
+        self.endpoint_updates.append((port, server_name))
+        return ""
+
+
+class _Scheduler:
+    def run_pending(self):
+        pass
+
+    def run_single(self, name):
+        return True
+
+    def update_jobs(self):
+        pass
+
+
+class _Logger:
+    def __getattr__(self, name):
+        return lambda *args, **kwargs: None
+
+
+def _run(scheduler_main, tmp_path, api, **overrides):
+    """One pass of the loop: it returns once the change it saw has been rebuilt on disk."""
+    written = []
+
+    def _stop(status):
+        raise _Stopped(status)
+
+    namespace = dict(vars(scheduler_main)) | {
+        "API_CLIENT": api,
+        "SCHEDULER": _Scheduler(),
+        "LOGGER": _Logger(),
+        "APPLYING_CHANGES": Event(),
+        "DB_LOCK_FILE": tmp_path / "db.lock",
+        "RUN": True,
+        "FIRST_START": False,
+        "NEED_RELOAD": False,
+        "RUN_JOBS_ONCE": False,
+        "CONFIG_NEED_GENERATION": False,
+        "CONFIGS_NEED_GENERATION": False,
+        "PLUGINS_NEED_GENERATION": False,
+        "PRO_PLUGINS_NEED_GENERATION": False,
+        "CERTIFICATES_NEED_DEPLOYMENT": False,
+        "changed_plugins": [],
+        "old_changes": {},
+        "last_dispatch": None,
+        "env": {},
+        "sleep": lambda seconds: None,
+        "run_pending": lambda: None,
+        "collect": lambda: None,
+        "stop": _stop,
+        "rescan_configs_on_reload": lambda: False,
+        "generate_custom_configs": lambda configs: written.append(configs),
+        "generate_external_plugins": lambda *args: written.append("plugins"),
+    } | overrides
+    source = "for _pass in (0,):\n" + "\n".join("    " + line for line in _loop_source().splitlines())
+    exec(compile(source, str(_MAIN_PATH), "exec"), namespace)
+    namespace["written"] = written
+    return namespace
+
+
+def test_a_sighup_during_start_up_reaches_the_rebuild(scheduler_main, tmp_path):
+    rescans = iter([True])
+
+    result = _run(scheduler_main, tmp_path, _Api(IDLE), rescan_configs_on_reload=lambda: next(rescans, False))
+
+    assert result["written"] == [["a config"]]

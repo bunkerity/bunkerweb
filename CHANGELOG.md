@@ -593,6 +593,7 @@
 - [BUGFIX] `scheduler`: a custom configuration deleted in the web UI or the API stays deleted when the scheduler restarts or reloads before it has written the files again, instead of coming back as `manual`. After restoring an older database, newer web UI or API configurations are removed from the folder instead of being imported as `manual`: copy them first.
 - [BUGFIX] `scheduler`: on Linux and all-in-one, custom configuration files added before a refused reload are no longer removed from the database by the next reload: putting the last accepted files back is not read as a deletion.
 - [BUGFIX] `scheduler`: a read-only database that holds job cache files no longer stops the scheduler at every start.
+- [BUGFIX] `scheduler`: a `SIGHUP` received while the scheduler starts no longer stops it.
 - [BUGFIX] `db`: acknowledging the default list of pending changes no longer clears the Web UI plugin reload flag. (Ported from 1.6.16.)
 - [BUGFIX] `ui`: an updated plugin replaces its page, its routes and its templates when it is reloaded, instead of leaving the previous ones served. (Ported from 1.6.16.)
 - [BUGFIX] `pro`: plugin checksums ignore the group and other write bits, so a restore under a group-writable `umask` no longer reinstalls every PRO plugin at each check. Directory modes are ignored as well, so a plugin with `jobs/` or `bwcli/` subdirectories is no longer reinstalled at each check. The first check after the upgrade reinstalls the plugins that were installed with group write or with subdirectories, once. (Fixes #4024, ported from 1.6.16.)
