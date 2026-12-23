@@ -652,6 +652,7 @@
 - [BUGFIX] `ui`: the bans table header and country tooltips now show.
 - [BUGFIX] `ui`: the reports table shows the CrowdSec investigation button only on CrowdSec reports, as a CrowdSec-branded icon.
 - [BUGFIX] `ui`: a resource group (`@group`) in a country list is kept when the settings page of the plugin is saved. The page listed countries only, and saving anything on it removed the group.
+- [BUGFIX] `ui`, `api`: a web UI user whose name holds `#`, `?`, `%` or `/` can log in. The setup wizard accepts these names, and the login could not find the account.
 - [PERF] `ui`: the reports and bans tables no longer rebuild every tooltip on each draw, which also stops the reports table's memory growth, and restoring saved hidden columns measures the table once instead of once per column.
 - [PERF] `ui`: static assets and JSON replies are compressed with Brotli or gzip (never HTML pages), and the API gzips replies above 1 KiB.
 - [BUGFIX] `antibot`: the hCaptcha, Turnstile, mCaptcha, reCAPTCHA and Cap.js challenge pages show an accessible error message and a reload control when the provider script fails to load, errors or expires, instead of reloading the page on expiry.

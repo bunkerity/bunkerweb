@@ -502,7 +502,7 @@ TLS 信任也按实例存储：
   - `GET /system/readonly`：数据库是否处于只读/故障转移状态。收不到回答的调用方（API 正在重启、返回 `5xx`）会把该状态视为未知，而不是只读：scheduler 在启动时等待回答，Web UI 和 Autoconf 在回答到来之前拒绝写入。
   - `POST /system/checked-changes`：确认变更跟踪标记已处理。
 - **用户**（Web UI 帐户，不是 API 调用方）
-  - `GET/POST /users`、`GET/PATCH /users/{username}`：帐户管理。除非提供 `roles`，`POST /users` 会创建 `reader`。
+  - `GET/POST /users`、`GET/PATCH /users/{username}`：帐户管理。除非提供 `roles`，`POST /users` 会创建 `reader`。在路径中，`{username}` 里的 `~` 写作 `~0`，`/` 写作 `~1`，然后再进行百分号编码。对于 `.`、`..` 和 `webauthn-credentials` 这几个名称，每个 `.` 还要写作 `~2`，每个 `-` 写作 `~3`。
   - `GET/DELETE /users/{username}/sessions`、`POST /users/{username}/login`：会话列出、撤销和登录。
   - `POST /users/{username}/recovery-codes/refresh|use`：TOTP 恢复代码。
   - `POST /users/{username}/totp/use`：一次性消费 TOTP 计数器，防止相同代码在另一个 UI Worker 重放。拒绝表示重放防御生效，不是故障；调用方通过 `200` 响应中的 `consumed: false` 区分。

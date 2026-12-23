@@ -523,7 +523,7 @@ Cuando está definido, una solicitud cuya cabecera `Host` no esté en la lista r
   - `GET /system/readonly`: indica si la base de datos está en solo lectura/failover. Un llamante que no recibe respuesta (la API se reinicia, un `5xx`) trata el estado como desconocido, no como solo lectura: el scheduler espera una respuesta al arrancar, y la interfaz web y Autoconf rechazan las escrituras hasta que llega una.
   - `POST /system/checked-changes`: confirma indicadores de cambios procesados.
 - **Usuarios** (cuentas de la interfaz, no clientes de la API)
-  - `GET/POST /users`, `GET/PATCH /users/{username}`: gestión de cuentas. `POST /users` crea un `reader` salvo que se indique `roles`.
+  - `GET/POST /users`, `GET/PATCH /users/{username}`: gestión de cuentas. `POST /users` crea un `reader` salvo que se indique `roles`. En una ruta, un `~` de `{username}` se escribe `~0` y una `/` se escribe `~1`, y después se aplica la codificación porcentual. En los nombres `.`, `..` y `webauthn-credentials`, además, cada `.` se escribe `~2` y cada `-` se escribe `~3`.
   - `GET/DELETE /users/{username}/sessions`, `POST /users/{username}/login`: listado/revocación de sesiones e inicio de sesión.
   - `POST /users/{username}/recovery-codes/refresh|use`: códigos de recuperación TOTP.
   - `POST /users/{username}/totp/use`: consume un contador TOTP una sola vez para impedir repetir el código en otro worker de interfaz. Un rechazo es la defensa contra repetición, no un error: se distingue de una caída mediante `consumed: false` en la respuesta `200`.

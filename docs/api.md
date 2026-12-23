@@ -499,7 +499,7 @@ When set, a request whose `Host` header is not in the list is answered `400 Inva
   - `GET /system/readonly`: whether the database is currently in a read-only/failover state. A caller that gets no answer (the API restarting, a `5xx`) treats the state as unknown, not as read-only: the scheduler waits for an answer at startup, and the web UI and Autoconf refuse writes until one comes.
   - `POST /system/checked-changes`: acknowledge processed change-tracking flags.
 - **Users** (web UI accounts, not API callers)
-  - `GET/POST /users`, `GET/PATCH /users/{username}`: account management. `POST /users` creates a `reader` unless `roles` is given.
+  - `GET/POST /users`, `GET/PATCH /users/{username}`: account management. `POST /users` creates a `reader` unless `roles` is given. In a path, write a `~` of `{username}` as `~0` and a `/` as `~1`, then percent-encode. The names `.`, `..` and `webauthn-credentials` also take `~2` for each `.` and `~3` for each `-`.
   - `GET/DELETE /users/{username}/sessions`, `POST /users/{username}/login`: session listing/revocation and login.
   - `POST /users/{username}/recovery-codes/refresh|use`: TOTP recovery codes.
   - `POST /users/{username}/totp/use`: consume a TOTP counter once so the same code cannot be replayed on another UI worker. A refusal is not an error — it is the replay defence firing — so the caller distinguishes it from an outage by the `200` response's `consumed: false`.

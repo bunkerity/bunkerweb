@@ -502,7 +502,7 @@ Quand ce paramètre est défini, une requête dont l’en-tête `Host` n’est p
   - `GET /system/readonly` : état lecture seule/bascule de la base. Un appelant qui n'obtient pas de réponse (l'API redémarre, un `5xx`) traite l'état comme inconnu, et non comme lecture seule : le scheduler attend une réponse au démarrage, et l'interface web et Autoconf refusent les écritures jusqu'à ce qu'une réponse arrive.
   - `POST /system/checked-changes` : acquitter les indicateurs de changement traités.
 - **Utilisateurs** (comptes UI, pas clients API)
-  - `GET/POST /users`, `GET/PATCH /users/{username}` : gérer les comptes. `POST /users` crée un `reader` sauf si `roles` est fourni.
+  - `GET/POST /users`, `GET/PATCH /users/{username}` : gérer les comptes. `POST /users` crée un `reader` sauf si `roles` est fourni. Dans un chemin, un `~` de `{username}` s'écrit `~0` et un `/` s'écrit `~1`, avant l'encodage pourcent. Pour les noms `.`, `..` et `webauthn-credentials`, chaque `.` s'écrit en plus `~2` et chaque `-` `~3`.
   - `GET/DELETE /users/{username}/sessions`, `POST /users/{username}/login` : lister/révoquer les sessions et se connecter.
   - `POST /users/{username}/recovery-codes/refresh|use` : codes de récupération TOTP.
   - `POST /users/{username}/totp/use` : consommer un compteur TOTP une seule fois pour empêcher le rejeu sur un autre worker UI. Un refus de rejeu se distingue d'une panne par une réponse `200` avec `consumed: false`.

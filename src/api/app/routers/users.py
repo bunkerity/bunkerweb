@@ -1,14 +1,24 @@
 from datetime import datetime
-from typing import Any, List, Optional, Union
+from re import sub
+from typing import Annotated, Any, List, Optional, Union
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
 
 from ..auth.guard import guard
 from ..utils import USER_PASSWORD_RX, gen_password_hash, get_db, is_bcrypt_hash, password_exceeds_bcrypt_limit
 
 router = APIRouter(prefix="/users", tags=["users"])
+
+
+def _decode_username(segment: str) -> str:
+    """The name a ``{username}`` segment stands for: ``~0`` is ``~``, ``~1`` is ``/``, ``~2`` is ``.``, ``~3`` is ``-``."""
+    return sub(r"~[0-3]", lambda match: {"~0": "~", "~1": "/", "~2": ".", "~3": "-"}[match[0]], segment)
+
+
+# A username may hold anything. Escaped, it stays one path segment and can never be read as one of the routes below a user.
+Username = Annotated[str, AfterValidator(_decode_username)]
 
 
 # ── Schemas ─────────────────────────────────────────────────────────
@@ -228,7 +238,7 @@ def create_user(req: CreateUserRequest) -> JSONResponse:
 
 
 @router.get("/{username}", dependencies=[Depends(guard)])
-def get_user(username: str, auth: bool = False) -> JSONResponse:
+def get_user(username: Username, auth: bool = False) -> JSONResponse:
     """Get a UI user by username. Set auth=True to include password hash."""
     user = get_db().get_ui_user(username=username, as_dict=True)
     if not user:
@@ -252,7 +262,7 @@ def get_user(username: str, auth: bool = False) -> JSONResponse:
 
 
 @router.patch("/{username}", dependencies=[Depends(guard)])
-def update_user(username: str, req: UpdateUserRequest) -> JSONResponse:
+def update_user(username: Username, req: UpdateUserRequest) -> JSONResponse:
     """Update a UI user's profile, password, theme, or TOTP settings."""
     db = get_db()
 
@@ -284,7 +294,7 @@ def update_user(username: str, req: UpdateUserRequest) -> JSONResponse:
 
 
 @router.get("/{username}/sessions", dependencies=[Depends(guard)])
-def get_user_sessions(username: str, current_session_id: Optional[str] = None) -> JSONResponse:
+def get_user_sessions(username: Username, current_session_id: Optional[str] = None) -> JSONResponse:
     """List active sessions for a user."""
     sessions = get_db().get_ui_user_sessions(username, current_session_id)
 
@@ -298,7 +308,7 @@ def get_user_sessions(username: str, current_session_id: Optional[str] = None) -
 
 
 @router.delete("/{username}/sessions", dependencies=[Depends(guard)])
-def delete_user_sessions(username: str, keep_session_id: Optional[int] = None) -> JSONResponse:
+def delete_user_sessions(username: Username, keep_session_id: Optional[int] = None) -> JSONResponse:
     """Delete a user's sessions, keeping only ``keep_session_id`` (all of them when omitted)."""
     ret = get_db().delete_ui_user_old_sessions(username, keep_session_id=keep_session_id)
     if ret:
@@ -307,7 +317,7 @@ def delete_user_sessions(username: str, keep_session_id: Optional[int] = None) -
 
 
 @router.delete("/{username}/sessions/{session_id}", dependencies=[Depends(guard)])
-def delete_user_session(username: str, session_id: int) -> JSONResponse:
+def delete_user_session(username: Username, session_id: int) -> JSONResponse:
     """Delete one session row of a user, once that session has ended (the UI calls it at logout)."""
     ret = get_db().delete_ui_user_session(username, session_id)
     if ret:
@@ -316,7 +326,7 @@ def delete_user_session(username: str, session_id: int) -> JSONResponse:
 
 
 @router.post("/{username}/login", dependencies=[Depends(guard)])
-def mark_user_login(username: str, req: LoginRequest) -> JSONResponse:
+def mark_user_login(username: Username, req: LoginRequest) -> JSONResponse:
     """Mark a login event and return a session ID."""
     ret = get_db().mark_ui_user_login(username, datetime.now().astimezone(), req.ip, req.user_agent)
     if isinstance(ret, str):
@@ -325,7 +335,7 @@ def mark_user_login(username: str, req: LoginRequest) -> JSONResponse:
 
 
 @router.post("/{username}/recovery-codes/refresh", dependencies=[Depends(guard)])
-def refresh_recovery_codes(username: str, req: RecoveryCodesRefreshRequest) -> JSONResponse:
+def refresh_recovery_codes(username: Username, req: RecoveryCodesRefreshRequest) -> JSONResponse:
     """Regenerate recovery codes for a user."""
     ret = get_db().refresh_ui_user_recovery_codes(username, req.codes)
     if ret:
@@ -334,7 +344,7 @@ def refresh_recovery_codes(username: str, req: RecoveryCodesRefreshRequest) -> J
 
 
 @router.post("/{username}/recovery-codes/use", dependencies=[Depends(guard)])
-def use_recovery_code(username: str, req: RecoveryCodeUseRequest) -> JSONResponse:
+def use_recovery_code(username: Username, req: RecoveryCodeUseRequest) -> JSONResponse:
     """Validate and consume a recovery code."""
     ret = get_db().use_ui_user_recovery_code(username, req.hashed_code)
     if ret:
@@ -355,7 +365,7 @@ def use_recovery_code(username: str, req: RecoveryCodeUseRequest) -> JSONRespons
 
 
 @router.post("/{username}/totp/use", dependencies=[Depends(guard)])
-def use_totp_counter(username: str, req: TotpUseRequest) -> JSONResponse:
+def use_totp_counter(username: Username, req: TotpUseRequest) -> JSONResponse:
     """Consume a TOTP counter once, so the same code cannot be replayed on another UI worker.
 
     A refusal is not an error: it is the replay defence firing, and the caller distinguishes it
@@ -390,14 +400,14 @@ def resolve_webauthn_credential(credential_id: str) -> JSONResponse:
 
 
 @router.get("/{username}/webauthn-credentials", dependencies=[Depends(guard)])
-def get_user_webauthn_credentials(username: str) -> JSONResponse:
+def get_user_webauthn_credentials(username: Username) -> JSONResponse:
     """List the WebAuthn credentials registered by a user."""
     credentials = get_db().get_ui_user_webauthn_credentials(username, as_dict=True)
     return JSONResponse(status_code=200, content={"status": "success", "credentials": [_serialize_webauthn_credential(c) for c in credentials]})
 
 
 @router.post("/{username}/webauthn-credentials", dependencies=[Depends(guard)])
-def create_user_webauthn_credential(username: str, req: CreateWebauthnCredentialRequest) -> JSONResponse:
+def create_user_webauthn_credential(username: Username, req: CreateWebauthnCredentialRequest) -> JSONResponse:
     """Register a WebAuthn credential the UI has already verified."""
     ret = get_db().create_ui_user_webauthn_credential(
         username,
@@ -416,7 +426,7 @@ def create_user_webauthn_credential(username: str, req: CreateWebauthnCredential
 
 
 @router.patch("/{username}/webauthn-credentials/{credential_id}", dependencies=[Depends(guard)])
-def update_user_webauthn_credential(username: str, credential_id: str, req: UpdateWebauthnCredentialRequest) -> JSONResponse:
+def update_user_webauthn_credential(username: Username, credential_id: str, req: UpdateWebauthnCredentialRequest) -> JSONResponse:
     """Rename a credential, or record the sign count and last use after a successful ceremony."""
     db = get_db()
 
@@ -431,7 +441,7 @@ def update_user_webauthn_credential(username: str, credential_id: str, req: Upda
 
 
 @router.delete("/{username}/webauthn-credentials/{credential_id}", dependencies=[Depends(guard)])
-def delete_user_webauthn_credential(username: str, credential_id: str) -> JSONResponse:
+def delete_user_webauthn_credential(username: Username, credential_id: str) -> JSONResponse:
     """Delete one of a user's WebAuthn credentials."""
     ret = get_db().delete_ui_user_webauthn_credential(username, credential_id)
     if ret:
@@ -443,14 +453,14 @@ def delete_user_webauthn_credential(username: str, credential_id: str) -> JSONRe
 
 
 @router.get("/{username}/preferences/{key}", dependencies=[Depends(guard)])
-def get_user_preferences(username: str, key: str) -> JSONResponse:
+def get_user_preferences(username: Username, key: str) -> JSONResponse:
     """Get one of a user's stored preferences."""
     prefs = get_db().get_ui_user_preference(username, key)
     return JSONResponse(status_code=200, content={"status": "success", "preferences": prefs})
 
 
 @router.patch("/{username}/preferences/{key}", dependencies=[Depends(guard)])
-def update_user_preferences(username: str, key: str, req: UpdatePreferencesRequest) -> JSONResponse:
+def update_user_preferences(username: Username, key: str, req: UpdatePreferencesRequest) -> JSONResponse:
     """Set one of a user's stored preferences."""
     ret = get_db().set_ui_user_preference(username, key, req.value)
     if ret:
@@ -462,7 +472,7 @@ def update_user_preferences(username: str, key: str, req: UpdatePreferencesReque
 
 
 @router.post("/{username}/access", dependencies=[Depends(guard)])
-def mark_user_access(username: str, req: AccessRequest) -> JSONResponse:
+def mark_user_access(username: Username, req: AccessRequest) -> JSONResponse:
     """Record user activity timestamp for a session."""
     from datetime import datetime
 
@@ -476,7 +486,7 @@ def mark_user_access(username: str, req: AccessRequest) -> JSONResponse:
 
 
 @router.get("/{username}/permissions", dependencies=[Depends(guard)])
-def get_user_permissions(username: str) -> JSONResponse:
+def get_user_permissions(username: Username) -> JSONResponse:
     """Get all permissions for a user (aggregated from all roles)."""
     db = get_db()
     user = db.get_ui_user(username=username)

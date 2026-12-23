@@ -508,7 +508,7 @@ Ist dieser Wert gesetzt, erhält eine Anfrage, deren `Host`-Header nicht in der 
   - `GET /system/readonly`: aktueller Nur-Lese-/Failover-Zustand der Datenbank. Ein Aufrufer, der keine Antwort erhält (API im Neustart, ein `5xx`), behandelt den Zustand als unbekannt, nicht als schreibgeschützt: Der Scheduler wartet beim Start auf eine Antwort, und die Web-UI und Autoconf lehnen Schreibvorgänge ab, bis eine kommt.
   - `POST /system/checked-changes`: verarbeitete Änderungsmarker bestätigen.
 - **Benutzer** (Web-UI-Konten, keine API-Aufrufer)
-  - `GET/POST /users`, `GET/PATCH /users/{username}`: Kontoverwaltung. `POST /users` legt einen `reader` an, sofern `roles` nicht angegeben wird.
+  - `GET/POST /users`, `GET/PATCH /users/{username}`: Kontoverwaltung. `POST /users` legt einen `reader` an, sofern `roles` nicht angegeben wird. In einem Pfad wird ein `~` in `{username}` als `~0` und ein `/` als `~1` geschrieben, danach folgt die Prozentkodierung. Bei den Namen `.`, `..` und `webauthn-credentials` wird zusätzlich jeder `.` zu `~2` und jedes `-` zu `~3`.
   - `GET/DELETE /users/{username}/sessions`, `POST /users/{username}/login`: Sessions auflisten/widerrufen und anmelden.
   - `POST /users/{username}/recovery-codes/refresh|use`: TOTP-Wiederherstellungscodes.
   - `POST /users/{username}/totp/use`: einen TOTP-Zähler einmalig verbrauchen, damit derselbe Code nicht auf einem anderen UI-Worker wiederverwendet werden kann. Eine Ablehnung ist die Replay-Abwehr, kein Fehler. Die `200`-Antwort mit `consumed: false` unterscheidet sie von einem Ausfall.

@@ -15,6 +15,15 @@ __all__ = ["ApiClient", "ApiClientError", "ApiUnavailableError"]
 RELOAD_READ_TIMEOUT = BUSY_ATTEMPTS * MAX_RELOAD_READ_TIMEOUT + (BUSY_ATTEMPTS - 1) * BUSY_RETRY_DELAY + 5
 
 
+def _user(username: str) -> str:
+    """A username as one path segment, decoded by the API's users router: ``~`` and ``/`` are escaped as in a JSON Pointer. So are
+    ``.`` and ``..``, which the HTTP library would collapse, and the name of the one static route under ``/users``."""
+    escaped = username.replace("~", "~0").replace("/", "~1")
+    if username in (".", "..", "webauthn-credentials"):
+        escaped = escaped.replace(".", "~2").replace("-", "~3")
+    return quote(escaped, safe="")
+
+
 class ApiClient(BaseApiClient):
     def __init__(self, base_url: str, api_token: str, timeout=(3, 10)):
         super().__init__(base_url, api_token, timeout=timeout, logger_name="UI")
@@ -666,39 +675,39 @@ class ApiClient(BaseApiClient):
         return self._post("/users", json={"username": username, "password": password} | kwargs)
 
     def get_user(self, username):
-        data = self._get(f"/users/{username}")
+        data = self._get(f"/users/{_user(username)}")
         return data.get("user", data)
 
     def update_user(self, username, **kwargs):
-        return self._patch(f"/users/{username}", json=kwargs)
+        return self._patch(f"/users/{_user(username)}", json=kwargs)
 
     def get_user_sessions(self, username, current_session_id=None):
         params = {}
         if current_session_id:
             params["current_session_id"] = current_session_id
-        return self._get(f"/users/{username}/sessions", params=params).get("sessions", [])
+        return self._get(f"/users/{_user(username)}/sessions", params=params).get("sessions", [])
 
     def delete_user_sessions(self, username, keep_session_id=None):
         params = {}
         if keep_session_id is not None:
             params["keep_session_id"] = keep_session_id
-        return self._delete(f"/users/{username}/sessions", params=params)
+        return self._delete(f"/users/{_user(username)}/sessions", params=params)
 
     def delete_user_session(self, username, session_id):
-        return self._delete(f"/users/{username}/sessions/{session_id}")
+        return self._delete(f"/users/{_user(username)}/sessions/{session_id}")
 
     def mark_user_login(self, username, ip, user_agent):
-        return self._post(f"/users/{username}/login", json={"ip": ip, "user_agent": user_agent}).get("session_id")
+        return self._post(f"/users/{_user(username)}/login", json={"ip": ip, "user_agent": user_agent}).get("session_id")
 
     def refresh_recovery_codes(self, username, codes):
-        return self._post(f"/users/{username}/recovery-codes/refresh", json={"codes": codes})
+        return self._post(f"/users/{_user(username)}/recovery-codes/refresh", json={"codes": codes})
 
     def use_recovery_code(self, username, hashed_code):
-        return self._post(f"/users/{username}/recovery-codes/use", json={"hashed_code": hashed_code})
+        return self._post(f"/users/{_user(username)}/recovery-codes/use", json={"hashed_code": hashed_code})
 
     def use_totp_counter(self, username, totp_secret, counter) -> dict:
         """Spend a TOTP counter. `consumed` False means already used, or the database is `readonly`."""
-        return self._post(f"/users/{username}/totp/use", json={"totp_secret": totp_secret, "counter": counter})
+        return self._post(f"/users/{_user(username)}/totp/use", json={"totp_secret": totp_secret, "counter": counter})
 
     # ── Login throttle ──────────────────────────────────────────────────
     # Keys go in the body, not the path: an unknown username is counted too and may hold any character.
@@ -717,16 +726,16 @@ class ApiClient(BaseApiClient):
     # ── WebAuthn credentials ────────────────────────────────────────────
 
     def get_user_webauthn_credentials(self, username):
-        return self._get(f"/users/{username}/webauthn-credentials").get("credentials", [])
+        return self._get(f"/users/{_user(username)}/webauthn-credentials").get("credentials", [])
 
     def create_user_webauthn_credential(self, username, **kwargs):
-        return self._post(f"/users/{username}/webauthn-credentials", json=kwargs)
+        return self._post(f"/users/{_user(username)}/webauthn-credentials", json=kwargs)
 
     def update_user_webauthn_credential(self, username, credential_id, **kwargs):
-        return self._patch(f"/users/{username}/webauthn-credentials/{quote(credential_id, safe='')}", json=kwargs)
+        return self._patch(f"/users/{_user(username)}/webauthn-credentials/{quote(credential_id, safe='')}", json=kwargs)
 
     def delete_user_webauthn_credential(self, username, credential_id):
-        return self._delete(f"/users/{username}/webauthn-credentials/{quote(credential_id, safe='')}")
+        return self._delete(f"/users/{_user(username)}/webauthn-credentials/{quote(credential_id, safe='')}")
 
     def resolve_webauthn_credential(self, credential_id):
         """Resolve a credential ID to its owner. Returns None when unknown."""
@@ -740,20 +749,20 @@ class ApiClient(BaseApiClient):
     # ── User Preferences ────────────────────────────────────────────────
 
     def get_user_preferences(self, username, key):
-        return self._get(f"/users/{username}/preferences/{key}").get("preferences", {})
+        return self._get(f"/users/{_user(username)}/preferences/{key}").get("preferences", {})
 
     def update_user_preferences(self, username, key, value):
-        return self._patch(f"/users/{username}/preferences/{key}", json={"value": value})
+        return self._patch(f"/users/{_user(username)}/preferences/{key}", json={"value": value})
 
     def mark_user_access(self, username, session_id):
-        return self._post(f"/users/{username}/access", json={"session_id": session_id})
+        return self._post(f"/users/{_user(username)}/access", json={"session_id": session_id})
 
     def get_user_permissions(self, username):
-        return self._get(f"/users/{username}/permissions").get("permissions", [])
+        return self._get(f"/users/{_user(username)}/permissions").get("permissions", [])
 
     def get_user_for_auth(self, username):
         """Get user with auth data (password hash) for Flask-Login."""
-        return self._get(f"/users/{username}", params={"auth": "true"}).get("user")
+        return self._get(f"/users/{_user(username)}", params={"auth": "true"}).get("user")
 
     def get_admin_user(self, auth=False):
         """Get the admin user. Returns None if no admin exists."""
