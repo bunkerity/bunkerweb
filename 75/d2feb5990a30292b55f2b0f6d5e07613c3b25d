@@ -1,0 +1,19 @@
+tests/unit/tests_framework/test_port_443_early_check.py
+  s_7580304c5255fa::t_cd95bb28873f07 23,33-34,36,38-43,62-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "75d2feb5990a30292b55f2b0f6d5e07613c3b25d",
+  "prompts": {},
+  "sessions": {
+    "s_7580304c5255fa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8cff6dd0-4c03-4b09-a288-3f32a6000cd2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
