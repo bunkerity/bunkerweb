@@ -8,7 +8,7 @@ from API import API  # type: ignore
 from ApiCaller import ApiCaller, instance_replies, unreachable_details  # type: ignore
 from common_utils import parse_host  # type: ignore
 from job_env import reload_timeout  # type: ignore
-from reload_outcome import not_attempted_reasons, record_reload_responses  # type: ignore
+from reload_outcome import busy_refusal, not_attempted_reasons, record_reload_responses  # type: ignore
 
 from ..auth.guard import guard
 from ..deps import get_instances_api_caller, get_api_for_hostname
@@ -53,12 +53,16 @@ def _reload_read_timeout() -> tuple:
     return reload_timeout(count, environ, RELOAD_TIMEOUT, LOGGER)
 
 
-def _reload_answer(ok: bool, responses, unreachable=()) -> JSONResponse:
+def _reload_answer(ok: bool, responses, targets: list, unreachable=()) -> JSONResponse:
     """The answer to a management reload: still a 502 when it failed, now with the reason of a deferred reload.
 
     An instance that never attempted its reload (no `timeout` command, preflight out of budget) says why in its own
     answer; without it the caller only sees a generic failure and has no way to know a retry is pending.
+    A 409 when every one of the `targets` that failed was only busy (a configuration push is running): nothing is wrong with
+    the configuration and the same request can be made again.
     """
+    if not ok and not unreachable and (busy := busy_refusal(responses)) and len(responses) == len(targets):
+        return JSONResponse(status_code=409, content={"status": "error", "msg": f"Not reloaded on {busy}"})
     content = {"status": "success" if ok else "error", **unreachable_details(unreachable)}
     if not ok and (reasons := not_attempted_reasons(responses)):
         content["msg"] = reasons
@@ -85,7 +89,7 @@ def reload_config(test: bool = True, api_caller=Depends(get_instances_api_caller
     timeout = _reload_read_timeout()
     ok, responses = api_caller.send_to_apis("POST", f"/reload?test={test_arg}&read_timeout={int(timeout[1])}", timeout=timeout, response=True)
     record_reload_responses(get_db(), responses, fleet=not api_caller.unreachable, logger=LOGGER)
-    return _reload_answer(ok, responses, api_caller.unreachable)
+    return _reload_answer(ok, responses, api_caller.apis, api_caller.unreachable)
 
 
 @router.post("/stop", dependencies=[Depends(guard)])
@@ -336,7 +340,7 @@ def reload_one(hostname: str, test: bool = True, api=Depends(get_api_for_hostnam
     ok, responses = ApiCaller([api]).send_to_apis("POST", f"/reload?test={test_arg}&read_timeout={int(timeout[1])}", timeout=timeout, response=True)
     # Not a fleet reload: only this host's entry may move, another host's refusal stands.
     record_reload_responses(get_db(), responses, fleet=False, logger=LOGGER)
-    return _reload_answer(ok, responses)
+    return _reload_answer(ok, responses, [api])
 
 
 @router.post("/{hostname}/stop", dependencies=[Depends(guard)])

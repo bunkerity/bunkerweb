@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import suppress
 from copy import deepcopy
 from inspect import signature
 from io import BytesIO
@@ -92,6 +93,9 @@ class ApiCaller:
         self.apis = apis or []
         # A management request can include several sends. Keep misses across the batch, never in the replies.
         self.unreachable = unreachable
+        # The name of the publication the caller is making (the uploads of a push, then its reload), set by push-configs and the
+        # worker. An instance refuses every other reload from the first upload until this one's reload answered (api.lua).
+        self.publication: Optional[str] = None
         self.__logger = getLogger("API.CALLER")
 
     def send_to_apis(
@@ -133,6 +137,9 @@ class ApiCaller:
 
         ret = self.unreachable is None or (bool(self.apis) and not self.unreachable)
         url = url.lstrip("/")
+        # Only what changes or loads the tree is named. An instance that does not know the argument ignores it.
+        if self.publication and (files or url.split("?", 1)[0] == "reload"):
+            url += f"{'&' if '?' in url else '?'}publication={self.publication}"
         responses = {} if response else None
 
         if files:
@@ -165,6 +172,21 @@ class ApiCaller:
                     self.__logger.error(f"API request generated an exception: {exc}")
 
         return ret, responses
+
+    def end_publication(self) -> None:
+        """Release every instance the publication may still hold: a push or a put-back that no reload followed.
+
+        Best effort and quiet: the hold expires on its own, and an instance that predates it answers 404.
+        """
+        if not self.publication or not self.apis:
+            return
+
+        def release(api):
+            with suppress(Exception):
+                api.request("POST", f"publication/release?publication={self.publication}", timeout=(2, 5))
+
+        with suppress(Exception), ThreadPoolExecutor() as executor:
+            list(executor.map(release, self.apis))
 
     def send_files(
         self,

@@ -96,7 +96,7 @@ def test_the_publication_wrapper_turns_an_exception_into_a_failed_publication(tm
 def test_a_publication_that_returns_normally_is_passed_through(tmp_path):
     push, fleet, instances, states = _flow(tmp_path)
     push._push_captured = Mock(return_value=True)
-    assert push._publish(None, instances, tmp_path, tmp_path) is True
+    assert push._publish(push._build_api_caller(instances), instances, tmp_path, tmp_path) is True
 
 
 def test_every_instance_of_the_run_is_put_back_after_the_exception_and_a_failed_put_back_is_named(tmp_path):

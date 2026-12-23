@@ -19,7 +19,7 @@ JOB = Path(__file__).resolve().parents[3] / "src/common/core/jobs/jobs/push-conf
 def _build_api_caller(logger):
     tree = ast.parse(JOB.read_text())
     function = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "_build_api_caller")
-    namespace = {"API": API, "ApiCaller": ApiCaller, "getenv": lambda *_: None, "LOGGER": logger}
+    namespace = {"API": API, "ApiCaller": ApiCaller, "getenv": lambda *_: None, "LOGGER": logger, "_PUBLICATION_OWNER": None}
     exec(compile(ast.Module(body=[function], type_ignores=[]), str(JOB), "exec"), namespace)  # noqa: S102
     return namespace["_build_api_caller"]
 

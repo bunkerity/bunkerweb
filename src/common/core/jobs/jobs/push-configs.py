@@ -624,7 +624,10 @@ def _build_api_caller(instances, *, hostnames=None) -> ApiCaller:
         if api is None:
             continue  # a row with an unusable port, logged: the healthy instances still get the push
         apis.append(api)
-    return ApiCaller(apis)
+    caller = ApiCaller(apis)
+    # Once the run owns a publication, its uploads and reloads are named for the instances (`ApiCaller.publication`).
+    caller.publication = _PUBLICATION_OWNER
+    return caller
 
 
 def _sent(api_caller: ApiCaller, result) -> bool:
@@ -1539,6 +1542,8 @@ def _publish(api_caller: ApiCaller, instances, rendered: Path, capture: Path) ->
     the outer exit with the candidate half on the instances. The type and message of the exception are logged, never a
     payload.
     """
+    # This caller was built before the run had a name, and the reload that follows goes through it too.
+    api_caller.publication = _PUBLICATION_OWNER
     try:
         return _push_captured(api_caller, instances, rendered, capture)
     except Exception as exc:
@@ -1901,6 +1906,11 @@ finally:
             _say_unsettled([*instances, *unreached_instances])
         except Exception as exc:  # the row loses a sentence, never the exit code
             LOGGER.warning(f"Could not say which hosts may still have an older recovery copy eligible: {exc}")
+        try:
+            # A failed push, a put-back, an instance left out: no reload of ours ended their hold.
+            _build_api_caller([*instances, *unreached_instances]).end_publication()
+        except Exception as exc:
+            LOGGER.debug(f"Could not release the instances of this publication: {exc}")
     publication.close()
     if capture_dir is not None:
         # The capture is a second copy of everything this run sent, secrets included: it never outlives the run.

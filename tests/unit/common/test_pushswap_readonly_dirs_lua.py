@@ -25,7 +25,7 @@ pytestmark = [
 ]
 
 HARNESS = """
-ngx = { now = function() return 1000 end, sleep = function() end, worker = { pid = function() return 4242 end }, var = { connection = 7 } }
+ngx = { now = function() return 1000 end, sleep = function() end, worker = { pid = function() return 4242 end }, var = { connection = 7 }, req = { get_uri_args = function() return {} end } }
 local key_value = nil
 shared = { internalstore = { safe_add = function(_, _, value) key_value = value return true end } }
 internalstore = { get = function() return key_value end, delete = function() key_value = nil end }

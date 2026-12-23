@@ -52,7 +52,7 @@ def test_manual_reload_during_publication(tmp_path, monkeypatch, route):
 
     def request(method, url, files=None, **kwargs):
         nonlocal disk, running
-        if url == "cache":
+        if url.partition("?")[0] == "cache":  # this instance predates the publication hold: it ignores the name
             with tarfile.open(fileobj=files["archive.tar.gz"], mode="r:gz") as archive:
                 member = next(m for m in archive if m.name.removeprefix("./") == "job.txt")
                 disk = archive.extractfile(member).read().decode()

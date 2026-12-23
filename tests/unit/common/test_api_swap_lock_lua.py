@@ -229,6 +229,7 @@ ngx = {
 }
 shared = {
     internalstore = {
+        get = function() return nil end, -- no publication holds the instance
         safe_add = function(_, _, value, _)
             if zone_full then return false, "no memory" end
             if key_value ~= nil then return false, "exists" end
@@ -285,6 +286,18 @@ def _lua_constant(name: str) -> int:
     return int(found.group(1))
 
 
+def _publication_helpers() -> str:
+    """What POST /reload asks about a publication holding the instance."""
+    return "\n".join(
+        (
+            '\nlocal PUBLICATION_KEY, PUBLICATION_BUSY = "api_publication_hold", "busy"',
+            _lua_function_source("publication_token", r"\(args\)"),
+            _lua_function_source("held_by_another", r"\(token\)"),
+            _lua_function_source("release_publication", r"\(token\)"),
+        )
+    )
+
+
 def run_reload(*, key_held: bool = False, zone_full: bool = False, body_raises: bool = False, refused: bool = False, body: str = ""):
     harness = RELOAD_HARNESS
     if refused:
@@ -299,7 +312,7 @@ def run_reload(*, key_held: bool = False, zone_full: bool = False, body_raises: 
         '"someone-else"' if key_held else "nil",
         str(zone_full).lower(),
         _lua_constant("SWAP_WAIT_TIMEOUT"),
-        _lock_primitives(),
+        _lock_primitives() + _publication_helpers(),
         'error("boom")' if body_raises else body,
         _handler_source(),
     )

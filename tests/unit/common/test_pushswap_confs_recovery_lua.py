@@ -46,6 +46,8 @@ def _primitives() -> str:
             _spliced(r"^local function new_swap_token\(\).*?^end$", "new_swap_token()"),
             _spliced(r"^local function take_swap_lock\(wait\).*?^end$", "take_swap_lock()"),
             _spliced(r"^local function release_swap_lock\(token\).*?^end$", "release_swap_lock()"),
+            _spliced(r"^local function publication_token\(args\).*?^end$", "publication_token()"),
+            _spliced(r"^local function claim_publication\(token\).*?^end$", "claim_publication()"),
         )
     )
 
@@ -73,6 +75,7 @@ ngx = {
     worker = { pid = function() return 4242 end },
     sleep = function() end,
     var = { connection = 7 },
+    req = { get_uri_args = function() return {} end },
 }
 shared = {
     internalstore = {

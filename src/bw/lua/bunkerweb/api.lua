@@ -79,6 +79,19 @@ local SWAP_WAIT_TIMEOUT = 10
 -- and the scheduler retries a 503 three times two seconds apart (ApiCaller BUSY_ATTEMPTS), so a
 -- loser is not reported as a failed push.
 local PUSH_LOCK_WAIT = 10
+-- A publication (the uploads of one push, then its reload) names itself with `?publication=<token>`. The instance
+-- keeps the name of the last one that uploaded and refuses any other reload as busy, so nothing loads half a
+-- publication. The hold ends with the publisher's own reload answer, POST /publication/release, or the TTL: the bound
+-- for a publisher that died or lost the network, counted from its last upload. It has to outlast the gap between two of
+-- its uploads, and one upload can take about 3 minutes (ApiCaller: three attempts of 60 s). Nothing ever waits for it,
+-- and uploads are never refused.
+-- shortcut: a fleet push slower than the TTL between two uploads to one instance loses the hold (reloads as before);
+-- renew it from the publisher if large fleets hit that.
+local PUBLICATION_KEY = "api_publication_hold"
+local PUBLICATION_TTL = 300
+-- Starts with the swap-busy text on purpose: an older controller reads that prefix as "busy", not as a refused
+-- configuration.
+local PUBLICATION_BUSY = "a configuration swap is still in progress: a configuration push is running, try again"
 -- How long confirm_reload() waits for the new workers to publish readiness, counted from the HUP.
 -- Readiness comes from a timer delayed by five seconds (init-worker-lua.conf), after which ONE worker
 -- runs every plugin's init_worker() under a lock the others queue on. Measured on a loaded 16-worker host
@@ -213,6 +226,38 @@ local function release_swap_lock(token)
 	end
 	internalstore:delete(SWAP_LOCK_KEY)
 	return true
+end
+
+local function publication_token(args)
+	local token = args.publication
+	if type(token) == "string" and #token <= 128 and token:match("^[%w_-]+$") then
+		return token
+	end
+	return nil
+end
+
+local function held_by_another(token)
+	local held = shared.internalstore:get(PUBLICATION_KEY)
+	return held ~= nil and held ~= token
+end
+
+local function claim_publication(token)
+	if token then
+		local ok, err = shared.internalstore:safe_set(PUBLICATION_KEY, token, PUBLICATION_TTL)
+		if not ok then
+			logger:log(
+				ERR,
+				"can't hold this instance for the configuration push, a reload may interleave : " .. tostring(err)
+			)
+		end
+	end
+end
+
+-- Only the holder's name releases: a newer publication that uploaded since keeps its own.
+local function release_publication(token)
+	if token and shared.internalstore:get(PUBLICATION_KEY) == token then
+		shared.internalstore:delete(PUBLICATION_KEY)
+	end
 end
 
 local function file_exists(path)
@@ -875,6 +920,15 @@ api.global.POST["^/reload"] = function(self)
 	-- underneath -- the exact overlap this wait exists to prevent, on a systematic schedule.
 	-- Waiting is still deliberate: answering 503 immediately would make the caller treat the push
 	-- as failed and roll it back.
+	-- Asked before the lock queue to answer at once, and again under the lock, where a publication claims.
+	local publication = publication_token(args)
+	local function push_running()
+		logger:log(NOTICE, "a configuration push is running, refusing to reload")
+		return self:response(HTTP_SERVICE_UNAVAILABLE, "error", PUBLICATION_BUSY)
+	end
+	if held_by_another(publication) then
+		return push_running()
+	end
 	-- Before the lock queue, so the confirmation wait can be capped by what the whole request may spend.
 	local started = ngx.now()
 	local token, lock_err, add_err = take_swap_lock(SWAP_WAIT_TIMEOUT)
@@ -893,9 +947,16 @@ api.global.POST["^/reload"] = function(self)
 		return self:response(HTTP_SERVICE_UNAVAILABLE, "error", "a configuration swap is still in progress")
 	end
 
+	if held_by_another(publication) then
+		release_swap_lock(token)
+		return push_running()
+	end
+
 	-- pcall so an error inside the section still releases the key: leaving it held costs every
 	-- later push and reload until the TTL expires, which is now 15 minutes.
 	local ran, status, level, message, generation = pcall(reload_locked, test_arg, started, answer_budget)
+	-- The publication's reload has answered, whatever it said. A put-back that follows claims again.
+	release_publication(publication)
 	release_swap_lock(token)
 	if not ran then
 		logger:log(ERR, "the reload raised: " .. tostring(status))
@@ -905,6 +966,12 @@ api.global.POST["^/reload"] = function(self)
 	-- Named so a caller whose confirmation timed out can ask whether THIS generation became ready afterwards.
 	resp["generation"] = generation
 	return http_status, resp
+end
+
+-- A publication that ends without a reload (a failed push, a put-back, an unreached instance) says so here.
+api.global.POST["^/publication/release$"] = function(self)
+	release_publication(publication_token(ngx.req.get_uri_args()))
+	return self:response(HTTP_OK, "success", "released")
 end
 
 -- Whether the generation a reload answered with has published readiness. The workers of a generation that was
@@ -1040,6 +1107,9 @@ api.global.POST["^/confs$"] = function(self)
 		logger:log(ERR, "another configuration swap is in progress, refusing to push to " .. destination)
 		return self:response(HTTP_SERVICE_UNAVAILABLE, "error", "another configuration swap is in progress")
 	end
+
+	-- Claimed before anything on disk changes, and under the lock, where POST /reload looks.
+	claim_publication(publication_token(ngx.req.get_uri_args()))
 
 	-- The pre-swap backup carries this name from just before the swap until the tree is whole again. Finding it here
 	-- means an earlier push never got that far (NGINX worker killed mid-swap): the live tree may be half applied, so

@@ -24,6 +24,9 @@ BUSY_REPLIES = ("a configuration swap is still in progress", "cannot take the sw
 # to be told that the reload was deferred and why: it is recorded for the banner as a warning, never as a refusal, and
 # the next accepted reload of that host drops it.
 NOT_ATTEMPTED_REPLY = "reload not attempted"
+# Part of the 503 of an instance held by a publication (api.lua). The whole reply starts with BUSY_REPLIES[0], so a
+# controller that predates it reads it as busy too.
+PUSH_RUNNING_TEXT = "a configuration push is running"
 # Pseudo-host of the opaque legacy entry. Parentheses can never appear in a hostname, so no real
 # instance can collide with it; the banner reads "(earlier) - <the old text>".
 LEGACY_HOST = "(earlier)"
@@ -102,6 +105,20 @@ def not_attempted_reasons(responses: Optional[Mapping[str, Any]]) -> str:
     Empty when none did. Lets a caller that only has a pass or fail for the whole fleet say why a reload was deferred.
     """
     return "; ".join(f"{host}: {body['msg']}" for host, body in (responses or {}).items() if is_not_attempted_reply(body))
+
+
+def busy_refusal(responses: Optional[Mapping[str, Any]]) -> str:
+    """`hosts: why, try again` when every failed answer only turned the reload away as busy, `""` otherwise."""
+    failed = {}
+    for host, body in (responses or {}).items():
+        if not isinstance(body, dict):
+            return ""
+        if body.get("status") != "success":
+            failed[host] = str(body.get("msg") or "")
+    if not failed or not all(message.startswith(BUSY_REPLIES[0]) for message in failed.values()):
+        return ""
+    why = PUSH_RUNNING_TEXT if any(PUSH_RUNNING_TEXT in message for message in failed.values()) else "a configuration swap is in progress"
+    return f"{', '.join(sorted(failed))}: {why}, try again"
 
 
 def reload_applied_but_unconfirmed(responses: Optional[Mapping[str, Any]], instances: int) -> bool:

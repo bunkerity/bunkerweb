@@ -7,7 +7,7 @@ import pytest
 
 from ApiCaller import instance_replies, unreachable_details
 from job_env import reload_timeout
-from reload_outcome import not_attempted_reasons, record_reload_responses
+from reload_outcome import busy_refusal, not_attempted_reasons, record_reload_responses
 
 ROOT = Path(__file__).resolve().parents[3]
 ROUTER_PATH = ROOT / "src" / "api" / "app" / "routers" / "instances.py"
@@ -42,6 +42,7 @@ def _load_route(name, api_caller_class=None, db=None):
         get_db=lambda: db,
         record_reload_responses=record_reload_responses,
         not_attempted_reasons=not_attempted_reasons,
+        busy_refusal=busy_refusal,
         LOGGER=Mock(),
         environ={},
         reload_timeout=reload_timeout,

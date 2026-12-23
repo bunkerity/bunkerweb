@@ -1105,6 +1105,14 @@ def _reload_refused_for_certain(answer) -> bool:
     return str(answer.get("msg") or "").startswith(_REFUSED_FILES_REPLY)
 
 
+def _end_publication(apis) -> None:
+    """Release the instances a round still holds (a failed send, a lost lease: no reload followed) and drop its name."""
+    end = getattr(apis, "end_publication", None)
+    if end is not None:
+        end()
+        apis.publication = None
+
+
 def _caller_for(api):
     """A caller of ONE instance (the restore goes to the instance that did not take the reload, not to the fleet)."""
     from ApiCaller import ApiCaller  # type: ignore
@@ -1489,6 +1497,8 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
                 targets = _recovery_targets(apis)
                 destinations = _round_destinations(apis, owner, logger)
                 captured = _open_recovery_capture(targets, logger)
+                # From the upload until the reload has answered, the instances refuse a reload that is not this round's.
+                apis.publication = str(owner)
                 not_restored = []
                 cache = None
                 try:
@@ -1565,6 +1575,7 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
                         captured.release()
             finally:
                 _note_unsettled(owner)
+                _end_publication(apis)
                 publication.close()
             if not reloaded:
                 raise RoundFailure(
