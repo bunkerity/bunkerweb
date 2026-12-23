@@ -22,6 +22,7 @@
 
 constexpr int UNICODE_ERROR_CHARACTERS_MISSING   = -1;
 constexpr int UNICODE_ERROR_INVALID_ENCODING     = -2;
+constexpr int UNICODE_ERROR_RESTRICTED_CHARACTER = -3;
 
 
 namespace modsecurity::actions::transformations {
@@ -46,7 +47,7 @@ static inline bool encode(std::string &value) {
 
     for (std::string::size_type i = 0; i < bytes_left;)  {
         int unicode_len = 0;
-        unsigned int d = 0;
+        unsigned int d;
         unsigned char c;
         const auto* utf = &input[i];
 
@@ -165,11 +166,12 @@ static inline bool encode(std::string &value) {
              */
             /* restrict characters to UTF-8 range (U+0000 - U+10FFFF) */
             if (c >= 0xF5) {
-                *data++ = c;
-            }
-            /* check we have at least four bytes */
-            if (bytes_left < 4) {
-                /* check second byte starts with binary 10 */
+                unicode_len = UNICODE_ERROR_RESTRICTED_CHARACTER;
+                count++;
+                if (count <= len)
+                    *data++ = c;
+            } else if (bytes_left < 4) {
+                /* check we have at least four bytes */
                 unicode_len = UNICODE_ERROR_CHARACTERS_MISSING;
             } else if (((*(utf + 1)) & 0xC0) != 0x80) {
                 /* check third byte starts with binary 10 */
@@ -179,6 +181,12 @@ static inline bool encode(std::string &value) {
                 unicode_len = UNICODE_ERROR_INVALID_ENCODING;
             } else if (((*(utf + 3)) & 0xC0) != 0x80) {
                 unicode_len = UNICODE_ERROR_INVALID_ENCODING;
+            } else if ((c == 0xF4) && (*(utf + 1) >= 0x90)) {
+                /* above U+10FFFF (RFC 3629): copy the lead byte, as for 0xF5 and up */
+                unicode_len = UNICODE_ERROR_RESTRICTED_CHARACTER;
+                count++;
+                if (count <= len)
+                    *data++ = c;
             } else {
                 unicode_len = 4;
                 count+=7;
@@ -225,31 +233,6 @@ static inline bool encode(std::string &value) {
                 *data++ = c;
         }
 
-        /* invalid UTF-8 character number range (RFC 3629) */
-        if ((d >= 0xD800) && (d <= 0xDFFF)) {
-            count++;
-            if (count <= len)
-                *data++ = c;
-        }
-
-        /* check for overlong */
-        if ((unicode_len == 4) && (d < 0x010000)) {
-            /* four byte could be represented with less bytes */
-            count++;
-            if (count <= len)
-                *data++ = c;
-        } else if ((unicode_len == 3) && (d < 0x0800)) {
-            /* three byte could be represented with less bytes */
-            count++;
-            if (count <= len)
-                *data++ = c;
-        } else if ((unicode_len == 2) && (d < 0x80)) {
-            /* two byte could be represented with less bytes */
-            count++;
-            if (count <= len)
-                *data++ = c;
-        }
-
         if (unicode_len > 0) {
             i += unicode_len;
         } else {
@@ -260,6 +243,9 @@ static inline bool encode(std::string &value) {
     *data ='\0';
 
     ret.resize(data - ret.c_str());
+    /* A dropped byte (a lone lead byte, an embedded NUL) is a change too:
+     * report one whenever the output differs from the input. */
+    changed = (ret != value);
     std::swap(value, ret);
     return changed;
 }

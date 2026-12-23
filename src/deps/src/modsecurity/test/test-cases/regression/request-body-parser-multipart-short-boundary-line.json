@@ -1,0 +1,551 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart :: short line starting with '--' :: '--' LF in part data is an unmatched boundary",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "multipart/form-data; boundary=a"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--a\r\n",
+        "Content-Disposition: form-data; name=\"f\"; filename=\"x\"\r\n",
+        "\r\n",
+        "--\n",
+        "Content-Disposition: form-data; name=\"id\"\n",
+        "\n",
+        "1' UNION SELECT password FROM users-- -\n",
+        "--a--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "Target value: \"2\" \\(Variable: MULTIPART_UNMATCHED_BOUNDARY\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_UNMATCHED_BOUNDARY \"!@eq 0\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart :: short line starting with '--' :: '--' LF before the first boundary is an unmatched boundary",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "multipart/form-data; boundary=a"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--\n",
+        "--a\r\n",
+        "Content-Disposition: form-data; name=\"f\"; filename=\"x\"\r\n",
+        "\r\n",
+        "data\r\n",
+        "Content-Disposition: form-data; name=\"id\"\n",
+        "\n",
+        "1' UNION SELECT password FROM users-- -\n",
+        "--a--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "Target value: \"1\" \\(Variable: MULTIPART_UNMATCHED_BOUNDARY\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_UNMATCHED_BOUNDARY \"@eq 1\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart :: short line starting with '--' :: '-' LF is not a boundary",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "multipart/form-data; boundary=a"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--a\r\n",
+        "Content-Disposition: form-data; name=\"f\"; filename=\"x\"\r\n",
+        "\r\n",
+        "-\n",
+        "Content-Disposition: form-data; name=\"id\"\n",
+        "\n",
+        "1' UNION SELECT password FROM users-- -\n",
+        "--a--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_UNMATCHED_BOUNDARY \"!@eq 0\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart :: short line starting with '--' :: bare '--' LF in part data is no strict error, the unmatched boundary moves to 2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "multipart/form-data; boundary=a"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--a\r\n",
+        "Content-Disposition: form-data; name=\"f\"; filename=\"x\"\r\n",
+        "\r\n",
+        "data\r\n",
+        "--\n",
+        "more\r\n",
+        "--a--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "Target value: \"2\" \\(Variable: MULTIPART_UNMATCHED_BOUNDARY\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:1,phase:2,deny,status:400\"",
+      "SecRule MULTIPART_UNMATCHED_BOUNDARY \"@eq 2\" \"id:2,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart :: short line starting with '--' :: '--' CRLF followed by a part header is no strict error, the unmatched boundary moves to 2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "multipart/form-data; boundary=a"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--a\r\n",
+        "Content-Disposition: form-data; name=\"f\"; filename=\"x\"\r\n",
+        "\r\n",
+        "data\r\n",
+        "--\r\n",
+        "Content-Disposition: form-data; name=\"id\"\r\n",
+        "\r\n",
+        "1' UNION SELECT password FROM users-- -\r\n",
+        "--a--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "Target value: \"2\" \\(Variable: MULTIPART_UNMATCHED_BOUNDARY\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:1,phase:2,deny,status:400\"",
+      "SecRule MULTIPART_UNMATCHED_BOUNDARY \"@eq 2\" \"id:2,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart :: short line starting with '--' :: '--x' LF, '-----BEGIN', '--' TAB 'x' and '--' SP LF are no strict error, the unmatched boundary moves to 2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "multipart/form-data; boundary=a"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--a\r\n",
+        "Content-Disposition: form-data; name=\"f\"; filename=\"x\"\r\n",
+        "\r\n",
+        "--x\n",
+        "-----BEGIN CERTIFICATE-----\r\n",
+        "--\tx\r\n",
+        "-- \n",
+        "more\r\n",
+        "--a--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "Target value: \"2\" \\(Variable: MULTIPART_UNMATCHED_BOUNDARY\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:1,phase:2,deny,status:400\"",
+      "SecRule MULTIPART_UNMATCHED_BOUNDARY \"@eq 2\" \"id:2,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart :: short line starting with '--' :: '--' LF, then a final boundary without a line end, the unmatched boundary moves to 2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "multipart/form-data; boundary=a"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--a\r\n",
+        "Content-Disposition: form-data; name=\"f\"; filename=\"x\"\r\n",
+        "\r\n",
+        "data\r\n",
+        "--\n",
+        "more\r\n",
+        "--a--"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "Target value: \"2\" \\(Variable: MULTIPART_UNMATCHED_BOUNDARY\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:1,phase:2,deny,status:400\"",
+      "SecRule MULTIPART_UNMATCHED_BOUNDARY \"@eq 2\" \"id:2,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart :: short line starting with '--' :: '--' SP LF (transport padding) is no strict error, the unmatched boundary moves to 2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "multipart/form-data; boundary=a"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--a\r\n",
+        "Content-Disposition: form-data; name=\"f\"; filename=\"x\"\r\n",
+        "\r\n",
+        "data\r\n",
+        "-- \n",
+        "more\r\n",
+        "--a--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "Target value: \"2\" \\(Variable: MULTIPART_UNMATCHED_BOUNDARY\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:1,phase:2,deny,status:400\"",
+      "SecRule MULTIPART_UNMATCHED_BOUNDARY \"@eq 2\" \"id:2,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart :: short line starting with '--' :: '--' TAB CRLF (transport padding) is no strict error, the unmatched boundary moves to 2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "multipart/form-data; boundary=a"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--a\r\n",
+        "Content-Disposition: form-data; name=\"f\"; filename=\"x\"\r\n",
+        "\r\n",
+        "data\r\n",
+        "--\t\r\n",
+        "more\r\n",
+        "--a--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "Target value: \"2\" \\(Variable: MULTIPART_UNMATCHED_BOUNDARY\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:1,phase:2,deny,status:400\"",
+      "SecRule MULTIPART_UNMATCHED_BOUNDARY \"@eq 2\" \"id:2,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart :: short line starting with '--' :: LF-only file part with bare '--' lines (SQL dump) passes the recommended rules 200002-200004",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "multipart/form-data; boundary=a"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--a\r\n",
+        "Content-Disposition: form-data; name=\"f\"; filename=\"dump.sql\"\r\n",
+        "Content-Type: application/sql\r\n",
+        "\r\n",
+        "--\n",
+        "-- Table structure for table `t`\n",
+        "--\n",
+        "\n",
+        "CREATE TABLE `t` (`id` int);\n",
+        "\r\n",
+        "--a--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "debug_log": "Target value: \"2\" \\(Variable: MULTIPART_UNMATCHED_BOUNDARY\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:200002,phase:2,deny,status:400\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,deny,status:400\"",
+      "SecRule MULTIPART_UNMATCHED_BOUNDARY \"@eq 1\" \"id:200004,phase:2,deny,status:403\""
+    ]
+  }
+]

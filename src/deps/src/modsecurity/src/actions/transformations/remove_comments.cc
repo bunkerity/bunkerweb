@@ -39,15 +39,14 @@ static inline int inplace(std::string &value) {
                 incomment = true;
                 changed = true;
                 i += 4;
-            } else if ((input[i] == '-') && (i + 1 < input_len)
-                && (input[i + 1] == '-')) {
-                input[i] = ' ';
+            } else if (((input[i] == '-') && (i + 1 < input_len)
+                && (input[i + 1] == '-')) || (input[i] == '#')) {
+                // A -- or # comment ends at the line feed. The line feed
+                // and everything after it are kept.
                 changed = true;
-                break;
-            } else if (input[i] == '#') {
-                input[i] = ' ';
-                changed = true;
-                break;
+                while ((i < input_len) && (input[i] != '\n')) {
+                    i++;
+                }
             } else {
                 input[j] = input[i];
                 i++;

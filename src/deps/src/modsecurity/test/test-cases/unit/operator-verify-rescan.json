@@ -1,0 +1,341 @@
+[
+   {
+      "type": "op",
+      "name": "verifycpf",
+      "param": "\\A[0-9]{11}",
+      "input": "x01081751460",
+      "ret": 0
+   },
+   {
+      "type": "op",
+      "name": "verifycpf",
+      "param": "\\A[0-9]{11}",
+      "input": "01081751460x",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "verifycpf",
+      "param": "^[0-9]{11}",
+      "input": "x\n01081751460",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "verifyssn",
+      "param": "\\A\\d{3}-?\\d{2}-?\\d{4}",
+      "input": "x574-57-8065",
+      "ret": 0
+   },
+   {
+      "type": "op",
+      "name": "verifyssn",
+      "param": "\\A\\d{3}-?\\d{2}-?\\d{4}",
+      "input": "574-57-8065x",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "verifysvnr",
+      "param": "\\A[0-9]{4} ?[0-9]{6}",
+      "input": "x1237010180",
+      "ret": 0
+   },
+   {
+      "type": "op",
+      "name": "verifysvnr",
+      "param": "\\A[0-9]{4} ?[0-9]{6}",
+      "input": "1237010180x",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "verifycpf",
+      "param": "(?<![0-9])[0-9]{11}",
+      "input": "901081751460",
+      "ret": 0
+   },
+   {
+      "type": "op",
+      "name": "verifycpf",
+      "param": "[0-9]{11}",
+      "input": "901081751460",
+      "ret": 1,
+      "capture": 1,
+      "output": "01081751460"
+   },
+   {
+      "type": "op",
+      "name": "verifyssn",
+      "param": "\\d{3}-?\\d{2}-?\\d{4}",
+      "input": "9574578065",
+      "ret": 1,
+      "capture": 1,
+      "output": "574578065"
+   },
+   {
+      "type": "op",
+      "name": "verifysvnr",
+      "param": "[0-9]{4} ?[0-9]{6}",
+      "input": "91237010180",
+      "ret": 1,
+      "capture": 1,
+      "output": "1237010180"
+   },
+   {
+      "type": "op",
+      "name": "verifycc",
+      "param": "\\d{13,16}",
+      "input": "94111111111111111",
+      "ret": 1,
+      "capture": 1,
+      "output": "4111111111111111"
+   },
+   {
+      "type": "op",
+      "name": "verifycpf",
+      "param": "[0-9]{11}",
+      "input": "12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 12345678900 01081751460",
+      "ret": 1,
+      "capture": 1,
+      "output": "01081751460"
+   },
+   {
+      "type": "op",
+      "name": "verifyssn",
+      "param": "\\d{3}-\\d{2}-\\d{4}",
+      "input": "000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 000-00-0000 574-57-8065",
+      "ret": 1,
+      "capture": 1,
+      "output": "574-57-8065"
+   },
+   {
+      "type": "op",
+      "name": "verifysvnr",
+      "param": "[0-9]{4} [0-9]{6}",
+      "input": "1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1234 567890 1237 010180",
+      "ret": 1,
+      "capture": 1,
+      "output": "1237 010180"
+   },
+   {
+      "type": "op",
+      "name": "verifycc",
+      "param": "\\d{13,16}",
+      "input": "1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 1234567812345678 4111111111111111",
+      "ret": 1,
+      "capture": 1,
+      "output": "4111111111111111"
+   },
+   {
+      "type": "op",
+      "name": "verifycpf",
+      "param": "x([0-9]{11})",
+      "input": "x01081751460",
+      "ret": 1,
+      "capture": 1,
+      "output": "01081751460"
+   },
+   {
+      "type": "op",
+      "name": "verifycc",
+      "param": "\\d{13,16}",
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "ret": 0
+   },
+   {
+      "type": "op",
+      "name": "verifycpf",
+      "param": "[0-9]{11}",
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "ret": 0
+   },
+   {
+      "type": "op",
+      "name": "verifycpf",
+      "param": "[0-9]{11}",
+      "input": "x",
+      "ret": 0
+   },
+   {
+      "type": "op",
+      "name": "verifycc",
+      "param": "(4)(1)(1)(1)(1)(1)(1)(1)(1)(1)(1)(1)(1)(1)(1)(1)",
+      "input": "4111111111111111",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "verifycc",
+      "param": "\\d\\K\\d{16}",
+      "input": "994111111111111111",
+      "ret": 1,
+      "capture": 1,
+      "output": "4111111111111111"
+   },
+   {
+      "type": "op",
+      "name": "verifycpf",
+      "param": "\\d\\K[0-9]{11}",
+      "input": "9901081751460",
+      "ret": 1,
+      "capture": 1,
+      "output": "01081751460"
+   },
+   {
+      "type": "op",
+      "name": "verifycpf",
+      "param": "[0-9]{11}",
+      "input": "52998224725 01081751460",
+      "ret": 1,
+      "capture": 1,
+      "output": "52998224725"
+   },
+   {
+      "type": "op",
+      "name": "verifycpf",
+      "param": "\\G[0-9]{11}",
+      "input": "x01081751460",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "verifyssn",
+      "param": "\\d\\K\\d{3}-?\\d{2}-?\\d{4}",
+      "input": "99574-57-8065",
+      "ret": 1,
+      "capture": 1,
+      "output": "574-57-8065"
+   },
+   {
+      "type": "op",
+      "name": "verifysvnr",
+      "param": "\\d\\K[0-9]{4} ?[0-9]{6}",
+      "input": "991237010180",
+      "ret": 1,
+      "capture": 1,
+      "output": "1237010180"
+   },
+   {
+      "type": "op",
+      "name": "verifycpf",
+      "param": "a(*COMMIT)[0-9]{11}",
+      "input": "a1 a01081751460",
+      "ret": 1,
+      "capture": 1,
+      "output": "a01081751460"
+   },
+   {
+      "type": "op",
+      "name": "verifycpf",
+      "param": "(*COMMIT)[0-9]{11}",
+      "input": "x01081751460",
+      "ret": 1,
+      "capture": 1,
+      "output": "01081751460"
+   },
+   {
+      "type": "op",
+      "name": "verifycc",
+      "param": "a\\d(*SKIP)(*F)|\\d{16}",
+      "input": "a4111111111111111 1234567812345678",
+      "ret": 1,
+      "capture": 1,
+      "output": "4111111111111111"
+   },
+   {
+      "type": "op",
+      "name": "verifycc",
+      "param": "\\G\\d{16}|\\d{16}x",
+      "input": "x4111111111111111 1234567812345678x",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "verifyssn",
+      "param": "(*COMMIT)\\d{3}-?\\d{2}-?\\d{4}",
+      "input": "x574-57-8065",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "verifysvnr",
+      "param": "(*PRUNE)[0-9]{4} ?[0-9]{6}",
+      "input": "x1237010180",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "verifycpf",
+      "param": "x(*THEN)[0-9]{11}|[0-9]{11}y",
+      "input": "x9 01081751460y",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "verifycc",
+      "param": "\\G\\d{16}",
+      "input": "x4111111111111111",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "verifycc",
+      "param": "(*NO_START_OPT)(*COMMIT)\\d{16}",
+      "input": "x4111111111111111",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "verifycc",
+      "param": "\\d\\K\\d{16}",
+      "input": "91234567812345678 94111111111111111",
+      "ret": 1,
+      "capture": 1,
+      "output": "4111111111111111"
+   },
+   {
+      "type": "op",
+      "name": "verifycpf",
+      "param": "(",
+      "input": "01081751460",
+      "ret": 0
+   },
+   {
+      "type": "op",
+      "name": "verifyssn",
+      "param": "(",
+      "input": "574578065",
+      "ret": 0
+   },
+   {
+      "type": "op",
+      "name": "verifysvnr",
+      "param": "(",
+      "input": "1237010180",
+      "ret": 0
+   },
+   {
+      "type": "op",
+      "name": "verifycc",
+      "param": "(*UTF).\\d{16}",
+      "input": "é1234567812345678 x4111111111111111",
+      "ret": 1,
+      "capture": 1,
+      "output": "x4111111111111111"
+   },
+   {
+      "type": "op",
+      "name": "verifycpf",
+      "param": "(*UTF)[^0-9][0-9]{11}",
+      "input": "é12345678900 x01081751460",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "verifycc",
+      "param": "\\(*UTF|[\\x80-\\xbf]\\d{16}|\\d[\\x80-\\xbf]\\d{15}",
+      "input": "1\\x804111111111111111",
+      "ret": 1
+   }
+]

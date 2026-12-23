@@ -1,0 +1,207 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart: filename after an empty filename is a duplicate",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "103",
+        "Content-Type": "multipart/form-data; boundary=bnd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--bnd\r\n",
+        "Content-Disposition: form-data; name=\"id\"; filename=\"\"; filename=\"x\"\r\n",
+        "\r\n",
+        "1' OR 1=1-- -\r\n",
+        "--bnd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Duplicate Content-Disposition filename: x"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500400,phase:2,deny,status:400\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart: filename* after an empty filename* is a duplicate",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "115",
+        "Content-Type": "multipart/form-data; boundary=bnd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--bnd\r\n",
+        "Content-Disposition: form-data; name=\"id\"; filename*=utf-8''; filename*=utf-8''x\r\n",
+        "\r\n",
+        "1' OR 1=1-- -\r\n",
+        "--bnd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Duplicate Content-Disposition filename\\*: x"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:500401,phase:2,deny,status:400\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart: name after an empty name is a duplicate",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "85",
+        "Content-Type": "multipart/form-data; boundary=bnd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--bnd\r\n",
+        "Content-Disposition: form-data; name=\"\"; name=\"id\"\r\n",
+        "\r\n",
+        "1' OR 1=1-- -\r\n",
+        "--bnd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 409,
+      "debug_log": "Duplicate Content-Disposition name: id"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_DUPLICATE_PART_HEADER \"!@eq 0\" \"id:500402,phase:2,deny,status:409\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500403,phase:2,deny,status:400\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart: an empty filename alone is not a duplicate",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "89",
+        "Content-Type": "multipart/form-data; boundary=bnd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--bnd\r\n",
+        "Content-Disposition: form-data; name=\"id\"; filename=\"\"\r\n",
+        "\r\n",
+        "1' OR 1=1-- -\r\n",
+        "--bnd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500404,phase:2,deny,status:400\"",
+      "SecRule ARGS:id \"@contains OR 1=1\" \"id:500405,phase:2,deny,status:403\""
+    ]
+  }
+]

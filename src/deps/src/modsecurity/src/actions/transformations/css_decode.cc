@@ -122,6 +122,11 @@ static inline bool css_decode_inplace(std::string &val) {
 
                     /* We must ignore a single whitespace after a hex escape */
                     if ((i + j < input_len) && isspace(input[i + j])) {
+                        /* CRLF is a single newline in CSS */
+                        if ((input[i + j] == '\r') && (i + j + 1 < input_len)
+                                && (input[i + j + 1] == '\n')) {
+                            j++;
+                        }
                         j++;
                     }
 
@@ -129,16 +134,26 @@ static inline bool css_decode_inplace(std::string &val) {
                     i += j;
 
                     changed = true;
-                } else if (input[i] == '\n') {
+                } else if ((input[i] == '\n') || (input[i] == '\f')) {
                 /* No hexadecimal digits after backslash */
-                    /* A newline character following backslash is ignored. */
+                    /* A newline character following backslash is ignored.
+                     * CSS newlines are LF, CR, CRLF and FF. */
                     i++;
+                    changed = true;
+                } else if (input[i] == '\r') {
+                    /* CR, or CRLF as a single newline, after backslash is
+                     * ignored. */
+                    i++;
+                    if ((i < input_len) && (input[i] == '\n')) {
+                        i++;
+                    }
                     changed = true;
                 } else {
                 /* The character after backslash is not a hexadecimal digit,
                  * nor a newline. */
                     /* Use one character after backslash as is. */
                     *d++ = input[i++];
+                    changed = true;
                 }
             } else {
             /* No characters after backslash. */

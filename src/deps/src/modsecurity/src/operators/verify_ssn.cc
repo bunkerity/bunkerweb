@@ -17,7 +17,7 @@
 
 #include <string>
 #include <memory>
-#include <list>
+#include <vector>
 
 #include "src/operators/operator.h"
 
@@ -112,33 +112,66 @@ invalid:
 
 bool VerifySSN::evaluate(Transaction *t, RuleWithActions *rule,
     const std::string& input, RuleMessage &ruleMessage) {
-    std::list<SMatch> matches;
-    bool is_ssn = false;
-
     if (m_param.empty()) {
         return false;
     }
 
-    for (size_t i = 0; i + 1 < input.size() && !is_ssn; i++) {
-        matches = m_re->searchAll(input.substr(i, input.size()));
-        for (const auto & j : matches) {
-            is_ssn = verify(j.str().c_str(), j.str().size());
-            if (is_ssn) {
-                logOffset(ruleMessage, i + j.offset(), j.str().size());
+    if (m_re->hasError()) {
+        reportRegexCompileError(t, *m_re);
+        return m_negation;
+    }
+    unsigned long match_limit = 0;
+    if (t && t->m_rules->m_pcreMatchLimit.m_set) {
+        match_limit = t->m_rules->m_pcreMatchLimit.m_value;
+    }
+    /* The whole value is the subject of every search, so anchors and
+     * lookbehinds see the real start of the value. After a candidate
+     * that fails the check, the next search starts one byte after the
+     * start of that candidate: overlapping candidates are still tried,
+     * and no candidate is found and checked more than once. */
+    std::vector<Utils::SMatchCapture> captures;
+    for (size_t offset = 0; offset < input.size(); offset++) {
+        /* (*UTF) patterns: a search may not start inside a character
+         * (PCRE reports a bad offset there), so go to the next one. */
+        if (m_utf && offset > 0
+            && (static_cast<unsigned char>(input[offset]) & 0xC0) == 0x80) {
+            continue;
+        }
+        captures.clear();
+        const Utils::RegexResult result = m_re->searchOneMatch(input,
+            captures, match_limit, offset);
+        if (result != Utils::RegexResult::Ok) {
+            /* As in @rx: report the error and return neither a match
+             * nor a mismatch, so the negated form does not fire. */
+            reportRegexSearchError(t, *m_re, result, "verifySSN");
+            return m_negation;
+        }
+        if (captures.empty()) {
+            if (m_search_after_nomatch) {
+                continue;
+            }
+            break;
+        }
+        /* The match and its capture groups, the last group first. */
+        for (auto c = captures.rbegin(); c != captures.rend(); ++c) {
+            const std::string match(input, c->m_offset, c->m_length);
+            if (verify(match.c_str(), match.size())) {
+                logOffset(ruleMessage, c->m_offset, c->m_length);
                 if (rule && t && rule->hasCaptureAction()) {
                     t->m_collections.m_tx_collection->storeOrUpdateFirst(
-                        "0", j.str());
+                        "0", match);
                     ms_dbg_a(t, 7, "Added VerifySSN match TX.0: " + \
-                        j.str());
+                        match);
                 }
-
-                goto out;
+                return true;
             }
+        }
+        if (!m_step_by_byte && captures[0].m_offset > offset) {
+            offset = captures[0].m_offset;
         }
     }
 
-out:
-    return is_ssn;
+    return false;
 }
 
 

@@ -59,8 +59,8 @@
     "type": "tfn",
     "name": "htmlEntityDecode",
     "input": "&ltest;&amped;&gtfoo;",
-    "ret": 0,
-    "output": "&ltest;&amped;&gtfoo;"
+    "ret": 1,
+    "output": "<est;&ed;>foo;"
   },
   {
     "type": "tfn",
@@ -74,21 +74,42 @@
     "name": "htmlEntityDecode",
     "input": "&ltest;",
     "ret": 1,
-    "output": "&ltest;"
+    "output": "<est;"
   },
   {
     "type": "tfn",
     "name": "htmlEntityDecode",
     "input": "&amped;",
     "ret": 1,
-    "output": "&amped;"
+    "output": "&ed;"
   },
   {
     "type": "tfn",
     "name": "htmlEntityDecode",
     "input": "&gtfoo;",
     "ret": 1,
-    "output": "&gtfoo;"
+    "output": ">foo;"
+  },
+  {
+    "type": "tfn",
+    "name": "htmlEntityDecode",
+    "input": "&ltimg src=&quotx&quotonerror=&QUOTalert(1)&quot&GT",
+    "ret": 1,
+    "output": "<img src=\"x\"onerror=\"alert(1)\">"
+  },
+  {
+    "type": "tfn",
+    "name": "htmlEntityDecode",
+    "input": "&lt1&nbspa&shyb&amplt;",
+    "ret": 1,
+    "output": "<1\\xa0a\\xadb&lt;"
+  },
+  {
+    "type": "tfn",
+    "name": "htmlEntityDecode",
+    "input": "&colonx&lparx;&l&ltt",
+    "ret": 1,
+    "output": "&colonx&lparx;&l<t"
   },
   {
     "type": "tfn",
@@ -96,5 +117,19 @@
     "input": "&unknown;",
     "ret": 1,
     "output": "&unknown;"
+  },
+  {
+    "type": "tfn",
+    "name": "htmlEntityDecode",
+    "input": "&Ltx&QUOTy",
+    "ret": 1,
+    "output": "<x\"y"
+  },
+  {
+    "type": "tfn",
+    "name": "htmlEntityDecode",
+    "input": "&lte=10&gte=5&ltimes;",
+    "ret": 1,
+    "output": "<e=10>e=5<imes;"
   }
 ]

@@ -248,15 +248,30 @@
 
     With `WHITELIST_COUNTRY` set, a request whose country cannot be resolved (unreadable GeoIP database, unknown address) is now denied instead of passing the allowlist, and the answer is not cached. A service that only uses `BLACKLIST_COUNTRY` is unchanged. Check that the GeoIP databases load (see the [GeoIP](features.md#geoip) plugin) before you rely on an allowlist.
 
-!!! warning "ModSecurity moves to v3.0.18 and inspects in the access phase"
+!!! warning "ModSecurity moves to v3.0.19 and inspects in the access phase"
 
-    BunkerWeb ships ModSecurity v3.0.18 with the ModSecurity-nginx connector v1.0.5. The connector inspects a request in the access phase, after the Lua plugins, instead of the rewrite phase. Check these changes before you rely on custom rules or locations:
+    BunkerWeb ships ModSecurity v3.0.19 with the ModSecurity-nginx connector v1.0.6, both upstream security releases. The connector inspects a request in the access phase, after the Lua plugins, instead of the rewrite phase. Check these changes before you rely on custom rules or locations:
 
     - A `return` in the rewrite phase that answers directly is not inspected. A request that NGINX rejects before the access phase is inspected when NGINX serves an `error_page` for it.
     - An internal redirect (`try_files`, `index`, `X-Accel-Redirect`) is inspected again, in a new transaction, with the rules of its target location. Rules that both locations inherit run twice, so counters in persistent collections are updated twice and the audit log gets two records.
     - The static files and cached responses that BunkerWeb serves ignore `Range` and `If-Range` and lose `Accept-Ranges`: the client gets the whole response (200 instead of 206). An uncached proxied request still forwards `Range` to the backend. For a path that needs byte ranges, see [Range requests](features.md#modsecurity).
     - A multipart upload with a malformed or duplicated part header is rejected with 400 (`REQBODY_ERROR`, rule 200002), and no part of such a body reaches `ARGS`, `ARGS_POST` or `FILES`.
     - In custom rules, a regex exclusion (`!ARGS:/re/`) removes only targets of the collection it names, and phase 2 rules run even when `SecRequestBodyAccess` is `Off`: a service that turned body access off sees CRS anomaly blocking (rule 949110) for the first time.
+
+    These two releases also change what passes and what a client gets:
+
+    - Refused with 400 (reason `modsecurity-body` in the reports; logged and let through in detect mode):
+        - XML with a `DOCTYPE` internal subset, a version other than `1.0`, or an encoding that is not ASCII-compatible (Shift_JIS, Big5, GBK, UTF-7).
+        - A `multipart/form-data` body with an unquoted boundary that holds characters such as `=`, `:` or `/` (the JavaMail form `----=_Part_...`, already refused when quoted), a part that is itself multipart (an `.mht` file), the boundary inside a line of a part, a `;` after the file name, a backslash in a field name, or `filename=` inside a quoted field name (rule `9800205`).
+        - JSON whose argument names take more than 64 KiB and more than 8 times the body, and multipart forms with many long field names: the names now count against `MODSECURITY_REQ_BODY_NO_FILES_LIMIT`.
+    - A custom `error_page` that points to a named location (`@name`) without `modsecurity off;` is replaced by NGINX's own page for a ModSecurity denial. If that location serves the page itself, add `modsecurity off;` to it. Do not add it to a location that sends the request to a backend (`proxy_pass`): denied requests would reach that backend. A `post_action` location without `modsecurity off;` no longer receives denied requests. The pages set with `ERRORS` are not affected.
+    - Some requests score higher than before (HTML entities without `;`, `multiMatch` rules).
+    - Custom rules: `SERVER_NAME` is lower case without a trailing dot, `REQUEST_URI` and `REQUEST_FILENAME` drop the scheme and host of an absolute target, `FULL_REQUEST` starts with the request line, and `FILES_TMPNAMES` is keyed by the form field name. Some operator, `SecArgumentSeparator` and collection selector forms now load differently or fail to load.
+    - An external `@inspectFile` approver that gives no verdict (it cannot start, its output cannot be read, or it prints nothing) now counts as a match, so a `deny` rule blocks the request.
+    - With `SecParseXmlIntoArgs`, XML attributes now become arguments, and a body that uses a named entity from an external DTD (such as `&nbsp;` in XHTML) is refused with 400.
+    - Among the `modsecurity_rules` and `modsecurity_rules_file` directives of one block, the later `SecRuleEngine`, `SecDefaultAction` or limit now wins. ModSecurity 3.0.17 and 3.0.18 kept the first `SecRuleEngine` and limit. Check your own directives:
+        - In a `server-http` custom configuration, your directive is read before BunkerWeb's rules. A `modsecurity_rules 'SecRuleEngine Off';` there no longer turns inspection off, so requests that passed there can now be blocked. Put `SecRuleEngine Off` in a custom configuration of type `modsec` instead.
+        - In an `http` custom configuration with the global CRS, your directive is read after BunkerWeb's rules. A `modsecurity_rules 'SecRuleEngine Off';` there was ignored. It now turns inspection off on the default server, so requests that were blocked there pass.
 
 !!! warning "Mutual TLS: the Worker reads the client CA bundle and CRL"
 

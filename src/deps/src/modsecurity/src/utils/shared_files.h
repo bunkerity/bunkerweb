@@ -22,6 +22,7 @@
 #include <Windows.h>
 #endif
 
+#include <mutex>
 #include <unordered_map>
 #include <string>
 
@@ -64,6 +65,11 @@ private:
 
     using handlers_map = std::unordered_map<std::string, handler_info>;
     handlers_map m_handlers;
+
+    // fcntl() record locks belong to the process, not to the thread, so
+    // they do not keep two threads of the same process apart. This mutex
+    // serialises the locked section of write() inside the process.
+    std::mutex m_write_mutex;
 
     handlers_map::iterator add_new_handler(
         const std::string &fileName, std::string *error);

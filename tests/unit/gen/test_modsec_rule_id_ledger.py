@@ -107,11 +107,11 @@ def test_nothing_still_names_an_old_bunkerweb_rule_id(path):
 
 def test_the_lua_reason_mapping_accepts_exactly_the_rules_the_confs_stamp():
     lua = (ROOT / "src" / "bw" / "lua" / "bunkerweb" / "utils.lua").read_text(encoding="utf-8")
-    assert 'match("^modsecurity%-body%-(980020[0-4])$")' in lua
+    assert 'match("^modsecurity%-body%-(980020[0-5])$")' in lua
     stamped = set()
     for path in (CORE / "modsecurity" / "confs").rglob("*.modsec"):
         stamped |= set(re.findall(r"tx\.bunkerweb_reason=modsecurity-body-(\d+)", path.read_text(encoding="utf-8")))
-    assert stamped == {f"98002{n:02d}" for n in range(5)}
+    assert stamped == {f"98002{n:02d}" for n in range(6)}
 
 
 @pytest.mark.parametrize("path", PHASE_1_FILES, ids=lambda p: p.name)

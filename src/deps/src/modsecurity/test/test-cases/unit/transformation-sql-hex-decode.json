@@ -1,0 +1,107 @@
+[
+  {
+    "type": "tfn",
+    "name": "sqlHexDecode",
+    "input": "0x3c7363726970743e",
+    "ret": 1,
+    "output": "<script>"
+  },
+  {
+    "type": "tfn",
+    "name": "sqlHexDecode",
+    "input": "0xa3c7363726970743e",
+    "ret": 1,
+    "output": "\n<script>"
+  },
+  {
+    "type": "tfn",
+    "name": "sqlHexDecode",
+    "input": "0x9",
+    "ret": 1,
+    "output": "\t"
+  },
+  {
+    "type": "tfn",
+    "name": "sqlHexDecode",
+    "input": "SELECT 0X94142,0x4344 FROM t",
+    "ret": 1,
+    "output": "SELECT \tAB,CD FROM t"
+  },
+  {
+    "type": "tfn",
+    "name": "sqlHexDecode",
+    "input": "0x414243zz0x4445",
+    "ret": 1,
+    "output": "ABCzzDE"
+  },
+  {
+    "type": "tfn",
+    "name": "sqlHexDecode",
+    "input": "0x 0xg 0x",
+    "ret": 0,
+    "output": "0x 0xg 0x"
+  },
+  {
+    "type": "tfn",
+    "name": "sqlHexDecode",
+    "input": "0x093c62 x",
+    "ret": 1,
+    "output": "\\x09<b x"
+  },
+  {
+    "type": "tfn",
+    "name": "sqlHexDecode",
+    "input": "0x93c62 x",
+    "ret": 1,
+    "output": "\\x09<b x"
+  },
+  {
+    "type": "tfn",
+    "name": "sqlHexDecode",
+    "input": "a 0x9 0XA3c z 0x414",
+    "ret": 1,
+    "output": "a \\x09 \\x0a< z \\x04\\x14"
+  },
+  {
+    "type": "tfn",
+    "name": "sqlHexDecode",
+    "input": "0x0 0x03c",
+    "ret": 1,
+    "output": "\\x00 \\x00<"
+  },
+  {
+    "type": "tfn",
+    "name": "sqlHexDecode",
+    "input": "a0x9",
+    "ret": 1,
+    "output": "a\\x09"
+  },
+  {
+    "type": "tfn",
+    "name": "sqlHexDecode",
+    "input": "0x4142,0x4344",
+    "ret": 1,
+    "output": "AB,CD"
+  },
+  {
+    "type": "tfn",
+    "name": "sqlHexDecode",
+    "input": "0x41420x4344",
+    "ret": 1,
+    "output": "\\x04\\x14 x4344"
+  },
+  {
+    "type": "tfn",
+    "name": "sqlHexDecode",
+    "input": "",
+    "ret": 0,
+    "output": ""
+  },
+  {
+    "type": "tfn",
+    "name": "sqlHexDecode",
+    "input": "a\\x00 0x41",
+    "ret": 1,
+    "output": "a\\x00 A"
+  }
+]

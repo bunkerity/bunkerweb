@@ -159,15 +159,30 @@
 
     设置了 `WHITELIST_COUNTRY` 时，无法解析国家的请求（GeoIP 数据库不可读、地址未知）现在会被拒绝，而不是通过允许列表，且该结果不会被缓存。只使用 `BLACKLIST_COUNTRY` 的服务不变。在依赖允许列表之前，请检查 GeoIP 数据库能否加载（参见 [GeoIP](features.md#geoip) 插件）。
 
-!!! warning "ModSecurity 升级到 v3.0.18，并在 access 阶段检查请求"
+!!! warning "ModSecurity 升级到 v3.0.19，并在 access 阶段检查请求"
 
-    BunkerWeb 附带 ModSecurity v3.0.18 和连接器 ModSecurity-nginx v1.0.5。连接器现在在 access 阶段（位于 Lua 插件之后）而不是 rewrite 阶段检查请求。在依赖自定义规则或 location 之前，请先检查这些变化：
+    BunkerWeb 附带 ModSecurity v3.0.19 和连接器 ModSecurity-nginx v1.0.6，两者均为上游的安全版本。连接器现在在 access 阶段（位于 Lua 插件之后）而不是 rewrite 阶段检查请求。在依赖自定义规则或 location 之前，请先检查这些变化：
 
     - rewrite 阶段中直接作出响应的 `return` 不会被检查。NGINX 在 access 阶段之前拒绝的请求，在 NGINX 为其提供 `error_page` 时会被检查。
     - 内部重定向（`try_files`、`index`、`X-Accel-Redirect`）会在新的事务中，使用其目标 location 的规则重新检查。两个 location 都继承的规则会运行两次，因此持久集合中的计数器会更新两次，审计日志会得到两条记录。
     - BunkerWeb 提供的静态文件和缓存响应会忽略 `Range` 和 `If-Range`，并去掉 `Accept-Ranges`：客户端得到完整响应（200 而不是 206）。未缓存的代理请求仍会把 `Range` 转发给后端。如果某个路径需要字节范围，请参见 [Range 请求](features.md#modsecurity)。
     - 带有格式错误或重复的部分头的 multipart 上传会被拒绝并返回 400（`REQBODY_ERROR`，规则 200002），这类请求体的任何部分都不会进入 `ARGS`、`ARGS_POST` 或 `FILES`。
     - 在自定义规则中，正则排除（`!ARGS:/re/`）只移除它所指集合的目标，并且即使设置了 `SecRequestBodyAccess Off`，阶段 2 的规则也会运行：此前关闭了请求体访问的服务会第一次看到 CRS 异常评分拦截（规则 949110）。
+
+    这两个版本还改变了哪些请求可以通过，以及客户端收到什么：
+
+    - 以下请求以 400 拒绝（报告中的原因为 `modsecurity-body`；检测模式下仅记录并放行）：
+        - 带有 `DOCTYPE` 内部子集、版本不是 `1.0`，或使用与 ASCII 不兼容的编码（Shift_JIS、Big5、GBK、UTF-7）的 XML。
+        - `multipart/form-data` 请求体：未加引号的 boundary 含有 `=`、`:` 或 `/` 等字符（JavaMail 的 `----=_Part_...` 形式；加引号时此前已被拒绝）、某个部分本身也是 multipart（例如 `.mht` 文件）、某部分的行内出现 boundary、文件名后带 `;`、字段名中含反斜杠，或引号内的字段名中含 `filename=`（规则 `9800205`）。
+        - 参数名合计超过 64 KiB 且超过请求体 8 倍的 JSON，以及包含大量长字段名的 multipart 表单：字段名现在计入 `MODSECURITY_REQ_BODY_NO_FILES_LIMIT`。
+    - 指向不含 `modsecurity off;` 的命名 location（`@name`）的自定义 `error_page`，在 ModSecurity 拒绝时会被 NGINX 自带页面替换。如果该 location 自己提供页面，请在其中添加 `modsecurity off;`。不要在把请求转给后端（`proxy_pass`）的 location 中添加：被拒绝的请求会到达该后端。没有 `modsecurity off;` 的 `post_action` location 不再收到被拒绝的请求。用 `ERRORS` 设置的页面不受影响。
+    - 部分请求的评分比以前高（不带 `;` 的 HTML 实体、`multiMatch` 规则）。
+    - 自定义规则：`SERVER_NAME` 为小写且不带结尾的点；`REQUEST_URI` 和 `REQUEST_FILENAME` 去掉绝对形式目标中的协议和主机；`FULL_REQUEST` 以请求行开头；`FILES_TMPNAMES` 按表单字段名索引。某些运算符、`SecArgumentSeparator` 和集合选择器写法的加载结果有变化，或无法再加载。
+    - 外部 `@inspectFile` 检查程序若给不出结论（无法启动、输出无法读取或没有任何输出），现在视为匹配：`deny` 规则会拦截该请求。
+    - 启用 `SecParseXmlIntoArgs` 时，XML 属性现在成为参数；使用外部 DTD 命名实体（例如 XHTML 中的 `&nbsp;`）的请求体以 400 拒绝。
+    - 同一个块内的多条 `modsecurity_rules` 和 `modsecurity_rules_file` 指令中，后面的 `SecRuleEngine`、`SecDefaultAction` 或限制现在生效。ModSecurity 3.0.17 和 3.0.18 保留第一条 `SecRuleEngine` 和限制。请检查您自己的指令：
+        - 在 `server-http` 类型的自定义配置中，您的指令先于 BunkerWeb 的规则被读取。其中的 `modsecurity_rules 'SecRuleEngine Off';` 不再关闭检查：此前在那里放行的请求现在可能被拦截。请改为把 `SecRuleEngine Off` 放进 `modsec` 类型的自定义配置。
+        - 启用全局 CRS 时，在 `http` 类型的自定义配置中，您的指令在 BunkerWeb 的规则之后被读取。其中的 `modsecurity_rules 'SecRuleEngine Off';` 此前被忽略。现在它会关闭默认服务器上的检查：此前在那里被拦截的请求会放行。
 
 !!! warning "双向 TLS：由 Worker 读取客户端 CA 证书包和 CRL"
 

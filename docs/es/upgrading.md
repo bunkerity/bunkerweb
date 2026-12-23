@@ -239,15 +239,30 @@
 
     Con `WHITELIST_COUNTRY` definido, una solicitud cuyo país no se puede resolver (base de datos GeoIP ilegible, dirección desconocida) ahora se deniega en lugar de pasar la lista blanca, y la respuesta no se almacena en caché. Un servicio que solo usa `BLACKLIST_COUNTRY` no cambia. Compruebe que las bases de datos GeoIP se cargan (consulte el plugin [GeoIP](features.md#geoip)) antes de confiar en una lista blanca.
 
-!!! warning "ModSecurity pasa a v3.0.18 e inspecciona en la fase de acceso"
+!!! warning "ModSecurity pasa a v3.0.19 e inspecciona en la fase de acceso"
 
-    BunkerWeb incluye ModSecurity v3.0.18 con el conector ModSecurity-nginx v1.0.5. El conector inspecciona una solicitud en la fase de acceso, después de los plugins Lua, en lugar de la fase de reescritura. Revise estos cambios antes de confiar en reglas o locations personalizadas:
+    BunkerWeb incluye ModSecurity v3.0.19 con el conector ModSecurity-nginx v1.0.6, ambas versiones de seguridad de sus proyectos. El conector inspecciona una solicitud en la fase de acceso, después de los plugins Lua, en lugar de la fase de reescritura. Revise estos cambios antes de confiar en reglas o locations personalizadas:
 
     - Un `return` en la fase de reescritura que responde directamente no se inspecciona. Una solicitud que NGINX rechaza antes de la fase de acceso se inspecciona cuando NGINX sirve un `error_page` para ella.
     - Una redirección interna (`try_files`, `index`, `X-Accel-Redirect`) se vuelve a inspeccionar, en una transacción nueva, con las reglas de su location de destino. Las reglas que heredan ambas locations se ejecutan dos veces, así que los contadores de las colecciones persistentes se actualizan dos veces y el registro de auditoría recibe dos entradas.
     - Los archivos estáticos y las respuestas en caché que sirve BunkerWeb ignoran `Range` e `If-Range` y pierden `Accept-Ranges`: el cliente recibe la respuesta completa (200 en lugar de 206). Una solicitud proxificada sin caché sigue reenviando `Range` al backend. Para una ruta que necesita rangos de bytes, consulte [Solicitudes Range](features.md#modsecurity).
     - Una subida multipart con una cabecera de parte mal formada o duplicada se rechaza con 400 (`REQBODY_ERROR`, regla 200002), y ninguna parte de ese cuerpo llega a `ARGS`, `ARGS_POST` ni `FILES`.
     - En reglas personalizadas, una exclusión por regex (`!ARGS:/re/`) elimina solo los objetivos de la colección que nombra, y las reglas de la fase 2 se ejecutan incluso con `SecRequestBodyAccess Off`: un servicio que había desactivado el acceso al cuerpo ve por primera vez el bloqueo por puntuación de anomalías de CRS (regla 949110).
+
+    Estas dos versiones también cambian lo que pasa y lo que recibe un cliente:
+
+    - Rechazado con un 400 (motivo `modsecurity-body` en los informes; en modo detección solo se registra y pasa):
+        - XML con un subconjunto interno `DOCTYPE`, una versión distinta de `1.0` o una codificación incompatible con ASCII (Shift_JIS, Big5, GBK, UTF-7).
+        - Un cuerpo `multipart/form-data` con un delimitador sin comillas que contiene caracteres como `=`, `:` o `/` (la forma de JavaMail `----=_Part_...`, ya rechazada entre comillas), una parte que a su vez es multipart (un archivo `.mht`), el delimitador en medio de una línea de una parte, un `;` después del nombre de archivo, una barra invertida en el nombre de un campo, o `filename=` dentro de un nombre de campo entre comillas (regla `9800205`).
+        - JSON cuyos nombres de argumentos ocupan más de 64 KiB y más de 8 veces el cuerpo, y formularios multipart con muchos nombres de campo largos: los nombres cuentan ahora para `MODSECURITY_REQ_BODY_NO_FILES_LIMIT`.
+    - Una `error_page` personalizada que apunta a una location con nombre (`@nombre`) sin `modsecurity off;` se sustituye por la página de NGINX cuando ModSecurity deniega. Si esa location sirve la página por sí misma, añada `modsecurity off;` en ella. No lo añada en una location que envía la solicitud a un backend (`proxy_pass`): las solicitudes denegadas llegarían a ese backend. Una location de `post_action` sin `modsecurity off;` ya no recibe las solicitudes denegadas. Las páginas definidas con `ERRORS` no cambian.
+    - Algunas solicitudes obtienen una puntuación mayor que antes (entidades HTML sin `;`, reglas `multiMatch`).
+    - Reglas personalizadas: `SERVER_NAME` va en minúsculas y sin punto final, `REQUEST_URI` y `REQUEST_FILENAME` omiten el esquema y el host de un destino absoluto, `FULL_REQUEST` empieza por la línea de solicitud y `FILES_TMPNAMES` se indexa por el nombre del campo del formulario. Algunas formas de operador, de `SecArgumentSeparator` y de selector de colección se cargan de otra manera o dejan de cargarse.
+    - Un programa externo de `@inspectFile` que no da veredicto (no arranca, su salida no se puede leer o no escribe nada) ahora cuenta como coincidencia: una regla `deny` bloquea la solicitud.
+    - Con `SecParseXmlIntoArgs`, los atributos XML pasan a ser argumentos, y un cuerpo que usa una entidad con nombre de una DTD externa (como `&nbsp;` en XHTML) se rechaza con un 400.
+    - Entre las directivas `modsecurity_rules` y `modsecurity_rules_file` de un mismo bloque, ahora gana el `SecRuleEngine`, `SecDefaultAction` o límite posterior. ModSecurity 3.0.17 y 3.0.18 conservaban el primer `SecRuleEngine` y el primer límite. Revise sus propias directivas:
+        - En una configuración personalizada de tipo `server-http`, su directiva se lee antes que las reglas de BunkerWeb. Un `modsecurity_rules 'SecRuleEngine Off';` ahí ya no desactiva la inspección: las solicitudes que pasaban ahí ahora pueden bloquearse. Ponga `SecRuleEngine Off` en una configuración personalizada de tipo `modsec`.
+        - En una configuración personalizada de tipo `http` con el CRS global, su directiva se lee después de las reglas de BunkerWeb. Un `modsecurity_rules 'SecRuleEngine Off';` ahí se ignoraba. Ahora desactiva la inspección en el servidor por defecto: las solicitudes que se bloqueaban ahí pasan.
 
 !!! warning "TLS mutuo: el Worker lee el paquete de CA de clientes y la CRL"
 

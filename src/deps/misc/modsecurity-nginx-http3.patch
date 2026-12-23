@@ -1,18 +1,6 @@
 --- a/src/ngx_http_modsecurity_access.c
 +++ b/src/ngx_http_modsecurity_access.c
-@@ -641,6 +641,11 @@
-                 http_version = "2.0";
-                 break;
- #endif
-+#if defined(NGX_HTTP_VERSION_30)
-+            case NGX_HTTP_VERSION_30 :
-+                http_version = "3.0";
-+                break;
-+#endif
-             default :
-                 http_version = ngx_str_to_char(r->http_protocol, r->pool);
-                 if (http_version == (char*)-1) {
-@@ -762,6 +767,20 @@
+@@ -1002,6 +1002,20 @@
          ngx_list_part_t *part = &r->headers_in.headers.part;
          ngx_table_elt_t *data = part->elts;
          ngx_uint_t i = 0;

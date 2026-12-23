@@ -192,15 +192,30 @@ Si l'une des deux est absente ou inactive, consultez [Les jobs ne s'exécutent j
 
     Avec `WHITELIST_COUNTRY` défini, une requête dont le pays ne peut pas être déterminé (base GeoIP illisible, adresse inconnue) est désormais refusée au lieu de passer la liste d'autorisation, et la réponse n'est pas mise en cache. Un service qui n'utilise que `BLACKLIST_COUNTRY` reste inchangé. Vérifiez que les bases GeoIP se chargent (voir le plugin [GeoIP](features.md#geoip)) avant de vous appuyer sur une liste d'autorisation.
 
-!!! warning "ModSecurity passe en v3.0.18 et inspecte dans la phase d'accès"
+!!! warning "ModSecurity passe en v3.0.19 et inspecte dans la phase d'accès"
 
-    BunkerWeb fournit ModSecurity v3.0.18 avec le connecteur ModSecurity-nginx v1.0.5. Le connecteur inspecte une requête dans la phase d'accès, après les plugins Lua, au lieu de la phase de réécriture. Vérifiez ces changements avant de vous appuyer sur des règles ou des locations personnalisées :
+    BunkerWeb fournit ModSecurity v3.0.19 avec le connecteur ModSecurity-nginx v1.0.6, deux versions de sécurité publiées en amont. Le connecteur inspecte une requête dans la phase d'accès, après les plugins Lua, au lieu de la phase de réécriture. Vérifiez ces changements avant de vous appuyer sur des règles ou des locations personnalisées :
 
     - Un `return` de la phase de réécriture qui répond directement n'est pas inspecté. Une requête que NGINX rejette avant la phase d'accès est inspectée lorsque NGINX sert une `error_page` pour elle.
     - Une redirection interne (`try_files`, `index`, `X-Accel-Redirect`) est de nouveau inspectée, dans une nouvelle transaction, avec les règles de sa location cible. Les règles que les deux locations héritent s'exécutent deux fois : les compteurs des collections persistantes sont mis à jour deux fois et le journal d'audit reçoit deux enregistrements.
     - Les fichiers statiques et les réponses en cache que sert BunkerWeb ignorent `Range` et `If-Range` et perdent `Accept-Ranges` : le client reçoit la réponse complète (200 au lieu de 206). Une requête proxifiée non mise en cache transmet toujours `Range` au backend. Pour un chemin qui a besoin de plages d'octets, voir [Requêtes Range](features.md#modsecurity).
     - Un téléversement multipart dont un en-tête de partie est mal formé ou dupliqué est rejeté avec un code 400 (`REQBODY_ERROR`, règle 200002), et aucune partie d'un tel corps n'atteint `ARGS`, `ARGS_POST` ni `FILES`.
     - Dans les règles personnalisées, une exclusion par regex (`!ARGS:/re/`) ne retire que les cibles de la collection qu'elle nomme, et les règles de la phase 2 s'exécutent même avec `SecRequestBodyAccess Off` : un service qui avait désactivé l'accès au corps voit pour la première fois le blocage par score d'anomalie du CRS (règle 949110).
+
+    Ces deux versions changent aussi ce qui passe et ce que reçoit un client :
+
+    - Refusés avec un 400 (raison `modsecurity-body` dans les rapports ; journalisés et laissés passer en mode détection) :
+        - Un XML avec un sous-ensemble interne `DOCTYPE`, une version autre que `1.0`, ou un encodage incompatible avec l'ASCII (Shift_JIS, Big5, GBK, UTF-7).
+        - Un corps `multipart/form-data` avec une frontière sans guillemets contenant des caractères comme `=`, `:` ou `/` (la forme JavaMail `----=_Part_...`, déjà refusée entre guillemets), une partie elle-même multipart (un fichier `.mht`), la frontière au milieu d'une ligne d'une partie, un `;` après le nom de fichier, une barre oblique inverse dans un nom de champ, ou `filename=` dans un nom de champ entre guillemets (règle `9800205`).
+        - Un JSON dont les noms d'arguments dépassent 64 Kio et 8 fois la taille du corps, et les formulaires multipart aux nombreux noms de champs longs : les noms comptent désormais dans `MODSECURITY_REQ_BODY_NO_FILES_LIMIT`.
+    - Une `error_page` personnalisée qui désigne une location nommée (`@nom`) sans `modsecurity off;` est remplacée par la page de NGINX lors d'un refus de ModSecurity. Si cette location sert elle-même la page, ajoutez-y `modsecurity off;`. Ne l'ajoutez pas à une location qui transmet la requête à un backend (`proxy_pass`) : les requêtes refusées atteindraient ce backend. Une location `post_action` sans `modsecurity off;` ne reçoit plus les requêtes refusées. Les pages définies avec `ERRORS` ne sont pas concernées.
+    - Certaines requêtes obtiennent un score plus élevé qu'avant (entités HTML sans `;`, règles `multiMatch`).
+    - Règles personnalisées : `SERVER_NAME` est en minuscules sans point final, `REQUEST_URI` et `REQUEST_FILENAME` retirent le schéma et l'hôte d'une cible absolue, `FULL_REQUEST` commence par la ligne de requête et `FILES_TMPNAMES` est indexé par le nom du champ de formulaire. Certaines formes d'opérateur, de `SecArgumentSeparator` et de sélecteur de collection se chargent différemment ou ne se chargent plus.
+    - Un programme externe `@inspectFile` qui ne rend pas de verdict (il ne démarre pas, sa sortie est illisible ou il n'écrit rien) compte désormais comme une correspondance : une règle `deny` bloque la requête.
+    - Avec `SecParseXmlIntoArgs`, les attributs XML deviennent des arguments, et un corps qui utilise une entité nommée d'une DTD externe (comme `&nbsp;` en XHTML) est refusé avec un 400.
+    - Parmi les directives `modsecurity_rules` et `modsecurity_rules_file` d'un même bloc, la dernière valeur de `SecRuleEngine`, de `SecDefaultAction` ou d'une limite l'emporte désormais. ModSecurity 3.0.17 et 3.0.18 gardaient le premier `SecRuleEngine` et la première limite. Vérifiez vos propres directives :
+        - Dans une configuration personnalisée de type `server-http`, votre directive est lue avant les règles de BunkerWeb. Un `modsecurity_rules 'SecRuleEngine Off';` n'y désactive plus l'inspection : les requêtes qui y passaient peuvent désormais être bloquées. Placez plutôt `SecRuleEngine Off` dans une configuration personnalisée de type `modsec`.
+        - Dans une configuration personnalisée de type `http` avec le CRS global, votre directive est lue après les règles de BunkerWeb. Un `modsecurity_rules 'SecRuleEngine Off';` y était ignoré. Il désactive désormais l'inspection sur le serveur par défaut : les requêtes qui y étaient bloquées passent.
 
 !!! warning "TLS mutuel : le Worker lit le bundle d'AC client et la CRL"
 

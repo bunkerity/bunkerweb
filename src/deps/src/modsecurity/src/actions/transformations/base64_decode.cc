@@ -26,8 +26,12 @@ namespace modsecurity::actions::transformations {
 bool Base64Decode::transform(std::string &value, const Transaction *trans) const {
     if (value.empty()) return false;
 
+    // Decode the whole value with the decoder of base64DecodeExt, over the
+    // standard alphabet only: bytes outside it, including '=', NUL, '-' and
+    // '_', are skipped instead of ending decoding or leaving the value
+    // encoded. Utils::Base64::decode() stays strict for its other callers.
     std::string transformedValue;
-    if (!Utils::Base64::decode(value, &transformedValue)) {
+    if (!Utils::Base64::decode_forgiven_std(value, &transformedValue)) {
         return false;
     }
 

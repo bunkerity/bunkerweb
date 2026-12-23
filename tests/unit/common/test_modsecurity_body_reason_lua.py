@@ -6,7 +6,7 @@ tell a malformed body from any other BunkerWeb refusal. The conf now stamps
 ``modsecurity-body-<id>`` and ``get_reason`` turns it into the reason ``modsecurity-body`` with the
 rule id as data. Two properties matter:
 
-* only 9800200 through 9800204 map; any other ``modsecurity_reason`` value keeps today's behaviour, so a
+* only 9800200 through 9800205 map; any other ``modsecurity_reason`` value keeps today's behaviour, so a
   client cannot pick its own reason through a crafted value;
 * the BunkerNet plugin must not push such a denial to the shared database (a parser error is not
   evidence of an attack).
@@ -103,7 +103,7 @@ print(reason, #data.ids, data.ids[1], mode)
         assert out == f"modsecurity-body\t1\t{rule_id}\tblock"
 
     @pytest.mark.parametrize(
-        "value", ["modsecurity-body-9800205", "modsecurity-body-9800199", "modsecurity-body-98002000", "modsecurity-body-", "xmodsecurity-body-9800200"]
+        "value", ["modsecurity-body-9800206", "modsecurity-body-9800199", "modsecurity-body-98002000", "modsecurity-body-", "xmodsecurity-body-9800200"]
     )
     def test_any_other_value_keeps_the_unmapped_behaviour(self, value):
         # not a mapped id: falls through to the unknown-denial arm (status == deny status)

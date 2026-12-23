@@ -87,6 +87,13 @@ void Operator::reportRegexCompileError(Transaction *transaction,
 void Operator::reportRegexSearchError(Transaction *transaction,
     const Utils::Regex &re, Utils::RegexResult result,
     const std::string &opName) {
+    reportRegexSearchError(transaction, re.pattern, result, opName);
+}
+
+
+void Operator::reportRegexSearchError(Transaction *transaction,
+    const std::string &pattern, Utils::RegexResult result,
+    const std::string &opName) {
     if (transaction == nullptr) {
         return;
     }
@@ -104,7 +111,7 @@ void Operator::reportRegexSearchError(Transaction *transaction,
 
     ms_dbg_a(transaction, 1, opName + ": regex error '"
         + (match_limit ? "MATCH_LIMIT" : "OTHER")
-        + "' for pattern '" + re.pattern + "'");
+        + "' for pattern '" + pattern + "'");
 }
 
 

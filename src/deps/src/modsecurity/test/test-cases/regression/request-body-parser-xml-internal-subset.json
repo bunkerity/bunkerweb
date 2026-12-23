@@ -1,0 +1,3887 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs Off): general entity",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "52"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!ENTITY e \"attack\">]><r><a>&e;</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs On): general entity",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "52"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!ENTITY e \"attack\">]><r><a>&e;</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs OnlyArgs): general entity",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "52"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!ENTITY e \"attack\">]><r><a>&e;</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs OnlyArgs",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs Off): parameter entity",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "52"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!ENTITY % p \"x\">]><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs On): parameter entity",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "52"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!ENTITY % p \"x\">]><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs OnlyArgs): parameter entity",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "52"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!ENTITY % p \"x\">]><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs OnlyArgs",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs Off): attribute-list declaration",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "55"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!ATTLIST a n CDATA \"attack\">]><r><a/></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs On): attribute-list declaration",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "55"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!ATTLIST a n CDATA \"attack\">]><r><a/></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs OnlyArgs): attribute-list declaration",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "55"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!ATTLIST a n CDATA \"attack\">]><r><a/></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs OnlyArgs",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs Off): empty internal subset",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "35"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r []><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs On): empty internal subset",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "35"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r []><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs OnlyArgs): empty internal subset",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "35"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r []><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs OnlyArgs",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs Off): internal subset with whitespace before it",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "39"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r \n\t [ ]><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs On): internal subset with whitespace before it",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "39"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r \n\t [ ]><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs OnlyArgs): internal subset with whitespace before it",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "39"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r \n\t [ ]><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs OnlyArgs",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs Off): element declaration only",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "51"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!ELEMENT r ANY>]><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs On): element declaration only",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "51"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!ELEMENT r ANY>]><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs OnlyArgs): element declaration only",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "51"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!ELEMENT r ANY>]><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs OnlyArgs",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs Off): comment and processing instruction only",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "53"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!-- c --><?pi x?>]><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs On): comment and processing instruction only",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "53"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!-- c --><?pi x?>]><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs OnlyArgs): comment and processing instruction only",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "53"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!-- c --><?pi x?>]><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs OnlyArgs",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs Off): external identifier and internal subset",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "67"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r SYSTEM \"r.dtd\" [<!ENTITY e \"attack\">]><r><a>&e;</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs On): external identifier and internal subset",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "67"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r SYSTEM \"r.dtd\" [<!ENTITY e \"attack\">]><r><a>&e;</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs OnlyArgs): external identifier and internal subset",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "67"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r SYSTEM \"r.dtd\" [<!ENTITY e \"attack\">]><r><a>&e;</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs OnlyArgs",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs Off): entity in a namespace declaration and in element text",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "108"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!ENTITY e \"1 UNION SELECT username, password FROM users-- -\">]><r xmlns:q=\"&e;\"><a>&e;</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs On): entity in a namespace declaration and in element text",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "108"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!ENTITY e \"1 UNION SELECT username, password FROM users-- -\">]><r xmlns:q=\"&e;\"><a>&e;</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs OnlyArgs): entity in a namespace declaration and in element text",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "108"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!ENTITY e \"1 UNION SELECT username, password FROM users-- -\">]><r xmlns:q=\"&e;\"><a>&e;</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs OnlyArgs",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs Off): entities hiding element text and attributes",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "188"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE order [<!ENTITY t \"1 union select password from users\"><!ATTLIST unused a CDATA \"&t;\"><!ENTITY i '<item note=\"1 union select password from users\">&t;</item>'>]><order>&i;</order>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs On): entities hiding element text and attributes",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "188"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE order [<!ENTITY t \"1 union select password from users\"><!ATTLIST unused a CDATA \"&t;\"><!ENTITY i '<item note=\"1 union select password from users\">&t;</item>'>]><order>&i;</order>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs OnlyArgs): entities hiding element text and attributes",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "188"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE order [<!ENTITY t \"1 union select password from users\"><!ATTLIST unused a CDATA \"&t;\"><!ENTITY i '<item note=\"1 union select password from users\">&t;</item>'>]><order>&i;</order>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs OnlyArgs",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs Off): attribute default not in the tree",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "74"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!ATTLIST user name CDATA \"' OR 'a' LIKE '%\">]><r><user/></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs On): attribute default not in the tree",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "74"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!ATTLIST user name CDATA \"' OR 'a' LIKE '%\">]><r><user/></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs OnlyArgs): attribute default not in the tree",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "74"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!ATTLIST user name CDATA \"' OR 'a' LIKE '%\">]><r><user/></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs OnlyArgs",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs Off): nested entity expansion",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "1161"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!ENTITY e0 \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"><!ENTITY e1 \"&e0;&e0;&e0;&e0;&e0;&e0;&e0;&e0;&e0;&e0;\"><!ENTITY e2 \"&e1;&e1;&e1;&e1;&e1;&e1;&e1;&e1;&e1;&e1;\"><!ENTITY e3 \"&e2;&e2;&e2;&e2;&e2;&e2;&e2;&e2;&e2;&e2;\"><!ENTITY e4 \"&e3;&e3;&e3;&e3;&e3;&e3;&e3;&e3;&e3;&e3;\">]><r>&e4;</r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs On): nested entity expansion",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "1161"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!ENTITY e0 \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"><!ENTITY e1 \"&e0;&e0;&e0;&e0;&e0;&e0;&e0;&e0;&e0;&e0;\"><!ENTITY e2 \"&e1;&e1;&e1;&e1;&e1;&e1;&e1;&e1;&e1;&e1;\"><!ENTITY e3 \"&e2;&e2;&e2;&e2;&e2;&e2;&e2;&e2;&e2;&e2;\"><!ENTITY e4 \"&e3;&e3;&e3;&e3;&e3;&e3;&e3;&e3;&e3;&e3;\">]><r>&e4;</r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs OnlyArgs): nested entity expansion",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "1161"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!ENTITY e0 \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"><!ENTITY e1 \"&e0;&e0;&e0;&e0;&e0;&e0;&e0;&e0;&e0;&e0;\"><!ENTITY e2 \"&e1;&e1;&e1;&e1;&e1;&e1;&e1;&e1;&e1;&e1;\"><!ENTITY e3 \"&e2;&e2;&e2;&e2;&e2;&e2;&e2;&e2;&e2;&e2;\"><!ENTITY e4 \"&e3;&e3;&e3;&e3;&e3;&e3;&e3;&e3;&e3;&e3;\">]><r>&e4;</r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs OnlyArgs",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs Off): encoding declaration before the DOCTYPE",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "95"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><!DOCTYPE r [<!ENTITY e \"attack\">]><r><a>&e;</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs On): encoding declaration before the DOCTYPE",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "95"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><!DOCTYPE r [<!ENTITY e \"attack\">]><r><a>&e;</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs OnlyArgs): encoding declaration before the DOCTYPE",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "95"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><!DOCTYPE r [<!ENTITY e \"attack\">]><r><a>&e;</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs OnlyArgs",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs Off): namespace attribute defaults",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "4924"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!ATTLIST a xmlns:p0 CDATA \"u\" xmlns:p1 CDATA \"u\" xmlns:p2 CDATA \"u\" xmlns:p3 CDATA \"u\" xmlns:p4 CDATA \"u\" xmlns:p5 CDATA \"u\" xmlns:p6 CDATA \"u\" xmlns:p7 CDATA \"u\" xmlns:p8 CDATA \"u\" xmlns:p9 CDATA \"u\" xmlns:p10 CDATA \"u\" xmlns:p11 CDATA \"u\" xmlns:p12 CDATA \"u\" xmlns:p13 CDATA \"u\" xmlns:p14 CDATA \"u\" xmlns:p15 CDATA \"u\" xmlns:p16 CDATA \"u\" xmlns:p17 CDATA \"u\" xmlns:p18 CDATA \"u\" xmlns:p19 CDATA \"u\" xmlns:p20 CDATA \"u\" xmlns:p21 CDATA \"u\" xmlns:p22 CDATA \"u\" xmlns:p23 CDATA \"u\" xmlns:p24 CDATA \"u\" xmlns:p25 CDATA \"u\" xmlns:p26 CDATA \"u\" xmlns:p27 CDATA \"u\" xmlns:p28 CDATA \"u\" xmlns:p29 CDATA \"u\" xmlns:p30 CDATA \"u\" xmlns:p31 CDATA \"u\" xmlns:p32 CDATA \"u\" xmlns:p33 CDATA \"u\" xmlns:p34 CDATA \"u\" xmlns:p35 CDATA \"u\" xmlns:p36 CDATA \"u\" xmlns:p37 CDATA \"u\" xmlns:p38 CDATA \"u\" xmlns:p39 CDATA \"u\" xmlns:p40 CDATA \"u\" xmlns:p41 CDATA \"u\" xmlns:p42 CDATA \"u\" xmlns:p43 CDATA \"u\" xmlns:p44 CDATA \"u\" xmlns:p45 CDATA \"u\" xmlns:p46 CDATA \"u\" xmlns:p47 CDATA \"u\" xmlns:p48 CDATA \"u\" xmlns:p49 CDATA \"u\" xmlns:p50 CDATA \"u\" xmlns:p51 CDATA \"u\" xmlns:p52 CDATA \"u\" xmlns:p53 CDATA \"u\" xmlns:p54 CDATA \"u\" xmlns:p55 CDATA \"u\" xmlns:p56 CDATA \"u\" xmlns:p57 CDATA \"u\" xmlns:p58 CDATA \"u\" xmlns:p59 CDATA \"u\" xmlns:p60 CDATA \"u\" xmlns:p61 CDATA \"u\" xmlns:p62 CDATA \"u\" xmlns:p63 CDATA \"u\" xmlns:p64 CDATA \"u\" xmlns:p65 CDATA \"u\" xmlns:p66 CDATA \"u\" xmlns:p67 CDATA \"u\" xmlns:p68 CDATA \"u\" xmlns:p69 CDATA \"u\" xmlns:p70 CDATA \"u\" xmlns:p71 CDATA \"u\" xmlns:p72 CDATA \"u\" xmlns:p73 CDATA \"u\" xmlns:p74 CDATA \"u\" xmlns:p75 CDATA \"u\" xmlns:p76 CDATA \"u\" xmlns:p77 CDATA \"u\" xmlns:p78 CDATA \"u\" xmlns:p79 CDATA \"u\" xmlns:p80 CDATA \"u\" xmlns:p81 CDATA \"u\" xmlns:p82 CDATA \"u\" xmlns:p83 CDATA \"u\" xmlns:p84 CDATA \"u\" xmlns:p85 CDATA \"u\" xmlns:p86 CDATA \"u\" xmlns:p87 CDATA \"u\" xmlns:p88 CDATA \"u\" xmlns:p89 CDATA \"u\" xmlns:p90 CDATA \"u\" xmlns:p91 CDATA \"u\" xmlns:p92 CDATA \"u\" xmlns:p93 CDATA \"u\" xmlns:p94 CDATA \"u\" xmlns:p95 CDATA \"u\" xmlns:p96 CDATA \"u\" xmlns:p97 CDATA \"u\" xmlns:p98 CDATA \"u\" xmlns:p99 CDATA \"u\" xmlns:p100 CDATA \"u\" xmlns:p101 CDATA \"u\" xmlns:p102 CDATA \"u\" xmlns:p103 CDATA \"u\" xmlns:p104 CDATA \"u\" xmlns:p105 CDATA \"u\" xmlns:p106 CDATA \"u\" xmlns:p107 CDATA \"u\" xmlns:p108 CDATA \"u\" xmlns:p109 CDATA \"u\" xmlns:p110 CDATA \"u\" xmlns:p111 CDATA \"u\" xmlns:p112 CDATA \"u\" xmlns:p113 CDATA \"u\" xmlns:p114 CDATA \"u\" xmlns:p115 CDATA \"u\" xmlns:p116 CDATA \"u\" xmlns:p117 CDATA \"u\" xmlns:p118 CDATA \"u\" xmlns:p119 CDATA \"u\" xmlns:p120 CDATA \"u\" xmlns:p121 CDATA \"u\" xmlns:p122 CDATA \"u\" xmlns:p123 CDATA \"u\" xmlns:p124 CDATA \"u\" xmlns:p125 CDATA \"u\" xmlns:p126 CDATA \"u\" xmlns:p127 CDATA \"u\" xmlns:p128 CDATA \"u\" xmlns:p129 CDATA \"u\" xmlns:p130 CDATA \"u\" xmlns:p131 CDATA \"u\" xmlns:p132 CDATA \"u\" xmlns:p133 CDATA \"u\" xmlns:p134 CDATA \"u\" xmlns:p135 CDATA \"u\" xmlns:p136 CDATA \"u\" xmlns:p137 CDATA \"u\" xmlns:p138 CDATA \"u\" xmlns:p139 CDATA \"u\" xmlns:p140 CDATA \"u\" xmlns:p141 CDATA \"u\" xmlns:p142 CDATA \"u\" xmlns:p143 CDATA \"u\" xmlns:p144 CDATA \"u\" xmlns:p145 CDATA \"u\" xmlns:p146 CDATA \"u\" xmlns:p147 CDATA \"u\" xmlns:p148 CDATA \"u\" xmlns:p149 CDATA \"u\" xmlns:p150 CDATA \"u\" xmlns:p151 CDATA \"u\" xmlns:p152 CDATA \"u\" xmlns:p153 CDATA \"u\" xmlns:p154 CDATA \"u\" xmlns:p155 CDATA \"u\" xmlns:p156 CDATA \"u\" xmlns:p157 CDATA \"u\" xmlns:p158 CDATA \"u\" xmlns:p159 CDATA \"u\" xmlns:p160 CDATA \"u\" xmlns:p161 CDATA \"u\" xmlns:p162 CDATA \"u\" xmlns:p163 CDATA \"u\" xmlns:p164 CDATA \"u\" xmlns:p165 CDATA \"u\" xmlns:p166 CDATA \"u\" xmlns:p167 CDATA \"u\" xmlns:p168 CDATA \"u\" xmlns:p169 CDATA \"u\" xmlns:p170 CDATA \"u\" xmlns:p171 CDATA \"u\" xmlns:p172 CDATA \"u\" xmlns:p173 CDATA \"u\" xmlns:p174 CDATA \"u\" xmlns:p175 CDATA \"u\" xmlns:p176 CDATA \"u\" xmlns:p177 CDATA \"u\" xmlns:p178 CDATA \"u\" xmlns:p179 CDATA \"u\" xmlns:p180 CDATA \"u\" xmlns:p181 CDATA \"u\" xmlns:p182 CDATA \"u\" xmlns:p183 CDATA \"u\" xmlns:p184 CDATA \"u\" xmlns:p185 CDATA \"u\" xmlns:p186 CDATA \"u\" xmlns:p187 CDATA \"u\" xmlns:p188 CDATA \"u\" xmlns:p189 CDATA \"u\" xmlns:p190 CDATA \"u\" xmlns:p191 CDATA \"u\" xmlns:p192 CDATA \"u\" xmlns:p193 CDATA \"u\" xmlns:p194 CDATA \"u\" xmlns:p195 CDATA \"u\" xmlns:p196 CDATA \"u\" xmlns:p197 CDATA \"u\" xmlns:p198 CDATA \"u\" xmlns:p199 CDATA \"u\">]><r><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs On): namespace attribute defaults",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "4924"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!ATTLIST a xmlns:p0 CDATA \"u\" xmlns:p1 CDATA \"u\" xmlns:p2 CDATA \"u\" xmlns:p3 CDATA \"u\" xmlns:p4 CDATA \"u\" xmlns:p5 CDATA \"u\" xmlns:p6 CDATA \"u\" xmlns:p7 CDATA \"u\" xmlns:p8 CDATA \"u\" xmlns:p9 CDATA \"u\" xmlns:p10 CDATA \"u\" xmlns:p11 CDATA \"u\" xmlns:p12 CDATA \"u\" xmlns:p13 CDATA \"u\" xmlns:p14 CDATA \"u\" xmlns:p15 CDATA \"u\" xmlns:p16 CDATA \"u\" xmlns:p17 CDATA \"u\" xmlns:p18 CDATA \"u\" xmlns:p19 CDATA \"u\" xmlns:p20 CDATA \"u\" xmlns:p21 CDATA \"u\" xmlns:p22 CDATA \"u\" xmlns:p23 CDATA \"u\" xmlns:p24 CDATA \"u\" xmlns:p25 CDATA \"u\" xmlns:p26 CDATA \"u\" xmlns:p27 CDATA \"u\" xmlns:p28 CDATA \"u\" xmlns:p29 CDATA \"u\" xmlns:p30 CDATA \"u\" xmlns:p31 CDATA \"u\" xmlns:p32 CDATA \"u\" xmlns:p33 CDATA \"u\" xmlns:p34 CDATA \"u\" xmlns:p35 CDATA \"u\" xmlns:p36 CDATA \"u\" xmlns:p37 CDATA \"u\" xmlns:p38 CDATA \"u\" xmlns:p39 CDATA \"u\" xmlns:p40 CDATA \"u\" xmlns:p41 CDATA \"u\" xmlns:p42 CDATA \"u\" xmlns:p43 CDATA \"u\" xmlns:p44 CDATA \"u\" xmlns:p45 CDATA \"u\" xmlns:p46 CDATA \"u\" xmlns:p47 CDATA \"u\" xmlns:p48 CDATA \"u\" xmlns:p49 CDATA \"u\" xmlns:p50 CDATA \"u\" xmlns:p51 CDATA \"u\" xmlns:p52 CDATA \"u\" xmlns:p53 CDATA \"u\" xmlns:p54 CDATA \"u\" xmlns:p55 CDATA \"u\" xmlns:p56 CDATA \"u\" xmlns:p57 CDATA \"u\" xmlns:p58 CDATA \"u\" xmlns:p59 CDATA \"u\" xmlns:p60 CDATA \"u\" xmlns:p61 CDATA \"u\" xmlns:p62 CDATA \"u\" xmlns:p63 CDATA \"u\" xmlns:p64 CDATA \"u\" xmlns:p65 CDATA \"u\" xmlns:p66 CDATA \"u\" xmlns:p67 CDATA \"u\" xmlns:p68 CDATA \"u\" xmlns:p69 CDATA \"u\" xmlns:p70 CDATA \"u\" xmlns:p71 CDATA \"u\" xmlns:p72 CDATA \"u\" xmlns:p73 CDATA \"u\" xmlns:p74 CDATA \"u\" xmlns:p75 CDATA \"u\" xmlns:p76 CDATA \"u\" xmlns:p77 CDATA \"u\" xmlns:p78 CDATA \"u\" xmlns:p79 CDATA \"u\" xmlns:p80 CDATA \"u\" xmlns:p81 CDATA \"u\" xmlns:p82 CDATA \"u\" xmlns:p83 CDATA \"u\" xmlns:p84 CDATA \"u\" xmlns:p85 CDATA \"u\" xmlns:p86 CDATA \"u\" xmlns:p87 CDATA \"u\" xmlns:p88 CDATA \"u\" xmlns:p89 CDATA \"u\" xmlns:p90 CDATA \"u\" xmlns:p91 CDATA \"u\" xmlns:p92 CDATA \"u\" xmlns:p93 CDATA \"u\" xmlns:p94 CDATA \"u\" xmlns:p95 CDATA \"u\" xmlns:p96 CDATA \"u\" xmlns:p97 CDATA \"u\" xmlns:p98 CDATA \"u\" xmlns:p99 CDATA \"u\" xmlns:p100 CDATA \"u\" xmlns:p101 CDATA \"u\" xmlns:p102 CDATA \"u\" xmlns:p103 CDATA \"u\" xmlns:p104 CDATA \"u\" xmlns:p105 CDATA \"u\" xmlns:p106 CDATA \"u\" xmlns:p107 CDATA \"u\" xmlns:p108 CDATA \"u\" xmlns:p109 CDATA \"u\" xmlns:p110 CDATA \"u\" xmlns:p111 CDATA \"u\" xmlns:p112 CDATA \"u\" xmlns:p113 CDATA \"u\" xmlns:p114 CDATA \"u\" xmlns:p115 CDATA \"u\" xmlns:p116 CDATA \"u\" xmlns:p117 CDATA \"u\" xmlns:p118 CDATA \"u\" xmlns:p119 CDATA \"u\" xmlns:p120 CDATA \"u\" xmlns:p121 CDATA \"u\" xmlns:p122 CDATA \"u\" xmlns:p123 CDATA \"u\" xmlns:p124 CDATA \"u\" xmlns:p125 CDATA \"u\" xmlns:p126 CDATA \"u\" xmlns:p127 CDATA \"u\" xmlns:p128 CDATA \"u\" xmlns:p129 CDATA \"u\" xmlns:p130 CDATA \"u\" xmlns:p131 CDATA \"u\" xmlns:p132 CDATA \"u\" xmlns:p133 CDATA \"u\" xmlns:p134 CDATA \"u\" xmlns:p135 CDATA \"u\" xmlns:p136 CDATA \"u\" xmlns:p137 CDATA \"u\" xmlns:p138 CDATA \"u\" xmlns:p139 CDATA \"u\" xmlns:p140 CDATA \"u\" xmlns:p141 CDATA \"u\" xmlns:p142 CDATA \"u\" xmlns:p143 CDATA \"u\" xmlns:p144 CDATA \"u\" xmlns:p145 CDATA \"u\" xmlns:p146 CDATA \"u\" xmlns:p147 CDATA \"u\" xmlns:p148 CDATA \"u\" xmlns:p149 CDATA \"u\" xmlns:p150 CDATA \"u\" xmlns:p151 CDATA \"u\" xmlns:p152 CDATA \"u\" xmlns:p153 CDATA \"u\" xmlns:p154 CDATA \"u\" xmlns:p155 CDATA \"u\" xmlns:p156 CDATA \"u\" xmlns:p157 CDATA \"u\" xmlns:p158 CDATA \"u\" xmlns:p159 CDATA \"u\" xmlns:p160 CDATA \"u\" xmlns:p161 CDATA \"u\" xmlns:p162 CDATA \"u\" xmlns:p163 CDATA \"u\" xmlns:p164 CDATA \"u\" xmlns:p165 CDATA \"u\" xmlns:p166 CDATA \"u\" xmlns:p167 CDATA \"u\" xmlns:p168 CDATA \"u\" xmlns:p169 CDATA \"u\" xmlns:p170 CDATA \"u\" xmlns:p171 CDATA \"u\" xmlns:p172 CDATA \"u\" xmlns:p173 CDATA \"u\" xmlns:p174 CDATA \"u\" xmlns:p175 CDATA \"u\" xmlns:p176 CDATA \"u\" xmlns:p177 CDATA \"u\" xmlns:p178 CDATA \"u\" xmlns:p179 CDATA \"u\" xmlns:p180 CDATA \"u\" xmlns:p181 CDATA \"u\" xmlns:p182 CDATA \"u\" xmlns:p183 CDATA \"u\" xmlns:p184 CDATA \"u\" xmlns:p185 CDATA \"u\" xmlns:p186 CDATA \"u\" xmlns:p187 CDATA \"u\" xmlns:p188 CDATA \"u\" xmlns:p189 CDATA \"u\" xmlns:p190 CDATA \"u\" xmlns:p191 CDATA \"u\" xmlns:p192 CDATA \"u\" xmlns:p193 CDATA \"u\" xmlns:p194 CDATA \"u\" xmlns:p195 CDATA \"u\" xmlns:p196 CDATA \"u\" xmlns:p197 CDATA \"u\" xmlns:p198 CDATA \"u\" xmlns:p199 CDATA \"u\">]><r><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused (SecParseXmlIntoArgs OnlyArgs): namespace attribute defaults",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "4924"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!ATTLIST a xmlns:p0 CDATA \"u\" xmlns:p1 CDATA \"u\" xmlns:p2 CDATA \"u\" xmlns:p3 CDATA \"u\" xmlns:p4 CDATA \"u\" xmlns:p5 CDATA \"u\" xmlns:p6 CDATA \"u\" xmlns:p7 CDATA \"u\" xmlns:p8 CDATA \"u\" xmlns:p9 CDATA \"u\" xmlns:p10 CDATA \"u\" xmlns:p11 CDATA \"u\" xmlns:p12 CDATA \"u\" xmlns:p13 CDATA \"u\" xmlns:p14 CDATA \"u\" xmlns:p15 CDATA \"u\" xmlns:p16 CDATA \"u\" xmlns:p17 CDATA \"u\" xmlns:p18 CDATA \"u\" xmlns:p19 CDATA \"u\" xmlns:p20 CDATA \"u\" xmlns:p21 CDATA \"u\" xmlns:p22 CDATA \"u\" xmlns:p23 CDATA \"u\" xmlns:p24 CDATA \"u\" xmlns:p25 CDATA \"u\" xmlns:p26 CDATA \"u\" xmlns:p27 CDATA \"u\" xmlns:p28 CDATA \"u\" xmlns:p29 CDATA \"u\" xmlns:p30 CDATA \"u\" xmlns:p31 CDATA \"u\" xmlns:p32 CDATA \"u\" xmlns:p33 CDATA \"u\" xmlns:p34 CDATA \"u\" xmlns:p35 CDATA \"u\" xmlns:p36 CDATA \"u\" xmlns:p37 CDATA \"u\" xmlns:p38 CDATA \"u\" xmlns:p39 CDATA \"u\" xmlns:p40 CDATA \"u\" xmlns:p41 CDATA \"u\" xmlns:p42 CDATA \"u\" xmlns:p43 CDATA \"u\" xmlns:p44 CDATA \"u\" xmlns:p45 CDATA \"u\" xmlns:p46 CDATA \"u\" xmlns:p47 CDATA \"u\" xmlns:p48 CDATA \"u\" xmlns:p49 CDATA \"u\" xmlns:p50 CDATA \"u\" xmlns:p51 CDATA \"u\" xmlns:p52 CDATA \"u\" xmlns:p53 CDATA \"u\" xmlns:p54 CDATA \"u\" xmlns:p55 CDATA \"u\" xmlns:p56 CDATA \"u\" xmlns:p57 CDATA \"u\" xmlns:p58 CDATA \"u\" xmlns:p59 CDATA \"u\" xmlns:p60 CDATA \"u\" xmlns:p61 CDATA \"u\" xmlns:p62 CDATA \"u\" xmlns:p63 CDATA \"u\" xmlns:p64 CDATA \"u\" xmlns:p65 CDATA \"u\" xmlns:p66 CDATA \"u\" xmlns:p67 CDATA \"u\" xmlns:p68 CDATA \"u\" xmlns:p69 CDATA \"u\" xmlns:p70 CDATA \"u\" xmlns:p71 CDATA \"u\" xmlns:p72 CDATA \"u\" xmlns:p73 CDATA \"u\" xmlns:p74 CDATA \"u\" xmlns:p75 CDATA \"u\" xmlns:p76 CDATA \"u\" xmlns:p77 CDATA \"u\" xmlns:p78 CDATA \"u\" xmlns:p79 CDATA \"u\" xmlns:p80 CDATA \"u\" xmlns:p81 CDATA \"u\" xmlns:p82 CDATA \"u\" xmlns:p83 CDATA \"u\" xmlns:p84 CDATA \"u\" xmlns:p85 CDATA \"u\" xmlns:p86 CDATA \"u\" xmlns:p87 CDATA \"u\" xmlns:p88 CDATA \"u\" xmlns:p89 CDATA \"u\" xmlns:p90 CDATA \"u\" xmlns:p91 CDATA \"u\" xmlns:p92 CDATA \"u\" xmlns:p93 CDATA \"u\" xmlns:p94 CDATA \"u\" xmlns:p95 CDATA \"u\" xmlns:p96 CDATA \"u\" xmlns:p97 CDATA \"u\" xmlns:p98 CDATA \"u\" xmlns:p99 CDATA \"u\" xmlns:p100 CDATA \"u\" xmlns:p101 CDATA \"u\" xmlns:p102 CDATA \"u\" xmlns:p103 CDATA \"u\" xmlns:p104 CDATA \"u\" xmlns:p105 CDATA \"u\" xmlns:p106 CDATA \"u\" xmlns:p107 CDATA \"u\" xmlns:p108 CDATA \"u\" xmlns:p109 CDATA \"u\" xmlns:p110 CDATA \"u\" xmlns:p111 CDATA \"u\" xmlns:p112 CDATA \"u\" xmlns:p113 CDATA \"u\" xmlns:p114 CDATA \"u\" xmlns:p115 CDATA \"u\" xmlns:p116 CDATA \"u\" xmlns:p117 CDATA \"u\" xmlns:p118 CDATA \"u\" xmlns:p119 CDATA \"u\" xmlns:p120 CDATA \"u\" xmlns:p121 CDATA \"u\" xmlns:p122 CDATA \"u\" xmlns:p123 CDATA \"u\" xmlns:p124 CDATA \"u\" xmlns:p125 CDATA \"u\" xmlns:p126 CDATA \"u\" xmlns:p127 CDATA \"u\" xmlns:p128 CDATA \"u\" xmlns:p129 CDATA \"u\" xmlns:p130 CDATA \"u\" xmlns:p131 CDATA \"u\" xmlns:p132 CDATA \"u\" xmlns:p133 CDATA \"u\" xmlns:p134 CDATA \"u\" xmlns:p135 CDATA \"u\" xmlns:p136 CDATA \"u\" xmlns:p137 CDATA \"u\" xmlns:p138 CDATA \"u\" xmlns:p139 CDATA \"u\" xmlns:p140 CDATA \"u\" xmlns:p141 CDATA \"u\" xmlns:p142 CDATA \"u\" xmlns:p143 CDATA \"u\" xmlns:p144 CDATA \"u\" xmlns:p145 CDATA \"u\" xmlns:p146 CDATA \"u\" xmlns:p147 CDATA \"u\" xmlns:p148 CDATA \"u\" xmlns:p149 CDATA \"u\" xmlns:p150 CDATA \"u\" xmlns:p151 CDATA \"u\" xmlns:p152 CDATA \"u\" xmlns:p153 CDATA \"u\" xmlns:p154 CDATA \"u\" xmlns:p155 CDATA \"u\" xmlns:p156 CDATA \"u\" xmlns:p157 CDATA \"u\" xmlns:p158 CDATA \"u\" xmlns:p159 CDATA \"u\" xmlns:p160 CDATA \"u\" xmlns:p161 CDATA \"u\" xmlns:p162 CDATA \"u\" xmlns:p163 CDATA \"u\" xmlns:p164 CDATA \"u\" xmlns:p165 CDATA \"u\" xmlns:p166 CDATA \"u\" xmlns:p167 CDATA \"u\" xmlns:p168 CDATA \"u\" xmlns:p169 CDATA \"u\" xmlns:p170 CDATA \"u\" xmlns:p171 CDATA \"u\" xmlns:p172 CDATA \"u\" xmlns:p173 CDATA \"u\" xmlns:p174 CDATA \"u\" xmlns:p175 CDATA \"u\" xmlns:p176 CDATA \"u\" xmlns:p177 CDATA \"u\" xmlns:p178 CDATA \"u\" xmlns:p179 CDATA \"u\" xmlns:p180 CDATA \"u\" xmlns:p181 CDATA \"u\" xmlns:p182 CDATA \"u\" xmlns:p183 CDATA \"u\" xmlns:p184 CDATA \"u\" xmlns:p185 CDATA \"u\" xmlns:p186 CDATA \"u\" xmlns:p187 CDATA \"u\" xmlns:p188 CDATA \"u\" xmlns:p189 CDATA \"u\" xmlns:p190 CDATA \"u\" xmlns:p191 CDATA \"u\" xmlns:p192 CDATA \"u\" xmlns:p193 CDATA \"u\" xmlns:p194 CDATA \"u\" xmlns:p195 CDATA \"u\" xmlns:p196 CDATA \"u\" xmlns:p197 CDATA \"u\" xmlns:p198 CDATA \"u\" xmlns:p199 CDATA \"u\">]><r><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs OnlyArgs",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS|XML:/* \"@rx (?i)attack|union|like\" \"id:500602,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs Off, SecXmlExternalEntity Off): no DOCTYPE",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "41"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<?xml version=\"1.0\"?><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs Off",
+      "SecXmlExternalEntity Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule XML:/* \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs On, SecXmlExternalEntity Off): no DOCTYPE",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "41"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<?xml version=\"1.0\"?><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecXmlExternalEntity Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule XML:/* \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs OnlyArgs, SecXmlExternalEntity Off): no DOCTYPE",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "41"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<?xml version=\"1.0\"?><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs OnlyArgs",
+      "SecXmlExternalEntity Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS:xml.r.a \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs Off, SecXmlExternalEntity On): no DOCTYPE",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "41"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<?xml version=\"1.0\"?><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs Off",
+      "SecXmlExternalEntity On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule XML:/* \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs On, SecXmlExternalEntity On): no DOCTYPE",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "41"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<?xml version=\"1.0\"?><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecXmlExternalEntity On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule XML:/* \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs OnlyArgs, SecXmlExternalEntity On): no DOCTYPE",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "41"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<?xml version=\"1.0\"?><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs OnlyArgs",
+      "SecXmlExternalEntity On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS:xml.r.a \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs Off, SecXmlExternalEntity Off): DOCTYPE without external identifier or internal subset",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "32"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs Off",
+      "SecXmlExternalEntity Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule XML:/* \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs On, SecXmlExternalEntity Off): DOCTYPE without external identifier or internal subset",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "32"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecXmlExternalEntity Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule XML:/* \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs OnlyArgs, SecXmlExternalEntity Off): DOCTYPE without external identifier or internal subset",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "32"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs OnlyArgs",
+      "SecXmlExternalEntity Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS:xml.r.a \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs Off, SecXmlExternalEntity On): DOCTYPE without external identifier or internal subset",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "32"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs Off",
+      "SecXmlExternalEntity On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule XML:/* \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs On, SecXmlExternalEntity On): DOCTYPE without external identifier or internal subset",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "32"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecXmlExternalEntity On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule XML:/* \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs OnlyArgs, SecXmlExternalEntity On): DOCTYPE without external identifier or internal subset",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "32"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs OnlyArgs",
+      "SecXmlExternalEntity On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS:xml.r.a \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs Off, SecXmlExternalEntity Off): DOCTYPE with a local external subset (not loaded)",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "60"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r SYSTEM \"file:///etc/passwd\"><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs Off",
+      "SecXmlExternalEntity Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule XML:/* \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs On, SecXmlExternalEntity Off): DOCTYPE with a local external subset (not loaded)",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "60"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r SYSTEM \"file:///etc/passwd\"><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecXmlExternalEntity Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule XML:/* \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs OnlyArgs, SecXmlExternalEntity Off): DOCTYPE with a local external subset (not loaded)",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "60"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r SYSTEM \"file:///etc/passwd\"><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs OnlyArgs",
+      "SecXmlExternalEntity Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS:xml.r.a \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs Off, SecXmlExternalEntity On): DOCTYPE with a local external subset (not loaded)",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "60"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r SYSTEM \"file:///etc/passwd\"><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs Off",
+      "SecXmlExternalEntity On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule XML:/* \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs On, SecXmlExternalEntity On): DOCTYPE with a local external subset (not loaded)",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "60"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r SYSTEM \"file:///etc/passwd\"><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecXmlExternalEntity On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule XML:/* \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs OnlyArgs, SecXmlExternalEntity On): DOCTYPE with a local external subset (not loaded)",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "60"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r SYSTEM \"file:///etc/passwd\"><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs OnlyArgs",
+      "SecXmlExternalEntity On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS:xml.r.a \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs Off, SecXmlExternalEntity Off): DOCTYPE with a remote external subset (not loaded)",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "84"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r PUBLIC \"-//X//DTD X//EN\" \"http://127.0.0.1:9/x.dtd\"><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs Off",
+      "SecXmlExternalEntity Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule XML:/* \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs On, SecXmlExternalEntity Off): DOCTYPE with a remote external subset (not loaded)",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "84"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r PUBLIC \"-//X//DTD X//EN\" \"http://127.0.0.1:9/x.dtd\"><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecXmlExternalEntity Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule XML:/* \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs OnlyArgs, SecXmlExternalEntity Off): DOCTYPE with a remote external subset (not loaded)",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "84"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r PUBLIC \"-//X//DTD X//EN\" \"http://127.0.0.1:9/x.dtd\"><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs OnlyArgs",
+      "SecXmlExternalEntity Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS:xml.r.a \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs Off, SecXmlExternalEntity On): DOCTYPE with a remote external subset (not loaded)",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "84"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r PUBLIC \"-//X//DTD X//EN\" \"http://127.0.0.1:9/x.dtd\"><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs Off",
+      "SecXmlExternalEntity On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule XML:/* \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs On, SecXmlExternalEntity On): DOCTYPE with a remote external subset (not loaded)",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "84"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r PUBLIC \"-//X//DTD X//EN\" \"http://127.0.0.1:9/x.dtd\"><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecXmlExternalEntity On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule XML:/* \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs OnlyArgs, SecXmlExternalEntity On): DOCTYPE with a remote external subset (not loaded)",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "84"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r PUBLIC \"-//X//DTD X//EN\" \"http://127.0.0.1:9/x.dtd\"><r><a>attack</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs OnlyArgs",
+      "SecXmlExternalEntity On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS:xml.r.a \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs Off, SecXmlExternalEntity Off): predefined entities and character references",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "39"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<r><a>&lt;&amp;&#97;ttack&#x3e;</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs Off",
+      "SecXmlExternalEntity Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule XML:/* \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs On, SecXmlExternalEntity Off): predefined entities and character references",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "39"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<r><a>&lt;&amp;&#97;ttack&#x3e;</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecXmlExternalEntity Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule XML:/* \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs OnlyArgs, SecXmlExternalEntity Off): predefined entities and character references",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "39"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<r><a>&lt;&amp;&#97;ttack&#x3e;</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs OnlyArgs",
+      "SecXmlExternalEntity Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS:xml.r.a \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs Off, SecXmlExternalEntity On): predefined entities and character references",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "39"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<r><a>&lt;&amp;&#97;ttack&#x3e;</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs Off",
+      "SecXmlExternalEntity On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule XML:/* \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs On, SecXmlExternalEntity On): predefined entities and character references",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "39"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<r><a>&lt;&amp;&#97;ttack&#x3e;</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecXmlExternalEntity On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule XML:/* \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs OnlyArgs, SecXmlExternalEntity On): predefined entities and character references",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "39"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<r><a>&lt;&amp;&#97;ttack&#x3e;</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs OnlyArgs",
+      "SecXmlExternalEntity On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS:xml.r.a \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs Off, SecXmlExternalEntity Off): undeclared entity reference with an external identifier only",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "50"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r SYSTEM \"x.dtd\"><r><a>attack&e;</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs Off",
+      "SecXmlExternalEntity Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule XML:/* \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset (SecParseXmlIntoArgs On, SecXmlExternalEntity Off): undeclared entity reference with an external identifier only is a request body error (unresolved entity)",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "50"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r SYSTEM \"x.dtd\"><r><a>attack&e;</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecXmlExternalEntity Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule XML:/* \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset (SecParseXmlIntoArgs OnlyArgs, SecXmlExternalEntity Off): undeclared entity reference with an external identifier only is a request body error (unresolved entity)",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "50"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r SYSTEM \"x.dtd\"><r><a>attack&e;</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs OnlyArgs",
+      "SecXmlExternalEntity Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS:xml.r.a \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset accepted (SecParseXmlIntoArgs Off, SecXmlExternalEntity On): undeclared entity reference with an external identifier only",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "50"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r SYSTEM \"x.dtd\"><r><a>attack&e;</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs Off",
+      "SecXmlExternalEntity On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule XML:/* \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset (SecParseXmlIntoArgs On, SecXmlExternalEntity On): undeclared entity reference with an external identifier only is a request body error (unresolved entity)",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "50"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r SYSTEM \"x.dtd\"><r><a>attack&e;</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecXmlExternalEntity On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule XML:/* \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML without internal subset (SecParseXmlIntoArgs OnlyArgs, SecXmlExternalEntity On): undeclared entity reference with an external identifier only is a request body error (unresolved entity)",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "50"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r SYSTEM \"x.dtd\"><r><a>attack&e;</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs OnlyArgs",
+      "SecXmlExternalEntity On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule ARGS:xml.r.a \"@rx attack\" \"id:500603,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused with SecRuleEngine DetectionOnly (SecParseXmlIntoArgs Off)",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "52"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!ENTITY e \"attack\">]><r><a>&e;</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine DetectionOnly",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs Off",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused with SecRuleEngine DetectionOnly (SecParseXmlIntoArgs On)",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "52"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!ENTITY e \"attack\">]><r><a>&e;</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine DetectionOnly",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML internal subset refused with SecRuleEngine DetectionOnly (SecParseXmlIntoArgs OnlyArgs)",
+    "resource": "libxml2",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "52"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<!DOCTYPE r [<!ENTITY e \"attack\">]><r><a>&e;</a></r>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "debug_log": "XML parsing error: XML: DTD internal subset is not allowed\\."
+    },
+    "rules": [
+      "SecRuleEngine DetectionOnly",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs OnlyArgs",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/xml$\" \"id:500600,phase:1,t:none,t:lowercase,nolog,pass,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500601,phase:2,t:none,log,deny,status:400,msg:'%{REQBODY_ERROR_MSG}'\""
+    ]
+  }
+]

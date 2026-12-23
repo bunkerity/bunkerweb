@@ -7,6 +7,42 @@
 SecRuleEngine DetectionOnly
 
 
+# -- Request line handling ---------------------------------------------------
+
+# Reject a request whose request target holds a raw '#'. The request-target
+# grammar does not allow it (RFC 9112, section 3.2; RFC 3986, section 3.5:
+# a fragment is not sent), so such a request is invalid; browsers and other
+# clients strip the fragment. libModSecurity cuts the request target at the
+# first raw '#': REQUEST_URI, REQUEST_FILENAME, REQUEST_BASENAME, PATH_INFO,
+# QUERY_STRING and ARGS_GET hold only the part before it, also when the '#'
+# comes after the '?', while REQUEST_URI_RAW and REQUEST_LINE keep it. A
+# connector that passes such a request on (nginx does) lets the backend read
+# it in its own way, and some backends read the part after the '#' as path
+# or query, so rules would not see what the backend gets. An encoded '#'
+# (%23) is not affected. OWASP CRS rule 920610 (paranoia level 1) checks the
+# same; since this rule denies the request first, CRS users see 200009 in
+# their logs instead of 920610.
+#
+SecRule REQUEST_URI_RAW "@contains #" \
+    "id:'200009',phase:1,t:none,log,deny,status:400,msg:'Raw # in the request target.'"
+
+# Reject a request whose request target has no path: a target that is
+# only a query or a fragment ("GET ?a=b"), or a scheme without an
+# authority followed by a query, a fragment or nothing ("GET http:?a=b",
+# "GET http:"). Such a target is not a valid origin form (RFC 9112,
+# section 3.2.1): the path is missing, though a server may serve it as
+# "/". ModSecurity keeps it without a path: REQUEST_FILENAME,
+# REQUEST_BASENAME and PATH_INFO are empty, and a rule that expects a path
+# starting with "/" does not match.
+#
+# Behind ModSecurity-nginx, use this rule with connector 1.0.6 or later,
+# or remove it: older connectors pass an absolute-form target without a
+# path ("http://host?a=b") on as "?a=b", and this rule rejects it.
+#
+SecRule REQUEST_LINE "@rx ^\S+ (?:[A-Za-z][A-Za-z0-9+.\-]*:)?(?:[?#\s]|$)" \
+    "id:200017,phase:1,t:none,log,deny,status:400,msg:'Request target without a path'"
+
+
 # -- Request body handling ---------------------------------------------------
 
 # Allow ModSecurity to access request bodies. If you don't, ModSecurity
@@ -99,6 +135,24 @@ IP %{MULTIPART_INVALID_PART}, \
 IH %{MULTIPART_INVALID_HEADER_FOLDING}, \
 FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'"
 
+# A filename parameter written inside a quoted part name, eg.
+#     Content-Disposition: form-data; name="a; filename=shell.php; "
+# is a form field for ModSecurity, which reads the whole quoted value
+# as the part name. Some backends search the header for "filename="
+# and read the part as a file upload, so the file would bypass the
+# checks on FILES and on upload file names. The rule below rejects
+# requests with such a part header. "\x5c?" lets a backslash right
+# before "filename" count too: ModSecurity keeps a backslash that does
+# not escape a quote or a backslash as part of the name. The pattern is
+# not anchored to the Content-Disposition header name: the search starts
+# at each "name", so a long file name costs little, and a quoted name
+# holding "filename=" is rejected in any part header. A quoted part name
+# of several hundred bytes can still exceed the PCRE match limit; rule
+# 200005 then denies the request.
+#
+SecRule MULTIPART_PART_HEADERS "@rx (?i)\bname\s*=\s*\x22(?:[^\x22\x5c]|\x5c.)*?\x5c?\bfilename\*?\s*=" \
+    "id:200016,phase:2,t:none,log,deny,status:400,msg:'Multipart: filename parameter inside a quoted part name'"
+
 # Did we see anything that might be a boundary?
 #
 # The boundary string is given by the boundary parameter of the Content-Type
@@ -170,6 +224,19 @@ SecPcreMatchLimitRecursion 1000
 #
 # MSC_PCRE_LIMITS_EXCEEDED: PCRE match limits were exceeded.
 # MSC_PCRE_ERROR: a regular expression failed to compile or execute.
+# MSC_MULTIPART_FILENAME_MISMATCH: a multipart part carries both filename and
+#   filename*, and the two values differ. Both values are added to FILES and
+#   MULTIPART_FILENAME, but backends pick different ones (e.g. PHP uses
+#   filename). It does not set MULTIPART_STRICT_ERROR. It is not an internal
+#   error, but rule 200005 reports it under "ModSecurity internal error
+#   flagged". Some clients (e.g. .NET HttpClient) send an RFC 2047 encoded
+#   filename next to filename* for non-ASCII names, which sets this flag.
+#   To allow those uploads, exclude only this flag with the line below,
+#   placed after rule 200005 (e.g. after the Include of this file).
+#   libmodsecurity also applies it when placed before the rule, but
+#   ModSecurity v2 does not.
+#
+#   SecRuleUpdateTargetById 200005 "!TX:MSC_MULTIPART_FILENAME_MISMATCH"
 #
 SecRule TX:/^MSC_/ "!@streq 0" \
     "id:'200005',phase:2,t:none,log,deny,msg:'ModSecurity internal error flagged: %{MATCHED_VAR_NAME}'"

@@ -1,0 +1,354 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request header value whitespace (1/8): tab before application/x-www-form-urlencoded",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "http_version": 1.1,
+      "headers": {
+        "Host": "localhost",
+        "Content-Type": "\tapplication/x-www-form-urlencoded",
+        "Content-Length": "8"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "a=MARKER"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule ARGS \"@contains MARKER\" \"id:1,phase:2,deny,status:403,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request header value whitespace (2/8): space before application/x-www-form-urlencoded",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "http_version": 1.1,
+      "headers": {
+        "Host": "localhost",
+        "Content-Type": " application/x-www-form-urlencoded",
+        "Content-Length": "8"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "a=MARKER"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule ARGS \"@contains MARKER\" \"id:1,phase:2,deny,status:403,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request header value whitespace (3/8): tab before multipart/form-data",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "http_version": 1.1,
+      "headers": {
+        "Host": "localhost",
+        "Content-Type": "\tmultipart/form-data; boundary=0000",
+        "Content-Length": "70"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--0000\r\n",
+        "Content-Disposition: form-data; name=\"a\"\r\n",
+        "\r\n",
+        "MARKER\r\n",
+        "--0000--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule ARGS \"@contains MARKER\" \"id:1,phase:2,deny,status:403,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request header value whitespace (4/8): tab before application/json (body processor chosen by a rule)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "http_version": 1.1,
+      "headers": {
+        "Host": "localhost",
+        "Content-Type": "\tapplication/json",
+        "Content-Length": "14"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "{\"a\":\"MARKER\"}"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/json\" \"id:200001,phase:1,t:none,t:lowercase,pass,nolog,ctl:requestBodyProcessor=JSON\"",
+      "SecRule ARGS \"@contains MARKER\" \"id:1,phase:2,deny,status:403,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request header value whitespace (5/8): REQUEST_HEADERS value without surrounding tabs and spaces",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "http_version": 1.1,
+      "headers": {
+        "Host": "localhost",
+        "Content-Type": "application/x-www-form-urlencoded \t",
+        "Content-Length": "8",
+        "X-Test": "\t value \t"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "a=MARKER"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule REQUEST_HEADERS:X-Test \"@streq value\" \"id:1,phase:1,deny,status:403,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request header value whitespace (6/8): Content-Type without trailing tab and space",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "http_version": 1.1,
+      "headers": {
+        "Host": "localhost",
+        "Content-Type": "application/x-www-form-urlencoded \t",
+        "Content-Length": "8"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "a=MARKER"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule REQUEST_HEADERS:Content-Type \"@streq application/x-www-form-urlencoded\" \"id:1,phase:1,deny,status:403,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request header value whitespace (7/8): whitespace inside the value is kept",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "http_version": 1.1,
+      "headers": {
+        "Host": "localhost",
+        "Content-Type": "application/x-www-form-urlencoded",
+        "Content-Length": "8",
+        "X-Test": "a \t b"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "a=MARKER"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule REQUEST_HEADERS:X-Test \"@rx ^a \\t b$\" \"id:1,phase:1,deny,status:403,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request header value whitespace (8/8): header value of only whitespace is empty",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "http_version": 1.1,
+      "headers": {
+        "Host": "localhost",
+        "Content-Type": "application/x-www-form-urlencoded",
+        "Content-Length": "8",
+        "X-Test": " \t "
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "a=MARKER"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule REQUEST_HEADERS:X-Test \"@eq 0\" \"id:1,phase:1,deny,status:403,t:none,t:length\""
+    ]
+  }
+]

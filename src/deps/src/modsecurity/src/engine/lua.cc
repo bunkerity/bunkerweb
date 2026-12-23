@@ -126,6 +126,7 @@ int Lua::run(Transaction *t, const std::string &str) { // cppcheck-suppress cons
 #ifdef WITH_LUA
     std::string luaRet;
     const char *a = NULL;
+    size_t aLen = 0;
     int ret = true;
     lua_State *L = luaL_newstate();
     luaL_openlibs(L);
@@ -155,7 +156,7 @@ int Lua::run(Transaction *t, const std::string &str) { // cppcheck-suppress cons
             case LUA_ERRMEM:
                 e.assign("Memory error. ");
                 break;
-#if !defined(WITH_LUA_5_1) and !defined(WITH_LUA_5_4) and !defined(WITH_LUA_5_5)
+#if !defined(WITH_LUA_5_1) && !defined(WITH_LUA_5_4) && !defined(WITH_LUA_5_5)
             case LUA_ERRGCMM:
                 e.assign("Garbage Collector error. ");
                 break;
@@ -207,12 +208,16 @@ int Lua::run(Transaction *t, const std::string &str) { // cppcheck-suppress cons
         goto err;
     }
 
-    a = reinterpret_cast<const char *>(lua_tostring(L, -1));
+    /* With its length: a returned string that starts with a NUL byte is
+     * not empty, so it is a match.
+     */
+    a = reinterpret_cast<const char *>(lua_tolstring(L, -1, &aLen));
     if (a != NULL) {
-        luaRet.assign(a);
+        luaRet.assign(a, aLen);
     }
 
-    ms_dbg_a(t, 9, "Returning from lua script: " + luaRet);
+    ms_dbg_a(t, 9, "Returning from lua script: "
+        + utils::string::toHexIfNeeded(luaRet));
 
     if (luaRet.size() == 0) {
         ret = false;
@@ -280,7 +285,7 @@ int Lua::getvar(lua_State *L) {
 
     if (var.size() == 0) {
         lua_pushnil(L);
-        return 0;
+        return 1;
     }
 
     lua_pushlstring(L, var.c_str(), var.size());
@@ -341,6 +346,8 @@ int Lua::setvar(lua_State *L) {
     Transaction *t(NULL);
     const char *var_value(NULL);
     const char *var_name(NULL);
+    size_t value_len(0);
+    size_t name_len(0);
     int nargs = lua_gettop(L);
     size_t pos;
     void *z(NULL);
@@ -358,18 +365,28 @@ int Lua::setvar(lua_State *L) {
             "m.setvar: Failed m.setvar function must have 2 arguments");
         return 0;
     }
-    /* lua_tostring() rather than luaL_checkstring(): a Lua error would
+    /* lua_tolstring() rather than luaL_checklstring(): a Lua error would
      * longjmp out of this C++ frame, which crashes the MSVC build.
      */
-    var_value = lua_tostring(L, 2);
-    var_name = lua_tostring(L, 1);
+    var_value = lua_tolstring(L, 2, &value_len);
+    var_name = lua_tolstring(L, 1, &name_len);
     if (var_value == NULL || var_name == NULL) {
         ms_dbg_a(t, 8,
             "m.setvar: Failed m.setvar arguments must be strings");
         return 0;
     }
 
-    std::string vname(var_name);
+    /* The script's strings are used with their length: a value is
+     * stored as given, NUL bytes included, and a name with a NUL byte
+     * is refused rather than stored under a shorter name.
+     */
+    std::string vname(var_name, name_len);
+    if (vname.find('\0') != std::string::npos) {
+        ms_dbg_a(t, 8, "m.setvar: The variable name contains a NUL byte: "
+            + utils::string::toHexIfNeeded(vname) + ".");
+        return 0;
+    }
+    const std::string value(var_value, value_len);
     std::string collection;
     std::string variableName;
     pos = vname.find(".");
@@ -389,38 +406,38 @@ int Lua::setvar(lua_State *L) {
     if (collection == "TX") {
         t->m_collections.m_tx_collection->storeOrUpdateFirst(
             variableName,
-            var_value);
+            value);
     }
     else if (collection == "IP") {
         t->m_collections.m_ip_collection->storeOrUpdateFirst(
             variableName, t->m_collections.m_ip_collection_key,
             t->m_rules->m_secWebAppId.m_value,
-            var_value);
+            value);
     }
     else if (collection == "GLOBAL") {
         t->m_collections.m_global_collection->storeOrUpdateFirst(
             variableName, t->m_collections.m_global_collection_key,
             t->m_rules->m_secWebAppId.m_value,
-            var_value);
+            value);
     }
     else if (collection == "RESOURCE") {
         t->m_collections.m_resource_collection->storeOrUpdateFirst(
             variableName,
             t->m_collections.m_resource_collection_key, 
             t->m_rules->m_secWebAppId.m_value,
-            var_value);
+            value);
     }
     else if (collection == "SESSION") {
          t->m_collections.m_session_collection->storeOrUpdateFirst(
             variableName, t->m_collections.m_session_collection_key,
                     t->m_rules->m_secWebAppId.m_value,
-            var_value);
+            value);
     }
     else if (collection == "USER") {
         t->m_collections.m_user_collection->storeOrUpdateFirst(
             variableName, t->m_collections.m_user_collection_key,
                     t->m_rules->m_secWebAppId.m_value,
-            var_value);
+            value);
 
     }
     else {

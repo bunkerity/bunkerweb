@@ -104,7 +104,7 @@ assert(data.matched_var_names[5] == 'REQUEST_HEADERS:Authorization' and data.mat
 
 
 @pytest.mark.parametrize("kind", ["http/modsecurity-rules-global-crs", "server-http/modsecurity-rules"])
-@pytest.mark.parametrize("rule", [9800201, 9800202, 9800204])
+@pytest.mark.parametrize("rule", [9800201, 9800202, 9800204, 9800205])
 def test_multipart_conf_sets_denial_reason(kind, rule):
     path = ROOT / f"src/common/core/modsecurity/confs/{kind}.conf.modsec"
     text = path.read_text()

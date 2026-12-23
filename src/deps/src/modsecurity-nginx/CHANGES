@@ -1,3 +1,42 @@
+v1.0.6 - 2026-Dec-21
+--------------------
+
+  - fix: a request denied by ModSecurity reaches a backend through
+    error_page to a named location or post_action
+    (behaviour change: a custom page for a ModSecurity deny served from a
+    named location, static, try_files or proxied, is replaced by nginx's own
+    page unless that location, and every location the request goes on to,
+    has "modsecurity off" of its own; "modsecurity off" at the server or
+    http level does not count; a post_action location where the module is
+    on, or only inherits "off", no longer gets denied requests; "return" or
+    a rewrite redirect in the named location and error_page to a URI still
+    serve the configured page, the latter without the request body)
+    [GHSA-9mwg-4g8r-7jrf - @airween, @tomsommer, @fzipi]
+  - fix: a failed If-Match with a stalled 412 page lets the phase 4 denied
+    response body through
+    (behaviour change: data that follows the end of a response is no longer
+    sent behind the page, whether or not an intervention came before it)
+    [GHSA-9f3j-c4wv-h6jg - @airween, @tomsommer, @fzipi]
+  - fix: keep regex captures when evaluating modsecurity_transaction_id
+    [PR #460 - @airween]
+  - fix: fail closed on swallowed WAF return values: a failed request body
+    phase ends the request with 500, an intervention after the headers were
+    sent closes the connection, and phase 4 denies end cleanly
+    (behaviour change: after a phase 2 or phase 3 deny the error page is not
+    inspected, so the audit log has no response parts for such requests,
+    as after a phase 1 deny)
+    [PR #384 - @fzipi]
+  - fix: apply the destination's rules after a redirect under "satisfy any"
+    (behaviour change: under "satisfy any" with an access module that
+    admits the request, a redirected request into a location with other
+    rules is inspected with that location's rules, as under "satisfy all")
+    [PR #456 - @airween]
+  - ci: cache OpenSSL in the Windows jobs, run each test file with a limit
+    [PR #453 - @airween]
+  - ci: remove the commented-out stale workflow
+    [PR #455 - @airween]
+
+
 v1.0.5 - 2026-Dec-14
 --------------------
 

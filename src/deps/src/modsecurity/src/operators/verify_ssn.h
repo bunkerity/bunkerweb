@@ -36,7 +36,11 @@ class VerifySSN : public Operator {
     /** @ingroup ModSecurity_Operator */
     explicit VerifySSN(std::unique_ptr<RunTimeString> param)
         : Operator("VerifySSN", std::move(param))
-        , m_re(std::make_unique<Regex>(m_param)) { }
+        , m_re(std::make_unique<Regex>(m_param))
+        , m_step_by_byte(Utils::patternNeedsByteStepping(m_param))
+        , m_search_after_nomatch(
+            Utils::patternNeedsSearchAfterNoMatch(m_param))
+        , m_utf(m_param.find("(*UTF") != std::string::npos) { }
 
     bool operator=(const VerifySSN &a) = delete;
     VerifySSN(const VerifySSN &a) = delete;
@@ -52,6 +56,9 @@ class VerifySSN : public Operator {
     static int convert_to_int(const char c);
 
     std::unique_ptr<Regex> m_re;
+    const bool m_step_by_byte;
+    const bool m_search_after_nomatch;
+    const bool m_utf;
 };
 
 }  // namespace operators

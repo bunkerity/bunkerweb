@@ -81,7 +81,7 @@
         "\r\n",
         "test\r\n",
         "----------------------------756b6d74fa1a8ee2\r\n",
-        "Content-Disposition: form-data; name=\"filedata\"; filename*= ISO-8859-1''ab0-_xy.txt; filename=\"ab0-_xy.txt\"\r\n",
+        "Content-Disposition: form-data; name=\"filedata\"; filename*=ISO-8859-1''ab0-_xy.txt; filename=\"ab0-_xy.txt\"\r\n",
         "Content-Type: text/plain\r\n",
         "\r\n",
         "This is a very small test file..\r\n",

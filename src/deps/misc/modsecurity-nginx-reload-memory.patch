@@ -10,7 +10,7 @@
  
  static ngx_int_t ngx_http_modsecurity_init(ngx_conf_t *cf);
  static void *ngx_http_modsecurity_create_main_conf(ngx_conf_t *cf);
-@@ -1277,6 +1280,17 @@
+@@ -1489,6 +1492,17 @@
      old_pool = ngx_http_modsecurity_pcre_malloc_init(mmcf->pool);
      msc_cleanup(mmcf->modsec);
      ngx_http_modsecurity_pcre_malloc_done(old_pool);
@@ -28,7 +28,7 @@
  }
  
  
-@@ -1288,6 +1302,18 @@
+@@ -1500,6 +1514,18 @@
  
      mcf = (ngx_http_modsecurity_conf_t *) data;
  

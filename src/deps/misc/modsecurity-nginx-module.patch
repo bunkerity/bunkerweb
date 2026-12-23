@@ -1,7 +1,7 @@
-@@ -38,6 +38,87 @@
+@@ -40,6 +40,87 @@
  #endif
-
-
+ 
+ 
 +static ngx_int_t ngx_http_modsecurity_get_variable(ngx_http_request_t *r, ngx_http_variable_value_t *v, uintptr_t data);
 +static ngx_int_t ngx_http_modsecurity_add_variables(ngx_conf_t *cf);
 +
@@ -86,12 +86,12 @@
  /*
   * PCRE malloc/free workaround, based on
   * https://github.com/openresty/lua-nginx-module/blob/master/src/ngx_http_lua_pcrefix.c
-@@ -923,7 +1004,7 @@
+@@ -1108,7 +1189,7 @@
          return rc;
      }
-
+ 
 -    return NGX_OK;
 +    return ngx_http_modsecurity_add_variables(cf);
  }
-
-
+ 
+ 

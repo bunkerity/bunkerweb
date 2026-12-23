@@ -32,6 +32,6 @@
     "name": "base64Decode",
     "input": "!!!!",
     "ret": 1,
-    "output": "!!!!"
+    "output": ""
   }
 ]

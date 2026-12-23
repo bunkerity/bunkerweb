@@ -35,6 +35,9 @@ class SkipAfter : public Action {
         m_skipName(std::make_shared<std::string>(m_parser_payload)) { }
 
     bool evaluate(RuleWithActions *rule, Transaction *transaction) override;
+
+    const std::string &getSkipName() const { return *m_skipName; }
+
  private:
      std::shared_ptr<std::string> m_skipName;
 };

@@ -48,14 +48,22 @@ SecRule MULTIPART_STRICT_ERROR "!@eq 0" \
 SecRule MULTIPART_UNMATCHED_BOUNDARY "@eq 1" \
   "id:'9800202',phase:2,t:none,log,deny,setvar:'tx.bunkerweb_reason=modsecurity-body-9800202',msg:'Multipart parser detected a possible unmatched boundary.'"
 
-# Reject the RFC 2231 filename* parameter in multipart parts. ModSecurity reads
-# filename= only, while RFC 7578 parsers (Werkzeug, Starlette, busboy, Go, Spring)
-# prefer filename*, so a part can show the WAF a benign name and the application a
+# Reject the RFC 2231 filename* parameter in multipart parts. RFC 7578 parsers (Werkzeug,
+# Starlette, busboy, Go, Spring) prefer it over filename=, the only one ModSecurity read
+# before 3.0.19, so a part could show the WAF a benign name and the application a
 # malicious one. RFC 7578 section 4.2 forbids RFC 2231 encoding here, so refusing it
 # costs nothing for a compliant client.
 SecRule MULTIPART_PART_HEADERS "@rx ^content-disposition\s*:.*;\s*filename\s*\*\s*=" \
   "id:'9800204',phase:2,t:none,t:lowercase,log,deny,setvar:'tx.bunkerweb_reason=modsecurity-body-9800204',status:400, \
   msg:'Multipart Content-Disposition uses the RFC 2231 filename* parameter',logdata:'%{MATCHED_VAR}'"
+
+# Reject a filename= or filename*= parameter written inside a quoted part name (upstream
+# rule 200016). ModSecurity reads the whole quoted value as a field name, while a backend
+# that searches the header for "filename=" reads the part as a file, which then skips the
+# rules on FILES.
+SecRule MULTIPART_PART_HEADERS "@rx (?i)\bname\s*=\s*\x22(?:[^\x22\x5c]|\x5c.)*?\x5c?\bfilename\*?\s*=" \
+  "id:'9800205',phase:2,t:none,log,deny,setvar:'tx.bunkerweb_reason=modsecurity-body-9800205',status:400, \
+  msg:'Multipart: filename parameter inside a quoted part name'"
 
 # Enable response body checks
 SecResponseBodyAccess On

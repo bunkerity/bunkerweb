@@ -340,6 +340,122 @@
   {
     "enabled": 1,
     "version_min": 300000,
+    "title": "Testing transformations :: removeComments - SQL -- comment ends at the line feed",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "Accept": "*/*"
+      },
+      "uri": "/index.php?id=0%20--%0aUNION%20SELECT%20password%20FROM%20users",
+      "method": "GET"
+    },
+    "expected": {
+      "debug_log": "t:removeComments: \"0 \\nUNION SELECT password FROM users\"",
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS \"@rx (?i)union\\s+select\" \"id:100,phase:2,t:none,t:removeComments,log,deny,status:403,msg:'Invalid input'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing transformations :: removeComments - # comment ends at the line feed",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "Accept": "*/*"
+      },
+      "uri": "/index.php?id=0%20%23%20x%0d%0aUNION%20SELECT%20password%20FROM%20users",
+      "method": "GET"
+    },
+    "expected": {
+      "debug_log": "t:removeComments: \"0 \\nUNION SELECT password FROM users\"",
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS \"@rx (?i)union\\s+select\" \"id:100,phase:2,t:none,t:removeComments,log,deny,status:403,msg:'Invalid input'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing transformations :: removeComments - SQL -- comment with a CR runs to the line feed",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "Accept": "*/*"
+      },
+      "uri": "/index.php?id=0%20UNION--%0dx%0aSELECT%20password%20FROM%20users",
+      "method": "GET"
+    },
+    "expected": {
+      "debug_log": "t:removeComments: \"0 UNION\\nSELECT password FROM users\"",
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS \"@rx (?i)union\\s+select\" \"id:100,phase:2,t:none,t:removeComments,log,deny,status:403,msg:'Invalid input'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing transformations :: removeComments - # comment with a CR runs to the line feed",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "Accept": "*/*"
+      },
+      "uri": "/index.php?id=0%20UNION%23%0dx%0aSELECT%20password%20FROM%20users",
+      "method": "GET"
+    },
+    "expected": {
+      "debug_log": "t:removeComments: \"0 UNION\\nSELECT password FROM users\"",
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS \"@rx (?i)union\\s+select\" \"id:100,phase:2,t:none,t:removeComments,log,deny,status:403,msg:'Invalid input'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
     "version_max": 0,
     "title": "Testing transformations :: base64DecodeExt",
     "client": {

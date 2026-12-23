@@ -9,15 +9,16 @@ import subprocess
 import pytest
 
 DEPS = Path(__file__).resolve().parents[3] / "src/deps"
+CORE = DEPS.parent / "common/core"
 ENTRIES = {dep["id"]: dep for dep in json.loads((DEPS / "deps.json").read_text())["git_repository"] if dep["id"] in ("modsecurity", "modsecurity-nginx")}
 NGINX_SRC = DEPS / "src/modsecurity-nginx/src"
 
 
 def test_pins():
-    assert ENTRIES["modsecurity"]["name"] == "ModSecurity v3.0.18"
-    assert ENTRIES["modsecurity"]["commit"] == "98f35453fc7e555bf7e2a1ed663e4b908bbada55"
-    assert ENTRIES["modsecurity-nginx"]["name"] == "ModSecurity-nginx v1.0.5"
-    assert ENTRIES["modsecurity-nginx"]["commit"] == "8fc992d721b82261831f986d76187aa57d84ec95"
+    assert ENTRIES["modsecurity"]["name"] == "ModSecurity v3.0.19"
+    assert ENTRIES["modsecurity"]["commit"] == "3e7c72a5da28805b9b39b1f08da86eebe4b48aa1"
+    assert ENTRIES["modsecurity-nginx"]["name"] == "ModSecurity-nginx v1.0.6"
+    assert ENTRIES["modsecurity-nginx"]["commit"] == "a09a58221eff802d6afd61665fa248cc20a74152"
 
 
 def test_every_patch_in_misc_is_wired_and_every_wired_patch_exists():
@@ -29,7 +30,7 @@ def test_every_patch_in_misc_is_wired_and_every_wired_patch_exists():
 
 
 def test_access_phase_connector_is_upstreams_not_a_local_override():
-    # v1.0.5 ships its own ngx_http_modsecurity_access.c; a copy in misc, moved over it by install.sh, would replace it.
+    # Since v1.0.5 upstream ships its own ngx_http_modsecurity_access.c; a copy in misc, moved over it by install.sh, would replace it.
     assert not (DEPS / "misc/ngx_http_modsecurity_access.c").exists()
     assert "ngx_http_modsecurity_access.c" not in (DEPS / "install.sh").read_text()
     assert not (NGINX_SRC / "ngx_http_modsecurity_pre_access.c").exists()
@@ -70,3 +71,25 @@ def test_a_reload_does_not_copy_the_rules_into_the_workers():
     bodies = {name: module.split(f"ngx_http_modsecurity_cleanup_{name}(void *data)\n{{")[1].split("\n}")[0] for name in ("rules", "instance")}
     assert bodies["rules"].index("ngx_process == NGX_PROCESS_WORKER") < bodies["rules"].index("return;") < bodies["rules"].index("msc_rules_cleanup")
     assert bodies["instance"].index("msc_cleanup") < bodies["instance"].index("ngx_process != NGX_PROCESS_WORKER") < bodies["instance"].index("malloc_trim(0)")
+
+
+@pytest.mark.parametrize("conf", ["errors/confs/server-http/errors.conf", "errors/confs/default-server-http/errors.conf"])
+def test_every_named_error_location_turns_modsecurity_off_itself(conf):
+    """Connector 1.0.6 replaces the page of a denied request by NGINX's own one when a named ``error_page`` location
+    does not say ``modsecurity off`` itself (the server level does not count): a request it denied would otherwise
+    reach whatever that location serves."""
+    blocks = re.findall(r"^location[^\n]*(?:@|bwerror)[^\n]*\{$.*?^\}$", (CORE / conf).read_text(), re.S | re.M)
+    assert blocks, "no error location found"
+    for block in blocks:
+        assert re.search(r"^\s*modsecurity off;$", block, re.M), block.splitlines()[0]
+
+
+@pytest.mark.parametrize("conf", ["server-http/modsecurity-rules.conf.modsec", "http/modsecurity-rules-global-crs.conf.modsec"])
+def test_a_filename_inside_a_quoted_part_name_is_rejected(conf):
+    """Upstream rule 200016 of 3.0.19: BunkerWeb ships its own body rules, so it needs its own copy."""
+    text = (CORE / "modsecurity/confs" / conf).read_text()
+    recommended = (DEPS / "src/modsecurity/modsecurity.conf-recommended").read_text()
+    pattern = re.search(r'^SecRule MULTIPART_PART_HEADERS ("@rx .*?") \\\n    "id:200016,', recommended, re.M).group(1)
+    rule = text.split("id:'9800205',")[0].rsplit("SecRule ", 1)[1]
+    assert rule.startswith(f"MULTIPART_PART_HEADERS {pattern} ")
+    assert "bunkerweb_reason=modsecurity-body-9800205" in text

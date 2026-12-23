@@ -245,15 +245,30 @@
 
     Ist `WHITELIST_COUNTRY` gesetzt, wird eine Anfrage, deren Land sich nicht ermitteln lässt (unlesbare GeoIP-Datenbank, unbekannte Adresse), jetzt verweigert, statt die Allowlist zu passieren, und die Antwort wird nicht zwischengespeichert. Ein Dienst, der nur `BLACKLIST_COUNTRY` verwendet, bleibt unverändert. Prüfen Sie, dass die GeoIP-Datenbanken geladen werden (siehe das Plugin [GeoIP](features.md#geoip)), bevor Sie sich auf eine Allowlist verlassen.
 
-!!! warning "ModSecurity wechselt auf v3.0.18 und prüft in der Access-Phase"
+!!! warning "ModSecurity wechselt auf v3.0.19 und prüft in der Access-Phase"
 
-    BunkerWeb liefert ModSecurity v3.0.18 mit dem Connector ModSecurity-nginx v1.0.5 aus. Der Connector prüft eine Anfrage in der Access-Phase, nach den Lua-Plugins, statt in der Rewrite-Phase. Prüfen Sie diese Änderungen, bevor Sie sich auf eigene Regeln oder Locations verlassen:
+    BunkerWeb liefert ModSecurity v3.0.19 mit dem Connector ModSecurity-nginx v1.0.6 aus, beides Sicherheitsversionen der Ursprungsprojekte. Der Connector prüft eine Anfrage in der Access-Phase, nach den Lua-Plugins, statt in der Rewrite-Phase. Prüfen Sie diese Änderungen, bevor Sie sich auf eigene Regeln oder Locations verlassen:
 
     - Ein `return` in der Rewrite-Phase, das direkt antwortet, wird nicht geprüft. Eine Anfrage, die NGINX vor der Access-Phase ablehnt, wird geprüft, wenn NGINX dafür eine `error_page` ausliefert.
     - Eine interne Weiterleitung (`try_files`, `index`, `X-Accel-Redirect`) wird in einer neuen Transaktion mit den Regeln ihrer Ziel-Location erneut geprüft. Regeln, die beide Locations erben, laufen zweimal: Zähler in persistenten Collections werden doppelt aktualisiert, und das Audit-Log erhält zwei Einträge.
     - Die statischen Dateien und zwischengespeicherten Antworten, die BunkerWeb ausliefert, ignorieren `Range` und `If-Range` und verlieren `Accept-Ranges`: Der Client erhält die ganze Antwort (200 statt 206). Eine nicht zwischengespeicherte Proxy-Anfrage leitet `Range` weiterhin an das Backend weiter. Für einen Pfad, der Byte-Bereiche braucht, siehe [Range-Anfragen](features.md#modsecurity).
     - Ein Multipart-Upload mit fehlerhaftem oder doppeltem Part-Header wird mit 400 abgelehnt (`REQBODY_ERROR`, Regel 200002); kein Teil eines solchen Bodys gelangt in `ARGS`, `ARGS_POST` oder `FILES`.
     - In eigenen Regeln entfernt eine Regex-Ausnahme (`!ARGS:/re/`) nur Ziele der Collection, die sie nennt, und Phase-2-Regeln laufen auch bei `SecRequestBodyAccess Off`: Ein Dienst, der den Body-Zugriff abgeschaltet hatte, sieht erstmals das Anomaly-Blocking des CRS (Regel 949110).
+
+    Diese beiden Versionen ändern außerdem, was durchgelassen wird und was ein Client erhält:
+
+    - Mit 400 abgelehnt (Grund `modsecurity-body` in den Berichten; im Detect-Modus nur protokolliert und durchgelassen):
+        - XML mit einer internen `DOCTYPE`-Teilmenge, einer anderen Version als `1.0` oder einer nicht ASCII-kompatiblen Kodierung (Shift_JIS, Big5, GBK, UTF-7).
+        - Ein `multipart/form-data`-Body mit einer Boundary ohne Anführungszeichen, die Zeichen wie `=`, `:` oder `/` enthält (die JavaMail-Form `----=_Part_...`, in Anführungszeichen schon bisher abgelehnt), ein Teil, der selbst multipart ist (eine `.mht`-Datei), die Boundary mitten in einer Zeile eines Teils, ein `;` nach dem Dateinamen, ein Backslash in einem Feldnamen oder `filename=` in einem Feldnamen in Anführungszeichen (Regel `9800205`).
+        - JSON, dessen Argumentnamen mehr als 64 KiB und mehr als das Achtfache des Bodys belegen, sowie Multipart-Formulare mit vielen langen Feldnamen: Die Namen zählen jetzt zu `MODSECURITY_REQ_BODY_NO_FILES_LIMIT`.
+    - Eine eigene `error_page`, die auf eine benannte Location (`@name`) ohne `modsecurity off;` zeigt, wird bei einer Ablehnung durch ModSecurity durch die Seite von NGINX ersetzt. Liefert diese Location die Seite selbst aus, ergänzen Sie darin `modsecurity off;`. Ergänzen Sie die Zeile nicht in einer Location, die die Anfrage an ein Backend weitergibt (`proxy_pass`): Abgelehnte Anfragen würden dieses Backend erreichen. Eine `post_action`-Location ohne `modsecurity off;` erhält keine abgelehnten Anfragen mehr. Die mit `ERRORS` gesetzten Seiten sind nicht betroffen.
+    - Manche Anfragen erzielen einen höheren Score als bisher (HTML-Entitäten ohne `;`, `multiMatch`-Regeln).
+    - Eigene Regeln: `SERVER_NAME` ist kleingeschrieben ohne abschließenden Punkt, `REQUEST_URI` und `REQUEST_FILENAME` lassen Schema und Host eines absoluten Ziels weg, `FULL_REQUEST` beginnt mit der Anfragezeile, und `FILES_TMPNAMES` ist nach dem Namen des Formularfelds indiziert. Manche Operator-, `SecArgumentSeparator`- und Selektorformen werden anders oder gar nicht mehr geladen.
+    - Ein externes `@inspectFile`-Prüfprogramm, das kein Urteil liefert (es startet nicht, seine Ausgabe ist nicht lesbar oder es gibt nichts aus), gilt jetzt als Treffer: Eine `deny`-Regel blockiert die Anfrage.
+    - Mit `SecParseXmlIntoArgs` werden XML-Attribute jetzt zu Argumenten, und ein Body, der eine benannte Entität aus einer externen DTD verwendet (etwa `&nbsp;` in XHTML), wird mit 400 abgelehnt.
+    - Unter den Direktiven `modsecurity_rules` und `modsecurity_rules_file` eines Blocks gewinnt jetzt das spätere `SecRuleEngine`, `SecDefaultAction` oder Limit. ModSecurity 3.0.17 und 3.0.18 behielten das erste `SecRuleEngine` und das erste Limit. Prüfen Sie Ihre eigenen Direktiven:
+        - In einer benutzerdefinierten Konfiguration vom Typ `server-http` wird Ihre Direktive vor den Regeln von BunkerWeb gelesen. Ein `modsecurity_rules 'SecRuleEngine Off';` dort schaltet die Prüfung nicht mehr ab: Anfragen, die dort durchkamen, können jetzt blockiert werden. Setzen Sie `SecRuleEngine Off` stattdessen in eine benutzerdefinierte Konfiguration vom Typ `modsec`.
+        - In einer benutzerdefinierten Konfiguration vom Typ `http` mit dem globalen CRS wird Ihre Direktive nach den Regeln von BunkerWeb gelesen. Ein `modsecurity_rules 'SecRuleEngine Off';` dort wurde ignoriert. Es schaltet die Prüfung jetzt auf dem Standardserver ab: Anfragen, die dort blockiert wurden, kommen durch.
 
 !!! warning "Mutual TLS: Der Worker liest das Client-CA-Bundle und die CRL"
 
