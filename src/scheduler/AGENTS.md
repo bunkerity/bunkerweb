@@ -60,7 +60,7 @@ Startup -> save_config -> wait for DB init -> restore caches -> check custom con
 
 - **Discovery**: globs `plugin.json` from core, external and pro plugins (`__get_jobs`), then validates `name`, `file`, `every`, `reload` and `async` against pre-compiled regexes and the allowed `every` set (`__validate_jobs`).
 - **Dispatch**: builds a payload (`_build_dispatch_item`) and calls `api_client.dispatch_jobs(...)`. Execution is `src/worker/tasks.py::execute_job` + `src/worker/executor.py::JobExecutor.run`.
-- **Schedule management**: `setup()` registers periodic jobs with the `schedule` library; the callback is `_dispatch_scheduled_job`. `run_pending()` dispatches due jobs, `run_once()` dispatches all `once` jobs, `run_single(name)` dispatches one under the injected lock.
+- **Schedule management**: `setup()` registers periodic jobs with the `schedule` library; the callback is `_dispatch_scheduled_job`. `run_pending()` dispatches due jobs, `run_once()` dispatches all `once` jobs, `run_single(name)` dispatches one under the injected lock. A periodic dispatch that fails is retried after 1, 5 and 15 minutes (not for `minute` jobs) as extra `schedule` entries tagged `retry:<name>`.
 - **Environment**: the `env` setter resets `os.environ` from the snapshot taken at `__init__` and overlays the given dict — global, across all threads.
 - **`reload(env, changed_plugins=…, ignore_plugins=…)`**: resets the environment, re-discovers jobs, clears `schedule` state, dispatches once-jobs, re-schedules periodic ones.
 - **Reload requests**: `request_reload(test=True)` calls `api_client.reload_instances(...)`. The reload a job triggers by calling `sys.exit(1)` is debounced inside the worker; the scheduler is not in that path.
@@ -103,7 +103,7 @@ Unit tests for job validation and dispatch-payload building live in `tests/unit/
 
 ## Runtime Gotchas
 
-- **The manual scan of `/etc/bunkerweb/configs` replaces every `manual` row**, so a row it does not find is deleted unless the scan carries it. It is left out only when this folder is known to have held its file: `.bw-managed` present AND the path listed in `custom-configs-projection.json` (`record_held_files`, plus every projection). No marker, no manifest, or a restored database: the row is resubmitted from the database and its file written. The marker alone proves nothing.
+- **The manual scan of `/etc/bunkerweb/configs` replaces every `manual` row**, so a row it does not find is deleted unless the scan carries it. It is left out only when this folder is known to have held its file: `.bw-managed` present AND the path listed in `custom-configs-projection.json` (`record_held_files`, plus every projection). No marker, no manifest, or a restored database: the row is resubmitted from the database and its file written. The marker alone proves nothing. A `.conf` with a dot in its name is not imported, because `custom_config_path` cuts a name at the dot: `parked_files` keeps it through both projections and the drift report, and `rows_by_file` keeps a dotted row stored earlier under its name (`src/common/utils/custom_configs_drift.py`).
 - `os.environ` is mutated globally by the `JobScheduler.env` setter — it affects every thread.
 - Job execution errors surface in **worker** logs and in the DB job runs, not as scheduler stack traces. Scheduler-side failures are limited to discovery, validation and dispatch.
 - The polling loop catches every `BaseException` with a 5-error threshold before calling `stop(1)`.
