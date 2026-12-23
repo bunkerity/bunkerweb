@@ -1,0 +1,161 @@
+docs/es/api.md
+  s_d6d2a8501d9797::t_4a57fde55d800e 272,457,516,593-604
+  s_7580304c5255fa::t_39414c9d181bd0 605
+docs/fr/quickstart-guide.md
+  s_ab479b7fcd039f::t_17f76743725f60 616,618
+  s_d6d2a8501d9797::t_6e6fa43617ac77 288-291
+  s_e03d63363407d6::t_1eb852f187fe94 551,564,573,601-603,605-608,610,614,622,629-630,632,634,637-638,641,643,654,656,663
+docs/es/advanced.md
+  s_470eaacafa4605::t_e142520ea22cf7 199-200,1211-1214,1216-1218,2855-2856,2863
+  s_cd1b6234e5b3bb::t_c0755f57742b7b 1215
+  s_9a8f2758796f40::t_676a7e89fdc5d2 2864
+docs/de/upgrading.md
+  s_ab479b7fcd039f::t_17f76743725f60 236
+  s_27ebe29f4f92d4::t_da0874abcaaa88 258-282,299-300
+docs/de/api.md
+  s_d6d2a8501d9797::t_4a57fde55d800e 262,435,501,578-589
+  s_7580304c5255fa::t_0c7fc54908d512 590
+docs/zh/api.md
+  s_d6d2a8501d9797::t_4a57fde55d800e 262,433,495,572-583
+  s_7580304c5255fa::t_49b8cfcb48b5a5 584
+docs/advanced.md
+  s_cd1b6234e5b3bb::t_c0755f57742b7b 1217
+  s_9a8f2758796f40::t_cb210558b573e0 199-200,1213-1216,1218-1220,2868-2869,2876-2877
+docs/zh/web-ui.md
+  s_e03d63363407d6::t_1eb852f187fe94 459,467,469-470,486,526,528,551,573-574,576-577,588
+  s_ab479b7fcd039f::t_17f76743725f60 333,472,500,518,536,538,549,553-555,558,567,589-590,600,602,604,610,612,614,618,622,624,632,634,638-643,647,659,664
+  s_7580304c5255fa::t_69bde0a6339ca1 520
+docs/es/upgrading.md
+  s_ab479b7fcd039f::t_17f76743725f60 720
+  s_27ebe29f4f92d4::t_da0874abcaaa88 252-276,293-294
+docs/zh/quickstart-guide.md
+  s_ab479b7fcd039f::t_17f76743725f60 616,618
+  s_e03d63363407d6::t_1eb852f187fe94 551,564,573,601-603,605-608,610,614,622,629-630,632,634,637-638,641,643,654,656,663
+  s_d6d2a8501d9797::t_6e6fa43617ac77 288-291
+docs/api.md
+  s_d6d2a8501d9797::t_4a57fde55d800e 262,434,492,569-580
+  s_7580304c5255fa::t_88df9ba27b107a 581
+docs/fr/api.md
+  s_d6d2a8501d9797::t_4a57fde55d800e 262,433,495,572-583
+  s_7580304c5255fa::t_1ac6db3d62d253 584
+docs/de/web-ui.md
+  s_27ebe29f4f92d4::t_d7b4d5e877ec4e 743
+  s_e03d63363407d6::t_1eb852f187fe94 495,503,506,534,597,603,636,658-659,661-662,673,706-707
+  s_ab479b7fcd039f::t_17f76743725f60 337,497,501,508,550,613,615,634,640-641,660,675,687,702,717,719,729,731,741,745,747,755,757,763-764,766,782,787
+  s_7580304c5255fa::t_9a8156316fd91f 584
+docs/web-ui.md
+  s_e03d63363407d6::t_1eb852f187fe94 471
+  s_e03d63363407d6::t_ba663351c9cc4e 479,481-482,498,538,540,554,563,585-586,588-589,600,616,653,684
+docs/zh/advanced.md
+  s_470eaacafa4605::t_e142520ea22cf7 199-200,1211-1214,1216-1218,2853-2854,2861
+  s_cd1b6234e5b3bb::t_c0755f57742b7b 1215
+  s_9a8f2758796f40::t_446829115cea46 2862
+docs/quickstart-guide.md
+  s_e03d63363407d6::t_ba663351c9cc4e 551,564,573,601-603,605-608,610,614,622,629-630,632,634,637-638,641,643,654,656,663
+  s_d6d2a8501d9797::t_6e6fa43617ac77 288-291
+docs/de/quickstart-guide.md
+  s_e03d63363407d6::t_1eb852f187fe94 551,564,573,600-602,604-607,609,613,621,628-629,631,633,636-637,640,642,653,655,662
+  s_ab479b7fcd039f::t_17f76743725f60 526-527,541-542,558-559,567-568,576-577,615,617
+  s_d6d2a8501d9797::t_6e6fa43617ac77 288-291
+docs/fr/advanced.md
+  s_cd1b6234e5b3bb::t_c0755f57742b7b 1215
+  s_9a8f2758796f40::t_b3aebff4219bf8 199-200,1211-1214,1216-1218,2854-2855,2862-2863
+docs/fr/web-ui.md
+  s_27ebe29f4f92d4::t_d7b4d5e877ec4e 296,298,300
+  s_e03d63363407d6::t_1eb852f187fe94 461,469,471-472,488,530,532,555,577-578,580-581,592
+  s_ab479b7fcd039f::t_17f76743725f60 259,335,474,502,540,542,546,557,559-560,562,604,606,608,612,614,618,620,624,626,638,640,646-647,653,665,670
+docs/es/quickstart-guide.md
+  s_d6d2a8501d9797::t_6e6fa43617ac77 288-291
+  s_e03d63363407d6::t_1eb852f187fe94 551,564,573,601-603,605-608,610,614,622,629-630,632,634,637-638,641,643,654,656,663
+  s_ab479b7fcd039f::t_17f76743725f60 616,618
+  s_27ebe29f4f92d4::t_d7b4d5e877ec4e 645,650-651
+docs/fr/upgrading.md
+  s_27ebe29f4f92d4::t_da0874abcaaa88 205-229,246-247
+  s_ab479b7fcd039f::t_17f76743725f60 633
+docs/de/advanced.md
+  s_470eaacafa4605::t_e142520ea22cf7 199-200,1211-1214,1216-1218,2855-2856,2863
+  s_cd1b6234e5b3bb::t_c0755f57742b7b 1215
+  s_9a8f2758796f40::t_3fb1f0f7b73001 2864
+docs/upgrading.md
+  s_27ebe29f4f92d4::t_da0874abcaaa88 261-285,302-303
+docs/es/web-ui.md
+  s_27ebe29f4f92d4::t_d7b4d5e877ec4e 682
+  s_e03d63363407d6::t_1eb852f187fe94 452,460,462,491,547,582,604-605,607-608,619
+  s_ab479b7fcd039f::t_17f76743725f60 259,337,441,463,465,495,505,507,528,530,543,561,563,567,584-586,589,627,631-633,648-650,661,669,671,680,686,694,696,701-703,705,721,726
+  s_7580304c5255fa::t_4b00ebc5448350 552
+docs/zh/upgrading.md
+  s_27ebe29f4f92d4::t_da0874abcaaa88 172-196,213-214
+  s_ab479b7fcd039f::t_17f76743725f60 574
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "abfc2532e73b722db3ae14daac193ec9ce4f89fb",
+  "prompts": {},
+  "sessions": {
+    "s_27ebe29f4f92d4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01d43c00-3475-40e7-933e-b6f18582b3af",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_470eaacafa4605": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29d0a-565f-7d82-b408-35a3d4367267",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_7580304c5255fa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8cff6dd0-4c03-4b09-a288-3f32a6000cd2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_9a8f2758796f40": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e0034fcb-10c6-4835-a48c-ce8d7308b935",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_ab479b7fcd039f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c410ef76-1f23-42f7-a21a-9eda268a81d4",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_cd1b6234e5b3bb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e60188bd-cf36-4538-a85a-44e49399a347",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_d6d2a8501d9797": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9a886242-3659-4750-950b-0b5aac79cd27",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e03d63363407d6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "93c959e5-4b4c-4c13-b15f-5295e880dab6",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
