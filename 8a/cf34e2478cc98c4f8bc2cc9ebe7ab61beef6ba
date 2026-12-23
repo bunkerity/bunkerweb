@@ -1,0 +1,21 @@
+tests/unit/db/test_config_read.py
+  s_a14b471ca05f32::t_082bbc1ce00a88 109-120
+  s_a14b471ca05f32::t_86d9783af58c4b 86-103,105-108,121-131
+  s_a14b471ca05f32::t_ee1e1a1b913a76 104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8acf34e2478cc98c4f8bc2cc9ebe7ab61beef6ba",
+  "prompts": {},
+  "sessions": {
+    "s_a14b471ca05f32": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27dd5-cabe-70f3-b4ca-48ec9d05274a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
