@@ -23,7 +23,7 @@
       },
       "CROWDSEC_API_SSL_VERIFY": {
         "label": "Verifikasi SSL API CrowdSec",
-        "help": "Memverifikasi sertifikat TLS API CrowdSec saat CROWDSEC_API berupa URL https (yes atau no). Biarkan kosong untuk mengikuti CROWDSEC_APPSEC_SSL_VERIFY. Sertifikat harus ditandatangani oleh CA yang dipercaya BunkerWeb."
+        "help": "Memverifikasi sertifikat TLS API CrowdSec saat CROWDSEC_API berupa URL https (yes atau no). Biarkan kosong untuk mengikuti CROWDSEC_APPSEC_SSL_VERIFY. Permintaan manajemen (CROWDSEC_MANAGEMENT_LOGIN) memverifikasinya kecuali nilainya no. Sertifikat harus ditandatangani oleh CA yang dipercaya BunkerWeb."
       },
       "CROWDSEC_API_TLS_AUTH": {
         "label": "Autentikasi klien TLS API CrowdSec",

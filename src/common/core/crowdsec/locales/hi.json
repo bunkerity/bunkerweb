@@ -24,7 +24,7 @@
       },
       "CROWDSEC_API_SSL_VERIFY": {
         "label": "CrowdSec API SSL सत्यापन",
-        "help": "जब CROWDSEC_API एक https URL हो तब CrowdSec API का TLS प्रमाणपत्र सत्यापित करता है (yes या no)। CROWDSEC_APPSEC_SSL_VERIFY का पालन करने के लिए खाली छोड़ें। प्रमाणपत्र किसी ऐसे CA से जारी होना चाहिए जिस पर BunkerWeb भरोसा करता है।"
+        "help": "जब CROWDSEC_API एक https URL हो तब CrowdSec API का TLS प्रमाणपत्र सत्यापित करता है (yes या no)। CROWDSEC_APPSEC_SSL_VERIFY का पालन करने के लिए खाली छोड़ें। मान no न होने पर प्रबंधन अनुरोध (CROWDSEC_MANAGEMENT_LOGIN) इसे सत्यापित करते हैं। प्रमाणपत्र किसी ऐसे CA से जारी होना चाहिए जिस पर BunkerWeb भरोसा करता है।"
       },
       "CROWDSEC_API_TLS_AUTH": {
         "label": "CrowdSec API TLS क्लाइंट प्रमाणीकरण",

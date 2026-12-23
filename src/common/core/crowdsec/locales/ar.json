@@ -24,7 +24,7 @@
       },
       "CROWDSEC_API_SSL_VERIFY": {
         "label": "التحقق من SSL لواجهة CrowdSec البرمجية",
-        "help": "يتحقق من شهادة TLS لواجهة CrowdSec البرمجية عندما يكون CROWDSEC_API عنوان https (yes أو no). اتركه فارغًا لاتباع CROWDSEC_APPSEC_SSL_VERIFY. يجب أن تكون الشهادة صادرة عن جهة إصدار يثق بها BunkerWeb."
+        "help": "يتحقق من شهادة TLS لواجهة CrowdSec البرمجية عندما يكون CROWDSEC_API عنوان https (yes أو no). اتركه فارغًا لاتباع CROWDSEC_APPSEC_SSL_VERIFY. أما طلبات الإدارة (CROWDSEC_MANAGEMENT_LOGIN) فتتحقق منها دائمًا ما لم تكن القيمة no. يجب أن تكون الشهادة صادرة عن جهة إصدار يثق بها BunkerWeb."
       },
       "CROWDSEC_API_TLS_AUTH": {
         "label": "مصادقة عميل TLS لواجهة CrowdSec البرمجية",

@@ -50,7 +50,7 @@ CrowdSec 是一种现代的开源安全引擎，它基于行为分析和社区�
 - `CROWDSEC_MANAGEMENT_LOGIN`：专用机器的登录名。
 - `CROWDSEC_MANAGEMENT_PASSWORD`：该机器的密码。
 
-按照 CrowdSec 的[本地 API 认证流程](https://doc.crowdsec.net/docs/local_api/authentication/)注册机器，并妥善保管凭据。任一设置为空时，管理功能均不可用。内置引擎和外部引擎使用相同配置：请求经由所选 BunkerWeb 实例发送，因此内置本地 API 可以继续仅监听 localhost。管理操作的 HTTPS 请求使用 BunkerWeb 的 TLS 信任配置验证服务器证书，与 AppSec 的验证设置相互独立。
+按照 CrowdSec 的[本地 API 认证流程](https://doc.crowdsec.net/docs/local_api/authentication/)注册机器，并妥善保管凭据。任一设置为空时，管理功能均不可用。内置引擎和外部引擎使用相同配置：请求经由所选 BunkerWeb 实例发送，因此内置本地 API 可以继续仅监听 localhost。管理操作的 HTTPS 请求使用 BunkerWeb 的 TLS 信任配置验证服务器证书，与 AppSec 的验证设置相互独立；只有 `CROWDSEC_API_SSL_VERIFY=no` 会关闭该验证。
 
 **移除 CrowdSec 决策** 与解除 BunkerWeb 封禁是不同的操作。在 Web 界面中移除决策需要具有写入权限的管理员、已配置的管理凭据，并确认所选决策；API 不能处于只读模式。移除针对地址范围的决策会影响整个范围。在共享引擎上移除决策也会影响使用该决策的其他 bouncer。移除前会再次核对所选 ID、范围、目标和处置措施；其他决策和本地封禁会被保留。
 
@@ -380,7 +380,7 @@ CrowdSec 是一种现代的开源安全引擎，它基于行为分析和社区�
 | `USE_CROWDSEC`              | `no`                   | multisite | 否   | **启用 CrowdSec：** 设置为 `yes` 以启用 CrowdSec 拦截器。                                             |
 | `CROWDSEC_API`              | `http://crowdsec:8080` | multisite    | 否   | **CrowdSec API URL：** CrowdSec 本地 API 服务的地址。                                                 |
 | `CROWDSEC_API_KEY`          |                        | multisite    | 否   | **CrowdSec API 密钥：** 用于向 CrowdSec API 进行身份验证的 API 密钥，使用 `cscli bouncers add` 获取。 |
-| `CROWDSEC_API_SSL_VERIFY`           |                        | multisite | 否   | **CrowdSec API SSL 验证：** 当 `CROWDSEC_API` 为 `https` URL 时，验证 CrowdSec 本地 API 的 TLS 证书（`yes` 或 `no`）。留空则遵循 `CROWDSEC_APPSEC_SSL_VERIFY`。证书必须由 BunkerWeb 信任的 CA 签发。                                                                                     |
+| `CROWDSEC_API_SSL_VERIFY`           |                        | multisite | 否   | **CrowdSec API SSL 验证：** 当 `CROWDSEC_API` 为 `https` URL 时，验证 CrowdSec 本地 API 的 TLS 证书（`yes` 或 `no`）。留空则遵循 `CROWDSEC_APPSEC_SSL_VERIFY`。管理请求（`CROWDSEC_MANAGEMENT_LOGIN`）始终验证该证书，除非此项设为 `no`。证书必须由 BunkerWeb 信任的 CA 签发。                                                                                     |
 | `CROWDSEC_API_TLS_AUTH`             | `no`                   | multisite | 否   | **TLS 客户端认证：** 使用 TLS 客户端证书（双向 TLS）而非 API 密钥向本地 API 认证。需要 `https` 的 `CROWDSEC_API` 以及下面的证书和密钥。AppSec 仍使用 API 密钥。                                                                                                                          |
 | `CROWDSEC_API_TLS_CERT_PRIORITY`    | `file`                 | multisite | 否   | **客户端证书优先级：** 客户端证书和密钥的来源：`file`（路径）或 `data`（base64/PEM）。                                                                                                                                                                                                   |
 | `CROWDSEC_API_TLS_CERT`             |                        | multisite | 否   | **客户端证书路径：** 提供给本地 API 的 PEM 客户端证书（优先级 `file`，scheduler 可读，由其缓存并分发）。                                                                                                                                                                                 |
@@ -423,7 +423,7 @@ CrowdSec 是一种现代的开源安全引擎，它基于行为分析和社区�
 
 #### 双向 TLS 与决策过滤
 
-- **到本地 API 的 TLS：** `CROWDSEC_API_SSL_VERIFY` 会依据 BunkerWeb 信任的 CA 验证 `https` 的 `CROWDSEC_API` 的证书。默认留空，此时遵循 `CROWDSEC_APPSEC_SSL_VERIFY`（默认 `no`）。设置为 `yes` 或 `no` 则仅对本地 API 生效；`no` 适用于使用自签名证书的本地 API。
+- **到本地 API 的 TLS：** `CROWDSEC_API_SSL_VERIFY` 会依据 BunkerWeb 信任的 CA 验证 `https` 的 `CROWDSEC_API` 的证书。默认留空，此时遵循 `CROWDSEC_APPSEC_SSL_VERIFY`（默认 `no`）。管理请求（`CROWDSEC_MANAGEMENT_LOGIN`）始终验证该证书，除非此项设为 `no`。设置为 `yes` 或 `no` 则仅对本地 API 生效；`no` 适用于使用自签名证书的本地 API。
 - **客户端证书：** 设置 `CROWDSEC_API_TLS_AUTH=yes` 后，bouncer 向本地 API 出示客户端证书而不是 API 密钥。以 scheduler 可读的文件（`CROWDSEC_API_TLS_CERT`、`CROWDSEC_API_TLS_KEY`）或 base64/PEM 数据（`CROWDSEC_API_TLS_CERT_DATA`、`CROWDSEC_API_TLS_KEY_DATA`）提供证书及未加密的密钥；`CROWDSEC_API_TLS_CERT_PRIORITY` 选择使用哪一组。scheduler 会检查两者是否匹配，并为各实例缓存。若证书对缺失或无效，会记录错误，该服务对本地 API 的请求会像本地 API 不可达时一样失败，而 AppSec 仍会继续检查：绝不会回退到 API 密钥。修改任一 CrowdSec 设置会重新生成缓存副本。AppSec 组件仍使用 API 密钥。
 - **场景过滤：** `CROWDSEC_SCENARIOS_CONTAINING` 和 `CROWDSEC_SCENARIOS_NOT_CONTAINING` 将 bouncer 拉取（stream 模式）或查询（live 模式）的决策限制为场景包含或不包含任一逗号分隔子串的决策。两者默认为空：执行所有决策。
 

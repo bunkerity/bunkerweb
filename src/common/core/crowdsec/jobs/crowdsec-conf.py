@@ -24,6 +24,24 @@ CACHE_PATH = Path(sep, "var", "cache", "bunkerweb", "crowdsec")
 CONF_NAME = "crowdsec.conf"
 status = 0
 
+
+def remove_cached(job, service: str, names: tuple, status: int) -> int:
+    """Remove the cached files of one service as one set (a push between two removals would ship a key without its certificate)."""
+    if not any(job.job_path.joinpath(service, name).is_file() for name in names):
+        return status
+    deleted, err, removed = job.del_caches(names, service_id=service)
+    if not deleted:
+        LOGGER.warning(f"Couldn't remove stale {', '.join(names)} for {service or 'the whole instance'} : {err}")
+        # Files that left the cache in spite of the failure are a change the push must still carry (3: changed, run failed)
+        if removed:
+            status = 3
+    elif removed and status == 0:
+        # A removal has to reach the instances too: until a push happens they keep the deleted files
+        # on disk and the bouncer keeps checking that service.
+        status = 1
+    return status
+
+
 try:
     # CROWDSEC_* settings are per-service, so each activated service gets its own
     # rendered configuration under its own job cache service_id.
@@ -64,13 +82,7 @@ try:
 
             if not tls_client and not tls_error:
                 # The private key must not outlive the setting that asked for it
-                for name in (TLS_CERT_NAME, TLS_KEY_NAME):
-                    if JOB.job_path.joinpath(service, name).is_file():
-                        deleted, err = JOB.del_cache(name, service_id=service)
-                        if not deleted:
-                            LOGGER.warning(f"Couldn't remove stale {name} for {label} : {err}")
-                        elif status == 0:
-                            status = 1
+                status = remove_cached(JOB, service, (TLS_CERT_NAME, TLS_KEY_NAME), status)
 
             content = template.render(**render_variables(getenv, service, tls_files)).encode()
 
@@ -121,15 +133,7 @@ try:
                     stale.add(entry.name)
 
     for service in sorted(stale):
-        for name in (CONF_NAME, TLS_CERT_NAME, TLS_KEY_NAME):
-            if JOB.job_path.joinpath(service, name).is_file():
-                deleted, err = JOB.del_cache(name, service_id=service)
-                if not deleted:
-                    LOGGER.warning(f"Couldn't remove stale {name} for {service or 'the whole instance'} : {err}")
-                elif status == 0:
-                    # A removal has to reach the instances too: until a push happens they keep the
-                    # deleted configuration on disk and the bouncer keeps checking that service.
-                    status = 1
+        status = remove_cached(JOB, service, (CONF_NAME, TLS_CERT_NAME, TLS_KEY_NAME), status)
 
     if not services:
         LOGGER.info("CrowdSec is not activated, skipping generation...")

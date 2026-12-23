@@ -24,7 +24,7 @@
       },
       "CROWDSEC_API_SSL_VERIFY": {
         "label": "CrowdSec API SSL যাচাই",
-        "help": "CROWDSEC_API একটি https URL হলে CrowdSec API-এর TLS সনদ যাচাই করে (yes বা no)। CROWDSEC_APPSEC_SSL_VERIFY অনুসরণ করতে খালি রাখুন। সনদটি অবশ্যই BunkerWeb-এর বিশ্বস্ত কোনো CA থেকে হতে হবে।"
+        "help": "CROWDSEC_API একটি https URL হলে CrowdSec API-এর TLS সনদ যাচাই করে (yes বা no)। CROWDSEC_APPSEC_SSL_VERIFY অনুসরণ করতে খালি রাখুন। মান no না হলে ম্যানেজমেন্ট অনুরোধগুলো (CROWDSEC_MANAGEMENT_LOGIN) সনদটি যাচাই করে। সনদটি অবশ্যই BunkerWeb-এর বিশ্বস্ত কোনো CA থেকে হতে হবে।"
       },
       "CROWDSEC_API_TLS_AUTH": {
         "label": "CrowdSec API TLS ক্লায়েন্ট প্রমাণীকরণ",

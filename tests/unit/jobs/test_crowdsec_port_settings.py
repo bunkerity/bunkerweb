@@ -251,9 +251,11 @@ class TestJobRun:
                     self.cache_file(name, blob, service_id=service_id)
                 return True, ""
 
-            def del_cache(self, name, service_id=""):
-                (cache / service_id / name).unlink()
-                return True, ""
+            def del_caches(self, names, *, service_id="", **_kwargs):
+                removed = [name for name in names if (cache / service_id / name).is_file()]
+                for name in removed:
+                    (cache / service_id / name).unlink()
+                return True, "", removed
 
         logger = types.SimpleNamespace(error=logged.append, warning=logged.append, info=lambda *a: None, debug=lambda *a: None)
         monkeypatch.setitem(sys.modules, "logger", types.SimpleNamespace(getLogger=lambda name: logger))

@@ -71,7 +71,7 @@ ngx = {ERR='ERR', WARN='WARN', NOTICE='NOTICE', DEBUG='DEBUG', INFO='INFO', HTTP
     encode_args=function(t) local out={} for k,v in pairs(t) do out[#out+1]=k..'='..v end return table.concat(out,'&') end,
 }
 package.loaded['ngx.errlog'] = {raw_log=ngx.log}
-ngx.timer = {at=function(delay,fn)
+ngx.timer = {running_count=function() return 0 end, at=function(delay,fn)
     if TIMER_FAIL then return nil, 'timer unavailable' end
     TIMERS[#TIMERS+1]={delay,fn}
     return true

@@ -39,6 +39,7 @@ SENSITIVE_ROWS = [
     ("jobs", "failover-backup", "folder:/var/tmp/bunkerweb/failover.tgz", PLACEHOLDER),
     ("reverseproxy", "trusted-cert", "client-key.pem", PLACEHOLDER),
     ("reverseproxy", "trusted-cert", "grpc-client.key", PLACEHOLDER),
+    ("crowdsec", "crowdsec-conf", "client.key", PLACEHOLDER),
 ]
 ORDINARY_ROWS = [
     ("p", "j", "backup.json", b"hello"),
@@ -48,6 +49,7 @@ ORDINARY_ROWS = [
     ("customcert", "custom-cert", "cert.pem", b"hello"),
     ("letsencrypt", "certbot-new", "public_suffix_list.dat", b"hello"),
     ("other", "other-job", LE_ARCHIVE, b"hello"),
+    ("crowdsec", "crowdsec-conf", "client.crt", b"hello"),
 ]
 ROWS = SENSITIVE_ROWS + ORDINARY_ROWS
 

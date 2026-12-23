@@ -24,7 +24,7 @@
       },
       "CROWDSEC_API_SSL_VERIFY": {
         "label": "CrowdSec API SSL 驗證",
-        "help": "當 CROWDSEC_API 為 https URL 時，驗證 CrowdSec API 的 TLS 憑證（yes 或 no）。留空則遵循 CROWDSEC_APPSEC_SSL_VERIFY。憑證必須由 BunkerWeb 信任的 CA 簽發。"
+        "help": "當 CROWDSEC_API 為 https URL 時，驗證 CrowdSec API 的 TLS 憑證（yes 或 no）。留空則遵循 CROWDSEC_APPSEC_SSL_VERIFY。管理請求（CROWDSEC_MANAGEMENT_LOGIN）一律驗證該憑證，除非此項設為 no。憑證必須由 BunkerWeb 信任的 CA 簽發。"
       },
       "CROWDSEC_API_TLS_AUTH": {
         "label": "CrowdSec API TLS 用戶端驗證",

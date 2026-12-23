@@ -168,6 +168,8 @@ function csmod.init(configFile, userAgent, cachePrefix, cacheFingerprint, config
   runtime.bootstrap_retry_after = nil
   runtime.enforcement = enforcement_state.new(runtime.cache_prefix, configAliases or {configFile})
   runtime.stream_lock_path = "/var/run/bunkerweb/crowdsec-" .. cache_partition.hash(cachePrefix or conf.API_URL or "") .. ".lock"
+  -- Marks this instance, for every worker, while its last stream pull failed (see stream_query).
+  runtime.failed_pull_key = "failed_pull_" .. cache_partition.hash(configFile)
   runtime.fallback = runtime.conf["FALLBACK_REMEDIATION"]
 
   if runtime.conf["ENABLED"] == "false" then
@@ -203,6 +205,8 @@ function csmod.init(configFile, userAgent, cachePrefix, cacheFingerprint, config
 
   -- API_SSL_VERIFY keeps following SSL_VERIFY, as it did before the switch existed.
   local api_ssl_verify = runtime.conf["API_SSL_VERIFY"]
+  -- The management calls send the machine password and its token: the AppSec switch must not turn their check off.
+  runtime.conf["MANAGEMENT_SSL_VERIFY"] = api_ssl_verify ~= "false"
   if runtime.conf["SSL_VERIFY"] == "false" then
     runtime.conf["SSL_VERIFY"] = false
   else
@@ -520,10 +524,16 @@ local function stream_query(premature)
   -- Schedule before I/O/decoding so an invalid response cannot stop synchronization.
   local scheduled = ngx.timer.at(runtime.conf["UPDATE_FREQUENCY"], stream_query)
   if not scheduled then sync_status("Failed to schedule Local API synchronization") end
+  -- One pull per period is shared by the services of a Local API, and their timers fire together: an instance whose last
+  -- pull failed waits a moment, so that one broken credential cannot take every period. The random part gives each
+  -- instance its turn when all of them failed, as after a Local API outage. A sleeping timer is a running one, and
+  -- NGINX drops a timer beyond lua_max_running_timers (256) with the chain it carries: past 64, pull without waiting.
+  local fired = ngx.time()
+  if runtime.cache:get(runtime.failed_pull_key) and ngx.timer.running_count() < 64 then ngx.sleep(0.1 + math.random() * 0.4) end
   local locked, lock_err = stream_lock.run(runtime.stream_lock_path, function()
     runtime.decisions.retire_legacy()
     local last = runtime.cache:get("last_refresh")
-    if last and ngx.time() - last < runtime.conf["UPDATE_FREQUENCY"] then return end
+    if last and fired - last < runtime.conf["UPDATE_FREQUENCY"] then return end
     local startup_request = runtime.cache:get("startup_request")
     local startup = needs_startup() or runtime.cache:get("startup") == true
       or startup_request ~= runtime.cache:get("startup_completed")
@@ -534,7 +544,8 @@ local function stream_query(premature)
       -- Even if this worker dies, a markerless failed full must be retried.
       runtime.cache:delete("last_successful_full_sync")
     end
-    runtime.cache:safe_set("last_refresh", ngx.time())
+    runtime.cache:safe_set("last_refresh", fired)
+    local answered = false
     local res, err = get_remediation_http_request(runtime.conf["API_URL"] .. "/v1/decisions/stream?startup=" .. tostring(startup) .. scenario_filters())
     if err or not res then
       sync_status("Local API request failed")
@@ -545,6 +556,7 @@ local function stream_query(premature)
       if not decisions then
         sync_status("Invalid Local API response")
       else
+        answered = true
         local applied, generation = true, nil
         local changed = startup or #decisions.new > 0 or #decisions.deleted > 0
         local checkpoint = changed and runtime.enforcement.prepare(startup) or nil
@@ -616,6 +628,7 @@ local function stream_query(premature)
         end
       end
     end
+    if answered then runtime.cache:delete(runtime.failed_pull_key) else runtime.cache:safe_set(runtime.failed_pull_key, true) end
   end)
   if not locked and lock_err ~= "busy" then sync_status(lock_err) end
 end

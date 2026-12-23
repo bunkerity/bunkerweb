@@ -69,7 +69,7 @@ _SENSITIVE_CORE_JOB_CACHE_RX = {
     ("acme", "acme-new"): re_compile(r"folder:/var/cache/bunkerweb/acme/etc\.tgz"),
     # PRO prometheus_exporter: certificate chain plus private key of the exporter's TLS endpoint.
     ("prometheus_exporter", "prometheus-exporter-cert"): re_compile(r"pair\.pem"),
-    ("crowdsec", "crowdsec-conf"): re_compile(r"crowdsec\.conf"),
+    ("crowdsec", "crowdsec-conf"): re_compile(r"crowdsec\.conf|client\.key"),
     # Archive of config, custom configs and the whole job cache (every key above included). Every name of the job, not only
     # today's `folder:/var/tmp/bunkerweb/failover.tgz`, so a changed FAILOVER_PATH cannot reopen it.
     ("jobs", "failover-backup"): re_compile(r"(?s:.*)"),

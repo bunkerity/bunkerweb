@@ -201,6 +201,11 @@ function control.run(conf, _cache, action, params)
 			return nil, "Invalid CrowdSec Local API URL"
 		end
 		local scheme, host, port, uri, query_string = parsed[1], parsed[2], parsed[3], parsed[4], parsed[5]
+		-- The login and the calls made with its token have their own switch; reads with the bouncer key follow the bouncer.
+		local verify = conf.API_SSL_VERIFY
+		if management or path == "watchers/login" then
+			verify = conf.MANAGEMENT_SSL_VERIFY
+		end
 		local options = {
 			scheme = scheme,
 			host = host,
@@ -211,7 +216,7 @@ function control.run(conf, _cache, action, params)
 			method = method,
 			headers = headers,
 			body = body and json.encode(body),
-			ssl_verify = conf.API_SSL_VERIFY ~= false,
+			ssl_verify = verify ~= false,
 		}
 		local connected
 		if conf.USE_TLS_AUTH then

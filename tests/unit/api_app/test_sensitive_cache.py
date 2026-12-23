@@ -76,6 +76,7 @@ SENSITIVE = [
     ("key.pem", "certificates", "deploy-certificates"),
     ("default-server-key.pem", "customcert", "custom-cert"),
     ("gce-service-account.json", "letsencrypt", "certbot-new"),
+    ("client.key", "crowdsec", "crowdsec-conf"),
 ]
 
 ORDINARY = [
@@ -92,6 +93,7 @@ ORDINARY = [
     ("public_suffix_list.dat", "letsencrypt", "certbot-new"),
     ("cert.pem", "certificates", "deploy-certificates"),
     ("crl.pem", "reverseproxy", "trusted-cert"),
+    ("client.crt", "crowdsec", "crowdsec-conf"),
 ]
 
 

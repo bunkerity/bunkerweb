@@ -24,7 +24,7 @@
       },
       "CROWDSEC_API_SSL_VERIFY": {
         "label": "CrowdSec API کی SSL تصدیق",
-        "help": "جب CROWDSEC_API ایک https URL ہو تو CrowdSec API کے TLS سرٹیفکیٹ کی تصدیق کرتا ہے (yes یا no)۔ CROWDSEC_APPSEC_SSL_VERIFY کی پیروی کے لیے خالی چھوڑیں۔ سرٹیفکیٹ ایسی CA سے جاری ہونا چاہیے جس پر BunkerWeb بھروسا کرتا ہو۔"
+        "help": "جب CROWDSEC_API ایک https URL ہو تو CrowdSec API کے TLS سرٹیفکیٹ کی تصدیق کرتا ہے (yes یا no)۔ CROWDSEC_APPSEC_SSL_VERIFY کی پیروی کے لیے خالی چھوڑیں۔ جب تک قدر no نہ ہو، انتظامی درخواستیں (CROWDSEC_MANAGEMENT_LOGIN) سرٹیفکیٹ کی تصدیق کرتی ہیں۔ سرٹیفکیٹ ایسی CA سے جاری ہونا چاہیے جس پر BunkerWeb بھروسا کرتا ہو۔"
       },
       "CROWDSEC_API_TLS_AUTH": {
         "label": "CrowdSec API کی TLS کلائنٹ توثیق",

@@ -23,7 +23,7 @@
       },
       "CROWDSEC_API_SSL_VERIFY": {
         "label": "SSL verify ng CrowdSec API",
-        "help": "Bine-verify ang TLS certificate ng CrowdSec API kapag https URL ang CROWDSEC_API (yes o no). Iwanang walang laman para sundin ang CROWDSEC_APPSEC_SSL_VERIFY. Dapat na-sign ang certificate ng CA na pinagkakatiwalaan ng BunkerWeb."
+        "help": "Bine-verify ang TLS certificate ng CrowdSec API kapag https URL ang CROWDSEC_API (yes o no). Iwanang walang laman para sundin ang CROWDSEC_APPSEC_SSL_VERIFY. Bine-verify ito ng mga kahilingan sa pamamahala (CROWDSEC_MANAGEMENT_LOGIN) maliban kung no ang halaga. Dapat na-sign ang certificate ng CA na pinagkakatiwalaan ng BunkerWeb."
       },
       "CROWDSEC_API_TLS_AUTH": {
         "label": "TLS client authentication ng CrowdSec API",

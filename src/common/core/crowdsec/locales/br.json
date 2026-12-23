@@ -24,7 +24,7 @@
       },
       "CROWDSEC_API_SSL_VERIFY": {
         "label": "Verificação SSL da API do CrowdSec",
-        "help": "Verifica o certificado TLS da API do CrowdSec quando CROWDSEC_API é uma URL https (yes ou no). Deixe vazio para seguir CROWDSEC_APPSEC_SSL_VERIFY. O certificado precisa ser emitido por uma CA em que o BunkerWeb confie."
+        "help": "Verifica o certificado TLS da API do CrowdSec quando CROWDSEC_API é uma URL https (yes ou no). Deixe vazio para seguir CROWDSEC_APPSEC_SSL_VERIFY. As requisições de gerenciamento (CROWDSEC_MANAGEMENT_LOGIN) o verificam, a menos que o valor seja no. O certificado precisa ser emitido por uma CA em que o BunkerWeb confie."
       },
       "CROWDSEC_API_TLS_AUTH": {
         "label": "Autenticação de cliente TLS da API do CrowdSec",

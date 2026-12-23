@@ -23,7 +23,7 @@
       },
       "CROWDSEC_API_SSL_VERIFY": {
         "label": "CrowdSec API SSL doğrulaması",
-        "help": "CROWDSEC_API bir https URL'si olduğunda CrowdSec API'sinin TLS sertifikasını doğrular (yes veya no). CROWDSEC_APPSEC_SSL_VERIFY değerini izlemek için boş bırakın. Sertifika, BunkerWeb'in güvendiği bir CA tarafından imzalanmış olmalıdır."
+        "help": "CROWDSEC_API bir https URL'si olduğunda CrowdSec API'sinin TLS sertifikasını doğrular (yes veya no). CROWDSEC_APPSEC_SSL_VERIFY değerini izlemek için boş bırakın. Yönetim istekleri (CROWDSEC_MANAGEMENT_LOGIN), değer no olmadıkça sertifikayı doğrular. Sertifika, BunkerWeb'in güvendiği bir CA tarafından imzalanmış olmalıdır."
       },
       "CROWDSEC_API_TLS_AUTH": {
         "label": "CrowdSec API TLS istemci kimlik doğrulaması",

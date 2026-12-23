@@ -24,7 +24,7 @@
       },
       "CROWDSEC_API_SSL_VERIFY": {
         "label": "CrowdSec API SSL 검증",
-        "help": "CROWDSEC_API가 https URL일 때 CrowdSec API의 TLS 인증서를 검증합니다(yes 또는 no). 비워 두면 CROWDSEC_APPSEC_SSL_VERIFY를 따릅니다. 인증서는 BunkerWeb이 신뢰하는 CA에서 발급되어야 합니다."
+        "help": "CROWDSEC_API가 https URL일 때 CrowdSec API의 TLS 인증서를 검증합니다(yes 또는 no). 비워 두면 CROWDSEC_APPSEC_SSL_VERIFY를 따릅니다. 관리 요청(CROWDSEC_MANAGEMENT_LOGIN)은 이 값이 no가 아니면 인증서를 검증합니다. 인증서는 BunkerWeb이 신뢰하는 CA에서 발급되어야 합니다."
       },
       "CROWDSEC_API_TLS_AUTH": {
         "label": "CrowdSec API TLS 클라이언트 인증",

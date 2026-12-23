@@ -23,7 +23,7 @@
       },
       "CROWDSEC_API_SSL_VERIFY": {
         "label": "Проверка SSL API CrowdSec",
-        "help": "Проверяет TLS-сертификат API CrowdSec, если CROWDSEC_API — это URL https (yes или no). Оставьте пустым, чтобы следовать CROWDSEC_APPSEC_SSL_VERIFY. Сертификат должен быть выдан центром сертификации, которому доверяет BunkerWeb."
+        "help": "Проверяет TLS-сертификат API CrowdSec, если CROWDSEC_API — это URL https (yes или no). Оставьте пустым, чтобы следовать CROWDSEC_APPSEC_SSL_VERIFY. Запросы управления (CROWDSEC_MANAGEMENT_LOGIN) проверяют его, если не задано значение no. Сертификат должен быть выдан центром сертификации, которому доверяет BunkerWeb."
       },
       "CROWDSEC_API_TLS_AUTH": {
         "label": "Аутентификация клиента TLS в API CrowdSec",

@@ -169,6 +169,38 @@ def test_api_verification_has_its_own_switch_and_appsec_keeps_ssl_verify(tmp_pat
     assert lapi["ssl_verify"] is False and appsec["ssl_verify"] is True
 
 
+# The management calls carry the machine password, then its token: only an explicit switch turns the check off there.
+MANAGEMENT_SETUP = r"""
+package.loaded['cjson.safe'] = {new=function() return {array_mt=json.array_mt, null=json.null, decode=json.decode,
+    encode=json.encode, decode_array_with_array_mt=function() end} end}
+SEEN = {}
+package.loaded['resty.http'].new = function()
+    local http = {set_timeout=function() end, close=function() end,
+        parse_uri=function(_, link) return {'https', 'lapi.example', 443, link:match('(/v1/[^?]*)'), ''} end,
+        connect=function(self, options) self.verify = options.ssl_verify return true end}
+    function http:request(options)
+        SEEN[#SEEN+1] = {path=options.path, verify=self.verify}
+        local answer, sent = options.path:find('login') and '{"token":"t"}' or '{}', false
+        return {status=200, headers={}, body_reader=function() if sent then return nil end sent = true return answer end}
+    end
+    return http
+end
+"""
+
+
+@pytest.mark.parametrize(
+    "api,shared,management,bouncer_key",
+    [(None, "false", True, False), (None, "true", True, True), ("true", "false", True, True), ("false", "true", False, False)],
+)
+def test_management_requests_verify_the_certificate_unless_told_not_to(tmp_path, api, shared, management, bouncer_key):
+    conf = {"SSL_VERIFY": shared, "MANAGEMENT_LOGIN": '"m"', "MANAGEMENT_PASSWORD": '"p"', **({"API_SSL_VERIFY": api} if api else {})}
+    body = "assert(boot()); b.Control('allowlistcheck', {ip='192.0.2.1'}); b.Control('decisions', {}); emit(SEEN)"
+    out = stream.run(tmp_path, body, conf=conf, setup=MANAGEMENT_SETUP)
+    assert [call["path"] for call in out] == ["/v1/watchers/login", "/v1/allowlists/check/192.0.2.1", "/v1/decisions"]
+    # The decision list is read with the bouncer's own key: it keeps the bouncer's behaviour.
+    assert [call["verify"] for call in out] == [management, management, bouncer_key]
+
+
 # --- config parser -----------------------------------------------------------------------------------------------
 
 CONFIG = r"""

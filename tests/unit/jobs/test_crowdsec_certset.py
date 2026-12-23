@@ -60,6 +60,14 @@ class Cache:
             (self.dir / service / name).write_bytes(blob)
         self.events.append((tuple(items), dict(self.files)))
 
+    def remove(self, service, names):
+        removed = [name for name in names if self.files.pop((service, name), None) is not None]
+        for name in removed:
+            (self.dir / service / name).unlink()
+        if removed:
+            self.events.append((tuple(removed), dict(self.files)))
+        return removed
+
     def make_job(self):
         cache = self
 
@@ -87,9 +95,14 @@ class Cache:
                 return True, ""
 
             def del_cache(self, name, service_id=""):
-                cache.files.pop((service_id, name), None)
-                (cache.dir / service_id / name).unlink()
+                cache.remove(service_id, [name])
                 return True, ""
+
+            def del_caches(self, names, *, service_id="", **_kwargs):
+                # One unit, like `Job.del_caches`
+                if cache.fail_on in names:
+                    return False, "killed", []
+                return True, "", cache.remove(service_id, names)
 
         return FakeJob
 
@@ -186,3 +199,48 @@ class TestCertificateSet:
         code, _ = run_job(monkeypatch, cache, env_for(cert, key))
         conf = conf_of(cache)
         assert code == 1 and conf["TLS_CLIENT_CERT"].endswith("/crowdsec/client.crt") and conf["TLS_CLIENT_KEY"].endswith("/crowdsec/client.key")
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads any file")
+class TestCertificateSetRemoval:
+    """A push between two removals would ship a private key without its certificate."""
+
+    def test_turning_tls_auth_off_removes_the_pair_as_one_event(self, monkeypatch, tmp_path):
+        cert, key = pem_pair()
+        cache = Cache(tmp_path, {("", CERT): cert, ("", KEY): key})
+        code, _ = run_job(monkeypatch, cache, {"USE_CROWDSEC": "yes", "CROWDSEC_API_TLS_AUTH": "no"})
+        assert [names for names, _ in cache.events if CERT in names or KEY in names] == [(CERT, KEY)]
+        assert code == 1 and ("", CERT) not in cache.files and ("", KEY) not in cache.files
+
+    def test_turning_crowdsec_off_removes_the_configuration_and_the_pair_as_one_event(self, monkeypatch, tmp_path):
+        cert, key = pem_pair()
+        cache = Cache(tmp_path, {("", "crowdsec.conf"): b"API_KEY=k", ("", CERT): cert, ("", KEY): key})
+        code, _ = run_job(monkeypatch, cache, {"USE_CROWDSEC": "no"})
+        assert [names for names, _ in cache.events] == [("crowdsec.conf", CERT, KEY)]
+        assert code == 1 and cache.files == {}
+
+    @pytest.mark.parametrize("env", [{"USE_CROWDSEC": "yes", "CROWDSEC_API_TLS_AUTH": "no"}, {"USE_CROWDSEC": "no"}], ids=["tls-off", "crowdsec-off"])
+    def test_an_interrupted_removal_leaves_the_whole_pair(self, monkeypatch, tmp_path, env):
+        cert, key = pem_pair()
+        cache = Cache(tmp_path, {("", CERT): cert, ("", KEY): key})
+        cache.fail_on = KEY
+        _, logged = run_job(monkeypatch, cache, env)
+        assert (cache.files.get(("", CERT)), cache.files.get(("", KEY))) == (cert, key)
+        assert any("client.key" in message for message in logged)
+
+    @pytest.mark.parametrize("removed, code", [([], 0), ([CERT], 3)], ids=["nothing-left-the-cache", "a-file-left-the-cache"])
+    def test_a_failed_removal_still_publishes_what_left_the_cache(self, monkeypatch, tmp_path, removed, code):
+        cert, key = pem_pair()
+        cache = Cache(tmp_path, {("", CERT): cert, ("", KEY): key})
+        env = {"USE_CROWDSEC": "yes", "CROWDSEC_API_TLS_AUTH": "no"}
+        run_job(monkeypatch, cache, env)  # renders the configuration, so the next run changes nothing else
+        cache.put("", {CERT: cert, KEY: key})
+        make_job = cache.make_job
+
+        def failing_job():
+            job = make_job()
+            job.del_caches = lambda self, names, **_kwargs: (False, "killed", removed)
+            return job
+
+        cache.make_job = failing_job
+        assert run_job(monkeypatch, cache, env)[0] == code

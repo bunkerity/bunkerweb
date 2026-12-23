@@ -46,6 +46,11 @@ def test_the_prometheus_exporter_key_pair_is_sensitive():
     assert not is_sensitive_job_cache_file("pair.pem", "other", "prometheus-exporter-cert")
 
 
+def test_the_crowdsec_client_key_is_sensitive():
+    assert is_sensitive_job_cache_file("client.key", "crowdsec", "crowdsec-conf")
+    assert not is_sensitive_job_cache_file("client.crt", "crowdsec", "crowdsec-conf")
+
+
 def test_certbot_new_caches_everything_under_the_renew_job_name():
     """The mapping lists both names because certbot-new.py builds its Job from the renew name."""
     assert '__file__.replace("new", "renew")' in CERTBOT_NEW.read_text()
