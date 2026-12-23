@@ -128,7 +128,7 @@
 
 !!! danger "Una ubicación con espacios en blanco, `;`, `{` o `}` se rechaza y vuelve a `/`"
 
-    `REVERSE_PROXY_URL`, `GRPC_URL` y `REDIRECT_FROM` aceptaban cualquier valor en 1.6. Ahora rechazan
+    `REVERSE_PROXY_URL`, `GRPC_URL` y `REDIRECT_FROM` aceptaban cualquier valor hasta la 1.6.14; la 1.6.15 y posteriores ya rechazan los mismos valores. Rechazan
     los caracteres que permitirían salir del bloque `location` generado. Se sigue aceptando un
     prefijo `~ `, `~* `, `^~ ` o `= ` — el modificador de ubicación de NGINX —, pero ese espacio es
     el único permitido en todo el valor, incluido el final, y nunca se admiten `;`, `{` ni `}`.
@@ -261,7 +261,7 @@
     - Un programa externo de `@inspectFile` que no da veredicto (no arranca, su salida no se puede leer o no escribe nada) ahora cuenta como coincidencia: una regla `deny` bloquea la solicitud.
     - Con `SecParseXmlIntoArgs`, los atributos XML pasan a ser argumentos, y un cuerpo que usa una entidad con nombre de una DTD externa (como `&nbsp;` en XHTML) se rechaza con un 400.
     - Entre las directivas `modsecurity_rules` y `modsecurity_rules_file` de un mismo bloque, ahora gana el `SecRuleEngine`, `SecDefaultAction` o límite posterior. ModSecurity 3.0.17 y 3.0.18 conservaban el primer `SecRuleEngine` y el primer límite. Revisa tus propias directivas:
-        - En una configuración personalizada de tipo `server-http`, tu directiva se lee antes que las reglas de BunkerWeb. Un `modsecurity_rules 'SecRuleEngine Off';` ahí ya no desactiva la inspección: las solicitudes que pasaban ahí ahora pueden bloquearse. Pon `SecRuleEngine Off` en una configuración personalizada de tipo `modsec`.
+        - En una configuración personalizada de tipo `server-http`, tu directiva se lee antes que las reglas de BunkerWeb. Un `SecRuleEngine` o un `SecRequestBodyLimit` escrito ahí ya no prevalece sobre el valor que fija BunkerWeb: `modsecurity_rules 'SecRuleEngine Off';` ya no desactiva la inspección, así que las solicitudes que pasaban ahí ahora pueden bloquearse. Para el límite del cuerpo, usa el ajuste `MODSECURITY_SEC_REQUEST_BODY_LIMIT`. También puedes poner cualquiera de las dos directivas en una configuración personalizada de tipo `modsec`.
         - En una configuración personalizada de tipo `http` con el CRS global, tu directiva se lee después de las reglas de BunkerWeb. Un `modsecurity_rules 'SecRuleEngine Off';` ahí se ignoraba. Ahora desactiva la inspección en el servidor por defecto: las solicitudes que se bloqueaban ahí pasan.
 
 !!! warning "TLS mutuo: el Worker lee el paquete de CA de clientes y la CRL"
@@ -388,11 +388,13 @@ que verás con 1.7 en ejecución.
     - **`LETS_ENCRYPT_DISABLE_PUBLIC_SUFFIXES`**: Consulta la advertencia anterior para conocer el comportamiento de 1.7 y el ajuste requerido.
     - **`ALLOWED_METHODS`**: el valor predeterminado es `GET|POST|HEAD|QUERY` desde 1.6.14, y en 1.7 el servidor predeterminado también lo aplica: una `Host` desconocida o una petición por IP con cualquier otro método recibe 405. Establécelo explícitamente si vienes de 1.6.13 o anterior y necesitas la lista de métodos antigua.
     - **`KEEP_CONFIG_ON_RESTART`**: el valor predeterminado cambió de `no` a `yes`, por lo que la configuración existente se conserva al reiniciar en lugar de generar una temporal cada vez. Establécelo en `no` para mantener el comportamiento de restablecimiento de 1.6.
+    - **`ANTIBOT_IGNORE_URI` y `COUNTRY_IGNORE_URI`**: 1.6 comparaba un patrón con la ruta normalizada y con la URI de la petición tal como la enviaba el cliente. 1.7 solo lo compara con la ruta normalizada, sola o unida a la cadena de consulta, así que `//x`, `/%78` o `/./x` ya no pasan un patrón como `^/(?!search)`. Revisa los patrones escritos para la forma sin normalizar.
+    - **Nombres de archivos subidos en reglas ModSecurity personalizadas** (desde 1.6.15 o anterior): las entradas de `MULTIPART_FILENAME` se indexan por el nombre del campo del formulario, así que una regla que seleccione un archivo por otra clave debe seleccionarlo por el nombre del campo (por ejemplo, `MULTIPART_FILENAME:upload`).
     - **TLS de upstream en stream**: un servicio stream con `REVERSE_PROXY_SSL_VERIFY: "yes"`, o un `REVERSE_PROXY_SSL_PROTOCOLS`/`REVERSE_PROXY_SSL_CIPHERS` no vacío, ahora habilita TLS hacia el backend (`proxy_ssl on`) incluso sin un par de certificado de cliente. Antes esos ajustes podían aceptarse mientras la conexión seguía en texto plano. Confirme que el puerto del upstream habla TLS, o elimine el ajuste para conservar un backend en texto plano.
     - **gRPC obtiene su propia identidad de upstream**: gRPC ya no lee `REVERSE_PROXY_SSL_CLIENT_*` para TLS mutuo; tiene sus propios `GRPC_SSL_CLIENT_CERT` / `GRPC_SSL_CLIENT_KEY` (o sus variantes `_DATA`), seleccionados mediante `GRPC_SSL_CLIENT_CERT_PRIORITY`. Los valores guardados de 1.6.15 de `GRPC_SSL_CERT[_DATA/_PRIORITY]` y `GRPC_SSL_KEY[_DATA]` se migran automáticamente a esos nombres (véase la nota sobre el renombrado más abajo). Un servicio de una versión preliminar de 1.7 que dependiera del par del reverse proxy para gRPC debe establecer explícitamente los ajustes `GRPC_SSL_CLIENT_*`.
     - **Los encabezados personalizados ahora reemplazan los valores generados por defecto (#3936)**: una entrada de `REVERSE_PROXY_HEADERS` o `GRPC_HEADERS` con el mismo nombre que un encabezado generado (Host, información de cliente reenviada, encabezados mTLS reenviados, `TE` de gRPC, `Upgrade`/`Connection` del reverse proxy) lo reemplaza sin distinguir mayúsculas/minúsculas en lugar de duplicarlo; un valor vacío explícito suprime ese encabezado. Revise los overrides pensados para complementar, en lugar de reemplazar, el valor generado.
     - **`underscores_in_headers` se emite una sola vez**: `REVERSE_PROXY_UNDERSCORES_IN_HEADERS` y `GRPC_UNDERSCORES_IN_HEADERS` ahora comparten una única directiva `underscores_in_headers` a nivel de servidor, renderizada por el plugin misc. Si cualquiera de las dos familias la solicita, se habilita para todo el servicio; revise las configuraciones personalizadas que emitan la misma directiva. Los servicios reverse proxy tampoco fuerzan ya la directiva a desactivada, por lo que una configuración personalizada a nivel `http` con `underscores_in_headers on;` ahora también se les aplica.
-    - **Los ajustes del certificado de cliente del upstream fueron renombrados en ambas familias**: `REVERSE_PROXY_SSL_CERT[_DATA/_PRIORITY]` / `REVERSE_PROXY_SSL_KEY[_DATA]` ahora son `REVERSE_PROXY_SSL_CLIENT_CERT*` / `REVERSE_PROXY_SSL_CLIENT_KEY*`, y `GRPC_SSL_CERT[_DATA/_PRIORITY]` / `GRPC_SSL_KEY[_DATA]` ahora son `GRPC_SSL_CLIENT_CERT*` / `GRPC_SSL_CLIENT_KEY*`. Los valores globales y de servicio guardados se migran automáticamente; el renombrado es de **una sola dirección** — un downgrade controlado a 1.6.15 no tiene mapeo inverso, por lo que los valores `CLIENT_*` se eliminan en cascada.
+    - **Los ajustes del certificado de cliente del upstream fueron renombrados en ambas familias**: `REVERSE_PROXY_SSL_CERT[_DATA/_PRIORITY]` / `REVERSE_PROXY_SSL_KEY[_DATA]` ahora son `REVERSE_PROXY_SSL_CLIENT_CERT*` / `REVERSE_PROXY_SSL_CLIENT_KEY*`, y `GRPC_SSL_CERT[_DATA/_PRIORITY]` / `GRPC_SSL_KEY[_DATA]` ahora son `GRPC_SSL_CLIENT_CERT*` / `GRPC_SSL_CLIENT_KEY*`. Los valores globales y de servicio guardados se migran automáticamente; el renombrado es de **una sola dirección** — un downgrade controlado no tiene mapeo inverso, por lo que los valores `CLIENT_*` se eliminan en cascada.
 
       Los valores definidos en cualquier otro lugar — archivos Compose, `variables.env`, etiquetas de contenedor, anotaciones de Kubernetes — **no** se migran: BunkerWeb los ignora con una advertencia y el upstream deja de recibir el certificado de cliente. Renómbrelos antes de actualizar; los nombres antiguos se encuentran así:
 
@@ -424,7 +426,7 @@ que verás con 1.7 en ejecución.
     [Una instancia registrada no arranca](troubleshooting.md#lost-instance-credential): si pierde
     su archivo de credencial pero conserva el resto del estado, se niega a arrancar hasta registrarse de nuevo.
 
-!!! info "`REDIS_KEEPALIVE_POOL` ahora vale 64 por defecto (antes 10)"
+!!! info "`REDIS_KEEPALIVE_POOL` ahora vale 64 por defecto (antes 10, hasta la 1.6.14)"
 
     `REDIS_KEEPALIVE_POOL` se aplica por worker de NGINX: las conexiones en régimen estable rondan
     `WORKER_PROCESSES x REDIS_KEEPALIVE_POOL x instancias`; el mismo ajuste también limita el pool
@@ -468,14 +470,15 @@ migración de 1.7 no se puede reproducir hacia atrás — se interrumpe a mitad 
 esquema que no corresponde a ninguna de las dos versiones — así que esas instalaciones deben
 restaurarse desde una copia de seguridad, sea cual sea el destino elegido.
 
-Hay dos destinos medidos y ofrecidos:
+Hay tres destinos medidos y ofrecidos:
 
 | Destino | Cuándo usarlo |
 | ------- | ------------- |
-| **1.6.15** | La versión inmediatamente anterior a 1.7.0, y la que conviene elegir. El camino más corto: dos pasos de migración en lugar de seis, así que hay menos margen de error. |
-| **1.6.14** | Sigue medida y sigue ofreciéndose, para una instalación que tenga que aterrizar ahí. Cuatro pasos de migración adicionales, y uno de ellos **se niega por completo** si creaste borradores de ajustes individuales con 1.6.15~rc3 o posterior: esas filas no se pueden representar en 1.6.14 y 1.7 no tiene forma de borrarlas. El comando de reversión lo detecta, restaura su propia copia de seguridad y te deja donde estabas — pero la que funciona es la reversión a 1.6.15. |
+| **1.6.16** | El destino medido más reciente, y el camino más corto. |
+| **1.6.15** | Medido y ofrecido, para una instalación que tenga que aterrizar ahí. |
+| **1.6.14** | Sigue medida y sigue ofreciéndose, para una instalación que tenga que aterrizar ahí. Cuatro pasos de migración más que hasta 1.6.15, y uno de ellos **se niega por completo** si creaste borradores de ajustes individuales con 1.6.15~rc3 o posterior: esas filas no se pueden representar en 1.6.14 y 1.7 no tiene forma de borrarlas. El comando de reversión lo detecta, restaura su propia copia de seguridad y te deja donde estabas — pero la que funciona es la reversión a 1.6.16 o 1.6.15. |
 
-Nada anterior a 1.6.14 tiene una combinación medida, así que el comando solo puede pedirte que
+Las versiones anteriores a 1.6.14, así como la 1.6.17 y posteriores, no tienen una combinación medida, así que el comando solo puede pedirte que
 restaures desde una copia de seguridad.
 
 Tres comandos, en este orden:
@@ -492,7 +495,7 @@ bwcli plugin backup downgrade 1.6.15            # informa; no cambia nada
 bwcli plugin backup downgrade 1.6.15 --execute  # pide confirmación y luego migra
 ```
 
-Sustituye `1.6.15` por `1.6.14` en los tres comandos para apuntar a la versión más antigua; la
+Sustituye `1.6.15` por `1.6.16` o `1.6.14` en los tres comandos para apuntar a otra versión; la
 versión debe ser la misma en cada paso, porque la pausa del paso 2 se toma para ese destino
 exacto.
 

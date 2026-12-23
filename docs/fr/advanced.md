@@ -1589,7 +1589,7 @@ Vous pouvez activer le chargement global du SCR en définissant `USE_MODSECURITY
 
 Avec un CRS chargé par service, ce qui est le réglage par défaut, NGINX garde une copie des règles pour chaque service : comptez environ 30 MiB par service avec les règles par défaut. Un rechargement en demande davantage pendant un moment, car l'ancienne et la nouvelle configuration sont en mémoire en même temps : prévoyez au moins le triple de ce total, en plus du reste de BunkerWeb.
 
-Mesuré sur une version de test composée uniquement de NGINX, ModSecurity et du CRS (5 services, 8 workers, aucun autre composant de BunkerWeb) : 185 à 270 MiB utilisés, et des pics au rechargement entre 470 et 550 MiB. Ces valeurs portent sur 20 rechargements ; elles augmentent ensuite lentement (pic de 1,6 GiB après 200) jusqu'à un redémarrage.
+Mesuré sur une instance BunkerWeb avec 8 workers : 10 services utilisaient environ 450 MiB et un rechargement atteignait un pic proche de 1 GiB ; 25 services utilisaient environ 970 MiB et atteignaient un pic proche de 2,5 GiB. Sans redémarrage, le pic au rechargement continue de monter : avec 10 services, environ 1200 MiB au vingtième rechargement et 1900 MiB au soixantième.
 
 Si cela ne tient pas, chargez le CRS globalement. Une instance BunkerWeb avec 8 workers utilisait alors environ 190 MiB pour 10 services et 250 MiB pour 50, et un rechargement restait sous les 800 MiB.
 

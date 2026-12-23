@@ -1591,7 +1591,7 @@ You can enable the global CRS loading by setting `USE_MODSECURITY_GLOBAL_CRS` to
 
 With the CRS loaded per service, which is the default, NGINX holds one copy of the rules for each service: plan for about 30 MiB per service with the default rules. A reload needs more for a while, because the old and the new configuration are in memory together: allow at least three times that total, on top of the rest of BunkerWeb.
 
-Measured on a test build made of NGINX, ModSecurity and the CRS only (5 services, 8 workers, no other BunkerWeb component): 185 to 270 MiB in use, and reload peaks between 470 and 550 MiB. These figures cover 20 reloads; after that they rise slowly (a peak of 1.6 GiB after 200) until a restart.
+Measured on a BunkerWeb instance with 8 workers: 10 services used about 450 MiB and a reload peaked near 1 GiB; 25 services used about 970 MiB and peaked near 2.5 GiB. Without a restart the reload peak keeps rising: with 10 services, about 1200 MiB at the 20th reload and 1900 MiB at the 60th.
 
 When that does not fit, load the CRS globally. A BunkerWeb instance with 8 workers then used about 190 MiB for 10 services and 250 MiB for 50, and a reload stayed under 800 MiB.
 

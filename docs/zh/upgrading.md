@@ -87,7 +87,7 @@
 
 !!! danger "含空白、`;`、`{` 或 `}` 的 location 值现在会被拒绝，并回退到 `/`"
 
-    `REVERSE_PROXY_URL`、`GRPC_URL` 和 `REDIRECT_FROM` 在 1.6 接受任意值，现在会拒绝可能让值逃出所生成 `location` 块的字符。开头的 `~ `、`~* `、`^~ ` 或 `= ` 仍可用作 NGINX location 修饰符，但其后的这一个空格是整个值中唯一允许的空白字符，尾部空格也不允许；`;`、`{`、`}` 一律不允许。
+    `REVERSE_PROXY_URL`、`GRPC_URL` 和 `REDIRECT_FROM` 在 1.6.14 及之前接受任意值；1.6.15 及更高版本已经拒绝同样的值。这些设置会拒绝可能让值逃出所生成 `location` 块的字符。开头的 `~ `、`~* `、`^~ ` 或 `= ` 仍可用作 NGINX location 修饰符，但其后的这一个空格是整个值中唯一允许的空白字符，尾部空格也不允许；`;`、`{`、`}` 一律不允许。
 
     被拒绝的值不会让渲染失败。BunkerWeb 记录警告 (`Ignoring variable REVERSE_PROXY_URL_1 : ...`)，设置保留默认值；三者的默认值都是 `/`，因此规则会移到站点根路径，而不是您配置的路径。常见情况是带量词的正则 location，如 `^/v[0-9]{1,3}/`。
 
@@ -181,7 +181,7 @@
     - 外部 `@inspectFile` 检查程序若给不出结论（无法启动、输出无法读取或没有任何输出），现在视为匹配：`deny` 规则会拦截该请求。
     - 启用 `SecParseXmlIntoArgs` 时，XML 属性现在成为参数；使用外部 DTD 命名实体（例如 XHTML 中的 `&nbsp;`）的请求体以 400 拒绝。
     - 同一个块内的多条 `modsecurity_rules` 和 `modsecurity_rules_file` 指令中，后面的 `SecRuleEngine`、`SecDefaultAction` 或限制现在生效。ModSecurity 3.0.17 和 3.0.18 保留第一条 `SecRuleEngine` 和限制。请检查您自己的指令：
-        - 在 `server-http` 类型的自定义配置中，您的指令先于 BunkerWeb 的规则被读取。其中的 `modsecurity_rules 'SecRuleEngine Off';` 不再关闭检查：此前在那里放行的请求现在可能被拦截。请改为把 `SecRuleEngine Off` 放进 `modsec` 类型的自定义配置。
+        - 在 `server-http` 类型的自定义配置中，您的指令先于 BunkerWeb 的规则被读取。在那里写的 `SecRuleEngine` 或 `SecRequestBodyLimit` 不再优先于 BunkerWeb 设置的值：`modsecurity_rules 'SecRuleEngine Off';` 不再关闭检查，因此此前在那里放行的请求现在可能被拦截。请求体限制请使用 `MODSECURITY_SEC_REQUEST_BODY_LIMIT` 设置。也可以把这两条指令中的任意一条放进 `modsec` 类型的自定义配置。
         - 启用全局 CRS 时，在 `http` 类型的自定义配置中，您的指令在 BunkerWeb 的规则之后被读取。其中的 `modsecurity_rules 'SecRuleEngine Off';` 此前被忽略。现在它会关闭默认服务器上的检查：此前在那里被拦截的请求会放行。
 
 !!! warning "双向 TLS：由 Worker 读取客户端 CA 证书包和 CRL"
@@ -289,11 +289,13 @@
     - **`LETS_ENCRYPT_DISABLE_PUBLIC_SUFFIXES`**：请参阅上面的警告，了解 1.7 的行为和所需设置。
     - **`ALLOWED_METHODS`**：默认值自 1.6.14 起就是 `GET|POST|HEAD|QUERY`，而在 1.7 中默认服务器也会强制执行该设置：未知 `Host` 或通过 IP 发出的其他方法请求会收到 405。如果您从 1.6.13 或更早版本升级且需要旧的方法列表，请显式设置它。
     - **`KEEP_CONFIG_ON_RESTART`**：默认值从 `no` 改为 `yes`，因此重启时会保留现有配置，而不是每次生成临时配置。要保留 1.6 的重置行为，请设置为 `no`。
+    - **`ANTIBOT_IGNORE_URI` 和 `COUNTRY_IGNORE_URI`**：1.6 会把模式同时与规范化路径和客户端原样发送的请求 URI 匹配。1.7 只与规范化路径（单独或拼接查询字符串）匹配，因此 `//x`、`/%78` 或 `/./x` 不再能通过 `^/(?!search)` 这样的模式。请检查针对原始形式编写的模式。
+    - **自定义 ModSecurity 规则中的上传文件名**（从 1.6.15 或更早版本升级）：`MULTIPART_FILENAME` 的条目以表单字段名为键，因此按其他键选取文件的规则必须改为按字段名选取（例如 `MULTIPART_FILENAME:upload`）。
     - **stream 上游 TLS**：设置了 `REVERSE_PROXY_SSL_VERIFY: "yes"`，或设置了非空 `REVERSE_PROXY_SSL_PROTOCOLS`/`REVERSE_PROXY_SSL_CIPHERS` 的 stream 服务，现在即使没有客户端证书对，也会启用到后端的 TLS（`proxy_ssl on`）。此前这些设置可能被接受，但连接仍保持明文。请确认上游端口确实支持 TLS，或移除该设置以保留明文后端。
     - **gRPC 拥有自己的上游身份**：gRPC 不再读取 `REVERSE_PROXY_SSL_CLIENT_*` 进行双向 TLS；它有自己的 `GRPC_SSL_CLIENT_CERT` / `GRPC_SSL_CLIENT_KEY`（或其 `_DATA` 变体），由 `GRPC_SSL_CLIENT_CERT_PRIORITY` 选择。已保存的 1.6.15 `GRPC_SSL_CERT[_DATA/_PRIORITY]` 和 `GRPC_SSL_KEY[_DATA]` 值会自动迁移到这些名称（见下方的重命名说明）。依赖反向代理证书对来为 gRPC 提供服务的 1.7 预发布版本服务，必须显式设置 `GRPC_SSL_CLIENT_*` 设置。
     - **自定义标头现在会替换生成的默认标头（#3936）**：与生成标头（Host、转发的客户端信息、转发的 mTLS 标头、gRPC 的 `TE`、反向代理的 `Upgrade`/`Connection`）同名的 `REVERSE_PROXY_HEADERS` 或 `GRPC_HEADERS` 条目，现在会不区分大小写地替换该标头，而不是重复添加；显式设为空值会抑制该标头。请检查那些原本只想补充、而非替换生成值的覆盖项。
     - **`underscores_in_headers` 现在只下发一次**：`REVERSE_PROXY_UNDERSCORES_IN_HEADERS` 和 `GRPC_UNDERSCORES_IN_HEADERS` 现在共享由 misc 插件渲染的同一条服务器级 `underscores_in_headers` 指令。只要有一个插件族请求启用，就会对整个服务生效；请检查是否有自定义配置也下发了同一指令。反向代理服务也不再强制关闭该指令，因此 `http` 级别的自定义配置 `underscores_in_headers on;` 现在同样会对它们生效。
-    - **两组上游客户端证书设置均已重命名**：`REVERSE_PROXY_SSL_CERT[_DATA/_PRIORITY]` / `REVERSE_PROXY_SSL_KEY[_DATA]` 现更名为 `REVERSE_PROXY_SSL_CLIENT_CERT*` / `REVERSE_PROXY_SSL_CLIENT_KEY*`，而 `GRPC_SSL_CERT[_DATA/_PRIORITY]` / `GRPC_SSL_KEY[_DATA]` 现更名为 `GRPC_SSL_CLIENT_CERT*` / `GRPC_SSL_CLIENT_KEY*`。已保存的全局和服务级值会自动迁移；此重命名是**单向的**——受控降级到 1.6.15 没有反向映射，因此 `CLIENT_*` 的值会被级联删除。
+    - **两组上游客户端证书设置均已重命名**：`REVERSE_PROXY_SSL_CERT[_DATA/_PRIORITY]` / `REVERSE_PROXY_SSL_KEY[_DATA]` 现更名为 `REVERSE_PROXY_SSL_CLIENT_CERT*` / `REVERSE_PROXY_SSL_CLIENT_KEY*`，而 `GRPC_SSL_CERT[_DATA/_PRIORITY]` / `GRPC_SSL_KEY[_DATA]` 现更名为 `GRPC_SSL_CLIENT_CERT*` / `GRPC_SSL_CLIENT_KEY*`。已保存的全局和服务级值会自动迁移；此重命名是**单向的**——受控降级没有反向映射，因此 `CLIENT_*` 的值会被级联删除。
 
       在其他位置设置的值——Compose 文件、`variables.env`、容器标签、Kubernetes 注解——**不会**被迁移：BunkerWeb 会带着警告忽略它们，上游随后将不再收到客户端证书。请在升级前重命名；可用下面的命令找出旧名称：
 
@@ -313,7 +315,7 @@
 
     实例可兑换有时限的一次性代码，取得自己的控制平面凭据。未注册的实例继续使用全局 `API_TOKEN`，与 1.6 相同；注册后只接受自己的凭据，永不回退。原地降级会销毁存储的凭据。请在回滚前让实例恢复使用共享 `API_TOKEN`，或在回滚后重新注册。参见[实例注册](web-ui.md#instance-enrollment)。如果其他状态仍在而凭据文件丢失，已注册实例会拒绝启动，直到重新注册；详见[已注册实例拒绝启动](troubleshooting.md#lost-instance-credential)。
 
-!!! info "`REDIS_KEEPALIVE_POOL` 默认值改为 64（原为 10）"
+!!! info "`REDIS_KEEPALIVE_POOL` 默认值改为 64（1.6.14 及之前为 10）"
 
     `REDIS_KEEPALIVE_POOL` 按每个 NGINX worker 计算，稳态连接数约为
     `WORKER_PROCESSES x REDIS_KEEPALIVE_POOL x 实例数`；同一设置也限制了 API 限流器自身的 Redis 连接池上限。已显式设置该值的部署不受影响——升级大规模集群前，请确认 Redis/Valkey 的 `maxclients` 高于这个总数。
@@ -339,14 +341,15 @@
 MariaDB 和 MySQL 上，1.7 的迁移无法反向重放——它会在中途中止，留下一个既不属于旧版本也不属于新版本的
 schema——因此无论选择哪个目标，这些安装都必须从备份恢复。
 
-已实测并提供两个回退目标：
+已实测并提供三个回退目标：
 
 | 目标 | 何时选用 |
 | ---- | -------- |
-| **1.6.15** | 紧邻 1.7.0 之前的版本，也是推荐的目标。路径更短：两步迁移而不是六步，出错的环节更少。 |
-| **1.6.14** | 仍然经过实测并继续提供，适用于必须回到该版本的安装。多出四步迁移，其中一步在您于 1.6.15~rc3 或更新版本中创建过单项设置草稿时会**直接拒绝执行**：这些行在 1.6.14 中无法表示，而 1.7 也没有清除它们的手段。降级命令会检测到这一点，还原它自己的备份，并让您停留在原处——但能够成功的是回退到 1.6.15。 |
+| **1.6.16** | 最新的已实测目标，路径最短。 |
+| **1.6.15** | 已实测并提供，适用于必须回到该版本的安装。 |
+| **1.6.14** | 仍然经过实测并继续提供，适用于必须回到该版本的安装。比回退到 1.6.15 多四步迁移，其中一步在您于 1.6.15~rc3 或更新版本中创建过单项设置草稿时会**直接拒绝执行**：这些行在 1.6.14 中无法表示，而 1.7 也没有清除它们的手段。降级命令会检测到这一点，还原它自己的备份，并让您停留在原处——但能够成功的是回退到 1.6.16 或 1.6.15。 |
 
-比 1.6.14 更旧的版本没有实测组合，此时命令只能提示您从备份恢复。
+早于 1.6.14 的版本，以及 1.6.17 及更高版本，没有实测组合，此时命令只能提示您从备份恢复。
 
 按此顺序执行三条命令：
 
@@ -362,7 +365,7 @@ bwcli plugin backup downgrade 1.6.15            # 仅报告，不做任何更改
 bwcli plugin backup downgrade 1.6.15 --execute  # 请求确认后再执行迁移
 ```
 
-把三条命令中的 `1.6.15` 换成 `1.6.14` 即可以较旧的版本为目标；每一步的版本必须一致，因为步骤 2
+把三条命令中的 `1.6.15` 换成 `1.6.16` 或 `1.6.14` 即可以其他版本为目标；每一步的版本必须一致，因为步骤 2
 的静默保持正是针对该目标建立的。
 
 只有当步骤 2 针对同一版本的保持仍然有效、其自行重新运行的 preflight 结果干净，且兼容性清单将该组合

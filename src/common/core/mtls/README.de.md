@@ -114,17 +114,6 @@ Eine HTTPS-Weiterleitung, die das SSL-Plugin bereits ausgibt (`REDIRECT_HTTP_TO_
 
     und geben Sie ihn anschließend mit `REVERSE_PROXY_HEADERS: "X-SSL-Client-Verify $trusted_ssl_verify"` weiter. `REVERSE_PROXY_HEADERS` allein genügt nicht: `$http_x_ssl_client_verify` ist bereits leer, wenn `proxy_set_header` ausgewertet wird, während `set` in der Server-Rewrite-Phase und damit vor dem Entfernen läuft.
 
-!!! info "Eingehende `X-SSL-*`-Header werden stets entfernt"
-    BunkerWeb entfernt jeden vom Client gesendeten `X-SSL-*`-Request-Header, bevor die Anfrage Ihre Anwendung erreicht, auf jeder Site, unabhängig davon, ob mTLS aktiviert ist, und gleichermaßen unter HTTP/1.1, HTTP/2 und HTTP/3. Weitergegeben werden nur die Werte, die BunkerWeb aus dem verifizierten TLS-Handshake ableitet, und auch nur dann, wenn `MTLS_FORWARD_CLIENT_HEADERS` auf `yes` steht. Ein Client kann `X-SSL-Client-Verify: SUCCESS` somit nicht fälschen.
-
-    Steht BunkerWeb hinter einem weiteren Proxy, der mTLS terminiert und diese Header selbst setzt, müssen Sie den Wert vor dem Entfernen sichern und erneut veröffentlichen. Legen Sie dazu eine eigene `server-http`-Konfiguration an:
-
-    ```nginx
-    set $trusted_ssl_verify $http_x_ssl_client_verify;
-    ```
-
-    und geben Sie ihn anschließend mit `REVERSE_PROXY_HEADERS: "X-SSL-Client-Verify $trusted_ssl_verify"` weiter. `REVERSE_PROXY_HEADERS` allein genügt nicht: `$http_x_ssl_client_verify` ist bereits leer, wenn `proxy_set_header` ausgewertet wird, während `set` in der Server-Rewrite-Phase und damit vor dem Entfernen läuft.
-
 !!! warning "Pfadbezogenes mTLS konfigurieren"
     Die NGINX-Direktive `ssl_verify_client` ist nur im `server`-Kontext gültig: Sie kann nicht in einem `location`-Block stehen. Um ein Zertifikat nur auf bestimmten Pfaden zu verlangen, setzen Sie `MTLS_VERIFY_CLIENT` auf `optional`, damit der Handshake für jeden Pfad abgeschlossen wird, und listen Sie die geschützten Pfade in `MTLS_URL_n` auf. BunkerWeb erzwingt das Zertifikat dann pro Anfrage in Lua auf den passenden URLs. Verwenden Sie `optional` für echte Durchsetzung: `optional_no_ca` überspringt die CA-Prüfung beim Handshake, und die Pfadprüfung braucht trotzdem ein Zertifikat, das sich gegen ein CA-Bundle validieren lässt; ist kein CA-Bundle konfiguriert, lehnen die passenden Pfade jeden Client ab. Belassen Sie `MTLS_VERIFY_CLIENT` auf `on`, während Sie `MTLS_URL_n` setzen, weist NGINX Clients ohne Zertifikat bereits beim Handshake ab, bevor die pfadbezogene Logik greift; die Erzwingung bleibt dann site-weit (BunkerWeb protokolliert in diesem Fall beim Start eine Warnung).
 

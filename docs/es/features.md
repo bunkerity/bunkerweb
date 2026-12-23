@@ -5446,17 +5446,6 @@ Una redirección a HTTPS que ya emite el plugin SSL (`REDIRECT_HTTP_TO_HTTPS`, o
 
     y luego reenvíelo con `REVERSE_PROXY_HEADERS: "X-SSL-Client-Verify $trusted_ssl_verify"`. `REVERSE_PROXY_HEADERS` por sí solo no funciona: `$http_x_ssl_client_verify` ya está vacío cuando `proxy_set_header` lo evalúa, mientras que `set` se ejecuta en la fase server-rewrite, antes de la eliminación.
 
-!!! info "Las cabeceras `X-SSL-*` entrantes siempre se eliminan"
-    BunkerWeb elimina toda cabecera de solicitud `X-SSL-*` enviada por el cliente antes de que la solicitud llegue a su aplicación: en todos los sitios, esté o no habilitado mTLS, y por igual en HTTP/1.1, HTTP/2 y HTTP/3. Solo se reenvían los valores que BunkerWeb obtiene del handshake TLS verificado, y únicamente cuando `MTLS_FORWARD_CLIENT_HEADERS` es `yes`, así que un cliente no puede falsificar `X-SSL-Client-Verify: SUCCESS`.
-
-    Si BunkerWeb está detrás de otro proxy que termina mTLS e inyecta estas cabeceras por su cuenta, capture el valor antes de la eliminación y vuelva a publicarlo. Añada una configuración personalizada `server-http`:
-
-    ```nginx
-    set $trusted_ssl_verify $http_x_ssl_client_verify;
-    ```
-
-    y luego reenvíelo con `REVERSE_PROXY_HEADERS: "X-SSL-Client-Verify $trusted_ssl_verify"`. `REVERSE_PROXY_HEADERS` por sí solo no funciona: `$http_x_ssl_client_verify` ya está vacío cuando `proxy_set_header` lo evalúa, mientras que `set` se ejecuta en la fase server-rewrite, antes de la eliminación.
-
 !!! warning "Configurar mTLS por ruta"
     La directiva `ssl_verify_client` de NGINX solo es válida en el contexto `server`: no puede colocarse dentro de un bloque `location`. Para exigir un certificado únicamente en algunas rutas, ponga `MTLS_VERIFY_CLIENT` en `optional` para que el handshake se complete en todas las rutas, y luego liste las rutas protegidas en `MTLS_URL_n`. BunkerWeb exige entonces el certificado por solicitud, en Lua, sobre las URL coincidentes. Use `optional` para una exigencia efectiva: `optional_no_ca` omite la comprobación de CA en el handshake, y la comprobación por ruta sigue necesitando un certificado que se valide contra un paquete de CA, así que sin ningún paquete de CA configurado las rutas coincidentes deniegan a todos los clientes. Si deja `MTLS_VERIFY_CLIENT` en `on` mientras define `MTLS_URL_n`, NGINX rechaza a los clientes sin certificado durante el handshake, antes de que se aplique la lógica por ruta, por lo que la exigencia sigue siendo para todo el sitio (BunkerWeb registra una advertencia al arrancar en ese caso).
 

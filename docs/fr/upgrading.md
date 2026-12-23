@@ -113,7 +113,7 @@ Si l'une des deux est absente ou inactive, consultez [Les jobs ne s'exécutent j
 
 !!! danger "Les espaces, `;`, `{` et `}` dans une location sont refusés, avec repli sur `/`"
 
-    `REVERSE_PROXY_URL`, `GRPC_URL` et `REDIRECT_FROM` acceptaient toute valeur en 1.6. Ils refusent désormais les caractères permettant de sortir du bloc `location`. Un préfixe `~ `, `~* `, `^~ ` ou `= ` reste accepté comme modificateur NGINX, avec cette seule espace autorisée. Tout autre blanc, même final, et tout `;`, `{` ou `}` est interdit.
+    `REVERSE_PROXY_URL`, `GRPC_URL` et `REDIRECT_FROM` acceptaient toute valeur jusqu'à la 1.6.14 ; la 1.6.15 et les suivantes refusent déjà les mêmes valeurs. Ils refusent les caractères permettant de sortir du bloc `location`. Un préfixe `~ `, `~* `, `^~ ` ou `= ` reste accepté comme modificateur NGINX, avec cette seule espace autorisée. Tout autre blanc, même final, et tout `;`, `{` ou `}` est interdit.
 
     Une valeur refusée ne bloque pas le rendu : BunkerWeb journalise un avertissement (`Ignoring variable REVERSE_PROXY_URL_1 : ...`) et conserve la valeur par défaut `/` commune aux trois paramètres. La règle se déplace donc à la racine du site. Le cas courant est un quantificateur regex tel que `^/v[0-9]{1,3}/`.
 
@@ -214,7 +214,7 @@ Si l'une des deux est absente ou inactive, consultez [Les jobs ne s'exécutent j
     - Un programme externe `@inspectFile` qui ne rend pas de verdict (il ne démarre pas, sa sortie est illisible ou il n'écrit rien) compte désormais comme une correspondance : une règle `deny` bloque la requête.
     - Avec `SecParseXmlIntoArgs`, les attributs XML deviennent des arguments, et un corps qui utilise une entité nommée d'une DTD externe (comme `&nbsp;` en XHTML) est refusé avec un 400.
     - Parmi les directives `modsecurity_rules` et `modsecurity_rules_file` d'un même bloc, la dernière valeur de `SecRuleEngine`, de `SecDefaultAction` ou d'une limite l'emporte désormais. ModSecurity 3.0.17 et 3.0.18 gardaient le premier `SecRuleEngine` et la première limite. Vérifiez vos propres directives :
-        - Dans une configuration personnalisée de type `server-http`, votre directive est lue avant les règles de BunkerWeb. Un `modsecurity_rules 'SecRuleEngine Off';` n'y désactive plus l'inspection : les requêtes qui y passaient peuvent désormais être bloquées. Placez plutôt `SecRuleEngine Off` dans une configuration personnalisée de type `modsec`.
+        - Dans une configuration personnalisée de type `server-http`, votre directive est lue avant les règles de BunkerWeb. Un `SecRuleEngine` ou un `SecRequestBodyLimit` écrit à cet endroit ne l'emporte plus sur la valeur définie par BunkerWeb : `modsecurity_rules 'SecRuleEngine Off';` n'y désactive plus l'inspection, et les requêtes qui y passaient peuvent désormais être bloquées. Pour la limite du corps de requête, utilisez le paramètre `MODSECURITY_SEC_REQUEST_BODY_LIMIT`. Vous pouvez aussi placer l'une ou l'autre directive dans une configuration personnalisée de type `modsec`.
         - Dans une configuration personnalisée de type `http` avec le CRS global, votre directive est lue après les règles de BunkerWeb. Un `modsecurity_rules 'SecRuleEngine Off';` y était ignoré. Il désactive désormais l'inspection sur le serveur par défaut : les requêtes qui y étaient bloquées passent.
 
 !!! warning "TLS mutuel : le Worker lit le bundle d'AC client et la CRL"
@@ -322,11 +322,13 @@ Ces changements ne bloquent pas la mise à niveau et n'exigent aucune action pou
     - **`LETS_ENCRYPT_DISABLE_PUBLIC_SUFFIXES`** : consultez l’avertissement ci-dessus pour connaître le comportement en 1.7 et le réglage requis.
     - **`ALLOWED_METHODS`** : la valeur par défaut est `GET|POST|HEAD|QUERY` depuis 1.6.14 et, en 1.7, le serveur par défaut l’applique également : un `Host` inconnu ou une requête par IP utilisant toute autre méthode reçoit 405. Définissez-la explicitement si vous venez de 1.6.13 ou d’une version antérieure et devez conserver l’ancienne liste de méthodes.
     - **`KEEP_CONFIG_ON_RESTART`** : la valeur par défaut passe de `no` à `yes`, de sorte que la configuration existante est conservée au redémarrage au lieu de générer une configuration temporaire à chaque fois. Définissez `no` pour conserver le comportement de réinitialisation de 1.6.
+    - **`ANTIBOT_IGNORE_URI` et `COUNTRY_IGNORE_URI`** : la 1.6 comparait un motif au chemin normalisé et à l'URI de la requête telle que le client l'avait envoyée. La 1.7 ne le compare plus qu'au chemin normalisé, seul ou suivi de la chaîne de requête : `//x`, `/%78` ou `/./x` ne passent donc plus un motif tel que `^/(?!search)`. Revoyez les motifs écrits pour la forme brute.
+    - **Noms des fichiers envoyés dans les règles ModSecurity personnalisées** (depuis la 1.6.15 ou une version antérieure) : les entrées de `MULTIPART_FILENAME` sont indexées par le nom du champ de formulaire. Une règle qui sélectionne un fichier par une autre clé doit le sélectionner par le nom du champ (par exemple `MULTIPART_FILENAME:upload`).
     - **TLS amont en stream** : un service stream avec `REVERSE_PROXY_SSL_VERIFY: "yes"`, ou un `REVERSE_PROXY_SSL_PROTOCOLS`/`REVERSE_PROXY_SSL_CIPHERS` non vide, active désormais TLS vers le backend (`proxy_ssl on`) même sans paire de certificat client. Auparavant, ces paramètres pouvaient être acceptés tandis que la connexion restait en clair. Vérifiez que le port amont parle TLS, ou retirez le paramètre pour conserver un backend en clair.
     - **gRPC obtient sa propre identité amont** : gRPC ne lit plus `REVERSE_PROXY_SSL_CLIENT_*` pour le TLS mutuel ; il possède ses propres `GRPC_SSL_CLIENT_CERT` / `GRPC_SSL_CLIENT_KEY` (ou leurs variantes `_DATA`), sélectionnées par `GRPC_SSL_CLIENT_CERT_PRIORITY`. Les valeurs 1.6.15 enregistrées de `GRPC_SSL_CERT[_DATA/_PRIORITY]` et `GRPC_SSL_KEY[_DATA]` sont automatiquement migrées vers ces noms (voir la note sur le renommage ci-dessous). Un service d'une préversion 1.7 qui s'appuyait sur la paire du reverse proxy pour gRPC doit définir explicitement les paramètres `GRPC_SSL_CLIENT_*`.
     - **Les en-têtes personnalisés remplacent désormais les valeurs générées par défaut (#3936)** : une entrée `REVERSE_PROXY_HEADERS` ou `GRPC_HEADERS` portant le même nom qu'un en-tête généré (Host, informations client transmises, en-têtes mTLS transmis, `TE` gRPC, `Upgrade`/`Connection` du reverse proxy) le remplace sans distinction de casse au lieu de le dupliquer ; une valeur explicitement vide supprime cet en-tête. Vérifiez les surcharges destinées à compléter, plutôt qu'à remplacer, la valeur générée.
     - **`underscores_in_headers` n'est émis qu'une seule fois** : `REVERSE_PROXY_UNDERSCORES_IN_HEADERS` et `GRPC_UNDERSCORES_IN_HEADERS` partagent désormais une seule directive `underscores_in_headers` à l'échelle du serveur, rendue par le plugin misc. Si l'une des deux familles la demande, elle s'applique à tout le service ; vérifiez les configurations personnalisées qui émettent la même directive. Les services reverse proxy ne forcent plus non plus la directive à désactivée, si bien qu'une configuration personnalisée `http` définissant `underscores_in_headers on;` s'applique désormais aussi à eux.
-    - **Les paramètres de certificat client amont ont été renommés dans les deux familles** : `REVERSE_PROXY_SSL_CERT[_DATA/_PRIORITY]` / `REVERSE_PROXY_SSL_KEY[_DATA]` deviennent `REVERSE_PROXY_SSL_CLIENT_CERT*` / `REVERSE_PROXY_SSL_CLIENT_KEY*`, et `GRPC_SSL_CERT[_DATA/_PRIORITY]` / `GRPC_SSL_KEY[_DATA]` deviennent `GRPC_SSL_CLIENT_CERT*` / `GRPC_SSL_CLIENT_KEY*`. Les valeurs globales et de service enregistrées migrent automatiquement ; le renommage est **à sens unique** — un downgrade contrôlé vers 1.6.15 n'a pas de correspondance inverse, les valeurs `CLIENT_*` sont donc supprimées en cascade.
+    - **Les paramètres de certificat client amont ont été renommés dans les deux familles** : `REVERSE_PROXY_SSL_CERT[_DATA/_PRIORITY]` / `REVERSE_PROXY_SSL_KEY[_DATA]` deviennent `REVERSE_PROXY_SSL_CLIENT_CERT*` / `REVERSE_PROXY_SSL_CLIENT_KEY*`, et `GRPC_SSL_CERT[_DATA/_PRIORITY]` / `GRPC_SSL_KEY[_DATA]` deviennent `GRPC_SSL_CLIENT_CERT*` / `GRPC_SSL_CLIENT_KEY*`. Les valeurs globales et de service enregistrées migrent automatiquement ; le renommage est **à sens unique** — un downgrade contrôlé n'a pas de correspondance inverse, les valeurs `CLIENT_*` sont donc supprimées en cascade.
 
       Les valeurs définies ailleurs — fichiers Compose, `variables.env`, labels de conteneur, annotations Kubernetes — ne sont **pas** migrées : BunkerWeb les ignore avec un avertissement et l'amont ne reçoit alors plus le certificat client. Renommez-les avant la mise à niveau ; cette commande retrouve les anciens noms :
 
@@ -346,7 +348,7 @@ Ces changements ne bloquent pas la mise à niveau et n'exigent aucune action pou
 
     Une instance peut échanger un code à usage unique et limité dans le temps contre son propre identifiant. Sans enrôlement, l'`API_TOKEN` global fonctionne comme en 1.6. Après enrôlement, l'instance n'accepte que son identifiant propre, sans repli. Une rétrogradation sur place détruit les identifiants stockés. Rétablissez l’utilisation de l’`API_TOKEN` partagé sur l’instance avant de revenir en arrière, ou réenregistrez-la après la rétrogradation. Voir [Enrôlement](web-ui.md#instance-enrollment) et [Instance enrôlée refusant de démarrer](troubleshooting.md#lost-instance-credential) : si son fichier d'identifiant disparaît mais son marqueur subsiste, elle refuse de démarrer jusqu'à réenrôlement.
 
-!!! info "`REDIS_KEEPALIVE_POOL` vaut désormais 64 par défaut (au lieu de 10)"
+!!! info "`REDIS_KEEPALIVE_POOL` vaut désormais 64 par défaut (au lieu de 10 jusqu'à la 1.6.14)"
 
     `REDIS_KEEPALIVE_POOL` s'applique par worker NGINX : le nombre de connexions en régime établi
     est environ `WORKER_PROCESSES x REDIS_KEEPALIVE_POOL x instances` ; ce même réglage plafonne
@@ -381,14 +383,15 @@ peut pas être rejouée à l'envers — elle s'interrompt en cours de route et l
 correspond à aucune des deux versions — ces installations doivent donc être restaurées depuis une
 sauvegarde, quelle que soit la cible choisie.
 
-Deux cibles sont mesurées et proposées :
+Trois cibles sont mesurées et proposées :
 
 | Cible | Quand l'utiliser |
 | ----- | ---------------- |
-| **1.6.15** | La version qui précède immédiatement 1.7.0, et celle à privilégier. Le chemin le plus court : deux étapes de migration au lieu de six, donc moins de choses susceptibles de mal tourner. |
-| **1.6.14** | Toujours mesurée et toujours proposée, pour une installation qui doit y revenir. Quatre étapes de migration supplémentaires, et l'une d'elles **refuse purement et simplement** si vous avez créé des brouillons de paramètres individuels sous 1.6.15~rc3 ou plus récent : ces lignes ne sont pas représentables en 1.6.14 et 1.7 n'a aucun moyen de les effacer. La commande de rétrogradation le détecte, restaure sa propre sauvegarde et vous laisse là où vous étiez — mais c'est la rétrogradation vers 1.6.15 qui aboutit. |
+| **1.6.16** | La cible mesurée la plus récente, et le chemin le plus court. |
+| **1.6.15** | Mesurée et proposée, pour une installation qui doit y revenir. |
+| **1.6.14** | Toujours mesurée et toujours proposée, pour une installation qui doit y revenir. Quatre étapes de migration de plus que vers la 1.6.15, et l'une d'elles **refuse purement et simplement** si vous avez créé des brouillons de paramètres individuels sous 1.6.15~rc3 ou plus récent : ces lignes ne sont pas représentables en 1.6.14 et 1.7 n'a aucun moyen de les effacer. La commande de rétrogradation le détecte, restaure sa propre sauvegarde et vous laisse là où vous étiez — mais c'est la rétrogradation vers 1.6.16 ou 1.6.15 qui aboutit. |
 
-Rien de plus ancien que 1.6.14 n'a de couple mesuré : la commande ne peut alors que vous demander
+Les versions antérieures à 1.6.14, ainsi que la 1.6.17 et les suivantes, n'ont pas de couple mesuré : la commande ne peut alors que vous demander
 de restaurer depuis une sauvegarde.
 
 Trois commandes, dans cet ordre :
@@ -405,7 +408,7 @@ bwcli plugin backup downgrade 1.6.15            # rapporte ; ne change rien
 bwcli plugin backup downgrade 1.6.15 --execute  # demande confirmation, puis migre
 ```
 
-Remplacez `1.6.15` par `1.6.14` dans les trois commandes pour viser la version plus ancienne ;
+Remplacez `1.6.15` par `1.6.16` ou `1.6.14` dans les trois commandes pour viser une autre version ;
 la version doit être identique à chaque étape, car le gel de l'étape 2 est pris pour cette cible
 précise.
 

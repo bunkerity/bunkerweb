@@ -134,7 +134,7 @@
 
 !!! danger "A location value carrying whitespace, `;`, `{` or `}` is now refused — and falls back to `/`"
 
-    `REVERSE_PROXY_URL`, `GRPC_URL` and `REDIRECT_FROM` accepted any value in 1.6. They now reject
+    `REVERSE_PROXY_URL`, `GRPC_URL` and `REDIRECT_FROM` accepted any value up to 1.6.14; 1.6.15 and later already refuse the same values. They reject
     the characters that would let a value break out of the `location` block it is rendered into. One
     leading `~ `, `~* `, `^~ ` or `= ` is still accepted — that is the NGINX location modifier — but
     that one space is the only whitespace allowed anywhere in the value, trailing included, and
@@ -270,7 +270,7 @@
     - An external `@inspectFile` approver that gives no verdict (it cannot start, its output cannot be read, or it prints nothing) now counts as a match, so a `deny` rule blocks the request.
     - With `SecParseXmlIntoArgs`, XML attributes now become arguments, and a body that uses a named entity from an external DTD (such as `&nbsp;` in XHTML) is refused with 400.
     - Among the `modsecurity_rules` and `modsecurity_rules_file` directives of one block, the later `SecRuleEngine`, `SecDefaultAction` or limit now wins. ModSecurity 3.0.17 and 3.0.18 kept the first `SecRuleEngine` and limit. Check your own directives:
-        - In a `server-http` custom configuration, your directive is read before BunkerWeb's rules. A `modsecurity_rules 'SecRuleEngine Off';` there no longer turns inspection off, so requests that passed there can now be blocked. Put `SecRuleEngine Off` in a custom configuration of type `modsec` instead.
+        - In a `server-http` custom configuration, your directive is read before BunkerWeb's rules. A `SecRuleEngine` or `SecRequestBodyLimit` written there no longer takes precedence over the value BunkerWeb sets: `modsecurity_rules 'SecRuleEngine Off';` no longer turns inspection off, so requests that passed there can now be blocked. For the body limit, use the setting `MODSECURITY_SEC_REQUEST_BODY_LIMIT`. You can also put either directive in a custom configuration of type `modsec`.
         - In an `http` custom configuration with the global CRS, your directive is read after BunkerWeb's rules. A `modsecurity_rules 'SecRuleEngine Off';` there was ignored. It now turns inspection off on the default server, so requests that were blocked there pass.
 
 !!! warning "Mutual TLS: the Worker reads the client CA bundle and CRL"
@@ -379,11 +379,13 @@ you see once 1.7 is running.
     - **`LETS_ENCRYPT_DISABLE_PUBLIC_SUFFIXES`**: See the warning above for the 1.7 behavior and required setting.
     - **`ALLOWED_METHODS`**: the default has been `GET|POST|HEAD|QUERY` since 1.6.14, and in 1.7 the default server enforces it too: an unknown `Host` or a by-IP request using any other method is answered 405. Set it explicitly if you are coming from 1.6.13 or earlier and need the old method list.
     - **`KEEP_CONFIG_ON_RESTART`**: the default changed from `no` to `yes`, so the existing configuration is preserved on restart instead of generating a temporary configuration each time. Set it to `no` to keep the 1.6 reset behavior.
+    - **`ANTIBOT_IGNORE_URI` and `COUNTRY_IGNORE_URI`**: 1.6 matched a pattern against the normalized path and against the request URI as the client sent it. 1.7 matches the normalized path only, alone or joined with the query string, so `//x`, `/%78` or `/./x` no longer pass a pattern such as `^/(?!search)`. Review patterns written for the raw form.
+    - **Uploaded file names in custom ModSecurity rules** (from 1.6.15 or older): `MULTIPART_FILENAME` entries are keyed by the form field name, so a rule that selects a file by another key must select it by field name (for example `MULTIPART_FILENAME:upload`).
     - **Stream upstream TLS**: a stream service with `REVERSE_PROXY_SSL_VERIFY: "yes"`, or a nonempty `REVERSE_PROXY_SSL_PROTOCOLS`/`REVERSE_PROXY_SSL_CIPHERS`, now enables TLS to the backend (`proxy_ssl on`) even without a client certificate pair. Previously those settings could be accepted while the connection stayed plaintext. Confirm the upstream port speaks TLS, or remove the setting to keep a plaintext backend.
     - **gRPC gets its own upstream identity**: gRPC no longer reads `REVERSE_PROXY_SSL_CLIENT_*` for mutual TLS; it has its own `GRPC_SSL_CLIENT_CERT` / `GRPC_SSL_CLIENT_KEY` (or their `_DATA` variants), selected by `GRPC_SSL_CLIENT_CERT_PRIORITY`. Saved 1.6.15 values of `GRPC_SSL_CERT[_DATA/_PRIORITY]` and `GRPC_SSL_KEY[_DATA]` migrate to those names automatically (see the rename note below). A 1.7 pre-release service that relied on the reverse-proxy pair for gRPC must set the `GRPC_SSL_CLIENT_*` settings explicitly.
     - **Custom headers now replace generated defaults (#3936)**: a `REVERSE_PROXY_HEADERS` or `GRPC_HEADERS` entry with the same name as a generated header (Host, forwarded client information, forwarded mTLS headers, gRPC `TE`, reverse-proxy `Upgrade`/`Connection`) replaces it case-insensitively instead of duplicating it; an explicit empty value suppresses that header. Review overrides that were meant to supplement, rather than replace, the generated value.
     - **`underscores_in_headers` is emitted once**: `REVERSE_PROXY_UNDERSCORES_IN_HEADERS` and `GRPC_UNDERSCORES_IN_HEADERS` now share one server-wide `underscores_in_headers` directive, rendered by the misc plugin. Either family requesting it enables it for the whole service; custom configs emitting the same directive should be reviewed. Reverse-proxy services also no longer force the directive off, so an `http`-level custom config setting `underscores_in_headers on;` now applies to them too.
-    - **Upstream client-certificate settings were renamed in both families**: `REVERSE_PROXY_SSL_CERT[_DATA/_PRIORITY]` / `REVERSE_PROXY_SSL_KEY[_DATA]` are now `REVERSE_PROXY_SSL_CLIENT_CERT*` / `REVERSE_PROXY_SSL_CLIENT_KEY*`, and `GRPC_SSL_CERT[_DATA/_PRIORITY]` / `GRPC_SSL_KEY[_DATA]` are now `GRPC_SSL_CLIENT_CERT*` / `GRPC_SSL_CLIENT_KEY*`. Saved global and service values migrate automatically; the rename is **one-way** — a controlled downgrade to 1.6.15 has no reverse mapping, so the `CLIENT_*` values are cascade-deleted.
+    - **Upstream client-certificate settings were renamed in both families**: `REVERSE_PROXY_SSL_CERT[_DATA/_PRIORITY]` / `REVERSE_PROXY_SSL_KEY[_DATA]` are now `REVERSE_PROXY_SSL_CLIENT_CERT*` / `REVERSE_PROXY_SSL_CLIENT_KEY*`, and `GRPC_SSL_CERT[_DATA/_PRIORITY]` / `GRPC_SSL_KEY[_DATA]` are now `GRPC_SSL_CLIENT_CERT*` / `GRPC_SSL_CLIENT_KEY*`. Saved global and service values migrate automatically; the rename is **one-way** — a controlled downgrade has no reverse mapping, so the `CLIENT_*` values are cascade-deleted.
 
       Values set anywhere else — Compose files, `variables.env`, container labels, Kubernetes annotations — are **not** migrated: BunkerWeb ignores them with a warning, and the upstream then stops receiving the client certificate. Rename them before upgrading; this finds the old names:
 
@@ -419,7 +421,7 @@ you see once 1.7 is running.
     way it bites: an enrolled instance whose credential file has been lost while the rest of its
     state survived refuses to boot until you re-enrol it.
 
-!!! info "`REDIS_KEEPALIVE_POOL` now defaults to 64 (was 10)"
+!!! info "`REDIS_KEEPALIVE_POOL` now defaults to 64 (was 10 up to 1.6.14)"
 
     `REDIS_KEEPALIVE_POOL` is per NGINX worker, so steady-state connections are roughly
     `WORKER_PROCESSES x REDIS_KEEPALIVE_POOL x instances`; it also caps the API rate limiter's own
@@ -454,14 +456,15 @@ A rollback is not the reverse of an upgrade. Two paths exist, and BunkerWeb tell
 
 **In-place downgrade** is offered only for version/engine pairs that have been measured lossless, and only on **SQLite and PostgreSQL**. On MariaDB and MySQL the 1.7 migration cannot be replayed backwards — it aborts partway and leaves a schema that is neither version — so those installations must restore from a backup, whichever target they pick.
 
-Two targets are measured and offered:
+Three targets are measured and offered:
 
 | Target | When to use it |
 | ------ | -------------- |
-| **1.6.15** | The release immediately before 1.7.0, and the one to prefer. The shorter path: two migration steps instead of six, so there is less to go wrong. |
-| **1.6.14** | Still measured and still offered, for an installation that has to land on it. Four extra migration steps, and one of them **refuses outright** if you created individual setting drafts under 1.6.15~rc3 or later: those rows cannot be represented in 1.6.14 and 1.7 has no way to clear them. The downgrade command detects that, restores its own backup and leaves you where you started — but a rollback to 1.6.15 is the one that works. |
+| **1.6.16** | The newest measured target, and the shortest path. |
+| **1.6.15** | Measured and offered, for an installation that has to land on it. |
+| **1.6.14** | Still measured and still offered, for an installation that has to land on it. Four more migration steps than to 1.6.15, and one of them **refuses outright** if you created individual setting drafts under 1.6.15~rc3 or later: those rows cannot be represented in 1.6.14 and 1.7 has no way to clear them. The downgrade command detects that, restores its own backup and leaves you where you started — but a rollback to 1.6.16 or 1.6.15 is the one that works. |
 
-Anything older than 1.6.14 has no measured pair, so the command can only tell you to restore from a backup.
+Releases older than 1.6.14, and 1.6.17 and newer, have no measured pair, so the command can only tell you to restore from a backup.
 
 Three commands, in this order:
 
@@ -477,7 +480,7 @@ bwcli plugin backup downgrade 1.6.15            # reports; changes nothing
 bwcli plugin backup downgrade 1.6.15 --execute  # asks for confirmation, then migrates
 ```
 
-Replace `1.6.15` with `1.6.14` in all three commands to target the older release; the version must be the same in every step, because the hold in step 2 is taken for that exact target.
+Replace `1.6.15` with `1.6.16` or `1.6.14` in all three commands to target another release; the version must be the same in every step, because the hold in step 2 is taken for that exact target.
 
 Step 3 refuses unless the hold from step 2 is in place for that same version, the preflight it re-runs itself comes back clean, and the compatibility manifest marks the pair as tested. It then takes its own backup immediately before migrating and restores it if anything goes wrong.
 
