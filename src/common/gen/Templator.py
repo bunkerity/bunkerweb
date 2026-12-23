@@ -693,6 +693,12 @@ class Templator:
                 claimed.update(tokens)
         return owners
 
+    @staticmethod
+    def _resolved_names(config: Dict[str, Any], default_config: Dict[str, Any], full_config: Dict[str, Any]) -> Dict[str, Any]:
+        """The bare names a template would otherwise read differently from ``all``."""
+        # A stored global row must not shadow the value resolved for a service, such as its template's.
+        return {key: value for key, value in full_config.items() if config.get(key, default_config.get(key)) != value}
+
     def _render_global(self) -> List[str]:
         """Write variables.env and render the global templates the server phase may read. Returns what failed."""
         failures = [] if self._write_config() else ["variables.env"]
@@ -713,6 +719,7 @@ class Templator:
         template_vars = self._base_template_vars.copy()
         template_vars["all"] = self._full_config
         template_vars.update(self._config)
+        template_vars.update(self._resolved_names(self._global_only_config, self._global_only_default_config, self._global_only_full_config))
         template_vars["global_config"] = self._global_only_full_config
 
         failures = [template for template in templates if not self._render_template(template, template_vars)]
@@ -778,6 +785,7 @@ class Templator:
         template_vars = self._base_template_vars.copy()
         template_vars["all"] = full_config
         template_vars.update(config)
+        template_vars.update(self._resolved_names(config, default_config, full_config))
         # Derived values cannot be shadowed by a setting.
         template_vars["global_config"] = self._global_only_full_config
         template_vars["STREAM_REUSEPORT_PORTS"] = self._stream_reuseport_ports.get(server, set())
