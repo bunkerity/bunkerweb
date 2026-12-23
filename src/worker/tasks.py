@@ -277,10 +277,9 @@ RELOAD_DIRTY_KEY = "bw:reload_dirty"
 PUSH_CONFIGS_LOCK_KEY = "bw:push_configs_inflight"
 # A push that is owed but was not delivered: no instance was reachable when a job asked for one, or
 # the push itself failed. Distinct from RELOAD_DIRTY_KEY, which only says "more files landed while
-# this reload was running" and is therefore only ever read by the holder of the reload lock -- with
-# nobody holding it, a dirty flag just expires and the material is dropped. This one carries across
-# jobs and across worker children (a child dies after every task), so it lives in the broker with no
-# expiry and is cleared only once a push and a reload have both succeeded -- and then only if it is
+# this reload was running" and is claimed by the holder of the reload lock (one left behind by a dead
+# holder is picked up through `_reload_is_owed`). This one carries across jobs and across worker
+# children (a child dies after every task), and is cleared only once a push and a reload have both succeeded -- and then only if it is
 # still the same debt. The value is a token minted by whoever raised it, never a bare flag: the
 # settle is SETTLE_OWED_IF_UNCHANGED below, so a debt another job raised while this push was
 # building its tar survives a push that cannot have carried it.
@@ -588,7 +587,8 @@ def _reload_is_owed(broker_url: str, logger) -> bool:
     try:
         client = _broker_client(broker_url)
         if not client.exists(RELOAD_OWED_KEY):
-            return False
+            # A flag with no lock: the holder that had to claim it died. The round it gets claims it, so it is carried once.
+            return bool(client.exists(RELOAD_DIRTY_KEY) and not client.exists(RELOAD_LOCK_KEY))
         attempts = int(client.incr(RELOAD_OWED_ATTEMPTS_KEY))  # type: ignore[arg-type]
     except BaseException as exc:
         logger.warning(f"Could not tell whether a cache push is owed: {exc}")
@@ -1411,7 +1411,7 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
     if _push_configs_in_flight(client, logger):
         # Owed, not dropped, and NOT via RELOAD_DIRTY_KEY: that flag is only ever read by the
         # holder of the reload lock, so raising it on a path that returns without taking the lock
-        # just lets it expire with the material still on this worker. The push ships the whole
+        # leaves the material on this worker with nothing to back off a retry. The push ships the whole
         # cache tree, but it may already have pushed /cache before this job wrote its files -- the
         # lease covers the reload too -- so the durable marker is what guarantees the next run
         # carries them. Same marker and same reasoning as the no-instance branch in `execute_job`.
@@ -1423,7 +1423,8 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
     # stands, so whoever ends up holding it either claims the flag and pushes after we set it, or
     # cannot release and goes round again. Flagging after a failed acquisition instead leaves the
     # window where the holder checked, found nothing, and released.
-    client.set(RELOAD_DIRTY_KEY, "1", ex=RELOAD_LOCK_TTL)
+    # No expiry: a round can outlast any fixed life, and only the round that pushes may clear it.
+    client.set(RELOAD_DIRTY_KEY, "1")
 
     lease = ReloadLease(client, logger)
     if not lease.acquire():
