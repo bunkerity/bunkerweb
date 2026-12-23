@@ -1,0 +1,71 @@
+tests/README.md
+  s_7580304c5255fa::t_415dd9bc7074ff 212-219
+tests/models/ui/__init__.py
+  s_7580304c5255fa::t_6ab807a91a3e4f 71
+tests/models/ui/login.py
+  s_7580304c5255fa::t_405f95dd134ed7 16-17
+tests/models/ui/modsec.py
+  s_7580304c5255fa::t_27e8e70763e388 1-58
+tests/scripts/build.sh
+  s_7580304c5255fa::t_15a468b89bde98 79-80
+tests/scripts/utils.sh
+  s_7580304c5255fa::t_d65870482485b7 796-811,1270-1272
+tests/ui.py
+  s_7580304c5255fa::t_3fd8b224fd5d41 38,190-191,219-221
+tests/ui/configs.yml
+  s_7580304c5255fa::t_829ecaa9fbaa2a 163,168-171,174,185-186,189-191,194
+tests/ui/home.yml
+  s_7580304c5255fa::t_53cbd71622428c 24,27,29-30,37,50,54-55
+tests/ui/instances.yml
+  s_7580304c5255fa::t_83ac198ae36bd8 83-96,108-110,113-114,117,121,124,126,128,168,171,177,184-191,208-209,225,231,262,266-276,279,285,288,302
+tests/ui/profile.yml
+  s_7580304c5255fa::t_1b6d39aa10ffdc 43,56-72,97,100,102,105,107,110,112,115,117,120,122,125,127,147
+tests/ui/services.yml
+  s_7580304c5255fa::t_5adf9a2f6d27cf 92-94,137,149-152,155
+tests/ui/web-cache.yml
+  s_7580304c5255fa::t_31c7d2bc6ef903 22,25-26,30-31,35-43,46
+tests/ui_handlers/__init__.py
+  s_7580304c5255fa::t_28c7f1de642115 17,35
+tests/ui_handlers/actions.py
+  s_7580304c5255fa::t_eb57c6fb146847 5,9,15-18
+tests/ui_handlers/configs.py
+  s_7580304c5255fa::t_0e8a25d5b989dd 11,30-35,113
+tests/ui_handlers/console.py
+  s_7580304c5255fa::t_87312c2a8d19aa 93-106,119-124
+tests/ui_handlers/console_allowlist.yml
+  s_7580304c5255fa::t_0723d994f3b328 7-18
+tests/ui_handlers/find_and_data.py
+  s_7580304c5255fa::t_48b6d52107d292 34-35
+tests/ui_handlers/instances.py
+  s_7580304c5255fa::t_189b01b79221c3 13,18-19,59,61,65
+tests/ui_handlers/login.py
+  s_7580304c5255fa::t_5fc46f7c764d29 18-21
+tests/ui_handlers/modsec.py
+  s_7580304c5255fa::t_c6b691d5e697bc 1-195
+tests/ui_handlers/services.py
+  s_7580304c5255fa::t_dc955b03627d14 15,29-30,102,106,113-121,226
+tests/ui_handlers/setup.py
+  s_7580304c5255fa::t_fe3cafc1d821e2 200
+tests/unit/tests_framework/test_storage_volume_dropped_between_specs.py
+  s_7580304c5255fa::t_d6928be4dd9375 1-108
+tests/unit/tests_framework/test_ui_console.py
+  s_7580304c5255fa::t_fc10a96aa8d991 23-53,58-66,69,72,80-83,184,188,190-192,203-238,302-320
+tests/utils/ui.py
+  s_7580304c5255fa::t_73298b191fcbe9 231-239,295-308
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8db2fb8bd30e7faf33344a062eff4d2bdad0b15b",
+  "prompts": {},
+  "sessions": {
+    "s_7580304c5255fa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8cff6dd0-4c03-4b09-a288-3f32a6000cd2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
