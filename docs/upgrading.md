@@ -37,8 +37,8 @@ Check these before upgrading from 1.6.18 or earlier:
 
         ```bash
         # Download the script and its checksum
-        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.20/install-bunkerweb.sh
-        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.20/install-bunkerweb.sh.sha256
+        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.21-rc1/install-bunkerweb.sh
+        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.21-rc1/install-bunkerweb.sh.sha256
 
         # Verify the checksum
         sha256sum -c install-bunkerweb.sh.sha256
@@ -122,16 +122,16 @@ Check these before upgrading from 1.6.18 or earlier:
                     ```yaml
                     services:
                         bunkerweb:
-                            image: bunkerity/bunkerweb:1.6.20
+                            image: bunkerity/bunkerweb:1.6.21-rc1
                             ...
                         bw-scheduler:
-                            image: bunkerity/bunkerweb-scheduler:1.6.20
+                            image: bunkerity/bunkerweb-scheduler:1.6.21-rc1
                             ...
                         bw-autoconf:
-                            image: bunkerity/bunkerweb-autoconf:1.6.20
+                            image: bunkerity/bunkerweb-autoconf:1.6.21-rc1
                             ...
                         bw-ui:
-                            image: bunkerity/bunkerweb-ui:1.6.20
+                            image: bunkerity/bunkerweb-ui:1.6.21-rc1
                             ...
                     ```
 
@@ -187,7 +187,7 @@ Check these before upgrading from 1.6.18 or earlier:
 
             4. **Pull the new image**:
                 ```bash
-                docker pull bunkerity/bunkerweb-all-in-one:1.6.20
+                docker pull bunkerity/bunkerweb-all-in-one:1.6.21-rc1
                 ```
 
             5. **Re-create the container** with the same options, reusing the same `/data` volume, ports and environment variables as before:
@@ -198,7 +198,7 @@ Check these before upgrading from 1.6.18 or earlier:
                 -p 80:8080/tcp \
                 -p 443:8443/tcp \
                 -p 443:8443/udp \
-                bunkerity/bunkerweb-all-in-one:1.6.20
+                bunkerity/bunkerweb-all-in-one:1.6.21-rc1
                 ```
 
         === "Docker Compose"
@@ -207,7 +207,7 @@ Check these before upgrading from 1.6.18 or earlier:
                 ```yaml
                 services:
                     bunkerweb-aio:
-                        image: bunkerity/bunkerweb-all-in-one:1.6.20
+                        image: bunkerity/bunkerweb-all-in-one:1.6.21-rc1
                         ...
                 ```
 
@@ -246,8 +246,8 @@ Check these before upgrading from 1.6.18 or earlier:
 
             ```bash
             # Download the script and its checksum
-            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.20/install-bunkerweb.sh
-            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.20/install-bunkerweb.sh.sha256
+            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.21-rc1/install-bunkerweb.sh
+            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.21-rc1/install-bunkerweb.sh.sha256
 
             # Verify the checksum
             sha256sum -c install-bunkerweb.sh.sha256
@@ -332,20 +332,20 @@ Check these before upgrading from 1.6.18 or earlier:
             Examples:
 
             ```bash
-            # Upgrade to 1.6.20 interactively (will prompt for backup)
-            sudo ./install-bunkerweb.sh --version 1.6.20
+            # Upgrade to 1.6.21~rc1 interactively (will prompt for backup)
+            sudo ./install-bunkerweb.sh --version 1.6.21~rc1
 
             # Non-interactive upgrade with automatic backup to custom directory
-            sudo ./install-bunkerweb.sh -v 1.6.20 --backup-dir /var/backups/bw-2025-01 -y
+            sudo ./install-bunkerweb.sh -v 1.6.21~rc1 --backup-dir /var/backups/bw-2025-01 -y
 
             # Silent unattended upgrade (logs suppressed) – relies on default auto-backup
-            sudo ./install-bunkerweb.sh -v 1.6.20 -y -q
+            sudo ./install-bunkerweb.sh -v 1.6.21~rc1 -y -q
 
             # Perform a dry run (plan) without applying changes
-            sudo ./install-bunkerweb.sh -v 1.6.20 --dry-run
+            sudo ./install-bunkerweb.sh -v 1.6.21~rc1 --dry-run
 
             # Upgrade skipping automatic backup (NOT recommended)
-            sudo ./install-bunkerweb.sh -v 1.6.20 --no-auto-backup -y
+            sudo ./install-bunkerweb.sh -v 1.6.21~rc1 --no-auto-backup -y
             ```
 
             !!! warning "Skipping backups"
@@ -425,7 +425,7 @@ Check these before upgrading from 1.6.18 or earlier:
 
                         ```shell
                         sudo apt update && \
-                        sudo apt install -y --allow-downgrades bunkerweb=1.6.20
+                        sudo apt install -y --allow-downgrades bunkerweb=1.6.21~rc1
                         ```
 
                         To prevent the BunkerWeb package from upgrading when executing `apt upgrade`, you can use the following command :
@@ -451,7 +451,7 @@ Check these before upgrading from 1.6.18 or earlier:
 
                         ```shell
                         sudo dnf makecache && \
-                        sudo dnf install -y --allowerasing bunkerweb-1.6.20
+                        sudo dnf install -y --allowerasing bunkerweb-1.6.21~rc1
                         ```
 
                         To prevent the BunkerWeb package from upgrading when executing `dnf upgrade`, you can use the following command :
@@ -928,16 +928,16 @@ We added a **namespace** feature to the autoconf integrations. Namespaces allow 
                 ```yaml
                 services:
                     bunkerweb:
-                        image: bunkerity/bunkerweb:1.6.20
+                        image: bunkerity/bunkerweb:1.6.21-rc1
                         ...
                     bw-scheduler:
-                        image: bunkerity/bunkerweb-scheduler:1.6.20
+                        image: bunkerity/bunkerweb-scheduler:1.6.21-rc1
                         ...
                     bw-autoconf:
-                        image: bunkerity/bunkerweb-autoconf:1.6.20
+                        image: bunkerity/bunkerweb-autoconf:1.6.21-rc1
                         ...
                     bw-ui:
-                        image: bunkerity/bunkerweb-ui:1.6.20
+                        image: bunkerity/bunkerweb-ui:1.6.21-rc1
                         ...
                 ```
 
@@ -972,7 +972,7 @@ We added a **namespace** feature to the autoconf integrations. Namespaces allow 
 
                     ```shell
                     sudo apt update && \
-                    sudo apt install -y --allow-downgrades bunkerweb=1.6.20
+                    sudo apt install -y --allow-downgrades bunkerweb=1.6.21~rc1
                     ```
 
                     To prevent the BunkerWeb package from upgrading when executing `apt upgrade`, you can use the following command :
@@ -998,7 +998,7 @@ We added a **namespace** feature to the autoconf integrations. Namespaces allow 
 
                     ```shell
                     sudo dnf makecache && \
-                    sudo dnf install -y --allowerasing bunkerweb-1.6.20
+                    sudo dnf install -y --allowerasing bunkerweb-1.6.21~rc1
                     ```
 
                     To prevent the BunkerWeb package from upgrading when executing `dnf upgrade`, you can use the following command :
@@ -1231,7 +1231,7 @@ Attestations are keyless: they use [Sigstore](https://www.sigstore.dev/) and the
 The commands share two variables. Set them to the release you want to verify:
 
 ```bash
-VERSION=1.6.20
+VERSION=1.6.21~rc1
 TAG="v${VERSION//\~/-}"
 ```
 

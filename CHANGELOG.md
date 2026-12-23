@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.6.21~rc1 - ????/??/??
+## v1.6.21~rc1 - 2026/12/23
 
 - [SECURITY] `antibot`: a solved challenge only counts for the service, mode and settings that issued it. Existing antibot sessions solve once more.
 - [SECURITY] `antibot`, `whitelist`: cached verdicts of one service no longer apply to another. Each client is matched again once after the upgrade.
