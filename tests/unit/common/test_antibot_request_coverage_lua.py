@@ -870,6 +870,46 @@ emit({{ ok = ok, reason = reason, logs = LOGS }})
         assert any("error while getting rdns" in msg for _, msg in out["logs"])
 
 
+def test_ip_matcher_reuse_is_limited_to_identical_settings_and_checks_every_client():
+    setup = """
+local ipmatcher = package.loaded["resty.ipmatcher"]
+local build = ipmatcher.new
+local builds, splits = 0, 0
+local gmatch = string.gmatch
+string.gmatch = function(value, pattern)
+    if value == VARIABLES.ANTIBOT_IGNORE_IP then splits = splits + 1 end
+    return gmatch(value, pattern)
+end
+ipmatcher.new = function(ips)
+    builds = builds + 1
+    return build(ips)
+end
+"""
+    out = run(
+        """
+local function check(service, setting, ip)
+    VARIABLES.ANTIBOT_IGNORE_IP = setting
+    local a = new_plugin(PLUGIN, { server_name = service, remote_addr = ip })
+    local _, reason = a:is_ignored_ip()
+    return reason
+end
+local answers = {
+    check("one.test", "10.0.0.0/8", "10.1.1.1"),
+    check("one.test", "10.0.0.0/8", "192.168.1.1"),
+    check("two.test", "192.168.0.0/16", "10.1.1.1"),
+    check("one.test", "10.0.0.0/8", "10.2.2.2"),
+    check("one.test", "192.168.0.0/16", "10.1.1.1"),
+    check("one.test", "broken", "10.1.1.1"),
+    check("one.test", "broken", "10.1.1.1"),
+}
+emit({ answers = answers, builds = builds, splits = splits })
+""",
+        setup,
+    )
+    assert out["answers"] == ["ip", "ko", "ko", "ip", "ko", "invalid address broken", "invalid address broken"]
+    assert (out["builds"], out["splits"]) == (4, 4)
+
+
 @pytest.mark.parametrize("network, client, error", [("broken", "1.2.3.4", "invalid address broken"), ("1.2.3.4", "broken", "invalid client address")])
 def test_ip_matcher_errors_are_reported_without_ignoring_client(network, client, error):
     out = run(f"""

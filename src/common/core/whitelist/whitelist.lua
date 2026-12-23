@@ -26,6 +26,9 @@ local tostring = tostring
 local open = io.open
 local env_set = env.set
 
+-- Each reload creates new lists. Retire the matcher when the worker drops its list.
+local ip_matchers = setmetatable({}, { __mode = "k" })
+
 function whitelist:initialize(ctx)
 	-- Call parent initialize
 	plugin.initialize(self, "whitelist", ctx)
@@ -35,35 +38,24 @@ function whitelist:initialize(ctx)
 			self.internalstore:get("plugin_whitelist_lists_" .. self.ctx.bw.server_name, true)
 		if not internalstore_lists then
 			self.logger:log(ERR, err)
-			self.lists = {}
-		else
-			-- Create a deep copy to avoid modifying the shared internalstore reference
-			self.lists = {}
-			for kind, list in pairs(internalstore_lists) do
-				self.lists[kind] = {}
-				for _, item in ipairs(list) do
-					table.insert(self.lists[kind], item)
-				end
-			end
+			internalstore_lists = {}
 		end
-		local kinds = {
-			["IP"] = {},
-			["RDNS"] = {},
-			["ASN"] = {},
-			["USER_AGENT"] = {},
-			["URI"] = {},
-		}
-		for kind, _ in pairs(kinds) do
-			if not self.lists[kind] then
-				self.lists[kind] = {}
-			end
-			for data in (self.variables["WHITELIST_" .. kind] or ""):gmatch("%S+") do
-				if data ~= "" then
-					table.insert(self.lists[kind], data)
+		self.ip_matcher = ip_matchers[internalstore_lists]
+		-- Materialize a private list only for criteria a cache miss needs.
+		local variables = self.variables
+		self.lists = setmetatable({}, {
+			__index = function(lists, kind)
+				local entries = {}
+				for i, entry in ipairs(internalstore_lists[kind] or {}) do
+					entries[i] = entry
 				end
-			end
-			self.lists[kind] = deduplicate_list(self.lists[kind])
-		end
+				for entry in (variables["WHITELIST_" .. kind] or ""):gmatch("%S+") do
+					table.insert(entries, entry)
+				end
+				lists[kind] = deduplicate_list(entries)
+				return lists[kind]
+			end,
+		})
 		local header_rules = self.internalstore:get("plugin_whitelist_header_rules", true)
 		self.header_rules = pick_header_rules(header_rules, self.ctx.bw.server_name)
 	end
@@ -137,6 +129,8 @@ function whitelist:init()
 			end
 			whitelists[kind] = deduplicate_list(whitelists[kind])
 		end
+
+		ip_matchers[whitelists] = ipmatcher_new(whitelists.IP)
 
 		-- Load service specific ones into internalstore
 		local ok
@@ -359,9 +353,12 @@ end
 
 function whitelist:is_whitelisted_ip(skip_rdns)
 	-- Check if IP is in whitelist
-	local ipm, err = ipmatcher_new(self.lists["IP"])
+	local ipm, err = self.ip_matcher
 	if not ipm then
-		return nil, err
+		ipm, err = ipmatcher_new(self.lists["IP"])
+		if not ipm then
+			return nil, err
+		end
 	end
 	local match, err = ipm:match(self.ctx.bw.remote_addr)
 	if err then

@@ -50,6 +50,8 @@ if subsystem == "http" then
 end
 
 local antibot = class("antibot", plugin)
+-- One matcher per distinct configured list in this worker, never per client.
+local ip_matchers = {}
 local CACHE_PREFIX = "plugin_antibot:"
 local ALTCHA_FORM_MAX = 16 * 1024
 local ALTCHA_PROOF_MAX = 8 * 1024
@@ -457,6 +459,14 @@ local function verify_altcha(endpoint, payload, secret, sitekey)
 	return true
 end
 
+local function split_list(value)
+	local entries = {}
+	for item in (value or ""):gmatch("%S+") do
+		entries[#entries + 1] = item
+	end
+	return entries
+end
+
 function antibot:initialize(ctx)
 	-- Call parent initialize
 	plugin.initialize(self, "antibot", ctx)
@@ -466,26 +476,16 @@ function antibot:initialize(ctx)
 	self.country_ignore_active = false
 	self.country_only_active = false
 	self.country_filter_enabled = false
-	-- Decode lists only once
 	if get_phase() ~= "init" and self.use_antibot ~= "no" then
 		self.lists = {}
 		for _, list in ipairs({
 			"IGNORE_URI",
 			"INCLUDE_URI",
-			"IGNORE_IP",
 			"IGNORE_RDNS",
 			"IGNORE_ASN",
 			"IGNORE_USER_AGENT",
 		}) do
-			self.lists[list] = {}
-			local list_var = self.variables["ANTIBOT_" .. list]
-			if list_var then
-				for data in list_var:gmatch("%S+") do
-					if data ~= "" then
-						table.insert(self.lists[list], data)
-					end
-				end
-			end
+			self.lists[list] = split_list(self.variables["ANTIBOT_" .. list])
 		end
 		local ignore_country = self.variables["ANTIBOT_IGNORE_COUNTRY"]
 		if ignore_country and ignore_country ~= "" then
@@ -508,6 +508,7 @@ function antibot:initialize(ctx)
 end
 
 function antibot:init()
+	ip_matchers = {}
 	-- ANTIBOT_IGNORE_HEADER_NAME/_VALUE are numbered pairs : resolve them once here instead of
 	-- walking every scoped variable on every request.
 	local rules, err = get_header_rules("ANTIBOT_IGNORE_HEADER")
@@ -1604,17 +1605,20 @@ function antibot:is_ignored_country()
 end
 
 function antibot:is_ignored_ip()
-	-- Use a pre-compiled IP matcher during initialization
-	if not self.ip_matcher then
-		local ipm, err = ipmatcher_new(self.lists["IGNORE_IP"])
-		if not ipm then
+	local configured = self.variables["ANTIBOT_IGNORE_IP"] or ""
+	local matcher = ip_matchers[configured]
+	if not matcher then
+		self.lists.IGNORE_IP = split_list(configured)
+		local err
+		matcher, err = ipmatcher_new(self.lists.IGNORE_IP)
+		if not matcher then
 			return nil, err
 		end
-		self.ip_matcher = ipm
+		ip_matchers[configured] = matcher
 	end
 
 	-- Fast path check
-	local match, err = self.ip_matcher:match(self.ctx.bw.remote_addr)
+	local match, err = matcher:match(self.ctx.bw.remote_addr)
 	if err then
 		return nil, err
 	end
