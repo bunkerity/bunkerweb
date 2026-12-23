@@ -1,0 +1,43 @@
+src/linux/fpm-fedora-45
+  s_6a14a0c5837cfc::t_62c4c6580ee80f 6
+docs/integrations.md
+  s_6a14a0c5837cfc::t_62c4c6580ee80f 2649,2652
+tests/linux/Dockerfile-fedora-44
+  s_6a14a0c5837cfc::t_62c4c6580ee80f 4
+tests/linux/Dockerfile-fedora-45
+  s_6a14a0c5837cfc::t_62c4c6580ee80f 4
+docs/de/integrations.md
+  s_6a14a0c5837cfc::t_62c4c6580ee80f 2647,2650
+src/linux/Dockerfile-fedora-45
+  s_6a14a0c5837cfc::t_62c4c6580ee80f 5
+docs/fr/integrations.md
+  s_6a14a0c5837cfc::t_62c4c6580ee80f 2648,2651
+docs/zh/integrations.md
+  s_6a14a0c5837cfc::t_62c4c6580ee80f 2649,2652
+src/linux/fpm-fedora-44
+  s_6a14a0c5837cfc::t_62c4c6580ee80f 6
+docs/es/integrations.md
+  s_6a14a0c5837cfc::t_62c4c6580ee80f 2647,2650
+src/linux/Dockerfile-fedora-44
+  s_6a14a0c5837cfc::t_62c4c6580ee80f 5
+src/deps/install.sh
+  s_6a14a0c5837cfc::t_62c4c6580ee80f 251
+CHANGELOG.md
+  s_6a14a0c5837cfc::t_4b585619e72c77 105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9752533c96ee9f97978d2b0f067eb7b8650f2989",
+  "prompts": {},
+  "sessions": {
+    "s_6a14a0c5837cfc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3db8749a-8186-4767-95c3-bde0f3fcb9b0",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
