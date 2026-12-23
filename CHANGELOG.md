@@ -49,6 +49,10 @@
 - [BUGFIX] `blacklist`: the plugin page no longer fails on the header counter.
 - [BUGFIX] `bunkernet`: the queue of pending reports is capped at 100 entries of 32 KiB, and extra reports are dropped.
 - [BUGFIX] `core`: a service ID that shares a settings prefix with another, such as `app` and `app_api`, is refused.
+- [BUGFIX] `core`: a global value set by environment, API or web UI now wins over the global `USE_TEMPLATE`. After the upgrade, affected services switch to your value.
+- [BUGFIX] `core`: with a global `USE_TEMPLATE`, values set on a service are no longer overridden or dropped.
+- [BUGFIX] `core`: `<service>_USE_TEMPLATE` naming the global template is now kept, so on that service the template beats global values.
+- [BUGFIX] `core`: a template no longer adds a second reverse proxy or gRPC location for a URL you already serve.
 - [BUGFIX] `crowdsec`: an invalid AppSec endpoint disables only AppSec, and a failing bouncer skips only its service.
 - [BUGFIX] `crowdsec`: large request bodies are streamed to AppSec instead of loaded in memory, and a chunked body no longer keeps its `Transfer-Encoding` header.
 - [BUGFIX] `crowdsec`: a trailing slash in `CROWDSEC_API` no longer breaks the Local API requests.
