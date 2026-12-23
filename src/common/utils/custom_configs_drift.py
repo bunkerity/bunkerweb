@@ -53,7 +53,7 @@ from contextlib import suppress
 from json import dumps as json_dumps, loads as json_loads
 from os import getenv, sep
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, NamedTuple, Optional, Union
+from typing import Any, Dict, Iterable, List, NamedTuple, Optional, Set, Union
 
 from common_utils import bytes_hash  # type: ignore
 
@@ -100,8 +100,107 @@ def custom_config_path(root: Union[Path, str], config: Dict[str, Any]) -> Path:
     return Path(root).joinpath(
         config["type"].replace("_", "-"),
         config.get("service_id") or "",
-        f"{Path(config['name']).stem}.conf",
+        # The whole name: cut at its last dot, `my.rule` and `my` shared `my.conf`. `.name` keeps it inside the folder.
+        f"{Path(config['name']).name.removesuffix('.conf')}.conf",
     )
+
+
+def move_dotted_copies(logger, root: Union[Path, str], configs: Iterable[Dict[str, Any]], projection: Optional[Dict[str, str]]) -> None:
+    """Versions before wrote a row named `my.rule` to `my.conf`: give that copy the row's name, `my.rule.conf`.
+
+    Only until `my.rule.conf` has been written once: afterwards a `my.conf` is the operator's. It is the row's when it
+    holds the stored content, or when a projection last wrote that content there (edited since). It may also go when it
+    is exactly what a projection wrote and no claiming row is `manual`: the database then leads. Anything else stays, and
+    the scan imports it as `my`. When a row `my` exists, the last row written won the shared file: hand each its own.
+    """
+    root = Path(root)
+    written = projection or {}
+    rows = [config for config in configs if not config.get("is_draft")]
+    owners = {custom_config_path(root, config): config for config in rows}
+    copies: Dict[Path, List[Dict[str, Any]]] = {}
+    for config in rows:
+        new = custom_config_path(root, config)
+        old = new.with_name(f"{Path(config['name']).stem}.conf")
+        if old != new and new.relative_to(root).as_posix() not in written:
+            copies.setdefault(old, []).append(config)
+
+    for old, claims in copies.items():
+        parts = old.relative_to(root).parts
+        if any(root.joinpath(*parts[:depth]).is_symlink() for depth in range(1, len(parts) + 1)) or not old.is_file():
+            continue
+        content = old.read_bytes()
+        previous = written.get(old.relative_to(root).as_posix())
+        owner = owners.get(old)
+        if owner:
+            data = _as_bytes(owner.get("data") or b"")
+            claim = next((config for config in claims if content == _as_bytes(config.get("data") or b"")), None)
+            if claim is None or content == data:
+                continue
+            if previous == _short(data):  # written with the owner's content, so edited since: the edit is the owner's
+                logger.warning(f"{old} now holds the content of {claim['name']}: it is saved as {owner['name']} too.")
+                continue
+            new = custom_config_path(root, claim)
+            if not new.exists():
+                _write_copy(new, content, old)
+            if data or owner.get("method") == "manual":
+                _write_copy(old, data, old)
+            else:
+                old.unlink()
+            logger.warning(f"{old} held the content of {claim['name']}, now in {new}: it is not saved as {owner['name']}, whose stored content is kept.")
+            continue
+        names = ", ".join(f"{config['name']} ({custom_config_path(root, config).name})" for config in claims)
+        for config in claims:
+            new = custom_config_path(root, config)
+            data = _as_bytes(config.get("data") or b"")
+            if content != data and (previous != _short(data) or new.exists()):
+                continue
+            if new.exists():
+                old.unlink()  # its content is the stored one
+            else:
+                old.replace(new)
+            logger.warning(f"Custom config {config['name']} was written to {old} by an earlier version, its file is now {new}.")
+            break
+        else:
+            if previous == _short(content) and all(config.get("method") != "manual" for config in claims):
+                for config in claims:
+                    new = custom_config_path(root, config)
+                    data = _as_bytes(config.get("data") or b"")
+                    if data and not new.exists():
+                        _write_copy(new, data, old)
+                old.unlink()
+                logger.warning(f"{old} was still as an earlier version wrote it, and the stored {names} changed since: removed.")
+                continue
+            logger.warning(f"{old} is imported as a custom config of its own, beside the stored {names}: delete one of them if they hold the same rules.")
+
+
+def _write_copy(path: Path, data: bytes, like: Path) -> None:
+    """Atomically, with the mode of `like`: the scan must never read a cut file as the row's content."""
+    tmp = path.with_name(f"{path.name}.tmp")
+    tmp.write_bytes(data)
+    tmp.chmod(like.stat().st_mode)
+    tmp.replace(path)
+
+
+def parked_files(root: Union[Path, str], configs: Iterable[Dict[str, Any]], projection: Optional[Dict[str, str]]) -> Set[Path]:
+    """The ``.conf`` files with a dot in their name that are no row's and not as a projection left them.
+
+    They are an operator's and no scan imports them: both projections leave them in place, out of the manifest and of
+    the drift report.
+    """
+    root = Path(root)
+    projected = {custom_config_path(root, config) for config in configs if not config.get("is_draft")}
+    parked = set()
+    for file in set(root.glob("*/*.conf")) | set(root.glob("*/*/*.conf")):
+        relative = file.relative_to(root)
+        if "." not in file.stem or relative.parts[0].startswith(".") or file in projected or not (file.is_symlink() or file.is_file()):
+            continue
+        written = (projection or {}).get(relative.as_posix())
+        if written is not None:
+            with suppress(OSError):
+                if _short(file.read_bytes()) == written:  # ours, and its row is gone
+                    continue
+        parked.add(file)
+    return parked
 
 
 def _short(data: bytes) -> str:
@@ -151,7 +250,7 @@ def read_projection(path: Optional[Union[Path, str]] = None) -> Optional[Dict[st
     return {str(key): str(value) for key, value in files.items()}
 
 
-def write_projection(root: Union[Path, str], path: Optional[Union[Path, str]] = None) -> None:
+def write_projection(root: Union[Path, str], path: Optional[Union[Path, str]] = None, *, skip: Iterable[Path] = ()) -> None:
     """Record what is on disk now, so the next pass can tell an edit from a stale projection.
 
     Read back from the files rather than from the rows that were meant to be written, so the
@@ -169,7 +268,7 @@ def write_projection(root: Union[Path, str], path: Optional[Union[Path, str]] = 
     root = Path(root)
     files: Dict[str, str] = {}
     for file in _projected_files(root):
-        if file.is_symlink() or not file.is_file():
+        if file in skip or file.is_symlink() or not file.is_file():
             continue
         try:
             files[file.relative_to(root).as_posix()] = _short(file.read_bytes())
@@ -187,7 +286,7 @@ def record_held_files(root: Union[Path, str], files: Iterable[Path], path: Optio
     """
     previous = read_projection(path)
     if previous is None:
-        write_projection(root, path)
+        write_projection(root, path, skip=parked_files(root, (), None) - set(files))
         return
     root = Path(root)
     held = {name: digest for name, digest in previous.items() if root.joinpath(name).is_file()}
@@ -226,15 +325,17 @@ def detect_drift(
     if projection is None or not root.is_dir():
         return []
 
+    configs = list(configs or ())
+    parked = parked_files(root, configs, projection)
     expected: Dict[Path, Dict[str, Any]] = {}
-    for config in configs or ():
+    for config in configs:
         if config.get("is_draft") or not config.get("data"):
             continue
         expected[custom_config_path(root, config)] = config
 
     drifts: List[ConfigDrift] = []
     for file in _projected_files(root):
-        if file.is_symlink() or not file.is_file():
+        if file in parked or file.is_symlink() or not file.is_file():
             continue
         try:
             content = file.read_bytes()

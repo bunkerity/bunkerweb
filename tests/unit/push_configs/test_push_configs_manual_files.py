@@ -278,3 +278,31 @@ def test_a_folder_that_cannot_be_listed_refuses_the_round(push_configs, monkeypa
 
     assert stop.value.code == 2
     assert _refusal_row()
+
+
+@pytest.mark.parametrize("policy", ["overwrite", "refuse"])
+def test_operator_dotted_file_is_neither_removed_nor_recorded(push_configs, monkeypatch, policy):
+    import custom_configs_drift  # type: ignore
+
+    monkeypatch.setenv("CUSTOM_CONFIGS_DRIFT", policy)
+    root = push_configs.CUSTOM_CONFIGS_PATH
+    root.mkdir()
+    custom_configs_drift.write_projection(root)
+    parked = _put(root, "http/my.rule.conf", b"# operator")
+    db = _db([_config("my", b"# mine")])
+    for _ in range(2):
+        assert push_configs._materialize_custom_configs(db) is True
+        assert parked.read_bytes() == b"# operator"
+        assert root.joinpath("http/my.conf").read_bytes() == b"# mine"
+    assert "http/my.rule.conf" not in custom_configs_drift.read_projection()
+
+
+@pytest.mark.parametrize("names", [["my", "my.rule"], ["my.rule"]])
+def test_every_row_is_pushed_once_under_its_own_name(push_configs, names):
+    root = push_configs.CUSTOM_CONFIGS_PATH
+    _put(root, "http/my.conf", b"# my.rule")  # what an earlier version wrote for the dotted row
+    db = _db([_config(name, f"# {name}".encode()) for name in names])
+
+    assert push_configs._materialize_custom_configs(db) is True
+
+    assert {file.name: file.read_bytes() for file in root.joinpath("http").iterdir()} == {f"{name}.conf": f"# {name}".encode() for name in names}

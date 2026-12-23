@@ -39,6 +39,7 @@ from custom_configs_drift import (  # type: ignore
     get_drift_policy,
     log_drift,
     log_refusal,
+    parked_files,
     read_projection,
     write_projection,
 )
@@ -321,7 +322,8 @@ def _materialize_custom_configs(db: Database) -> bool:
     # operator edit. Both writers share the manifest on all-in-one and Linux, where they share the
     # folder, which is exactly right -- whichever wrote it last is the one whose output is on disk.
     policy = get_drift_policy(_drift_policy_value(db))
-    drifts = log_drift(LOGGER, CUSTOM_CONFIGS_PATH, configs, policy, read_projection())
+    previous = read_projection()
+    drifts = log_drift(LOGGER, CUSTOM_CONFIGS_PATH, configs, policy, previous)
     if drifts and policy == "refuse":
         # False, and the caller must not acknowledge on it: NOTHING was materialized here, not
         # just the drifted file, so a custom config the operator added elsewhere is still owed to
@@ -342,7 +344,9 @@ def _materialize_custom_configs(db: Database) -> bool:
             continue
         wanted[custom_config_path(CUSTOM_CONFIGS_PATH, cc)] = cc
     _refuse_path_collisions(wanted)
-    desired = set(wanted)
+    # An operator's file with a dot in its name is not in the database and stays.
+    parked = parked_files(CUSTOM_CONFIGS_PATH, configs, previous)
+    desired = set(wanted) | parked
     for tmp_path, cc in wanted.items():
         try:
             tmp_path.parent.mkdir(parents=True, exist_ok=True)
@@ -375,7 +379,7 @@ def _materialize_custom_configs(db: Database) -> bool:
         )
 
     # After the write, never before: the manifest must describe what is actually on disk.
-    write_projection(CUSTOM_CONFIGS_PATH)
+    write_projection(CUSTOM_CONFIGS_PATH, skip=parked)
     return True
 
 

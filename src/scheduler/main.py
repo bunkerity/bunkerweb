@@ -48,10 +48,13 @@ from custom_configs_drift import (  # type: ignore
     get_drift_policy,
     log_drift,
     log_refusal,
+    move_dotted_copies,
+    parked_files,
     read_projection,
     record_held_files,
     write_projection,
 )
+from custom_configs_validation import NAME_ERROR_MESSAGE  # type: ignore
 from env_file import format_env_lines, parse_env_file  # type: ignore
 from logger import getLogger  # type: ignore
 from jobs import _write_atomic  # type: ignore
@@ -513,7 +516,8 @@ def generate_custom_configs(
     # the resolution to the operator -- deliberately the whole folder and not just the drifted
     # file, so the tree is never left in a state neither side asked for.
     policy = get_drift_policy(_drift_policy_value())
-    drifts = log_drift(LOGGER, original_path, configs, policy, read_projection())
+    previous = read_projection()
+    drifts = log_drift(LOGGER, original_path, configs, policy, previous)
     if drifts and policy == "refuse":
         log_refusal(LOGGER, original_path, drifts)
         return
@@ -522,6 +526,10 @@ def generate_custom_configs(
     # reads the folder as the whole truth, so a file removed here and not rewritten (a full disk, an
     # unwritable folder) would cost its row at that scan. Only the atomic write below may replace it.
     preserved = {custom_config_path(original_path, config) for config in configs if config.get("method") == "manual" and not config.get("is_draft")}
+
+    # Nor may the files with a dot in their name that no scan imports.
+    parked = parked_files(original_path, configs, previous)
+    preserved |= parked
 
     # Remove old custom configs files
     if not restore_only and original_path.is_dir():
@@ -567,7 +575,7 @@ def generate_custom_configs(
     # Record surviving on-disk bytes after the projection attempt, including files left behind
     # by a failed deletion or write.
     if not restore_only:
-        write_projection(original_path)
+        write_projection(original_path, skip=parked)
 
 
 PLUGIN_VALIDATOR: Any = None
@@ -1326,7 +1334,6 @@ if __name__ == "__main__":
             changes = False
             refused = ""
             held_files: List[Path] = []  # read from disk and stored as they are: the folder held them
-            scanned_files: Set[Path] = set()
             marker = CUSTOM_CONFIGS_PATH / ".bw-managed"
 
             def mark_managed() -> None:
@@ -1343,6 +1350,8 @@ if __name__ == "__main__":
             # unreadable file stops the scan too: nothing is saved, nothing is regenerated, rows and files stay as they are.
             try:
                 CUSTOM_CONFIGS_PATH.mkdir(parents=True, exist_ok=True)
+                move_dotted_copies(LOGGER, CUSTOM_CONFIGS_PATH, db_configs, read_projection())
+                row_files = {custom_config_path(CUSTOM_CONFIGS_PATH, config) for config in db_configs if not config.get("is_draft")}
                 for root, _, names in walk(CUSTOM_CONFIGS_PATH, onerror=scan_error):
                     for name in sorted(names):
                         if not name.endswith(".conf"):
@@ -1350,6 +1359,14 @@ if __name__ == "__main__":
                         file = Path(root, name)
                         if len(file.parts) > len(CUSTOM_CONFIGS_PATH.parts) + 3:
                             LOGGER.warning(f"Custom config file {file} is not in the correct path, skipping ...")
+                            continue
+
+                        # A dot is kept in a stored row's own file only: the name rule refuses it for a new one.
+                        if "." in file.stem and file not in row_files:
+                            LOGGER.warning(
+                                f"Custom config file {file} is not imported. {NAME_ERROR_MESSAGE}. "
+                                "The file is left in place; NGINX still loads it where it reads this folder (Linux, all-in-one)."
+                            )
                             continue
 
                         content = file.read_text(encoding="utf-8")
@@ -1378,7 +1395,6 @@ if __name__ == "__main__":
                             changes = not from_template
 
                         if saving:
-                            scanned_files.add(file)
                             custom_configs.append({"value": content, "exploded": (service_id, config_type, file.stem), "is_draft": False})
                             # A submission against a row of another method is dropped: its file is not the stored content.
                             if owner in (None, "manual", "ui", "api"):
@@ -1408,8 +1424,7 @@ if __name__ == "__main__":
                     exploded = (config.get("service_id"), config["type"], config["name"])
                     return {"value": (config["data"] or b"").decode("utf-8"), "exploded": exploded, "is_draft": is_draft}
 
-                # A row whose projected file was read under another name (a dotted name) is replaced by that file.
-                absent = {file: config for file, config in manual_files.items() if unscanned(config) and file not in scanned_files}
+                absent = {file: config for file, config in manual_files.items() if unscanned(config)}
                 withdrawn = {file for file in absent if not file.is_file() and file.relative_to(CUSTOM_CONFIGS_PATH).as_posix() in held}
                 retained = [file for file in absent if file not in withdrawn]
                 if not all(file.is_file() for file in retained):
