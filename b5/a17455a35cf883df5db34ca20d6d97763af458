@@ -1,0 +1,39 @@
+CHANGELOG.md
+  s_9a8f2758796f40::t_7e7a7b4b569fda 446
+docs/advanced.md
+  s_9a8f2758796f40::t_3aec5bb26c36f2 1185
+docs/de/advanced.md
+  s_9a8f2758796f40::t_19cfe500d642fb 1183
+docs/es/advanced.md
+  s_9a8f2758796f40::t_f5808792cbc41b 1183
+docs/fr/advanced.md
+  s_9a8f2758796f40::t_b30ce332dfba91 1183
+docs/zh/advanced.md
+  s_9a8f2758796f40::t_372571bd174690 1183
+src/common/core/jobs/jobs/push-configs.py
+  s_9a8f2758796f40::t_43358676c969c9 15,18,25,45,314-360,405,425-426,441-444
+src/worker/AGENTS.md
+  s_9a8f2758796f40::t_68a793af4d8f60 122
+tests/unit/push_configs/test_push_configs_drift.py
+  s_9a8f2758796f40::t_9dcca69087fcff 68-69
+tests/unit/push_configs/test_push_configs_manual_files.py
+  s_9a8f2758796f40::t_ef20a357db4533 60
+tests/unit/push_configs/test_push_configs_replaced_configs.py
+  s_9a8f2758796f40::t_5ad455f52d9b36 1-242
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b5a17455a35cf883df5db34ca20d6d97763af458",
+  "prompts": {},
+  "sessions": {
+    "s_9a8f2758796f40": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e0034fcb-10c6-4835-a48c-ce8d7308b935",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
