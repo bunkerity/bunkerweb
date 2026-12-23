@@ -294,7 +294,7 @@ def update_user(username: Username, req: UpdateUserRequest) -> JSONResponse:
 
 
 @router.get("/{username}/sessions", dependencies=[Depends(guard)])
-def get_user_sessions(username: Username, current_session_id: Optional[str] = None) -> JSONResponse:
+def get_user_sessions(username: Username, current_session_id: Optional[int] = None) -> JSONResponse:
     """List active sessions for a user."""
     sessions = get_db().get_ui_user_sessions(username, current_session_id)
 

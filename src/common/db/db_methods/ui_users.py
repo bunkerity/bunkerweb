@@ -89,7 +89,7 @@ class DatabaseUIUsersMixin(DatabaseMixinBase):
             except BaseException as e:
                 return str(e)
 
-    def get_ui_user_sessions(self, username: str, current_session_id: Optional[str] = None) -> List[dict]:
+    def get_ui_user_sessions(self, username: str, current_session_id: Optional[int] = None) -> List[dict]:
         """Get ui user sessions."""
         with self._db_session() as session:
             sessions = []

@@ -648,6 +648,7 @@
 - [BUGFIX] `api`: detaching a certificate from a service named `renew` or `revoke` asks for the permission to assign certificates.
 - [BUGFIX] `api`: creating an instance no longer reports a stored credential or TLS pin when it could not be saved.
 - [BUGFIX] `api`: `PUT /global_settings/config` answers 400 instead of 500 for an invalid setting value or a location conflict, and the service routes do for every location conflict.
+- [BUGFIX] `api`: on PostgreSQL, the profile page of the Web UI and the session list of a user no longer answer an error 500.
 - [BUGFIX] `ui`: a failed service operation or custom-config save is no longer reported as applied, and creating a service says "Creating".
 - [SECURITY] `reverseproxy`/`grpc`: services served only by an attached upstream pool now get their upstream CA, CRL and client certificate cached, so upstream verification and mutual TLS are no longer silently off for them.
 - [BUGFIX] `grpc`: gRPC sends `X-Forwarded-Protocol` like the reverse proxy.
