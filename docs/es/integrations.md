@@ -1585,6 +1585,32 @@ Notas:
 
 ---
 
+#### Actualizaciones periódicas del Hub
+
+Por defecto, `cscli hub update` y las actualizaciones de colecciones solo se ejecutan al iniciar el contenedor all-in-one. Para mantener actualizados los parches virtuales de AppSec, escenarios y parsers entre reinicios, active la opción con `CROWDSEC_HUB_AUTO_UPDATE=yes`:
+
+```bash
+docker run -d \
+  --name bunkerweb-aio \
+  -v bw-storage:/data \
+  -e USE_CROWDSEC=yes \
+  -e CROWDSEC_HUB_AUTO_UPDATE=yes \
+  -e CROWDSEC_HUB_UPDATE_INTERVAL=21600 \
+  -p 80:8080/tcp \
+  -p 443:8443/tcp \
+  -p 443:8443/udp \
+  bunkerity/bunkerweb-all-in-one:1.6.21
+```
+
+Notas:
+- `CROWDSEC_HUB_AUTO_UPDATE` tiene como valor predeterminado `no` (acepta `yes` o `true` para activarlo).
+- `CROWDSEC_HUB_UPDATE_INTERVAL` define el intervalo en segundos (por defecto: `86400`, es decir, 24 horas; mínimo: `3600`, es decir, 1 hora — los valores menores se ajustan a `3600` para evitar sobrecargar CrowdSec Hub). La marca de tiempo de la última ejecución exitosa se guarda en `/var/lib/crowdsec` para que los reinicios y recargas del contenedor no retrasen indefinidamente las actualizaciones.
+- Ejecuta `cscli hub update` y `cscli hub upgrade` como `nginx`, vuelve a aplicar `CROWDSEC_DISABLE_PARSERS` (tenga en cuenta que CrowdSec marca como *tainted* las colecciones cuyas dependencias se eliminaron y omite su actualización sin `--force`), valida la configuración en disco (`crowdsec -t -no-api`) antes de detener CrowdSec, reinicia únicamente el proceso supervisado `crowdsec` cuando hay cambios en elementos o archivos de datos (NGINX no se reinicia) y verifica después la disponibilidad de LAPI (y AppSec local si está habilitado).
+- **Ventana de reinicio:** Mientras `crowdsec` se reinicia (normalmente unos segundos, más en hardware lento), la Local API (`127.0.0.1:8000`) y AppSec (`127.0.0.1:7422`) no están disponibles brevemente y la adquisición de registros se pausa. En modo `stream` las decisiones de IP en caché siguen aplicándose; en modo `live` las consultas de IP fuera de caché recurren a las decisiones restauradas y suelen permitirse por defecto, salvo que no se pueda actualizar el punto de control de aplicación (en cuyo caso devuelven un bloqueo). En servicios con AppSec activo, las solicitudes durante esta ventana siguen `CROWDSEC_APPSEC_FAILURE_ACTION` (`passthrough` omite la inspección de AppSec; `deny` rechaza las solicitudes con la acción de respaldo).
+- Solo se aplica cuando CrowdSec se ejecuta dentro del contenedor (`USE_CROWDSEC=yes` con un `CROWDSEC_API` local). Los registros llevan el prefijo `[CROWDSEC-HUB]` y siguen la clave `crowdsec` en `HIDE_SERVICE_LOGS`.
+
+---
+
 #### Conmutador de AppSec
 
 Las características de [AppSec](https://docs.crowdsec.net/docs/appsec/intro/?utm_source=external-docs&utm_medium=cta&utm_campaign=bunker-web-docs) de CrowdSec —impulsadas por las colecciones `appsec-virtual-patching` y `appsec-generic-rules`— están **habilitadas por defecto**.

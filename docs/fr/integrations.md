@@ -1584,6 +1584,32 @@ Notes :
 
 ---
 
+#### Mises à jour périodiques du Hub
+
+Par défaut, `cscli hub update` et les mises à niveau des collections ne s'exécutent qu'au démarrage du conteneur all-in-one. Pour maintenir les correctifs virtuels AppSec, scénarios et parseurs à jour entre les redémarrages, activez l'option avec `CROWDSEC_HUB_AUTO_UPDATE=yes` :
+
+```bash
+docker run -d \
+  --name bunkerweb-aio \
+  -v bw-storage:/data \
+  -e USE_CROWDSEC=yes \
+  -e CROWDSEC_HUB_AUTO_UPDATE=yes \
+  -e CROWDSEC_HUB_UPDATE_INTERVAL=21600 \
+  -p 80:8080/tcp \
+  -p 443:8443/tcp \
+  -p 443:8443/udp \
+  bunkerity/bunkerweb-all-in-one:1.6.21
+```
+
+Notes :
+- `CROWDSEC_HUB_AUTO_UPDATE` vaut `no` par défaut (accepte `yes` ou `true` pour activer).
+- `CROWDSEC_HUB_UPDATE_INTERVAL` définit l'intervalle en secondes (par défaut : `86400`, soit 24 heures ; minimum : `3600`, soit 1 heure — toute valeur inférieure est relevée à `3600` afin d'éviter de solliciter excessivement le Hub CrowdSec). L'horodatage de la dernière exécution réussie est conservé dans `/var/lib/crowdsec` afin que les redémarrages et rechargements du conteneur n'empêchent pas les mises à jour planifiées.
+- Exécute `cscli hub update` et `cscli hub upgrade` en tant que `nginx`, réapplique `CROWDSEC_DISABLE_PARSERS` (notez que CrowdSec marque comme *tainted* les collections dont des dépendances ont été supprimées et ignore leur mise à niveau sans `--force`), valide la configuration sur disque (`crowdsec -t -no-api`) avant d'arrêter CrowdSec, ne redémarre que le processus supervisé `crowdsec` lorsque des éléments ou fichiers de données ont changé (NGINX n'est pas redémarré), puis vérifie la disponibilité de la LAPI (et d'AppSec local lorsqu'il est activé).
+- **Fenêtre de redémarrage :** Pendant le redémarrage de `crowdsec` (quelques secondes en général, davantage sur matériel plus lent), la Local API (`127.0.0.1:8000`) et AppSec (`127.0.0.1:7422`) sont brièvement indisponibles et l'acquisition des journaux est interrompue. En mode `stream`, les décisions IP en cache restent appliquées ; en mode `live`, les requêtes IP non mises en cache s'appuient sur les décisions restaurées et laissent généralement passer le trafic, sauf si le point de contrôle d'application ne peut pas être rafraîchi (auquel cas elles renvoient un bannissement). Pour les services utilisant AppSec, les requêtes reçues pendant cette fenêtre suivent `CROWDSEC_APPSEC_FAILURE_ACTION` (`passthrough` contourne l'inspection AppSec ; `deny` bloque les requêtes avec la remédiation de secours).
+- Ne s'applique que si CrowdSec tourne dans le conteneur (`USE_CROWDSEC=yes` avec un `CROWDSEC_API` local). Les journaux sont préfixés par `[CROWDSEC-HUB]` et suivent la clé `crowdsec` dans `HIDE_SERVICE_LOGS`.
+
+---
+
 #### Basculement AppSec
 
 Les  fonctionnalités [CrowdSec AppSec](https://docs.crowdsec.net/docs/appsec/intro/?utm_source=external-docs&utm_medium=cta&utm_campaign=bunker-web-docs), optimisées par les  collections `appsec-virtual-patching` et `appsec-generic-rules` , sont **activées par défaut**.

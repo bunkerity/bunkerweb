@@ -122,14 +122,159 @@ function stop_services_between_installs() {
 			waited=$((waited+1))
 		done
 		supervisorctl update all || exit 3
-		supervisorctl stop all
+		supervisorctl stop all || exit 4
 		exit 0
+	)
+}
+
+# Clear a CrowdSec hub pending-restart marker after a reload only when the
+# reloaded local CrowdSec process is running and ready (or when the hub updater
+# is inactive) and the marker has not been replaced by a newer updater run.
+# shellcheck disable=SC2329
+function clear_stale_crowdsec_hub_pending_marker() {
+	local pending_file="$1"
+	local pending_before="$2"
+	local timeout="${CROWDSEC_HUB_READY_TIMEOUT:-15}"
+	local lapi_url="${CROWDSEC_LAPI_HEALTH_URL:-http://127.0.0.1:8000/health}"
+	local appsec_file="${CROWDSEC_APPSEC_ACQUIS_FILE:-/etc/crowdsec/acquis.d/appsec.yaml}"
+	local appsec_addr=""
+	local appsec_sock=""
+	local appsec_path=""
+	local appsec_url=""
+	local status_out=""
+	local now
+	local deadline
+	local remaining
+	local curl_timeout
+	local attempt=0
+	local lapi_ok=0
+	local appsec_ok=0
+	local ready=0
+	local pending_dir
+	local pending_stat=""
+	local pending_now=""
+
+	[ -n "$pending_before" ] || return 0
+	[ -f "$pending_file" ] || return 0
+
+	if [ "${_BW_CROWDSEC_HUB_AUTO_UPDATE_ACTIVE:-no}" = "yes" ]; then
+		if [[ ! "$timeout" =~ ^[1-9][0-9]*$ ]] || [ "${#timeout}" -gt 9 ]; then
+			timeout=15
+		fi
+		if [ -f "$appsec_file" ]; then
+			appsec_addr="$(awk -F: '/^[[:space:]]*listen_addr[[:space:]]*:/ { sub(/^[^:]*:[[:space:]]*/, ""); sub(/[[:space:]]*#.*/, ""); gsub(/["'\''[:space:]]/, ""); print; exit }' "$appsec_file" 2>/dev/null || true)"
+			appsec_sock="$(awk -F: '/^[[:space:]]*listen_socket[[:space:]]*:/ { sub(/^[^:]*:[[:space:]]*/, ""); sub(/[[:space:]]*#.*/, ""); gsub(/["'\''[:space:]]/, ""); print; exit }' "$appsec_file" 2>/dev/null || true)"
+			appsec_path="$(awk -F: '/^[[:space:]]*path[[:space:]]*:/ { sub(/^[^:]*:[[:space:]]*/, ""); sub(/[[:space:]]*#.*/, ""); gsub(/["'\''[:space:]]/, ""); print; exit }' "$appsec_file" 2>/dev/null || true)"
+			if [ -n "$appsec_addr" ] || [ -z "$appsec_sock" ]; then
+				if [ -z "$appsec_addr" ]; then
+					appsec_addr="127.0.0.1:7422"
+				elif [[ "$appsec_addr" == :* ]]; then
+					appsec_addr="127.0.0.1${appsec_addr}"
+				elif [[ "$appsec_addr" == 0.0.0.0:* ]]; then
+					appsec_addr="127.0.0.1:${appsec_addr#0.0.0.0:}"
+				fi
+				if [ -z "$appsec_path" ]; then
+					appsec_path="/"
+				elif [[ "$appsec_path" != /* ]]; then
+					appsec_path="/${appsec_path}"
+				fi
+				appsec_url="http://${appsec_addr}${appsec_path}"
+			fi
+		fi
+
+		now="$(date +%s)"
+		deadline=$(( 10#$now + 10#$timeout ))
+		while :; do
+			status_out="$(supervisorctl status crowdsec 2>/dev/null || true)"
+			if grep -Eq '(^|[^[:alnum:]_])(FATAL|EXITED|STOPPED|BACKOFF)([^[:alnum:]_]|$)' <<< "$status_out"; then
+				log "ENTRYPOINT" "⚠️" "[CROWDSEC] CrowdSec is not running after reload; retaining pending hub restart marker."
+				return 1
+			fi
+
+			now="$(date +%s)"
+			remaining=$(( deadline - 10#$now ))
+			if [ "$attempt" -gt 0 ] && [ "$remaining" -le 0 ]; then
+				break
+			fi
+			curl_timeout=2
+			if [ "$remaining" -le 0 ]; then
+				curl_timeout=1
+			elif [ "$remaining" -lt "$curl_timeout" ]; then
+				curl_timeout="$remaining"
+			fi
+
+			lapi_ok=0
+			if grep -Eq '(^|[^[:alnum:]_])RUNNING([^[:alnum:]_]|$)' <<< "$status_out" && \
+				curl -sf -o /dev/null --max-time "$curl_timeout" "$lapi_url" 2>/dev/null; then
+				lapi_ok=1
+			fi
+
+			appsec_ok=1
+			if [ -n "$appsec_url" ]; then
+				appsec_ok=0
+				if [ "$lapi_ok" -eq 1 ]; then
+					now="$(date +%s)"
+					remaining=$(( deadline - 10#$now ))
+					if [ "$remaining" -gt 0 ] || [ "$attempt" -eq 0 ]; then
+						curl_timeout=2
+						if [ "$remaining" -le 0 ]; then
+							curl_timeout=1
+						elif [ "$remaining" -lt "$curl_timeout" ]; then
+							curl_timeout="$remaining"
+						fi
+						if curl -sS -o /dev/null --max-time "$curl_timeout" "$appsec_url" 2>/dev/null; then
+							appsec_ok=1
+						fi
+					fi
+				fi
+			fi
+
+			if [ "$lapi_ok" -eq 1 ] && [ "$appsec_ok" -eq 1 ]; then
+				ready=1
+				break
+			fi
+
+			now="$(date +%s)"
+			remaining=$(( deadline - 10#$now ))
+			if [ "$remaining" -le 0 ]; then
+				break
+			fi
+			sleep 1 || true
+			attempt=$(( attempt + 1 ))
+		done
+
+		if [ "$ready" -ne 1 ]; then
+			log "ENTRYPOINT" "⚠️" "[CROWDSEC] CrowdSec did not become ready after reload; retaining pending hub restart marker."
+			return 1
+		fi
+	fi
+
+	# Serialize compare-and-delete against crowdsec-hub-update.sh marker writes via
+	# an exclusive flock on the parent directory FD (works across root and nginx).
+	pending_dir="$(dirname -- "$pending_file")"
+	[ -d "$pending_dir" ] || return 0
+	(
+		exec 9< "$pending_dir" || exit 1
+		flock -x 9 || exit 1
+		[ -f "$pending_file" ] || exit 0
+		pending_stat="$(stat -c '%i:%y' "$pending_file" 2>/dev/null || true)"
+		[ -n "$pending_stat" ] || exit 0
+		pending_now="${pending_stat}|$(cat "$pending_file" 2>/dev/null || true)"
+		if [ "$pending_now" = "$pending_before" ]; then
+			rm -f -- "$pending_file"
+		fi
 	)
 }
 
 # trap SIGHUP
 # shellcheck disable=SC2329
 function trap_reload() {
+	# shellcheck disable=SC2317
+	local pending_file
+	# shellcheck disable=SC2317
+	local pending_stat=""
+	# shellcheck disable=SC2317
+	local pending_before=""
 	# shellcheck disable=SC2317
 	log "ENTRYPOINT" "ℹ️" "Caught reload operation"
 
@@ -142,11 +287,36 @@ function trap_reload() {
 		# shellcheck disable=SC2317
 		case $? in
 			0)
+				# Snapshot any pre-existing CrowdSec hub pending-restart marker while
+				# services are stopped so we clear it only after start + readiness succeed
+				# and never delete a fresh marker written by a subsequent updater run.
+				# shellcheck disable=SC2317
+				pending_file="${CROWDSEC_HUB_PENDING_RESTART_FILE:-/var/tmp/bunkerweb/crowdsec-hub-restart-pending}"
+				# shellcheck disable=SC2317
+				pending_stat=""
+				# shellcheck disable=SC2317
+				pending_before=""
+				# shellcheck disable=SC2317
+				if [ -f "$pending_file" ]; then
+					# shellcheck disable=SC2317
+					pending_stat="$(stat -c '%i:%y' "$pending_file" 2>/dev/null || true)"
+					# shellcheck disable=SC2317
+					if [ -n "$pending_stat" ]; then
+						# shellcheck disable=SC2317
+						pending_before="${pending_stat}|$(cat "$pending_file" 2>/dev/null || true)"
+					fi
+				fi
 				# Start the services again to apply changes
 				# shellcheck disable=SC2317
-				supervisorctl start all
-				# shellcheck disable=SC2317
-				log "ENTRYPOINT" "✅" "Reload successful"
+				if supervisorctl start all; then
+					# shellcheck disable=SC2317
+					clear_stale_crowdsec_hub_pending_marker "$pending_file" "$pending_before" || true
+					# shellcheck disable=SC2317
+					log "ENTRYPOINT" "✅" "Reload successful"
+				else
+					# shellcheck disable=SC2317
+					log "ENTRYPOINT" "❌" "Failed to start services after reload"
+				fi
 				;;
 			1)
 				# shellcheck disable=SC2317
@@ -155,6 +325,17 @@ function trap_reload() {
 			2)
 				# shellcheck disable=SC2317
 				log "ENTRYPOINT" "❌" "Couldn't open /var/tmp/bunkerweb/generating, keeping the running services"
+				;;
+			4)
+				# Even if one service failed to stop cleanly, bring back any services
+				# that already stopped, while retaining any pending CrowdSec marker.
+				# shellcheck disable=SC2317
+				log "ENTRYPOINT" "⚠️" "Failed to stop all services during reload; restarting stopped services and retaining any pending CrowdSec hub restart marker"
+				# shellcheck disable=SC2317
+				if ! supervisorctl start all; then
+					# shellcheck disable=SC2317
+					log "ENTRYPOINT" "❌" "Failed to start services after partial stop"
+				fi
 				;;
 			*)
 				# shellcheck disable=SC2317
@@ -267,6 +448,55 @@ function set_appsec_acquisition() {
 			return 1
 		fi
 		log "ENTRYPOINT" "ℹ️" "[CROWDSEC] AppSec is not local, parked the AppSec acquisition as $parked_file."
+	fi
+}
+
+# True when periodic CrowdSec hub updates are explicitly opted into.
+function is_crowdsec_hub_auto_update_enabled() {
+	local value="${1,,}"
+	[[ "$value" == "yes" || "$value" == "true" ]]
+}
+
+# Install or remove the supervised periodic CrowdSec hub updater unit and export the
+# effective flag derived inside the local-engine branch. Keeping the unit out of
+# /etc/supervisor.d/*.ini when disabled prevents `supervisorctl start all` on reloads
+# from starting it, while the exported flag guards direct invocations as a backstop.
+function configure_crowdsec_hub_updater() {
+	local enabled="$1"
+	local ini_file="${2:-/etc/supervisor.d/crowdsec-hub-update.ini}"
+	local interval="${3:-86400}"
+	local tpl_file="${ini_file}.tpl"
+	local pending_file="${CROWDSEC_HUB_PENDING_RESTART_FILE:-/var/tmp/bunkerweb/crowdsec-hub-restart-pending}"
+	local min_interval=3600
+
+	# CrowdSec starts fresh on container boot, so any pending-restart marker from a prior run is stale.
+	rm -f -- "$pending_file"
+
+	if is_crowdsec_hub_auto_update_enabled "$enabled"; then
+		if [[ ! "$interval" =~ ^[1-9][0-9]*$ ]]; then
+			log "ENTRYPOINT" "⚠️" "[CROWDSEC] Invalid CROWDSEC_HUB_UPDATE_INTERVAL='${interval}', falling back to 86400s."
+			interval="86400"
+		elif [ "${#interval}" -lt 4 ] || { [ "${#interval}" -eq 4 ] && [ "$interval" -lt "$min_interval" ]; }; then
+			log "ENTRYPOINT" "⚠️" "[CROWDSEC] CROWDSEC_HUB_UPDATE_INTERVAL='${interval}' is below minimum ${min_interval}s, clamping to ${min_interval}s."
+			interval="$min_interval"
+		fi
+
+		if [ ! -f "$tpl_file" ] || ! cp -- "$tpl_file" "$ini_file"; then
+			rm -f -- "$ini_file"
+			export _BW_CROWDSEC_HUB_AUTO_UPDATE_ACTIVE="no"
+			log "ENTRYPOINT" "❌" "[CROWDSEC] Failed to install periodic hub updater unit from ${tpl_file}; leaving updater disabled."
+			return 0
+		fi
+		chmod 660 "$ini_file" 2>/dev/null || true
+		export CROWDSEC_HUB_UPDATE_INTERVAL="$interval"
+		export _BW_CROWDSEC_HUB_AUTO_UPDATE_ACTIVE="yes"
+		log "ENTRYPOINT" "✅" "[CROWDSEC] Enabled periodic hub updates (interval: ${interval}s)"
+	else
+		if [ -e "$ini_file" ] && ! rm -f -- "$ini_file"; then
+			log "ENTRYPOINT" "❌" "[CROWDSEC] Failed to remove periodic hub updater unit ${ini_file}."
+		fi
+		export _BW_CROWDSEC_HUB_AUTO_UPDATE_ACTIVE="no"
+		log "ENTRYPOINT" "ℹ️" "[CROWDSEC] Periodic hub updates are disabled"
 	fi
 }
 
@@ -478,11 +708,18 @@ if [ "${USE_CROWDSEC}" = "yes" ] && [[ "${CROWDSEC_API:-http://127.0.0.1:8000}" 
 	echo "$BOUNCER_KEY" > /var/lib/crowdsec/bunkerweb.key
 	chmod 600 /var/lib/crowdsec/bunkerweb.key
 
+	hub_auto_update="${CROWDSEC_HUB_AUTO_UPDATE:-no}"
+	if ! [[ "${CROWDSEC_API:-http://127.0.0.1:8000}" =~ ^http://(127\.0\.0\.1|localhost)(:[0-9]+)?(/.*)?$ ]]; then
+		hub_auto_update="no"
+	fi
+
 	export CROWDSEC_API="http://127.0.0.1:8000"
 	export CROWDSEC_API_KEY="${BOUNCER_KEY}"
+	configure_crowdsec_hub_updater "${hub_auto_update}" "/etc/supervisor.d/crowdsec-hub-update.ini" "${CROWDSEC_HUB_UPDATE_INTERVAL:-86400}"
 	log "ENTRYPOINT" "✅" "[CROWDSEC] Configuration completed successfully."
 else
 	sed -i 's/autostart=true/autostart=false/' /etc/supervisor.d/crowdsec.ini
+	configure_crowdsec_hub_updater "no" "/etc/supervisor.d/crowdsec-hub-update.ini"
 	log "ENTRYPOINT" "ℹ️" "CrowdSec service is disabled, autostart not enabled"
 fi
 
