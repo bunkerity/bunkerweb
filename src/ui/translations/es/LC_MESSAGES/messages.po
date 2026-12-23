@@ -5792,7 +5792,7 @@ msgid "modal.body.recovery_codes_shown_once_alert"
 msgstr "Estos códigos de recuperación se muestran solo una vez. Asegúrate de guardarlos de forma segura."
 
 msgid "modal.body.reset_template_alert"
-msgstr "¿Estás seguro de que quieres restablecer la configuración de la plantilla actual y las configuraciones personalizadas?"
+msgstr "¿Estás seguro de que quieres restablecer los ajustes de la plantilla actual y las configuraciones personalizadas?"
 
 msgid "modal.body.service_deletion_confirmation"
 msgstr "¿Estás seguro de que quieres eliminar el servicio seleccionado?"
@@ -9353,7 +9353,7 @@ msgid "service.resources.template.add_label"
 msgstr "Plantilla para añadir como capa"
 
 msgid "service.resources.template.adding"
-msgstr "Guardar aplica %(names)s. Muchas configuraciones pueden cambiar a la vez."
+msgstr "Guardar aplica %(names)s. Muchos ajustes pueden cambiar a la vez."
 
 msgid "service.resources.template.move_down"
 msgstr "Ejecutar esta plantilla más tarde"
@@ -9365,13 +9365,13 @@ msgid "service.resources.template.none"
 msgstr "Sin plantilla"
 
 msgid "service.resources.template.note"
-msgstr "No es un recurso: una plantilla es una configuración. Las plantillas se aplican al guardar, en orden, y una posterior sobrescribe a una anterior."
+msgstr "No es un recurso: una plantilla es un ajuste. Las plantillas se aplican al guardar, en orden, y una posterior sobrescribe a una anterior."
 
 msgid "service.resources.template.overridden_badge"
 msgstr "sobrescrito"
 
 msgid "service.resources.template.overridden_by"
-msgstr "%(name)s sobrescribe %(count)s configuraciones de esta plantilla."
+msgstr "%(name)s sobrescribe %(count)s ajustes de esta plantilla."
 
 msgid "service.resources.template.pending"
 msgstr "Se aplica al guardar"
@@ -9386,7 +9386,7 @@ msgid "service.resources.template.reordered"
 msgstr "Guardar cambia el orden de las plantillas. Las plantillas posteriores sobrescriben a las anteriores, por lo que los valores efectivos cambian."
 
 msgid "service.resources.template.switching"
-msgstr "Guardar cambia este servicio de “%(from)s” a “%(to)s”. Los valores que proporciona la plantilla actual se eliminan y se aplican los de %(to)s: muchas configuraciones se mueven a la vez."
+msgstr "Guardar cambia este servicio de “%(from)s” a “%(to)s”. Los valores que proporciona la plantilla actual se eliminan y se aplican los de %(to)s: muchos ajustes se mueven a la vez."
 
 msgid "service.resources.template.unwired"
 msgstr "Esta página no publica USE_TEMPLATE, por lo que la plantilla no se puede cambiar desde aquí."
@@ -11471,7 +11471,7 @@ msgid "template.editor.button_add_config"
 msgstr "Agregar configuración"
 
 msgid "template.editor.button_add_setting"
-msgstr "Agregar configuración"
+msgstr "Agregar ajuste"
 
 msgid "template.editor.button_add_step"
 msgstr "Agregar paso"
@@ -11576,7 +11576,7 @@ msgid "template.editor.empty_configs"
 msgstr "Aún no hay configuraciones personalizadas."
 
 msgid "template.editor.empty_settings"
-msgstr "Aún no hay configuraciones. Agregue su primera configuración."
+msgstr "Aún no hay ajustes. Agregue su primer ajuste."
 
 msgid "template.editor.empty_steps"
 msgstr "Aún no hay pasos. Agregue su primer paso."
@@ -11615,7 +11615,7 @@ msgid "template.editor.label_config_type"
 msgstr "Tipo"
 
 msgid "template.editor.label_setting_key"
-msgstr "Clave de configuración"
+msgstr "Clave del ajuste"
 
 msgid "template.editor.label_setting_value"
 msgstr "Valor predeterminado"
@@ -11624,7 +11624,7 @@ msgid "template.editor.label_step_configs"
 msgstr "Configuraciones en este paso"
 
 msgid "template.editor.label_step_settings"
-msgstr "Configuraciones en este paso"
+msgstr "Ajustes en este paso"
 
 msgid "template.editor.label_step_subtitle"
 msgstr "Subtítulo del paso"
@@ -11849,13 +11849,13 @@ msgid "template.editor.raw_validation_object"
 msgstr "La carga útil de la plantilla debe ser un objeto JSON."
 
 msgid "template.editor.raw_validation_setting_key"
-msgstr "Las claves de configuración deben ser cadenas no vacías."
+msgstr "Las claves de los ajustes deben ser cadenas no vacías."
 
 msgid "template.editor.raw_validation_settings_object"
-msgstr "Las configuraciones deben proporcionarse como un objeto."
+msgstr "Los ajustes deben proporcionarse como un objeto."
 
 msgid "template.editor.raw_validation_settings_unassigned"
-msgstr "Las configuraciones %(settings)s no están asignadas a ningún paso."
+msgstr "Los ajustes %(settings)s no están asignados a ningún paso."
 
 msgid "template.editor.raw_validation_step_config_duplicate"
 msgstr "La configuración %(config)s está asignada a múltiples pasos."
@@ -11870,13 +11870,13 @@ msgid "template.editor.raw_validation_step_object"
 msgstr "El paso %(index)s debe ser un objeto."
 
 msgid "template.editor.raw_validation_step_setting_duplicate"
-msgstr "La configuración %(setting)s está asignada a múltiples pasos."
+msgstr "El ajuste %(setting)s está asignado a múltiples pasos."
 
 msgid "template.editor.raw_validation_step_setting_reference"
-msgstr "El paso %(index)s contiene una referencia de configuración no válida."
+msgstr "El paso %(index)s contiene una referencia de ajuste no válida."
 
 msgid "template.editor.raw_validation_step_setting_unknown"
-msgstr "El paso %(index)s hace referencia a la configuración desconocida %(setting)s."
+msgstr "El paso %(index)s hace referencia al ajuste desconocido %(setting)s."
 
 msgid "template.editor.raw_validation_step_title"
 msgstr "El paso %(index)s debe tener un título."
@@ -11921,16 +11921,16 @@ msgid "template.editor.select_config_type_placeholder"
 msgstr "Seleccione un tipo"
 
 msgid "template.editor.select_setting_placeholder"
-msgstr "Seleccione una configuración"
+msgstr "Seleccione un ajuste"
 
 msgid "template.editor.setting_remove_confirm"
-msgstr "¿Estás seguro de que quieres eliminar esta configuración de la plantilla?"
+msgstr "¿Estás seguro de que quieres eliminar este ajuste de la plantilla?"
 
 msgid "template.editor.setting_remove_key"
-msgstr "Configuración"
+msgstr "Ajuste"
 
 msgid "template.editor.setting_remove_title"
-msgstr "Eliminar configuración"
+msgstr "Eliminar ajuste"
 
 msgid "template.editor.setting_selector_add_selected"
 msgstr "Añadir seleccionado"
@@ -12002,10 +12002,10 @@ msgid "template.editor.setting_toggle_enabled"
 msgstr "Habilitado"
 
 msgid "template.editor.settings"
-msgstr "Configuraciones"
+msgstr "Ajustes"
 
 msgid "template.editor.settings_help"
-msgstr "Defina las configuraciones expuestas por esta plantilla y sus valores predeterminados."
+msgstr "Defina los ajustes expuestos por esta plantilla y sus valores predeterminados."
 
 msgid "template.editor.step_configs_empty"
 msgstr "Aún no se han agregado configuraciones a este paso."
@@ -12020,10 +12020,10 @@ msgid "template.editor.step_prefix"
 msgstr "Paso"
 
 msgid "template.editor.step_settings_empty"
-msgstr "Aún no se han agregado configuraciones a este paso."
+msgstr "Aún no se han agregado ajustes a este paso."
 
 msgid "template.editor.step_settings_selection_title"
-msgstr "Seleccione configuraciones existentes"
+msgstr "Seleccione ajustes existentes"
 
 msgid "template.editor.steps"
 msgstr "Pasos"
@@ -12038,7 +12038,7 @@ msgid "template.editor.steps_find_placeholder"
 msgstr "Busca un ajuste o una configuración en los pasos…"
 
 msgid "template.editor.steps_help"
-msgstr "Organice las configuraciones en pasos guiados. Seleccione qué configuraciones o configs pertenecen a cada paso."
+msgstr "Organice los ajustes en pasos guiados. Seleccione qué ajustes o configs pertenecen a cada paso."
 
 msgid "template.editor.steps_undo"
 msgstr "Deshacer"
@@ -12053,7 +12053,7 @@ msgid "template.editor.summary_counts_configs"
 msgstr "Configuraciones"
 
 msgid "template.editor.summary_counts_settings"
-msgstr "Configuraciones"
+msgstr "Ajustes"
 
 msgid "template.editor.summary_counts_steps"
 msgstr "Pasos"
@@ -12068,7 +12068,7 @@ msgid "template.editor.summary_link_details"
 msgstr "Detalles de la plantilla"
 
 msgid "template.editor.summary_link_settings"
-msgstr "Configuraciones"
+msgstr "Ajustes"
 
 msgid "template.editor.summary_link_steps"
 msgstr "Pasos"
@@ -12137,10 +12137,10 @@ msgid "template.editor.validation_id_required"
 msgstr "Se requiere el ID de la plantilla."
 
 msgid "template.editor.validation_setting_key"
-msgstr "Cada configuración debe tener una clave."
+msgstr "Cada ajuste debe tener una clave."
 
 msgid "template.editor.validation_settings_unique"
-msgstr "Cada clave de configuración debe ser única."
+msgstr "Cada clave de ajuste debe ser única."
 
 msgid "template.none"
 msgstr "Ninguna plantilla"
@@ -12182,7 +12182,7 @@ msgid "templates.catalog.layer_warning"
 msgstr "Una plantilla es una capa: añadir una a un servicio que ya usa plantillas cambia su configuración efectiva."
 
 msgid "templates.catalog.no_compat_notice"
-msgstr "Este catálogo no declara compatibilidad con BunkerWeb. Una plantilla se rechaza al instalar si nombra una configuración que este BunkerWeb no tiene."
+msgstr "Este catálogo no declara compatibilidad con BunkerWeb. Una plantilla se rechaza al instalar si nombra un ajuste que este BunkerWeb no tiene."
 
 msgid "templates.catalog.state_installed"
 msgstr "Instalado, igual que el catálogo"
@@ -12356,7 +12356,7 @@ msgid "templates.search"
 msgstr "Buscar plantillas..."
 
 msgid "templates.subtitle"
-msgstr "Plantillas de configuración reutilizables para sus servicios: agrupar configuraciones, pasos y configuraciones personalizadas, y luego crearlas, clonarlas o eliminarlas."
+msgstr "Plantillas de configuración reutilizables para sus servicios: agrupar ajustes, pasos y configuraciones personalizadas, y luego crearlas, clonarlas o eliminarlas."
 
 msgid "templates.tab_installed"
 msgstr "Instaladas"
@@ -12989,7 +12989,7 @@ msgid "tooltip.enroll_disabled_by_method"
 msgstr "%(hostname)s proviene de su entorno (%(method)s); la inscripción solo se aplica a las instancias propiedad del plano de control"
 
 msgid "tooltip.fetch_global_settings"
-msgstr "Obtener configuraciones globales y aplicarlas a la plantilla actual"
+msgstr "Obtener los ajustes globales y aplicarlos a la plantilla actual"
 
 msgid "tooltip.follow_latest_page_only"
 msgstr "El modo seguimiento solo está disponible en la última página"
@@ -13145,7 +13145,7 @@ msgid "tooltip.remove_ban_entry"
 msgstr "Eliminar esta entrada de bloqueo de la lista."
 
 msgid "tooltip.reset_template_settings"
-msgstr "Restablecer todas las configuraciones en la vista de plantilla actual a sus valores predeterminados."
+msgstr "Restablecer todos los ajustes en la vista de plantilla actual a sus valores predeterminados."
 
 msgid "tooltip.search_logs"
 msgstr "Buscar registros (Ctrl+F)"
@@ -13481,7 +13481,7 @@ msgid "tooltip.table.templates.select_all"
 msgstr "Seleccionar todas las Plantillas"
 
 msgid "tooltip.table.templates.settings"
-msgstr "El número de configuraciones de la Plantilla"
+msgstr "El número de ajustes de la Plantilla"
 
 msgid "tooltip.table.templates.steps"
 msgstr "El número de pasos de la Plantilla"
