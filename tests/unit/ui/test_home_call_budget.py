@@ -12,7 +12,7 @@ Lowering one is the work of Lots B and C; raising one needs a reason in the diff
 import importlib.util
 import sys
 from pathlib import Path
-from types import ModuleType, SimpleNamespace
+from types import ModuleType
 from unittest.mock import Mock, patch
 
 import pytest
@@ -39,15 +39,16 @@ def route_module():
     qrcode_main = ModuleType("qrcode.main")
     qrcode_main.QRCode = Mock()
     qrcode.main = qrcode_main
-    # The RAM tile reads the host, which has nothing to do with the API fan-out.
     psutil = ModuleType("psutil")
-    psutil.virtual_memory = Mock(return_value=SimpleNamespace(percent=42.0, total=8 * 1024**3, available=4 * 1024**3, used=4 * 1024**3))
+    psutil.virtual_memory = Mock()
     module_name = "app.routes._home_budget_test"
     spec = importlib.util.spec_from_file_location(module_name, ROUTE_PATH)
     module = importlib.util.module_from_spec(spec)
     stubs = {"app.dependencies": dependencies, "qrcode": qrcode, "qrcode.main": qrcode_main, "psutil": psutil, module_name: module}
     with patch.dict(sys.modules, stubs):
         spec.loader.exec_module(module)
+        # app.system_memory may already have imported the real psutil during collection.
+        module.read_memory = Mock(return_value={"total": 8 * 1024**3, "available": 4 * 1024**3, "used": 4 * 1024**3})
         yield module, client, instances
 
 

@@ -15,7 +15,7 @@ unrelated to the logic under test here.
 import importlib.util
 import sys
 from pathlib import Path
-from types import ModuleType, SimpleNamespace
+from types import ModuleType
 from unittest.mock import Mock, patch
 
 import pytest
@@ -33,10 +33,6 @@ def api_client():
         client.session.close()
 
 
-def _fake_virtual_memory():
-    return SimpleNamespace(total=16 * 1024**3, used=8 * 1024**3, available=8 * 1024**3)
-
-
 @pytest.fixture(scope="module")
 def home_route():
     client = Mock()
@@ -46,7 +42,7 @@ def home_route():
     dependencies.BW_INSTANCES_UTILS = instances_utils
     dependencies.BW_CONFIG = None
     psutil_stub = ModuleType("psutil")
-    psutil_stub.virtual_memory = _fake_virtual_memory
+    psutil_stub.virtual_memory = Mock()
     # home.py -> app.routes.utils (for cors_required) -> qrcode.main.QRCode, not
     # installed in the pared-down unit-test venv and unexercised by these tests --
     # same stub test_reports_dashboard.py uses for the same transitive import.
@@ -66,6 +62,8 @@ def home_route():
     }
     with patch.dict(sys.modules, stubs):
         spec.loader.exec_module(module)
+        # app.system_memory may already have imported the real psutil during collection.
+        module.read_memory = Mock(return_value={"total": 16 * 1024**3, "available": 8 * 1024**3, "used": 8 * 1024**3})
         yield module, client, instances_utils
 
 
