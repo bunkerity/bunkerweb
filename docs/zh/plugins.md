@@ -72,7 +72,7 @@ EXTERNAL_PLUGIN_URLS=https://github.com/bunkerity/bunkerweb-plugins/archive/refs
 第一步是通过将其文件放置在相应的 `plugins` 数据文件夹中来安装插件。该过程取决于您的集成：
 
 !!! warning "请在调度器启动前安装手动插件"
-    在调度器运行期间复制到 `/data/plugins`（Linux 上为 `/etc/bunkerweb/plugins`）的插件目录会被保留，但要等调度器下次启动时才会安装：该文件夹在启动时扫描。若要立即使用插件，请通过 Web UI 或 API 安装。在 Linux 和 all-in-one 镜像中，手动修改过的插件文件夹在被已存储的插件替换时，会移动到 `/var/lib/bunkerweb/replaced-plugins`。
+    在调度器运行期间复制到 `/data/plugins`（Linux 上为 `/etc/bunkerweb/plugins`）的插件目录会被保留，但要等调度器下次启动时才会安装：该文件夹在启动时扫描。若要立即使用插件，请通过 Web UI 或 API 安装。在 Linux 和 all-in-one 镜像中，请勿在调度器运行期间手动修改已安装插件的文件夹：已存储的插件可能会替换它。只有当 Worker 执行替换时，才会将副本移动到 `/var/lib/bunkerweb/replaced-plugins`；由调度器执行替换时则不会，例如在安装或更新另一个插件之后。
 
 !!! info "无效的手动插件会被跳过，而不是被删除"
     如果手动插件的 `plugin.json` 无法读取或未通过校验，该插件不会被安装：调度器会记录原因，保持磁盘上的文件不变并继续运行。如果某个插件声明的设置键或设置 `id` 已被核心插件或已注册的插件使用，也会以同样的方式被拒绝，消息中会指出这两个插件；已注册的插件始终保留其设置。请修复所报告的问题：调度器下次检查插件文件夹时会重新检查该插件。

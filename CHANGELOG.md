@@ -442,7 +442,7 @@
 - [BUGFIX] `worker`: a plugin or cache file that the worker could not write is named on the job run and the change stays pending, instead of being reported as applied.
 - [BUGFIX] `worker`: when the instances cannot be read from the database, or all of them are down, the worker no longer sends to the names in `BUNKERWEB_INSTANCES` without their port, credential and TLS pin. The push stays owed.
 - [BUGFIX] `worker`: a full push waits for the upload of the cache as long as a job does (up to 120 seconds with many services), the rendering follows `LOG_LEVEL` when `CUSTOM_LOG_LEVEL` is empty, and a job that ends with `sys.exit("text")` is recorded as failed (`sys.exit()` alone: success without change).
-- [BUGFIX] `worker`: a push no longer deletes a plugin folder that the scheduler kept (invalid, not saved or copied in by hand). A folder with changes that the stored plugin replaces is moved to `/var/lib/bunkerweb/replaced-plugins`, and an update leaves no file of the previous version. The folder of a plugin that was uninstalled before the upgrade can stay on a separate worker: the log names it, remove it by hand.
+- [BUGFIX] `worker`: a push no longer deletes a plugin folder that the scheduler kept (invalid, not saved or copied in by hand). A folder with changes that the worker replaces or removes is moved to `/var/lib/bunkerweb/replaced-plugins`, where the last five copies of each folder are kept. On Linux and all-in-one, the scheduler shares the folder and can replace it first, without a copy. An update leaves no file of the previous version. Two enabled plugins stored under one directory name are both refused, and the change stays pending. The folder of a plugin that was uninstalled before the upgrade can stay on a separate worker: the log names it, remove it by hand.
 - [BUGFIX] `scheduler`: a configuration render no longer truncates `variables.env` mid-write, so an instance cannot read a half-written file.
 - [BUGFIX] `api`: a failed plugin or export download carries the reason the API states, instead of the bare status with the body thrown away.
 - [BUGFIX] `installer`: a Docker upgrade is verified by image identity, health and stability, and .env is read last-wins as Compose reads it.
@@ -599,7 +599,7 @@
 - [BUGFIX] `scheduler`: on Linux and all-in-one, custom configuration files added before a refused reload are no longer removed from the database by the next reload: putting the last accepted files back is not read as a deletion.
 - [BUGFIX] `scheduler`: a read-only database that holds job cache files no longer stops the scheduler at every start.
 - [BUGFIX] `scheduler`: a `SIGHUP` received while the scheduler starts no longer stops it.
-- [BUGFIX] `scheduler`: an API that restarts while a change is being read no longer stops the scheduler: the change is taken again a few seconds later.
+- [BUGFIX] `scheduler`: an API that restarts while a change is being read no longer stops the scheduler: the change is taken again a few seconds later. An API that stays unavailable through several attempts still stops it.
 - [BUGFIX] `scheduler`: a plugin installed at the same moment as a settings change now runs its start jobs at once.
 - [BUGFIX] `scheduler`: a certificate that a job creates or renews while the scheduler starts is deployed at once instead of five minutes later.
 - [BUGFIX] `scheduler`: a settings save that is refused to prevent a loss of data no longer goes on to rewrite the custom configurations and the instances from the same incomplete input.
@@ -615,7 +615,7 @@
 - [BUGFIX] `ui`: the global CoreRuleSet exclusions of the Web UI cover every server name of the UI service. (Ported from 1.6.16.)
 - [BUGFIX] `examples`: the Joomla example restarts until its database accepts connections. (Ported from 1.6.16.)
 - [BUGFIX] `kubernetes`: the Oracle manifests grant the `patch` verb on `ingresses/status`. (Ported from 1.6.16.)
-- [MISC] `docs`: document skills.sh and Context7 for AI agents, and warn that a plugin copied into the plugins folder while the scheduler runs is removed.
+- [MISC] `docs`: document skills.sh and Context7 for AI agents.
 - [BUGFIX] `ui`: the Web UI keeps serving sessions when Redis stops answering or refuses writes after the start, instead of failing every request until the workers restart. The affected sessions fall back to a local store, per host, and return to Redis on recovery; with several UI replicas the others stop seeing a session that moved and ask for a login. A session updated or ended while Redis was unavailable, a logout included, is no longer undone by the older copy Redis still holds. (Ported from 1.6.15 and 1.6.16.)
 - [BUGFIX] `ui`: a session revoked while Redis is unavailable (a "wipe other sessions" or a logout) stays revoked: the revocation is also recorded in the local session store, which the UI consults too, and it still applies once Redis answers again.
 - [FEATURE] `ui`: `UI_USE_REDIS=no` keeps the Web UI sessions off Redis on that container only, for an operator whose shared Redis is broken. `USE_REDIS` is unchanged for the scheduler, the instances and the worker. (Ported from 1.6.15.)
@@ -641,7 +641,7 @@
 - [BUGFIX] `api`: creating or renaming a service onto a server name another service uses is refused with an error naming that service. The scheduler and autoconf log a warning when two services share a server name.
 - [BUGFIX] `api`: `DELETE /services/{service}` and `POST /services/{service}/convert` answer 409 for a service that the scheduler, autoconf or the environment manages, instead of reporting a success that changed nothing.
 - [BUGFIX] `api`, `ui`, `plugins`: a value outside the known ones (the `type`, `context`, `stream` or job `every` of an uploaded `plugin.json`, the `theme` or `method` of a web UI user, the `method` of a template, the `type` or `method` of a bulk save) is refused. On SQLite it was stored, and the plugin, user or config list could no longer be read.
-- [BUGFIX] `api`: a configuration save that is refused to prevent a loss of data, or that fails for one service, answers an error and stores nothing. It answered success.
+- [BUGFIX] `api`: a configuration save that is refused to prevent a loss of data, or that fails for one service, answers an error and stores nothing. It answered success. A save from autoconf with an empty `SERVER_NAME`, skipped to protect the services of another method, still answers success.
 - [BUGFIX] `api`: an invalid setting, a path already used by an attached resource or an unknown resource group on a service is answered 400 instead of 500, and a redirect, upstream or certificate that could not be stored is answered 500 instead of 400.
 - [BUGFIX] `api`: saving the configuration refuses a change that breaks the `http-01` challenge also when another component owns the Let's Encrypt setting.
 - [BUGFIX] `api`: the list of services shows the `stream` server type that a service inherits from the global value or from a template, so its stream pools can be attached.
@@ -649,7 +649,7 @@
 - [BUGFIX] `api`: creating an instance no longer reports a stored credential or TLS pin when it could not be saved.
 - [BUGFIX] `api`: `PUT /global_settings/config` answers 400 instead of 500 for an invalid setting value or a location conflict, and the service routes do for every location conflict.
 - [BUGFIX] `api`: on PostgreSQL, the profile page of the Web UI and the session list of a user no longer answer an error 500.
-- [BUGFIX] `ui`: a failed service operation or custom-config save is no longer reported as applied, and creating a service says "Creating".
+- [BUGFIX] `ui`: creating a service says "Creating".
 - [SECURITY] `reverseproxy`/`grpc`: services served only by an attached upstream pool now get their upstream CA, CRL and client certificate cached, so upstream verification and mutual TLS are no longer silently off for them.
 - [BUGFIX] `grpc`: gRPC sends `X-Forwarded-Protocol` like the reverse proxy.
 - [BUGFIX] `modsecurity`: request-body parser denials (rules 200002 and 200005) show in Reports with the reason `modsecurity-body` and their rule ID, and keep the request method when the denial comes before it is saved, without changing enforcement or sharing them through BunkerNet. (Refs #3905)
@@ -674,7 +674,7 @@
 - [BUGFIX] `ui`: a resource group (`@group`) in a country list is kept when the settings page of the plugin is saved. The page listed countries only, and saving anything on it removed the group.
 - [BUGFIX] `ui`, `api`: a web UI user whose name holds `#`, `?`, `%` or `/` can log in. The setup wizard accepts these names, and the login could not find the account.
 - [BUGFIX] `ui`: importing a services export keeps certificates, keys and other values of several lines whole, and accepts service names with an underscore.
-- [BUGFIX] `ui`: a save that was refused or failed (service, global settings, custom configuration, PRO license key) is no longer followed by "The last changes have been applied successfully".
+- [BUGFIX] `ui`: a save or a service operation that was refused or failed (service, global settings, custom configuration, PRO license key) is no longer followed by "The last changes have been applied successfully".
 - [BUGFIX] `ui`: the setup wizard stores the PRO license key and enables `MULTISITE`. The API refused both saves and nothing said so; a refused key is now reported.
 - [BUGFIX] `ui`: in the RAW editor, a draft that is removed or activated is saved even when another value of the same save is refused.
 - [BUGFIX] `ui`: custom configurations created by the setup wizard stay editable on the template page and in the RAW editor, and the copy of a service managed by autoconf no longer shows its numbered settings as locked.
