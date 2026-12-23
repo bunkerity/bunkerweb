@@ -1,0 +1,22 @@
+CHANGELOG.md
+  h_a33a1e80933106 57
+src/common/db/Database.py
+  h_a33a1e80933106 2529-2552
+src/scheduler/main.py
+  h_a33a1e80933106 315,324-327,332-336
+tests/unit/api_app/test_service_template_selection.py
+  h_a33a1e80933106 57-78
+tests/unit/scheduler/test_restore_pass_save_input.py
+  h_a33a1e80933106 492-624
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "66285c2d3b2b33205fc191e079207212a5d8e309",
+  "prompts": {},
+  "humans": {
+    "h_a33a1e80933106": {
+      "author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
