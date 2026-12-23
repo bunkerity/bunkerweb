@@ -185,3 +185,18 @@ def test_an_api_that_stays_down_still_stops_the_scheduler(scheduler_main, tmp_pa
 
     with pytest.raises(_Stopped):
         _run(scheduler_main, tmp_path, _Api(changed, {"get_custom_configs": 100}))
+
+
+@pytest.mark.parametrize("kind", ["external", "pro"])
+def test_a_plugin_installed_with_a_setting_change_runs_every_once_job(scheduler_main, tmp_path, kind):
+    changed = IDLE | {f"{kind}_plugins_changed": True, f"last_{kind}_plugins_change": "t1", "plugins_config_changed": {"gzip": "t1"}}
+
+    result = _run(scheduler_main, tmp_path, _Api(changed))
+
+    assert result["RUN_JOBS_ONCE"] and not result["changed_plugins"], "the filter leaves out the new plugin's once jobs"
+
+
+def test_a_setting_change_alone_keeps_the_filter(scheduler_main, tmp_path):
+    result = _run(scheduler_main, tmp_path, _Api(IDLE | {"plugins_config_changed": {"gzip": "t1"}}))
+
+    assert result["changed_plugins"] == ["gzip"]

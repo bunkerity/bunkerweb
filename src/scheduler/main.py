@@ -1877,7 +1877,9 @@ if __name__ == "__main__":
                         CONFIG_NEED_GENERATION = True
                         RUN_JOBS_ONCE = True
                         NEED_RELOAD = True
-                        changed_plugins = list(changes["plugins_config_changed"])
+                        # No filter beside a plugin change: the once jobs of a new plugin would be left out and its flag seen.
+                        plugins_moved = PLUGINS_NEED_GENERATION or PRO_PLUGINS_NEED_GENERATION
+                        changed_plugins = [] if plugins_moved else list(changes["plugins_config_changed"])
 
                     # check if the instances have changed since last time
                     if changes["instances_changed"] and (
