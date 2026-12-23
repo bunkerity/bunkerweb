@@ -9,17 +9,33 @@
         "label": "Usa TLS reciproco",
         "help": "Attiva l'autenticazione del client con TLS reciproco."
       },
+      "MTLS_CA_CERTIFICATE_PRIORITY": {
+        "label": "Priorità del bundle CA client",
+        "help": "Origine del bundle CA client: percorso del file o dati base64/PEM (file o data)."
+      },
       "MTLS_CA_CERTIFICATE": {
         "label": "Bundle CA del client",
-        "help": "Percorso assoluto al bundle CA client attendibile (PEM). Obbligatorio quando MTLS_VERIFY_CLIENT è impostato su on o optional."
+        "help": "Percorso del bundle CA client attendibile (PEM), leggibile dal Worker, che lo convalida, lo mette in cache e lo distribuisce a ogni istanza (priorità 'file'). Obbligatorio quando MTLS_VERIFY_CLIENT è on o optional."
+      },
+      "MTLS_CA_CERTIFICATE_DATA": {
+        "label": "Dati del bundle CA client (base64/testo)",
+        "help": "Bundle CA client in base64 o PEM in chiaro (priorità 'data')."
       },
       "MTLS_VERIFY_CLIENT": {
         "label": "Modalità di verifica del client",
-        "help": "Modalità di verifica del client. 'on' richiede un certificato valido, 'optional' lascia passare le richieste quando non viene presentato alcun certificato, e 'optional_no_ca' salta la validazione della CA (solo a scopo diagnostico, non una protezione reale)."
+        "help": "Modalità di verifica del client. 'on' richiede un certificato valido a ogni richiesta HTTPS. 'optional' chiede un certificato, rifiuta quelli non validi e senza MTLS_URL non impone altro. 'optional_no_ca' chiede un certificato senza convalidarlo rispetto a una CA (solo diagnostica, non è una protezione reale) e senza MTLS_URL non impone nulla. L'HTTP in chiaro segue MTLS_HTTP_POLICY."
       },
       "MTLS_URL": {
         "label": "URL mTLS",
-        "help": "Regex confrontata con l'URI della richiesta per richiedere un certificato client valido solo sui percorsi corrispondenti (solo HTTP). Imposta MTLS_VERIFY_CLIENT su optional affinché l'handshake si completi per i percorsi non corrispondenti; l'applicazione viene eseguita per ogni richiesta in Lua. Una regex non valida fallisce in modo chiuso (le richieste corrispondenti vengono negate e registrate) invece di essere consentita silenziosamente. Usa slot numerati per più percorsi (MTLS_URL_1, MTLS_URL_2). Lascia vuoto per applicare mTLS all'intero sito."
+        "help": "Regex sull'URI normalizzata della richiesta, sensibile alle maiuscole ((?i) per ignorarle), ancorata a una directory: un reindirizzamento all'indice aggira una regola ancorata a un nome di file. Richiede un certificato client valido solo sui percorsi corrispondenti (solo HTTP): impostare MTLS_VERIFY_CLIENT su optional. Eseguita prima della whitelist (PLUGINS_ORDER_ACCESS). Una regex non valida viene segnalata all'avvio e nega. Più percorsi: MTLS_URL_1, MTLS_URL_2. Vuoto: nessuna regola per percorso (l'intero sito richiede MTLS_VERIFY_CLIENT=on)."
+      },
+      "MTLS_HTTP_POLICY": {
+        "label": "Criterio HTTP",
+        "help": "Cosa fare con una richiesta HTTP in chiaro che mTLS avrebbe dovuto proteggere: tutti i percorsi se MTLS_VERIFY_CLIENT è on, altrimenti i percorsi MTLS_URL (nulla con optional o optional_no_ca senza MTLS_URL). 'redirect' la invia a HTTPS (negata senza un Host utilizzabile), 'deny' la rifiuta, 'allow' la serve come prima in modalità globale (i percorsi MTLS_URL restano negati). Un reindirizzamento HTTPS del plugin SSL ha la precedenza e le sfide ACME HTTP-01 di un risolutore non vengono toccate."
+      },
+      "MTLS_COUNT_BAD_BEHAVIOR": {
+        "label": "Conta gli errori mTLS in Bad Behavior",
+        "help": "Fa contare a Bad Behavior gli errori causati da mTLS stesso: il 400 di nginx quando il certificato client manca o non è valido, e i rifiuti mTLS (regola per percorso, criterio HTTP). Con no, un client senza certificato valido non viene mai bannato solo per questo; gli altri errori 400 del servizio contano comunque."
       },
       "MTLS_VERIFY_DEPTH": {
         "label": "Profondità di verifica",
@@ -31,7 +47,15 @@
       },
       "MTLS_CRL": {
         "label": "Percorso CRL del client",
-        "help": "Percorso assoluto facoltativo a una lista di revoca dei certificati (PEM). Lascia vuoto per saltare i controlli CRL."
+        "help": "Percorso opzionale di un elenco di revoca (PEM), leggibile dal Worker, che lo convalida, lo mette in cache e lo distribuisce a ogni istanza (priorità 'file'). nginx richiede una CRL di ogni CA che emette un certificato della catena, radice inclusa, e rifiuta tutti i client di una catena la cui CRL è scaduta. Una nuova CRL o un bundle CA modificato scarta le sessioni TLS in cache dell'istanza. Vuoto: nessun controllo CRL."
+      },
+      "MTLS_CRL_PRIORITY": {
+        "label": "Priorità della CRL client",
+        "help": "Origine della CRL: percorso del file o dati base64/PEM (file o data)."
+      },
+      "MTLS_CRL_DATA": {
+        "label": "Dati della CRL client (base64/testo)",
+        "help": "CRL in base64 o PEM in chiaro (priorità 'data')."
       }
     }
   }

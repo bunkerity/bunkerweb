@@ -482,8 +482,9 @@ def test_every_core_job_is_classified():
 # "Plugins config changed, generating ...", a push-configs run, and the ranges in `/etc/nginx/` and
 # in `nginx -T`.
 #
-# **This is a class, not one bug.** Three plugins hold it: `realip` inlines its list with
+# **This is a class, not one bug.** `realip` inlines its list with
 # `read_text()`, `modsecurity` walks `crs-plugins.json` to emit one `include` per CRS plugin file,
+# `mtls` probes the cached CA and CRL,
 # and `reverseproxy` gates `proxy_ssl_verify` / `proxy_ssl_certificate` on `is_file()` -- that last
 # one fails *closed on the security side*, emitting `proxy_ssl_verify off;` and keeping it. The
 # same shape appeared twice more the same day outside this file's reach: a supervisord `command=`
@@ -628,21 +629,21 @@ class TestRenderTimeDetectorBites:
         assert plugins_whose_material_never_gets_rendered(core) == []
 
     def test_a_plugin_with_no_job_is_not_accused(self, tmp_path):
-        """``mtls`` reads operator-supplied paths: no job writes them, so no job can flag them."""
+        """Without a declared job, the fixture has no producer to flag a change."""
         core = self._plant(tmp_path, job_source=self.UNFLAGGED_JOB, template=self.INLINING_TEMPLATE)
         manifest = core / "acme" / "plugin.json"
         manifest.write_text(json.dumps({"id": "acme", "jobs": []}), encoding="utf-8")
         assert plugins_whose_material_never_gets_rendered(core) == []
 
     def test_the_detector_still_sees_the_real_tree(self):
-        """Anti-vacuity against ``src/``: these three are the known render-time consumers, and a
+        """Anti-vacuity against ``src/``: these are known render-time consumers, and a
         change that makes the detector stop seeing them is a broken detector, not a fixed tree."""
-        seen = {plugin for plugin in ("realip", "modsecurity", "reverseproxy") if render_time_readers(plugin)}
-        assert seen == {"realip", "modsecurity", "reverseproxy"}, f"render-time detector went blind: only saw {sorted(seen)}"
+        seen = {plugin for plugin in ("realip", "modsecurity", "mtls", "reverseproxy") if render_time_readers(plugin)}
+        assert seen == {"realip", "modsecurity", "mtls", "reverseproxy"}, f"render-time detector went blind: only saw {sorted(seen)}"
 
-    @pytest.mark.parametrize("plugin_id", ("realip", "modsecurity", "reverseproxy"))
+    @pytest.mark.parametrize("plugin_id", ("realip", "modsecurity", "mtls", "reverseproxy"))
     def test_each_real_fix_goes_red_when_removed(self, tmp_path, plugin_id):
-        """Mutation on a copy -- ``src/`` is never touched. Pins all three fixes at once."""
+        """Mutation on a copy -- ``src/`` is never touched."""
         src_plugin = CORE / plugin_id
         core = tmp_path / plugin_id / "core"
         dst = core / plugin_id

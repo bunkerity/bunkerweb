@@ -125,6 +125,8 @@ def test_every_template_that_renders_a_location_is_covered():
         "lets-encrypt.conf",
         "php.conf",
         "securitytxt.conf",
+        # `location @mtls_cert_error`: a named location, so it is outside the path namespace and nothing can collide
+        "mtls.conf",
     }, (
         f"a template started or stopped rendering a location: {sorted(emitting)} -- "
         "if it carries a user-settable path, it belongs in FAMILIES and in location_claims.LOCATION_FAMILIES"

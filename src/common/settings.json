@@ -523,7 +523,7 @@
   },
   "LOG_FORMAT": {
     "context": "global",
-    "default": "$host $remote_addr - $request_id $remote_user [$time_local] \"$request\" $status $body_bytes_sent \"$http_referer\" \"$http_user_agent\"",
+    "default": "$host $remote_addr - $request_id $bw_log_user [$time_local] \"$request\" $status $body_bytes_sent \"$http_referer\" \"$http_user_agent\"",
     "help": "The format to use for access logs.",
     "id": "log-format",
     "label": "Access log format",
@@ -589,7 +589,7 @@
   },
   "PLUGINS_ORDER_ACCESS": {
     "context": "multisite",
-    "default": "ssl whitelist letsencrypt blacklist greylist country dnsbl bunkernet crowdsec reversescan limit authbasic misc cors securitytxt robotstxt workflows antibot",
+    "default": "ssl mtls whitelist letsencrypt blacklist greylist country dnsbl bunkernet crowdsec reversescan limit authbasic misc cors securitytxt robotstxt workflows antibot",
     "help": "Plugins that should run first during the access phase for this site (request admission/control). Separate IDs with spaces; remaining plugins still run afterward in their normal sequence.",
     "id": "plugins-order-access",
     "label": "Plugins order (access)",

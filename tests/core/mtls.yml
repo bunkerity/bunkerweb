@@ -24,6 +24,24 @@ actions:
     ssl_expiration: 3650
     ssl_subject: "/C=AU/ST=Some-State/O=Internet Widgits Pty Ltd/CN=www.example.org/"
 
+  # Plain HTTP carries no client certificate, so MTLS_HTTP_POLICY decides it (default: redirect).
+  mtls_plain_http_redirects:
+    type: status
+    url: "http://www.example.com/inspect/headers"
+    status: 301
+  mtls_plain_http_denied:
+    type: status
+    url: "http://www.example.com/inspect/headers"
+    status: 403
+    config:
+      MTLS_HTTP_POLICY: "deny"
+  mtls_plain_http_allowed_as_before:
+    type: status
+    url: "http://www.example.com/inspect/headers"
+    status: 200
+    config:
+      MTLS_HTTP_POLICY: "allow"
+
   mtls_optional_allows_anonymous_clients:
     type: string
     url: "https://www.example.com/inspect/headers"

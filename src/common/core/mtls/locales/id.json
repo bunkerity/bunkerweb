@@ -9,17 +9,33 @@
         "label": "Gunakan mutual TLS",
         "help": "Aktifkan autentikasi klien dengan mutual TLS."
       },
+      "MTLS_CA_CERTIFICATE_PRIORITY": {
+        "label": "Prioritas bundel CA klien",
+        "help": "Sumber bundel CA klien: jalur berkas atau data base64/PEM (file atau data)."
+      },
       "MTLS_CA_CERTIFICATE": {
         "label": "Bundle CA klien",
-        "help": "Path absolut ke bundle CA klien tepercaya (PEM). Diperlukan saat MTLS_VERIFY_CLIENT diatur ke on atau optional."
+        "help": "Jalur ke bundel CA klien tepercaya (PEM), dapat dibaca oleh Worker, yang memvalidasinya, menyimpannya di cache, dan mendistribusikannya ke setiap instance (prioritas 'file'). Wajib bila MTLS_VERIFY_CLIENT bernilai on atau optional."
+      },
+      "MTLS_CA_CERTIFICATE_DATA": {
+        "label": "Data bundel CA klien (base64/teks biasa)",
+        "help": "Bundel CA klien sebagai base64 atau PEM teks biasa (prioritas 'data')."
       },
       "MTLS_VERIFY_CLIENT": {
         "label": "Mode verifikasi klien",
-        "help": "Mode verifikasi klien. 'on' memerlukan sertifikat yang valid, 'optional' meloloskan permintaan saat tidak ada sertifikat yang disajikan, dan 'optional_no_ca' melewati validasi CA (hanya untuk diagnostik, bukan perlindungan sesungguhnya)."
+        "help": "Mode verifikasi klien. 'on' mewajibkan sertifikat valid pada setiap permintaan HTTPS. 'optional' meminta sertifikat, menolak yang tidak valid, dan tanpa MTLS_URL tidak mewajibkan hal lain. 'optional_no_ca' meminta sertifikat tanpa memvalidasinya terhadap CA (hanya diagnostik, bukan perlindungan nyata) dan tanpa MTLS_URL juga tidak mewajibkan apa pun. HTTP biasa mengikuti MTLS_HTTP_POLICY."
       },
       "MTLS_URL": {
         "label": "URL mTLS",
-        "help": "Regex yang dicocokkan dengan URI permintaan untuk mewajibkan sertifikat klien yang valid hanya pada path yang cocok (hanya HTTP). Atur MTLS_VERIFY_CLIENT ke optional agar handshake selesai untuk path yang tidak cocok; penerapan berjalan per permintaan di Lua. Regex yang tidak valid akan fail closed (permintaan yang cocok ditolak dan dicatat) alih-alih diam-diam diizinkan. Gunakan slot bernomor untuk beberapa path (MTLS_URL_1, MTLS_URL_2). Biarkan kosong untuk menerapkan mTLS di seluruh situs."
+        "help": "Regex pada URI permintaan yang dinormalisasi, peka huruf besar-kecil ((?i) untuk mengabaikan), dijangkar pada direktori: pengalihan indeks melewati aturan yang dijangkar pada nama berkas. Mewajibkan sertifikat klien valid hanya pada jalur yang cocok (khusus HTTP): setel MTLS_VERIFY_CLIENT ke optional. Berjalan sebelum daftar putih (PLUGINS_ORDER_ACCESS). Regex tidak valid dilaporkan saat mulai dan menolak akses. Beberapa jalur: MTLS_URL_1, MTLS_URL_2. Kosong: tanpa aturan per jalur (seluruh situs butuh MTLS_VERIFY_CLIENT=on)."
+      },
+      "MTLS_HTTP_POLICY": {
+        "label": "Kebijakan HTTP",
+        "help": "Tindakan untuk permintaan HTTP biasa yang seharusnya dilindungi mTLS: semua jalur bila MTLS_VERIFY_CLIENT on, selain itu jalur MTLS_URL (tidak ada pada optional atau optional_no_ca tanpa MTLS_URL). 'redirect' mengalihkannya ke HTTPS (ditolak bila tidak ada Host yang bisa dipakai), 'deny' menolaknya, 'allow' melayaninya seperti sebelumnya pada mode seluruh situs (jalur MTLS_URL tetap ditolak). Pengalihan HTTPS dari plugin SSL didahulukan, dan tantangan ACME HTTP-01 milik solver tidak disentuh."
+      },
+      "MTLS_COUNT_BAD_BEHAVIOR": {
+        "label": "Hitung kegagalan mTLS di Bad Behavior",
+        "help": "Membiarkan Bad Behavior menghitung kegagalan akibat mTLS sendiri: 400 dari nginx saat sertifikat klien tidak ada atau tidak valid, dan penolakan mTLS (aturan jalur, kebijakan HTTP). Bila no, klien tanpa sertifikat valid tidak pernah diblokir hanya karena itu; kesalahan 400 lain pada layanan tetap dihitung."
       },
       "MTLS_VERIFY_DEPTH": {
         "label": "Kedalaman verifikasi",
@@ -31,7 +47,15 @@
       },
       "MTLS_CRL": {
         "label": "Path CRL klien",
-        "help": "Path absolut opsional ke certificate revocation list (PEM). Biarkan kosong untuk melewati pemeriksaan CRL."
+        "help": "Jalur opsional ke daftar pencabutan sertifikat (PEM), dapat dibaca oleh Worker, yang memvalidasinya, menyimpannya di cache, dan mendistribusikannya ke setiap instance (prioritas 'file'). nginx memerlukan CRL dari setiap CA yang menerbitkan sertifikat dalam rantai, termasuk root, dan menolak semua klien dari rantai yang CRL-nya kedaluwarsa. CRL baru atau bundel CA yang berubah membuang sesi TLS tersimpan di instance. Kosong: tanpa pemeriksaan CRL."
+      },
+      "MTLS_CRL_PRIORITY": {
+        "label": "Prioritas CRL klien",
+        "help": "Sumber CRL: jalur berkas atau data base64/PEM (file atau data)."
+      },
+      "MTLS_CRL_DATA": {
+        "label": "Data CRL klien (base64/teks biasa)",
+        "help": "CRL sebagai base64 atau PEM teks biasa (prioritas 'data')."
       }
     }
   }

@@ -9,17 +9,33 @@
         "label": "Gamitin ang Mutual TLS",
         "help": "I-enable ang client authentication gamit ang mutual TLS."
       },
+      "MTLS_CA_CERTIFICATE_PRIORITY": {
+        "label": "Priyoridad ng client CA bundle",
+        "help": "Pinagmulan ng client CA bundle: path ng file o base64/PEM na data (file o data)."
+      },
       "MTLS_CA_CERTIFICATE": {
         "label": "Client CA Bundle",
-        "help": "Absolute path patungo sa pinagkakatiwalaang client CA bundle (PEM). Kailangan kapag naka-set ang MTLS_VERIFY_CLIENT sa on o optional."
+        "help": "Path sa pinagkakatiwalaang client CA bundle (PEM), nababasa ng Worker, na nagva-validate nito, nagka-cache at namamahagi sa bawat instance (priyoridad 'file'). Kinakailangan kapag ang MTLS_VERIFY_CLIENT ay on o optional."
+      },
+      "MTLS_CA_CERTIFICATE_DATA": {
+        "label": "Data ng client CA bundle (base64/plaintext)",
+        "help": "Client CA bundle bilang base64 o plaintext PEM (priyoridad 'data')."
       },
       "MTLS_VERIFY_CLIENT": {
         "label": "Verify Client Mode",
-        "help": "Mode ng client verification. Kailangan ng valid certificate kung 'on', papayagan ang request kahit walang ipinakitang certificate kung 'optional', at lalaktawan ang CA validation kung 'optional_no_ca' (para sa diagnostics lang, hindi tunay na proteksyon)."
+        "help": "Mode ng beripikasyon ng client. Ang 'on' ay humihingi ng wastong sertipiko sa bawat HTTPS request. Ang 'optional' ay humihingi ng sertipiko, tumatanggi sa di-wasto at wala nang ibang ipinipilit kung walang MTLS_URL. Ang 'optional_no_ca' ay humihingi ng sertipiko nang hindi ito bina-validate sa CA (pang-diagnose lang, hindi tunay na proteksyon) at wala ring ipinipilit kung walang MTLS_URL. Ang plain HTTP ay sumusunod sa MTLS_HTTP_POLICY."
       },
       "MTLS_URL": {
         "label": "mTLS URL",
-        "help": "Regex na itinutugma sa request URI para hingin ang valid client certificate sa mga path lang na tugma (HTTP lang). I-set ang MTLS_VERIFY_CLIENT sa optional para matapos ang handshake para sa mga path na hindi tugma; tumatakbo ang enforcement per-request sa Lua. Ang invalid na regex ay fail closed (ang mga tumutugmang request ay ti-tanggihan at ilo-log) sa halip na tahimik na papayagan. Gumamit ng numbered slot para sa ilang path (MTLS_URL_1, MTLS_URL_2). Iwanang blangko para i-enforce ang mTLS sa buong site."
+        "help": "Regex sa normalized na request URI, case-sensitive ((?i) para balewalain), naka-anchor sa directory: nalalaktawan ng index redirect ang tuntuning naka-anchor sa pangalan ng file. Humihingi ng wastong client certificate sa mga tumutugmang path lang (HTTP lang): itakda ang MTLS_VERIFY_CLIENT sa optional. Tumatakbo bago ang whitelist (PLUGINS_ORDER_ACCESS). Ang di-wastong regex ay iniuulat sa pagsisimula at tumatanggi. Maraming path: MTLS_URL_1, MTLS_URL_2. Walang laman: walang tuntunin bawat path (kailangan ng buong site ang MTLS_VERIFY_CLIENT=on)."
+      },
+      "MTLS_HTTP_POLICY": {
+        "label": "Patakaran sa HTTP",
+        "help": "Gagawin sa plain HTTP request na dapat sanang protektado ng mTLS: lahat ng path kapag on ang MTLS_VERIFY_CLIENT, kung hindi ay ang mga MTLS_URL path (wala sa optional o optional_no_ca kung walang MTLS_URL). 'redirect' ay nagpapadala sa HTTPS (tinatanggihan kung walang magagamit na Host), 'deny' ay tumatanggi, 'allow' ay naghahain gaya ng dati sa buong-site na mode (tanggi pa rin ang mga MTLS_URL path). Nauuna ang HTTPS redirect ng SSL plugin, at hindi ginagalaw ang ACME HTTP-01 challenge na hawak ng solver."
+      },
+      "MTLS_COUNT_BAD_BEHAVIOR": {
+        "label": "Bilangin ang mga pagkabigo ng mTLS sa Bad Behavior",
+        "help": "Pinapabilang sa Bad Behavior ang mga pagkabigong dulot mismo ng mTLS: ang 400 ng nginx kapag wala o di-wasto ang client certificate, at ang mga pagtanggi ng mTLS (tuntunin sa path, patakaran sa HTTP). Kapag no, hindi kailanman naba-ban ang client na walang wastong sertipiko dahil lang doon; binibilang pa rin ang ibang 400 error ng serbisyo."
       },
       "MTLS_VERIFY_DEPTH": {
         "label": "Verify Depth",
@@ -31,7 +47,15 @@
       },
       "MTLS_CRL": {
         "label": "Client CRL Path",
-        "help": "Opsyonal na absolute path patungo sa certificate revocation list (PEM). Iwanang blangko para laktawan ang CRL check."
+        "help": "Opsyonal na path sa listahan ng binawing sertipiko (PEM), nababasa ng Worker, na nagva-validate nito, nagka-cache at namamahagi sa bawat instance (priyoridad 'file'). Kailangan ng nginx ang CRL mula sa bawat CA na naglalabas ng sertipiko sa chain, kasama ang root, at tinatanggihan ang lahat ng client ng chain na lipas na ang CRL. Ang bagong CRL o nabagong CA bundle ay nagtatapon ng mga naka-cache na TLS session ng instance. Walang laman: walang CRL check."
+      },
+      "MTLS_CRL_PRIORITY": {
+        "label": "Priyoridad ng client CRL",
+        "help": "Pinagmulan ng CRL: path ng file o base64/PEM na data (file o data)."
+      },
+      "MTLS_CRL_DATA": {
+        "label": "Data ng client CRL (base64/plaintext)",
+        "help": "CRL bilang base64 o plaintext PEM (priyoridad 'data')."
       }
     }
   }

@@ -9,17 +9,33 @@
         "label": "使用双向 TLS",
         "help": "启用基于双向 TLS 的客户端身份验证。"
       },
+      "MTLS_CA_CERTIFICATE_PRIORITY": {
+        "label": "客户端 CA 证书包优先级",
+        "help": "客户端 CA 证书包的来源：文件路径或 base64/PEM 数据（file 或 data）。"
+      },
       "MTLS_CA_CERTIFICATE": {
         "label": "客户端 CA 证书包",
-        "help": "可信客户端 CA 证书包(PEM)的绝对路径。当 MTLS_VERIFY_CLIENT 设置为 on 或 optional 时为必填项。"
+        "help": "受信任的客户端 CA 证书包（PEM）路径，须可被 Worker 读取；Worker 会校验、缓存并分发到每个实例（优先级 'file'）。当 MTLS_VERIFY_CLIENT 为 on 或 optional 时必填。"
+      },
+      "MTLS_CA_CERTIFICATE_DATA": {
+        "label": "客户端 CA 证书包数据（base64/明文）",
+        "help": "base64 或明文 PEM 格式的客户端 CA 证书包（优先级 'data'）。"
       },
       "MTLS_VERIFY_CLIENT": {
         "label": "客户端验证模式",
-        "help": "客户端验证模式。'on' 要求提供有效证书,'optional' 允许在未提供证书时放行请求,'optional_no_ca' 会跳过 CA 校验(仅用于诊断,并非真正的防护)。"
+        "help": "客户端验证模式。'on' 要求每个 HTTPS 请求都提供有效证书。'optional' 会请求证书、拒绝无效证书，未设置 MTLS_URL 时不做其他强制。'optional_no_ca' 请求证书但不按 CA 校验（仅用于诊断，并非真正的保护），未设置 MTLS_URL 时同样不做强制。明文 HTTP 按 MTLS_HTTP_POLICY 处理。"
       },
       "MTLS_URL": {
         "label": "mTLS URL",
-        "help": "与请求 URI 匹配的正则表达式,仅对匹配的路径要求提供有效客户端证书(仅限 HTTP)。请将 MTLS_VERIFY_CLIENT 设为 optional,以便非匹配路径也能完成握手;实际强制执行按请求在 Lua 中进行。无效的正则表达式会按拒绝处理(匹配的请求会被拒绝并记录日志),而不是被悄悄放行。多个路径可使用带编号的槽位(MTLS_URL_1、MTLS_URL_2)。留空则对整个站点强制启用 mTLS。"
+        "help": "匹配规范化请求 URI 的正则表达式，区分大小写（用 (?i) 忽略），应锚定到目录：索引重定向会绕过锚定到文件名的规则。仅在匹配的路径上要求有效的客户端证书（仅 HTTP）：请将 MTLS_VERIFY_CLIENT 设为 optional。在白名单之前执行（PLUGINS_ORDER_ACCESS）。无效的正则会在启动时报告并拒绝访问。多个路径：MTLS_URL_1、MTLS_URL_2。留空：不设路径规则（整站保护需要 MTLS_VERIFY_CLIENT=on）。"
+      },
+      "MTLS_HTTP_POLICY": {
+        "label": "HTTP 策略",
+        "help": "对本应由 mTLS 保护的明文 HTTP 请求的处理：MTLS_VERIFY_CLIENT 为 on 时为所有路径，否则为 MTLS_URL 路径（optional 或 optional_no_ca 且无 MTLS_URL 时不处理）。'redirect' 重定向到 HTTPS（没有可用的 Host 时拒绝），'deny' 拒绝，'allow' 在整站模式下照旧提供服务（MTLS_URL 路径仍被拒绝）。SSL 插件的 HTTPS 重定向优先，属于求解器的 ACME HTTP-01 质询不受影响。"
+      },
+      "MTLS_COUNT_BAD_BEHAVIOR": {
+        "label": "将 mTLS 失败计入 Bad Behavior",
+        "help": "让 Bad Behavior 统计由 mTLS 本身导致的失败：客户端证书缺失或无效时 nginx 返回的 400，以及 mTLS 拒绝（路径规则、HTTP 策略）。设为 no 时，客户端不会仅因没有有效证书而被封禁；该服务的其他 400 错误仍会计数。"
       },
       "MTLS_VERIFY_DEPTH": {
         "label": "验证深度",
@@ -31,7 +47,15 @@
       },
       "MTLS_CRL": {
         "label": "客户端 CRL 路径",
-        "help": "证书吊销列表(PEM)的可选绝对路径。留空可跳过 CRL 检查。"
+        "help": "可选的证书吊销列表（PEM）路径，须可被 Worker 读取；Worker 会校验、缓存并分发到每个实例（优先级 'file'）。nginx 要求链中每个签发证书的 CA（包括根 CA）都提供 CRL，并拒绝 CRL 已过期的链上的所有客户端。新的 CRL 或 CA 证书包变更会丢弃实例缓存的 TLS 会话。留空则不检查 CRL。"
+      },
+      "MTLS_CRL_PRIORITY": {
+        "label": "客户端 CRL 优先级",
+        "help": "CRL 的来源：文件路径或 base64/PEM 数据（file 或 data）。"
+      },
+      "MTLS_CRL_DATA": {
+        "label": "客户端 CRL 数据（base64/明文）",
+        "help": "base64 或明文 PEM 格式的 CRL（优先级 'data'）。"
       }
     }
   }

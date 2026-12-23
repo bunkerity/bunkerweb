@@ -9,17 +9,33 @@
         "label": "Mutual TLS kullan",
         "help": "Mutual TLS ile istemci kimlik doğrulamasını etkinleştir."
       },
+      "MTLS_CA_CERTIFICATE_PRIORITY": {
+        "label": "İstemci CA paketi önceliği",
+        "help": "İstemci CA paketinin kaynağı: dosya yolu veya base64/PEM verisi (file veya data)."
+      },
       "MTLS_CA_CERTIFICATE": {
         "label": "İstemci CA paketi",
-        "help": "Güvenilir istemci CA paketinin (PEM) mutlak yolu. MTLS_VERIFY_CLIENT on veya optional olarak ayarlandığında gereklidir."
+        "help": "Güvenilen istemci CA paketinin (PEM) yolu; Worker tarafından okunabilmeli, Worker onu doğrular, önbelleğe alır ve her örneğe dağıtır (öncelik 'file'). MTLS_VERIFY_CLIENT on veya optional olduğunda zorunludur."
+      },
+      "MTLS_CA_CERTIFICATE_DATA": {
+        "label": "İstemci CA paketi verisi (base64/düz metin)",
+        "help": "Base64 veya düz metin PEM olarak istemci CA paketi (öncelik 'data')."
       },
       "MTLS_VERIFY_CLIENT": {
         "label": "İstemci doğrulama modu",
-        "help": "İstemci doğrulama modu. 'on' geçerli bir sertifika gerektirir, 'optional' sertifika sunulmadığında isteklerin geçmesine izin verir ve 'optional_no_ca' CA doğrulamasını atlar (yalnızca tanılama amaçlıdır, gerçek bir koruma değildir)."
+        "help": "İstemci doğrulama modu. 'on' her HTTPS isteğinde geçerli bir sertifika ister. 'optional' sertifika ister, geçersiz olanı reddeder ve MTLS_URL yoksa başka bir şey zorunlu tutmaz. 'optional_no_ca' sertifikayı bir CA'ya karşı doğrulamadan ister (yalnızca tanılama, gerçek koruma değildir) ve MTLS_URL olmadan yine bir şey zorunlu tutmaz. Düz HTTP, MTLS_HTTP_POLICY'ye uyar."
       },
       "MTLS_URL": {
         "label": "mTLS URL'si",
-        "help": "Yalnızca eşleşen yollarda geçerli bir istemci sertifikası gerektirmek için istek URI'sine karşı eşleştirilen regex (yalnızca HTTP). Eşleşmeyen yollar için el sıkışmanın (handshake) tamamlanması için MTLS_VERIFY_CLIENT'i optional olarak ayarlayın; uygulama Lua içinde istek başına çalışır. Geçersiz bir regex, sessizce izin verilmek yerine fail-closed çalışır (eşleşen istekler reddedilir ve günlüğe kaydedilir). Birden çok yol için numaralandırılmış yuvaları kullanın (MTLS_URL_1, MTLS_URL_2). mTLS'yi tüm sitede zorunlu kılmak için boş bırakın."
+        "help": "Normalleştirilmiş istek URI'si üzerinde regex, büyük/küçük harfe duyarlı ((?i) ile yok sayılır), bir dizine sabitlenmeli: dizin yönlendirmesi dosya adına sabitlenmiş kuralı atlar. Yalnızca eşleşen yollarda geçerli istemci sertifikası ister (yalnızca HTTP): MTLS_VERIFY_CLIENT değerini optional yapın. Beyaz listeden önce çalışır (PLUGINS_ORDER_ACCESS). Geçersiz regex başlangıçta bildirilir ve erişimi reddeder. Birden çok yol: MTLS_URL_1, MTLS_URL_2. Boş: yol kuralı yok (tüm site için MTLS_VERIFY_CLIENT=on gerekir)."
+      },
+      "MTLS_HTTP_POLICY": {
+        "label": "HTTP politikası",
+        "help": "mTLS'in koruması gereken düz HTTP isteğine ne yapılacağı: MTLS_VERIFY_CLIENT on ise tüm yollar, değilse MTLS_URL yolları (MTLS_URL olmadan optional veya optional_no_ca için hiçbiri). 'redirect' HTTPS'e yönlendirir (kullanılabilir Host yoksa reddeder), 'deny' reddeder, 'allow' site geneli modda eskisi gibi sunar (MTLS_URL yolları reddedilmeye devam eder). SSL eklentisinin HTTPS yönlendirmesi önce gelir ve bir çözücüye ait ACME HTTP-01 sınamalarına dokunulmaz."
+      },
+      "MTLS_COUNT_BAD_BEHAVIOR": {
+        "label": "mTLS hatalarını Bad Behavior'da say",
+        "help": "Bad Behavior'ın mTLS'in kendisinin yol açtığı hataları saymasını sağlar: istemci sertifikası eksik veya geçersiz olduğunda nginx'in 400 yanıtı ve mTLS redleri (yol kuralı, HTTP politikası). no iken geçerli sertifikası olmayan istemci yalnızca bu yüzden engellenmez; hizmetteki diğer 400 hataları sayılmaya devam eder."
       },
       "MTLS_VERIFY_DEPTH": {
         "label": "Doğrulama derinliği",
@@ -31,7 +47,15 @@
       },
       "MTLS_CRL": {
         "label": "İstemci CRL yolu",
-        "help": "Sertifika iptal listesine (PEM) isteğe bağlı mutlak yol. CRL kontrollerini atlamak için boş bırakın."
+        "help": "Sertifika iptal listesinin (PEM) isteğe bağlı yolu; Worker tarafından okunabilmeli, Worker onu doğrular, önbelleğe alır ve her örneğe dağıtır (öncelik 'file'). nginx, kök dahil zincirde sertifika veren her CA'dan bir CRL ister ve CRL süresi geçmiş bir zincirin tüm istemcilerini reddeder. Yeni bir CRL veya değişen CA paketi örneğin önbellekteki TLS oturumlarını düşürür. Boş: CRL denetimi yok."
+      },
+      "MTLS_CRL_PRIORITY": {
+        "label": "İstemci CRL önceliği",
+        "help": "CRL kaynağı: dosya yolu veya base64/PEM verisi (file veya data)."
+      },
+      "MTLS_CRL_DATA": {
+        "label": "İstemci CRL verisi (base64/düz metin)",
+        "help": "Base64 veya düz metin PEM olarak CRL (öncelik 'data')."
       }
     }
   }

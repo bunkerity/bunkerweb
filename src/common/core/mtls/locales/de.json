@@ -9,17 +9,33 @@
         "label": "Gegenseitiges TLS verwenden",
         "help": "Aktiviert die Client-Authentifizierung mit gegenseitigem TLS."
       },
+      "MTLS_CA_CERTIFICATE_PRIORITY": {
+        "label": "Priorität des Client-CA-Bundles",
+        "help": "Quelle des Client-CA-Bundles: Dateipfad oder Base64/PEM-Daten (file oder data)."
+      },
       "MTLS_CA_CERTIFICATE": {
         "label": "Client-CA-Bundle",
-        "help": "Absoluter Pfad zum vertrauenswürdigen Client-CA-Bundle (PEM). Erforderlich, wenn MTLS_VERIFY_CLIENT auf on oder optional gesetzt ist."
+        "help": "Pfad zum vertrauenswürdigen Client-CA-Bundle (PEM), lesbar für den Worker, der es prüft, zwischenspeichert und an jede Instanz verteilt (Priorität 'file'). Erforderlich, wenn MTLS_VERIFY_CLIENT auf on oder optional steht."
+      },
+      "MTLS_CA_CERTIFICATE_DATA": {
+        "label": "Daten des Client-CA-Bundles (Base64/Klartext)",
+        "help": "Client-CA-Bundle als Base64 oder Klartext-PEM (Priorität 'data')."
       },
       "MTLS_VERIFY_CLIENT": {
         "label": "Client-Verifizierungsmodus",
-        "help": "Client-Verifizierungsmodus. 'on' erfordert ein gültiges Zertifikat, 'optional' lässt Anfragen durch, wenn kein Zertifikat vorgelegt wird, und 'optional_no_ca' überspringt die CA-Validierung (nur zu Diagnosezwecken, kein echter Schutz)."
+        "help": "Prüfmodus für Clients. 'on' verlangt bei jeder HTTPS-Anfrage ein gültiges Zertifikat. 'optional' fragt nach einem Zertifikat, weist ein ungültiges ab und erzwingt ohne MTLS_URL nichts weiter. 'optional_no_ca' fragt nach einem Zertifikat, ohne es gegen eine CA zu prüfen (nur zur Diagnose, kein echter Schutz), und erzwingt ohne MTLS_URL ebenfalls nichts. Unverschlüsseltes HTTP folgt MTLS_HTTP_POLICY."
       },
       "MTLS_URL": {
         "label": "mTLS-URL",
-        "help": "Regex, die mit der Request-URI abgeglichen wird, um ein gültiges Client-Zertifikat nur auf übereinstimmenden Pfaden zu verlangen (nur HTTP). Setzen Sie MTLS_VERIFY_CLIENT auf optional, damit der Handshake für nicht übereinstimmende Pfade abgeschlossen wird; die Durchsetzung erfolgt pro Anfrage in Lua. Eine ungültige Regex schlägt geschlossen fehl (übereinstimmende Anfragen werden abgelehnt und protokolliert), anstatt stillschweigend zugelassen zu werden. Verwenden Sie nummerierte Slots für mehrere Pfade (MTLS_URL_1, MTLS_URL_2). Leer lassen, um mTLS für die gesamte Website durchzusetzen."
+        "help": "Regex auf den normalisierten Anfrage-URI, mit Beachtung der Groß-/Kleinschreibung ((?i) zum Ignorieren), an einem Verzeichnis verankert: Eine Index-Weiterleitung umgeht eine auf einen Dateinamen verankerte Regel. Verlangt ein gültiges Client-Zertifikat nur auf passenden Pfaden (nur HTTP): MTLS_VERIFY_CLIENT auf optional setzen. Läuft vor der Whitelist (PLUGINS_ORDER_ACCESS). Ein ungültiger Regex wird beim Start gemeldet und sperrt. Mehrere Pfade: MTLS_URL_1, MTLS_URL_2. Leer: keine Pfadregel (die ganze Site braucht MTLS_VERIFY_CLIENT=on)."
+      },
+      "MTLS_HTTP_POLICY": {
+        "label": "HTTP-Richtlinie",
+        "help": "Umgang mit einer unverschlüsselten HTTP-Anfrage, die mTLS hätte schützen sollen: alle Pfade bei MTLS_VERIFY_CLIENT=on, sonst die MTLS_URL-Pfade (nichts bei optional oder optional_no_ca ohne MTLS_URL). 'redirect' leitet auf HTTPS um (Ablehnung ohne brauchbaren Host), 'deny' lehnt ab, 'allow' liefert im siteweiten Modus wie bisher aus (MTLS_URL-Pfade bleiben gesperrt). Eine HTTPS-Weiterleitung des SSL-Plugins hat Vorrang, ACME-HTTP-01-Challenges eines Solvers bleiben unberührt."
+      },
+      "MTLS_COUNT_BAD_BEHAVIOR": {
+        "label": "mTLS-Fehler in Bad Behavior zählen",
+        "help": "Bad Behavior zählt die von mTLS selbst verursachten Fehler: das 400 von nginx bei fehlendem oder ungültigem Client-Zertifikat und die mTLS-Ablehnungen (Pfadregel, HTTP-Richtlinie). Bei no wird ein Client ohne gültiges Zertifikat dafür allein nie gesperrt; andere 400-Fehler des Dienstes zählen weiterhin."
       },
       "MTLS_VERIFY_DEPTH": {
         "label": "Verifizierungstiefe",
@@ -31,7 +47,15 @@
       },
       "MTLS_CRL": {
         "label": "Client-CRL-Pfad",
-        "help": "Optionaler absoluter Pfad zu einer Zertifikatsperrliste (PEM). Leer lassen, um CRL-Prüfungen zu überspringen."
+        "help": "Optionaler Pfad zu einer Sperrliste (PEM), lesbar für den Worker, der sie prüft, zwischenspeichert und an jede Instanz verteilt (Priorität 'file'). nginx braucht eine CRL von jeder CA, die ein Zertifikat der Kette ausstellt, die Root eingeschlossen, und weist alle Clients einer Kette ab, deren CRL abgelaufen ist. Eine neue CRL oder ein geändertes CA-Bundle verwirft die zwischengespeicherten TLS-Sitzungen der Instanz. Leer: keine CRL-Prüfung."
+      },
+      "MTLS_CRL_PRIORITY": {
+        "label": "Priorität der Client-CRL",
+        "help": "Quelle der CRL: Dateipfad oder Base64/PEM-Daten (file oder data)."
+      },
+      "MTLS_CRL_DATA": {
+        "label": "Daten der Client-CRL (Base64/Klartext)",
+        "help": "CRL als Base64 oder Klartext-PEM (Priorität 'data')."
       }
     }
   }

@@ -9,17 +9,33 @@
         "label": "使用雙向 TLS",
         "help": "啟用基於雙向 TLS 的用戶端身分驗證。"
       },
+      "MTLS_CA_CERTIFICATE_PRIORITY": {
+        "label": "用戶端 CA 憑證包優先順序",
+        "help": "用戶端 CA 憑證包的來源：檔案路徑或 base64/PEM 資料（file 或 data）。"
+      },
       "MTLS_CA_CERTIFICATE": {
         "label": "用戶端 CA 憑證組合",
-        "help": "信任的用戶端 CA 憑證組合(PEM)的絕對路徑。當 MTLS_VERIFY_CLIENT 設定為 on 或 optional 時為必填項目。"
+        "help": "受信任的用戶端 CA 憑證包（PEM）路徑，須可由 Worker 讀取；Worker 會驗證、快取並發佈到每個執行個體（優先順序 'file'）。當 MTLS_VERIFY_CLIENT 為 on 或 optional 時必填。"
+      },
+      "MTLS_CA_CERTIFICATE_DATA": {
+        "label": "用戶端 CA 憑證包資料（base64/純文字）",
+        "help": "base64 或純文字 PEM 格式的用戶端 CA 憑證包（優先順序 'data'）。"
       },
       "MTLS_VERIFY_CLIENT": {
         "label": "用戶端驗證模式",
-        "help": "用戶端驗證模式。'on' 要求提供有效憑證,'optional' 允許在未提供憑證時放行請求,'optional_no_ca' 會跳過 CA 驗證(僅用於診斷,並非真正的防護)。"
+        "help": "用戶端驗證模式。'on' 要求每個 HTTPS 請求都提供有效憑證。'optional' 會要求憑證、拒絕無效憑證，未設定 MTLS_URL 時不做其他強制。'optional_no_ca' 要求憑證但不依 CA 驗證（僅供診斷，並非真正的保護），未設定 MTLS_URL 時同樣不做強制。明文 HTTP 依 MTLS_HTTP_POLICY 處理。"
       },
       "MTLS_URL": {
         "label": "mTLS URL",
-        "help": "與請求 URI 比對的正規表示式,僅對比對成功的路徑要求提供有效用戶端憑證(僅限 HTTP)。請將 MTLS_VERIFY_CLIENT 設為 optional,以便未比對到的路徑也能完成交握;實際強制執行按請求在 Lua 中進行。無效的正規表示式會按拒絕處理(比對成功的請求會被拒絕並記錄日誌),而不是被悄悄放行。多個路徑可使用帶編號的欄位(MTLS_URL_1、MTLS_URL_2)。留空則對整個網站強制啟用 mTLS。"
+        "help": "比對正規化請求 URI 的正規表示式，區分大小寫（用 (?i) 忽略），應錨定到目錄：索引重新導向會繞過錨定到檔名的規則。僅在符合的路徑要求有效的用戶端憑證（僅 HTTP）：請將 MTLS_VERIFY_CLIENT 設為 optional。在白名單之前執行（PLUGINS_ORDER_ACCESS）。無效的正規表示式會在啟動時回報並拒絕存取。多個路徑：MTLS_URL_1、MTLS_URL_2。留空：不設路徑規則（整站保護需要 MTLS_VERIFY_CLIENT=on）。"
+      },
+      "MTLS_HTTP_POLICY": {
+        "label": "HTTP 原則",
+        "help": "對應由 mTLS 保護的明文 HTTP 請求的處理：MTLS_VERIFY_CLIENT 為 on 時為所有路徑，否則為 MTLS_URL 路徑（optional 或 optional_no_ca 且無 MTLS_URL 時不處理）。'redirect' 重新導向到 HTTPS（沒有可用的 Host 時拒絕），'deny' 拒絕，'allow' 在整站模式下照舊提供服務（MTLS_URL 路徑仍被拒絕）。SSL 外掛的 HTTPS 重新導向優先，屬於求解器的 ACME HTTP-01 質詢不受影響。"
+      },
+      "MTLS_COUNT_BAD_BEHAVIOR": {
+        "label": "將 mTLS 失敗計入 Bad Behavior",
+        "help": "讓 Bad Behavior 統計由 mTLS 本身造成的失敗：用戶端憑證缺少或無效時 nginx 回傳的 400，以及 mTLS 拒絕（路徑規則、HTTP 原則）。設為 no 時，用戶端不會僅因沒有有效憑證而被封鎖；該服務的其他 400 錯誤仍會計數。"
       },
       "MTLS_VERIFY_DEPTH": {
         "label": "驗證深度",
@@ -31,7 +47,15 @@
       },
       "MTLS_CRL": {
         "label": "用戶端 CRL 路徑",
-        "help": "憑證撤銷清單(PEM)的選用絕對路徑。留空可跳過 CRL 檢查。"
+        "help": "選用的憑證撤銷清單（PEM）路徑，須可由 Worker 讀取；Worker 會驗證、快取並發佈到每個執行個體（優先順序 'file'）。nginx 要求鏈中每個簽發憑證的 CA（包括根 CA）都提供 CRL，並拒絕 CRL 已過期的鏈上所有用戶端。新的 CRL 或變更的 CA 憑證包會捨棄執行個體快取的 TLS 工作階段。留空則不檢查 CRL。"
+      },
+      "MTLS_CRL_PRIORITY": {
+        "label": "用戶端 CRL 優先順序",
+        "help": "CRL 的來源：檔案路徑或 base64/PEM 資料（file 或 data）。"
+      },
+      "MTLS_CRL_DATA": {
+        "label": "用戶端 CRL 資料（base64/純文字）",
+        "help": "base64 或純文字 PEM 格式的 CRL（優先順序 'data'）。"
       }
     }
   }

@@ -38,6 +38,7 @@
   "ssl_certificate_default": ["customcert", "letsencrypt"],
   "access": [
     "ssl",
+    "mtls",
     "whitelist",
     "letsencrypt",
     "blacklist",

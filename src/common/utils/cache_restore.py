@@ -1,9 +1,9 @@
 """Recoverable, same-filesystem replacement of cached directories.
 
 Ported from dev `63a7f6a4d`. The mTLS half of that commit (`restore_mtls_cache`) is deliberately
-absent: 1.7 has no `core/mtls/jobs/` at all -- the centralized-certificates chantier turned
-`MTLS_CA_CERTIFICATE` into a path, so there is no `client-cert` job and no `mtls` cache pair to
-recover. Everything else applies as-is, because the loss it prevents is 1.7's too: `restore_cache`
+absent: the `mtls/client-cert` job publishes its CA/CRL pair with `Job.cache_files` and withdraws it
+with `Job.del_caches`, which `repair_interrupted_sets` already covers, so no mtls-specific recovery
+is needed. Everything else applies as-is, because the loss it prevents is 1.7's too: `restore_cache`
 and the scheduler's `generate_caches` both `rmtree()` a cache directory and only then extract into
 it, so an extraction that fails -- or a process killed between the two -- leaves the plugin with an
 EMPTY directory and no way back. For Let's Encrypt that is the accounts, archives and live

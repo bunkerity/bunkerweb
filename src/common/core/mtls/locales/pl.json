@@ -9,17 +9,33 @@
         "label": "Użyj mutual TLS",
         "help": "Włącz uwierzytelnianie klienta za pomocą mutual TLS."
       },
+      "MTLS_CA_CERTIFICATE_PRIORITY": {
+        "label": "Priorytet pakietu CA klienta",
+        "help": "Źródło pakietu CA klienta: ścieżka pliku lub dane base64/PEM (file albo data)."
+      },
       "MTLS_CA_CERTIFICATE": {
         "label": "Pakiet CA klienta",
-        "help": "Bezwzględna ścieżka do zaufanego pakietu CA klienta (PEM). Wymagane, gdy MTLS_VERIFY_CLIENT jest ustawione na on lub optional."
+        "help": "Ścieżka do zaufanego pakietu CA klienta (PEM), czytelna dla Workera, który go sprawdza, buforuje i rozsyła do każdej instancji (priorytet 'file'). Wymagana, gdy MTLS_VERIFY_CLIENT ma wartość on lub optional."
+      },
+      "MTLS_CA_CERTIFICATE_DATA": {
+        "label": "Dane pakietu CA klienta (base64/tekst)",
+        "help": "Pakiet CA klienta w base64 lub jako tekstowy PEM (priorytet 'data')."
       },
       "MTLS_VERIFY_CLIENT": {
         "label": "Tryb weryfikacji klienta",
-        "help": "Tryb weryfikacji klienta. 'on' wymaga ważnego certyfikatu, 'optional' przepuszcza żądania, gdy nie przedstawiono certyfikatu, a 'optional_no_ca' pomija walidację CA (tylko do diagnostyki, nie stanowi realnej ochrony)."
+        "help": "Tryb weryfikacji klienta. 'on' wymaga ważnego certyfikatu przy każdym żądaniu HTTPS. 'optional' prosi o certyfikat, odrzuca nieprawidłowy i bez MTLS_URL nie wymusza nic więcej. 'optional_no_ca' prosi o certyfikat bez sprawdzania go względem CA (tylko diagnostyka, nie jest to prawdziwa ochrona) i bez MTLS_URL również nic nie wymusza. Zwykły HTTP podlega MTLS_HTTP_POLICY."
       },
       "MTLS_URL": {
         "label": "URL mTLS",
-        "help": "Wyrażenie regularne dopasowywane do URI żądania, aby wymagać ważnego certyfikatu klienta tylko na pasujących ścieżkach (tylko HTTP). Ustaw MTLS_VERIFY_CLIENT na optional, aby uzgadnianie (handshake) kończyło się powodzeniem dla niepasujących ścieżek; egzekwowanie działa dla każdego żądania w Lua. Nieprawidłowe wyrażenie regularne działa fail-closed (pasujące żądania są odrzucane i logowane) zamiast być po cichu dopuszczane. Użyj ponumerowanych slotów dla kilku ścieżek (MTLS_URL_1, MTLS_URL_2). Pozostaw puste, aby wymusić mTLS na całej witrynie."
+        "help": "Regex dla znormalizowanego URI żądania, z rozróżnianiem wielkości liter ((?i), aby ignorować), zakotwiczony na katalogu: przekierowanie na plik indeksu omija regułę zakotwiczoną na nazwie pliku. Wymaga ważnego certyfikatu klienta tylko na pasujących ścieżkach (tylko HTTP): ustaw MTLS_VERIFY_CLIENT na optional. Działa przed białą listą (PLUGINS_ORDER_ACCESS). Błędny regex jest zgłaszany przy starcie i blokuje dostęp. Kilka ścieżek: MTLS_URL_1, MTLS_URL_2. Puste: brak reguł ścieżek (cała witryna wymaga MTLS_VERIFY_CLIENT=on)."
+      },
+      "MTLS_HTTP_POLICY": {
+        "label": "Polityka HTTP",
+        "help": "Co zrobić z żądaniem zwykłego HTTP, które mTLS powinien chronić: wszystkie ścieżki przy MTLS_VERIFY_CLIENT=on, w pozostałych przypadkach ścieżki MTLS_URL (nic przy optional lub optional_no_ca bez MTLS_URL). 'redirect' przekierowuje na HTTPS (odmowa bez użytecznego Host), 'deny' odrzuca, 'allow' obsługuje jak dawniej w trybie całej witryny (ścieżki MTLS_URL nadal są blokowane). Przekierowanie HTTPS wtyczki SSL ma pierwszeństwo, a wyzwania ACME HTTP-01 obsługiwane przez solver nie są ruszane."
+      },
+      "MTLS_COUNT_BAD_BEHAVIOR": {
+        "label": "Licz błędy mTLS w Bad Behavior",
+        "help": "Pozwala Bad Behavior liczyć błędy powodowane przez sam mTLS: 400 z nginx przy braku lub nieprawidłowym certyfikacie klienta oraz odmowy mTLS (reguła ścieżki, polityka HTTP). Przy no klient bez ważnego certyfikatu nigdy nie jest banowany tylko z tego powodu; inne błędy 400 usługi nadal się liczą."
       },
       "MTLS_VERIFY_DEPTH": {
         "label": "Głębokość weryfikacji",
@@ -31,7 +47,15 @@
       },
       "MTLS_CRL": {
         "label": "Ścieżka CRL klienta",
-        "help": "Opcjonalna bezwzględna ścieżka do listy unieważnionych certyfikatów (PEM). Pozostaw puste, aby pominąć sprawdzanie CRL."
+        "help": "Opcjonalna ścieżka do listy unieważnień (PEM), czytelna dla Workera, który ją sprawdza, buforuje i rozsyła do każdej instancji (priorytet 'file'). nginx wymaga CRL od każdego CA wystawiającego certyfikat w łańcuchu, łącznie z głównym, i odrzuca wszystkich klientów łańcucha, którego CRL wygasła. Nowa CRL lub zmieniony pakiet CA usuwa zbuforowane sesje TLS instancji. Puste: bez sprawdzania CRL."
+      },
+      "MTLS_CRL_PRIORITY": {
+        "label": "Priorytet CRL klienta",
+        "help": "Źródło CRL: ścieżka pliku lub dane base64/PEM (file albo data)."
+      },
+      "MTLS_CRL_DATA": {
+        "label": "Dane CRL klienta (base64/tekst)",
+        "help": "CRL w base64 lub jako tekstowy PEM (priorytet 'data')."
       }
     }
   }

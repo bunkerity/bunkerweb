@@ -81,6 +81,7 @@ class TestShippedManifests:
     """
 
     EXPECTED = {
+        "mtls": "client-cert",
         "realip": "realip-download",
         "reverseproxy": "trusted-cert",
     }
@@ -112,7 +113,7 @@ class TestShippedManifests:
                 continue
             for job_file in sorted((manifest.parent / "jobs").glob("*.py")) if (manifest.parent / "jobs").is_dir() else []:
                 if job_file.stem in {n.replace("-", "_") for n in declared} or job_file.stem in declared:
-                    # Comment lines dropped: both of these files carry a comment saying the
+                    # Comment lines dropped: some jobs carry a comment saying the
                     # hand-rolled call was REMOVED in favour of the flag, and matching that would
                     # make this test assert the opposite of what it is for.
                     code = "\n".join(line for line in job_file.read_text(encoding="utf-8").splitlines() if not line.lstrip().startswith("#"))
