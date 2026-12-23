@@ -65,7 +65,7 @@ SET_MANIFEST = "MANIFEST.json"
 # so a holder that does not let go inside this is stuck, and the waiter takes its safe path instead of waiting on it.
 STATE_LOCK_WAIT = 30.0
 # How long a writer waits for `publication_lock`. The holder spends it sending, reloading and (for the instances that refused)
-# putting files back, with a 45 s readiness wait on top and the cache publication lock (up to 600 s) in the worst case; a
+# putting files back, with a readiness wait of up to 120 s on top and the cache publication lock (up to 600 s) in the worst case; a
 # writer that waited longer than this finds the other one stuck, and does nothing to the instances rather than interleave.
 PUBLICATION_WAIT = 600.0
 # A capture directory (`.capture-*`) holds a lock of its own for as long as its writer needs it: see `open_capture`.

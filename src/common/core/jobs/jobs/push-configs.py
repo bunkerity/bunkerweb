@@ -104,9 +104,8 @@ LOCK_TTL = 1800  # matches Celery task_time_limit
 INSTANCE_PUSH_TIMEOUT = (5, 60)
 # The floor of the reload budget (kept in step with src/worker/tasks.py); `_trigger_reload` sizes the wait with `reload_timeout`.
 RELOAD_TIMEOUT = (5, 30)
-# After a reload that only failed to CONFIRM, how long to keep asking the instance whether that generation became ready on
-# its own, and how often (one implementation, shared with the worker's job-driven cache push): see `reload_confirmation`.
-READINESS_WAIT = reload_confirmation.READINESS_WAIT
+# After a reload that only failed to CONFIRM, how often to ask the instance whether that generation became ready on its
+# own (one implementation, shared with the worker's job-driven cache push): see `reload_confirmation` for how long.
 READINESS_POLL = reload_confirmation.READINESS_POLL
 # Full render, push and reload attempts that may fail for ONE unchanged set of pending changes before the job stops
 # repeating them (counted on the job broker, see `_retries_exhausted`), and how long that memory lives.
@@ -875,6 +874,10 @@ def _service_count() -> int:
     return len(getenv("SERVER_NAME", "").split())
 
 
+# The read timeout the last reload of this run declared: services can be removed while it runs, and a count read again would shorten the wait.
+_DECLARED = {"read_timeout": 0}
+
+
 def _trigger_reload(api_caller: ApiCaller) -> tuple[bool, dict]:
     """Reload every instance. Returns ``(all_ok, {host: answer})``; an unreachable instance has no answer.
 
@@ -884,6 +887,7 @@ def _trigger_reload(api_caller: ApiCaller) -> tuple[bool, dict]:
     LOGGER.info(f"Reloading {len(api_caller.apis)} instance(s) (test={test}) ...")
     # The read timeout is also declared to the instance, which sizes its own answer budget from it.
     read_timeout = reload_timeout(_service_count(), environ, RELOAD_TIMEOUT, LOGGER)
+    _DECLARED["read_timeout"] = read_timeout[1]
     sent, responses = api_caller.send_to_apis("POST", f"/reload?test={test}&read_timeout={int(read_timeout[1])}", timeout=read_timeout, response=True)
     responses = responses or {}
     hosts = [_host_of(api) for api in api_caller.apis]
@@ -951,7 +955,8 @@ def _generations_became_ready(api_caller: ApiCaller, responses: dict, *, probe=N
         api_caller.apis,
         responses,
         probe=probe or _generation_ready,
-        wait=READINESS_WAIT if wait is None else wait,
+        read_timeout=_DECLARED["read_timeout"],
+        wait=wait,
         poll=READINESS_POLL if poll is None else poll,
         clock=clock,
         pause=pause,

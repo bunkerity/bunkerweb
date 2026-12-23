@@ -121,8 +121,10 @@ class Round(Push):
 
         monkeypatch.setattr(TASKS, "getaddrinfo", resolve, raising=False)
         monkeypatch.setattr(TASKS, "new_socket", LocalAddressesOnly, raising=False)
-        monkeypatch.setitem(_CONFIRMATION, "READINESS_WAIT", 0.3)
-        monkeypatch.setitem(_CONFIRMATION, "READINESS_POLL", 0.05)
+        # A clock of its own: the wait lasts at least the declared read timeout (30 s), which no test sits through.
+        now = [0.0]
+        monkeypatch.setitem(_CONFIRMATION, "monotonic", lambda: now[0])
+        monkeypatch.setitem(_CONFIRMATION, "sleep", lambda seconds: now.__setitem__(0, now[0] + seconds))
         monkeypatch.setitem(_CONFIRMATION, "generation_ready", lambda api, generation, budget=None: _host(api) in ready)
 
     def _send_files(self, path, endpoint, **kwargs):
@@ -169,6 +171,33 @@ def test_the_late_confirmation_asks_for_the_generation_the_reload_named_and_only
     assert asked == [("http://bw-1:5000", "7:1:1000.5")], "only the confirmation timeout asks about a generation"
     assert push.cache_of(one) == {"job.txt": "new"}
     assert push.cache_of(two) is None, "the readiness reply proves nothing about what bw-2 runs: its record stays pending, no recovery copy is claimed"
+
+
+def test_the_late_confirmation_lasts_as_long_as_the_read_timeout_declared_to_the_instance(tmp_path, monkeypatch):
+    instance = _instance("bw-1")
+    push = Round(tmp_path, monkeypatch, [instance])
+    _state(push.root, instance, cache="old")
+    push.responses["bw-1"] = SLOW
+    now = [0.0]
+    monkeypatch.setenv("RELOAD_MIN_TIMEOUT", "90")
+    monkeypatch.setitem(_CONFIRMATION, "monotonic", lambda: now[0])
+    monkeypatch.setitem(_CONFIRMATION, "sleep", lambda seconds: now.__setitem__(0, now[0] + seconds))
+    monkeypatch.setitem(_CONFIRMATION, "generation_ready", lambda api, generation, budget=None: now[0] >= 60)
+    push.run()  # no RuntimeError: ready at 60 s, inside the 90 s
+    assert now[0] == 60
+    assert push.cache_of(instance) == {"job.txt": "new"}
+    assert push.put_back == []
+
+
+def test_a_refused_reload_is_not_waited_on(monkeypatch):
+    api = type("Api", (), {"endpoint": "http://bw-1:5000"})()
+
+    def never(*args, **kwargs):
+        raise AssertionError("a refusal is final: nothing to ask, nothing to wait for")
+
+    monkeypatch.setitem(_CONFIRMATION, "sleep", never)
+    refused = {"status": "error", "msg": "config check failed: nginx: [emerg] bogus", "generation": "7:1:1000.5"}
+    assert _CONFIRMATION["hosts_confirmed_late"]([api], {"bw-1": refused}, probe=never) == []
 
 
 # ── (n) a reload that was refused, or never confirmed ────────────────────────────────────────────────────────────────

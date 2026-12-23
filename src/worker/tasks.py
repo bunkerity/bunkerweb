@@ -903,11 +903,11 @@ class ReloadLease:
             return False
 
 
-def _settle_late_reloads(apis, lease: "ReloadLease", responses: dict, logger) -> tuple[bool, dict]:
+def _settle_late_reloads(apis, lease: "ReloadLease", responses: dict, logger, read_timeout: int = 0) -> tuple[bool, dict]:
     """Decide a reload that only failed to CONFIRM the way a full push does: from the generation that became ready.
 
-    An instance whose answer is the confirmation timeout and names its generation is asked, within `READINESS_WAIT`
-    (`reload_confirmation`, the function `push-configs` uses), whether that generation published readiness afterwards. If it
+    An instance whose answer is the confirmation timeout and names its generation is asked, within the longer of `READINESS_WAIT`
+    and `read_timeout` (`reload_confirmation`, the function `push-configs` uses), whether that generation published readiness afterwards. If it
     did, its answer becomes a success: the reload counts, its banner entry clears and its recovery state is kept. If it did not
     inside the budget, nothing changes: it is neither confirmed nor refused, and `_keep_cache_recovery` treats it as not
     taken (the accepted cache goes back on its disk). That is the safe side: the disk then only ever holds a cache that was
@@ -917,7 +917,7 @@ def _settle_late_reloads(apis, lease: "ReloadLease", responses: dict, logger) ->
     waiting = any(isinstance(a, dict) and a.get("status") != "success" and is_unconfirmed_reply(a.get("msg")) for a in responses.values())
     if not waiting:
         return False, responses
-    # The wait can be 45 s long: the holder keeps its lock for it (renewed by token, never a key that is someone else's). A lease that
+    # The wait can be 120 s long: the holder keeps its lock for it (renewed by token, never a key that is someone else's). A lease that
     # cannot be shown to be this round's is not waited on: nothing is settled, which is the 'not confirmed' side (the accepted cache goes
     # back on the disk of those instances, the owed retry decides the new one).
     try:
@@ -926,7 +926,7 @@ def _settle_late_reloads(apis, lease: "ReloadLease", responses: dict, logger) ->
         logger.warning(f"Not asking whether the new generation became ready: {exc}")
         return False, responses
     logger.warning("The reload was not confirmed in time; asking the instances whether the new generation became ready")
-    late = hosts_confirmed_late(apis.apis, responses, logger=logger)
+    late = hosts_confirmed_late(apis.apis, responses, read_timeout=read_timeout, logger=logger)
     settled = responses.copy()
     for host in late:
         logger.info(f"The new generation of {host} became ready after the confirmation window; keeping it")
@@ -1566,7 +1566,7 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
                     reloaded = reloaded and _all_took(apis, reload_responses)
                     if not reloaded:
                         # Decided like a full push decides it: from the generation that became ready, before the copy is dropped.
-                        reloaded, reload_responses = _settle_late_reloads(apis, lease, reload_responses, logger)
+                        reloaded, reload_responses = _settle_late_reloads(apis, lease, reload_responses, logger, read_timeout[1])
                     record_reload_responses(get_worker_db(), reload_responses, fleet=True, logger=logger)
                     # Per instance, before the raise below: the ones that took the reload run the new cache even if another did
                     # not, and the ones that did not have the last accepted cache put back on their disk.

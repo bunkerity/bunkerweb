@@ -107,6 +107,33 @@ def test_a_generation_that_never_becomes_ready_is_given_up_after_the_bounded_wai
     assert 45 <= waited <= 48, "the wait is bounded by READINESS_WAIT, not open ended"
 
 
+def _declared_wait(monkeypatch, ready_at):
+    """The job's own wait (no `wait=` given) after a reload that declared 90 s, for 30 services of which 25 are gone since."""
+    monkeypatch.delenv("RELOAD_MIN_TIMEOUT", raising=False)
+    counts = iter([30, 5, 5])
+    monkeypatch.setattr(PUSH, "_service_count", lambda: next(counts))
+    caller = _caller(["bw-1"])
+    caller.send_to_apis = lambda *args, **kwargs: (False, {"bw-1": SLOW})
+    _, responses = PUSH._trigger_reload(caller)
+    clock = Clock()
+    ready = PUSH._generations_became_ready(
+        caller,
+        responses,
+        probe=lambda api, generation, budget=None: ready_at is not None and clock.now >= ready_at,
+        clock=clock,
+        pause=clock.pause,
+    )
+    return ready, clock.now
+
+
+def test_a_generation_ready_after_45_seconds_is_kept_while_the_declared_read_timeout_lasts(monkeypatch):
+    assert _declared_wait(monkeypatch, 60) == (True, 60)
+
+
+def test_a_generation_that_never_becomes_ready_is_given_up_at_the_declared_read_timeout(monkeypatch):
+    assert _declared_wait(monkeypatch, None) == (False, 90)
+
+
 def test_an_instance_that_names_no_generation_is_not_trusted():
     """An older instance answers the timeout without a generation: nothing to ask about, so restore as before."""
     answer = {"status": "error", "msg": SLOW["msg"]}

@@ -18,7 +18,8 @@ from reload_outcome import is_not_attempted_reply, is_unconfirmed_reply  # type:
 
 # How long to keep asking the instance whether that generation became ready on its own, and how often. A generation that is
 # accepted but slow publishes readiness after the reload answered (measured up to 30 s late on a loaded host); one that never
-# does is restored, as is one nginx never accepted.
+# does is restored, as is one nginx never accepted. The wait is the longer of this and the read timeout declared to the instance
+# (`job_env.reload_timeout`, at most 120 s): a fleet large enough to need a longer reload answer also has slower new workers.
 READINESS_WAIT = 45
 READINESS_POLL = 3
 
@@ -85,7 +86,7 @@ def _wait_for_readiness(pending: dict, *, probe, wait, poll, clock, pause, logge
     return ready
 
 
-def generations_became_ready(apis, responses: dict, *, probe=None, wait=None, poll=None, clock=None, pause=None, logger=None) -> bool:
+def generations_became_ready(apis, responses: dict, *, read_timeout=0, probe=None, wait=None, poll=None, clock=None, pause=None, logger=None) -> bool:
     """Whether EVERY instance whose reload failed only to confirm later published readiness for THAT reload (a full push).
 
     All or nothing, as the full push restores everything or keeps everything. A host that never attempted its reload has no
@@ -104,7 +105,7 @@ def generations_became_ready(apis, responses: dict, *, probe=None, wait=None, po
     ready = _wait_for_readiness(
         pending,
         probe=probe or generation_ready,
-        wait=READINESS_WAIT if wait is None else wait,
+        wait=max(READINESS_WAIT, read_timeout) if wait is None else wait,
         poll=READINESS_POLL if poll is None else poll,
         clock=clock or monotonic,
         pause=pause or sleep,
@@ -113,7 +114,7 @@ def generations_became_ready(apis, responses: dict, *, probe=None, wait=None, po
     return len(ready) == len(pending)
 
 
-def hosts_confirmed_late(apis, responses: dict, *, probe=None, wait=None, poll=None, clock=None, pause=None, logger=None) -> list:
+def hosts_confirmed_late(apis, responses: dict, *, read_timeout=0, probe=None, wait=None, poll=None, clock=None, pause=None, logger=None) -> list:
     """The hosts whose reload failed only to confirm in time and whose generation became ready afterwards (a job-driven push).
 
     Per host, because that push keeps each instance's recovery state on its own answer. Only an answer that is the
@@ -133,7 +134,7 @@ def hosts_confirmed_late(apis, responses: dict, *, probe=None, wait=None, poll=N
     ready = _wait_for_readiness(
         pending,
         probe=probe or generation_ready,
-        wait=READINESS_WAIT if wait is None else wait,
+        wait=max(READINESS_WAIT, read_timeout) if wait is None else wait,
         poll=READINESS_POLL if poll is None else poll,
         clock=clock or monotonic,
         pause=pause or sleep,

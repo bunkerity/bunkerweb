@@ -528,6 +528,7 @@
 - [SECURITY] `misc`/`templates`: cap plugin and template archive extraction at 1 GiB / 50,000 members, closing a decompression-bomb path the existing path-traversal guard did not cover.
 - [BUGFIX] `jobs`: `download-plugins` now fails instead of silently continuing when a downloaded plugin archive cannot be extracted.
 - [BUGFIX] `bunkerweb`: an unclean stop (a crash, a `SIGKILL`) could leave the internal API Unix socket behind, and NGINX then refused to start because it could not bind over the stale file; the socket is now removed before NGINX starts.
+- [BUGFIX] `bunkerweb`, `worker`: a reload that was not confirmed in time is no longer given up after a fixed 45 seconds: the new workers are waited for as long as the reload read timeout declared to the instance (45 to 120 seconds) before the previous configuration is restored.
 - [FEATURE] `ui`: a catalogue plugin release is no longer marked incompatible just because it lists no exact match for the running BunkerWeb version. A release with no compatibility entry for its line is now treated as compatible, and so is one whose newest listed version is older than what's actually running — the common case right after a new BunkerWeb release, before the catalogue has caught up.
 - [FEATURE] `templates`: templates can now be exported to a file and imported back, from the web UI and the API.
 - [FEATURE] `plugins`: catalogue plugins gained Update and Remove actions in the web UI; updating one used to mean removing and reinstalling it by hand.
