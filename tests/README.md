@@ -209,12 +209,14 @@ Linux stack refuses to start. `TESTS_REDIS_PORT` overrides it; the scripts go th
 
 Running specs back to back locally is where CI and a workstation diverge. CI gives every spec
 a fresh runner; here they share one Docker daemon, and the SQLite database lives in the
-`bw-storage` volume, which `start.sh` creates outside any compose project — so `down -v`
-never touches it. `cleanup_stack` removes it on a full clean for that reason. If you drive the
-scripts by hand rather than through `test.sh`, remove it yourself between specs
-(`docker volume rm -f bw-storage`), or the next stack boots on the previous spec's global
-settings: a run that set `REDIS_HOST=valkey` leaves the following API answering 500 to every
-`/ping` while it waits on a container that is gone.
+`bw-storage` volume, which `start.sh` creates outside any compose project — so Docker Compose 5
+refuses to delete it on `down -v`. `build.sh` therefore removes it before each Docker or
+Autoconf spec, and `cleanup_stack` after it and on a `full_clean` (a restart inside a spec
+keeps it). `build.sh` also removes `bw-data`, the database server volume that a killed run
+leaves behind. If you call `start.sh` by hand instead,
+remove it yourself between specs (`docker volume rm -f bw-storage`), or the next stack boots on
+the previous spec's global settings and bans: a run that set `REDIS_HOST=valkey` leaves the
+following API answering 500 to every `/ping` while it waits on a container that is gone.
 
 Once a stack is up, you can drive narrower loops:
 

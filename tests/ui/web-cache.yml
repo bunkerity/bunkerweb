@@ -19,21 +19,31 @@ actions:
         next_page: "web-cache"
         username: "admin"
         password: "P@ssw0rd"
-      # Panels are components/card.html, whose title is an <h5 class="card-title">.
+      # What each instance holds is the "Instances" card: one row per instance, here the one that answered with its storage
       assert_status:
         type: find
-        selector: '//h5[contains(text(), "Instance storage")]'
+        selector: '//div[@id="web-cache-instances"]//tbody/tr[@data-wc-state="available" or @data-wc-state="empty"]'
+      # Panels are components/card.html, whose title is an <h5 class="card-title">.
       assert_metrics:
         type: find
         selector: '//h5[contains(text(), "Aggregate hit / miss distribution")]'
-      # "Purge all" is destructive, so the danger-zone button only opens a confirmation modal --
-      # the POST is the modal's own submit.
+      # "Purge all" is destructive, so the danger-zone button only opens a dialog that asks for the phrase -- the POST goes
+      # once it is typed and confirmed.
       purge_all:
         type: click
         selector: '//div[contains(@class, "web-cache-danger")]//button[normalize-space()="Purge all"]'
+      purge_all_locked:
+        type: find
+        selector: '//button[contains(@class, "bw-confirm-submit") and @disabled]'
+      purge_all_phrase:
+        type: send_keys
+        by: "id"
+        selector: "bw-confirm-input"
+        value: "purge all"
+        sleep: 1.0
       purge_all_confirm:
         type: click
-        selector: '//div[@id="purge-all"]//button[@type="submit"]'
+        selector: '//button[contains(@class, "bw-confirm-submit")]'
         sleep: 0.5
       # Matching only "Web cache purged" passed on the partial branch too -- routes/web_cache.py
       # flashes "Web cache purged on N instance(s); ..." as a *warning* when instances are

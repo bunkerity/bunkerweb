@@ -14,6 +14,7 @@ from .tabs import handle_switch_tab as switch_tab_handle, handle_close_tab as cl
 from .configs import handle_config_flow as config_flow_handle
 from .instances import handle_instance_create as instance_create_handle, handle_instance_delete as instance_delete_handle
 from .services import handle_service_flow as service_flow_handle
+from .modsec import handle_modsec as modsec_handle
 
 __all__ = [
     "setup_handle",
@@ -31,4 +32,5 @@ __all__ = [
     "instance_create_handle",
     "instance_delete_handle",
     "service_flow_handle",
+    "modsec_handle",
 ]

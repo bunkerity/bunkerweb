@@ -197,7 +197,7 @@ def handle(LOGGER: Logger, ctx, step_data: Any) -> str:
         lets_encrypt_custom_profile_input.send_keys(step_data.lets_encrypt_custom_profile)
     LOGGER.info(f"🦊 Using Let's Encrypt custom profile: {step_data.lets_encrypt_custom_profile}")
 
-    assert_button_click(LOGGER, driver, "advanced-settings-toggle", By.ID)
+    assert_button_click(LOGGER, driver, "sw-acc-head-advanced", By.ID)
     sleep(2)
 
     if step_data.ui_host is not None:

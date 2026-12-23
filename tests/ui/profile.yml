@@ -40,7 +40,7 @@ actions:
         value: "P@ssw0rd"
       confirm_change:
         type: access_page
-        selector: '//form[@autocomplete="off" and @action="/profile/edit"]//button[@type="submit" and normalize-space()="Save Changes"]'
+        selector: '//form[@autocomplete="off" and @action="/profile/edit"]//button[@type="submit" and normalize-space()="Update password"]'
         page: "login"
       access_profile_1:
         type: access
@@ -53,6 +53,23 @@ actions:
         username: "admin"
         password: "P@ssw0rd1"
         sleep: 2.0
+      # Since 1.7 `logout` ends the session, so the list only holds sessions still open: open two more without logging out.
+      # Before 2FA is enabled (each login would then need its own code) and after the password change (which revokes the others)
+      login_other_device_1:
+        type: login
+        username: "admin"
+        password: "P@ssw0rd1"
+        new_device: true
+        sleep: 2.0
+      login_other_device_2:
+        type: login
+        username: "admin"
+        password: "P@ssw0rd1"
+        new_device: true
+        sleep: 2.0
+      access_profile_other_device:
+        type: access
+        page: "profile"
       access_security_tab_1:
         type: click
         selector: '//button[@aria-controls="navs-pills-pane-security"]'
@@ -77,36 +94,37 @@ actions:
         type: find
         selector: '//form[@action="/profile/totp-disable"]'
         sleep: 5.0
+      # The codes are shown masked: each element draws dots and keeps the code in data-code
       save_recovery_code_1:
         type: save_data
-        selector: '(//div[contains(@class, "recovery-code")])[1]'
+        selector: '(//div[@id="profile-recovery-codes"]//div[contains(@class, "recovery-code")])[1]'
         key: "recovery_code_1"
-        text: true
+        attribute: "data-code"
       save_recovery_code_2:
         type: save_data
-        selector: '(//div[contains(@class, "recovery-code")])[2]'
+        selector: '(//div[@id="profile-recovery-codes"]//div[contains(@class, "recovery-code")])[2]'
         key: "recovery_code_2"
-        text: true
+        attribute: "data-code"
       save_recovery_code_3:
         type: save_data
-        selector: '(//div[contains(@class, "recovery-code")])[3]'
+        selector: '(//div[@id="profile-recovery-codes"]//div[contains(@class, "recovery-code")])[3]'
         key: "recovery_code_3"
-        text: true
+        attribute: "data-code"
       save_recovery_code_4:
         type: save_data
-        selector: '(//div[contains(@class, "recovery-code")])[4]'
+        selector: '(//div[@id="profile-recovery-codes"]//div[contains(@class, "recovery-code")])[4]'
         key: "recovery_code_4"
-        text: true
+        attribute: "data-code"
       save_recovery_code_5:
         type: save_data
-        selector: '(//div[contains(@class, "recovery-code")])[5]'
+        selector: '(//div[@id="profile-recovery-codes"]//div[contains(@class, "recovery-code")])[5]'
         key: "recovery_code_5"
-        text: true
+        attribute: "data-code"
       save_recovery_code_6:
         type: save_data
-        selector: '(//div[contains(@class, "recovery-code")])[6]'
+        selector: '(//div[@id="profile-recovery-codes"]//div[contains(@class, "recovery-code")])[6]'
         key: "recovery_code_6"
-        text: true
+        attribute: "data-code"
       logout:
         type: access
         url: "%BASE_URL%/logout"
@@ -126,7 +144,7 @@ actions:
         sleep: 2.0
       assert_three_sessions:
         type: find
-        selector: '(//div[contains(@class, "card-transition")])[position() <= 3 and count(//div[contains(@class, "card-transition")]) = 3]'
+        selector: '//tbody[@id="sessions-page-content"][count(tr) = 3]'
 
       # Use recovery code
       logout_1:

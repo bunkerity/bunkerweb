@@ -228,6 +228,15 @@ def assert_alert_message(logger: Logger, driver, message: str):
 PAGE_LOAD_TIMEOUT_SECONDS = 180
 
 
+def open_row_menu(logger: Logger, driver, control: str, icon: str) -> str:
+    """A row keeps two actions and puts the others in its "⋯" menu (components/row-actions.js). Opens the menu of the row
+    holding `control` (XPath of its own, now hidden, button or link) and returns the XPath of the menu item carrying `icon`:
+    the icon tells the items apart without depending on the language."""
+    row = f"//tr[.{control}]"
+    assert_button_click(logger, driver, f'{row}//button[contains(@class, "row-more")]')
+    return f'{row}//*[contains(@class, "bw-ra-item")][i[contains(@class, "{icon}")]]'
+
+
 def on_page(driver, name: str) -> bool:
     """Is the browser on the `name` page?
 
@@ -281,6 +290,20 @@ def access_page(logger: Logger, driver, button: Union[bool, str, WebElement], na
 
     if message:
         logger.info(f"🦊 {name.title()} page loaded successfully")
+
+
+def wait_out_loading(logger: Logger, driver) -> None:
+    """Wait out the /loading page a save goes through. It redirects itself once the scheduler has applied the change; a step
+    that starts while the browser is still on it navigates away, killing the redirect, and reads a list not yet updated."""
+    sleep(1)
+    current_time = datetime.now()
+    while on_page(driver, "loading") and current_time + timedelta(seconds=PAGE_LOAD_TIMEOUT_SECONDS) > datetime.now():
+        sleep(1)
+    if on_page(driver, "loading"):
+        logger.error("🦊 The save never left the loading page, exiting ...")
+        driver.save_screenshot("error.png")
+        exit(1)
+    sleep(2)
 
 
 def wait_for_service(logger: Logger, service: str = "www.example.com"):

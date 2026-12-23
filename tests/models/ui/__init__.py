@@ -68,5 +68,6 @@ from .update import *  # noqa: F401, F403
 from .access import Access  # noqa: F401
 from .close_tab import Close_Tab  # noqa: F401
 from .login import Login  # noqa: F401
+from .modsec import Modsec  # noqa: F401
 from .setup import Setup  # noqa: F401
 from .switch_tab import Switch_Tab  # noqa: F401

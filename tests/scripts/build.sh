@@ -76,6 +76,8 @@ if [ "$integration" == "Swarm" ] ; then
   sed_in_place 's/^192\.168\.0\.\([0-9]*\) \(.*\.bw-services\)$/#swarm-arm 192.168.0.\1 \2/' tests/misc/conf/dnsmasq.hosts
 fi
 
+drop_storage_volume bw-storage bw-data || exit 1
+
 log "BUILD" "ℹ️ " "💽 Starting redis server ..."
 robust_docker_pull "tests/misc/docker/redis.yml" "redis"
 # shellcheck disable=SC2181

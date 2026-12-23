@@ -15,6 +15,10 @@ def handle(LOGGER: Logger, ctx, step_data: Any) -> None:
     driver = ctx.driver
     base_url = ctx.base_url
 
+    if step_data.new_device:
+        driver.delete_all_cookies()
+        driver.get(f"{base_url}/login")
+
     if "/login" not in driver.current_url:
         driver.get(f"{base_url}/login")
         sleep(0.3)

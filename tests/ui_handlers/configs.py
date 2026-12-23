@@ -8,7 +8,7 @@ from typing import Any, List
 from selenium.webdriver.common.by import By
 from selenium.webdriver.remote.webelement import WebElement
 
-from utils.ui import access_page, assert_button_click, safe_get_element
+from utils.ui import access_page, assert_button_click, safe_get_element, wait_out_loading
 
 
 def handle_config_flow(LOGGER: Logger, ctx, step_data: Any) -> None:
@@ -27,12 +27,12 @@ def handle_config_flow(LOGGER: Logger, ctx, step_data: Any) -> None:
             "new",
         )
     elif step_data.type in ("read", "update"):
-        access_page(
-            LOGGER,
-            driver,
-            f'//a[@href="/configs/{step_data.service}/{step_data.config_type}/{step_data.name}"]',
-            step_data.name,
-        )
+        # The list shows one type tab at a time (HTTP on a plain visit) and DataTables keeps the other rows out of the DOM
+        assert_button_click(LOGGER, driver, f'//button[contains(@class, "config-type-tab") and @data-type="{step_data.config_type.upper()}"]')
+        # The name in the list previews the row, the preview's button opens its page
+        path = f"/configs/{step_data.service}/{step_data.config_type}/{step_data.name}"
+        assert_button_click(LOGGER, driver, f'//a[@href="{path}" and contains(@class, "config-preview")]')
+        access_page(LOGGER, driver, f'//a[@id="configs-preview-edit" and @href="{path}"]', step_data.name)
     else:
         pass  # TODO: delete
 
@@ -110,6 +110,7 @@ def handle_config_flow(LOGGER: Logger, ctx, step_data: Any) -> None:
 
     if step_data.type in ("create", "update"):
         assert_button_click(LOGGER, driver, "//button[contains(@class, 'save-config')]")
+        wait_out_loading(LOGGER, driver)
 
         LOGGER.info(f"🦊 {step_data.type.title()}d config {step_data.name} ✅")
     else:

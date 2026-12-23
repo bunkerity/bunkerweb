@@ -20,27 +20,65 @@ def _load():
 console = _load()
 
 
-class _Msg:
-    def __init__(self, level, text):
-        self.level = level
-        self.text = text
+class _FakeConn:
+    """What selenium's WebSocketConnection does with an event: parse with the registered class, then call back, on a thread of
+    its own. A parser that raises kills that thread, so the entry is lost without failing anything."""
+
+    def __init__(self):
+        self.callbacks = []
+
+    def add_callback(self, event, callback):
+        self.callbacks.append((event, callback))
+
+    def emit(self, params):
+        for event, callback in self.callbacks:
+            try:
+                callback(event.from_json(params))
+            except KeyError:
+                pass
+
+
+class _StrictEntry:
+    """selenium 4.37 common/bidi/log.py: a javascript entry without `stackTrace`, an optional field, raises."""
+
+    event_class = "log.entryAdded"
+
+    def __init__(self, params):
+        self.type_, self.level, self.text = params["type"], params["level"], params["text"]
+        if self.type_ == "javascript":
+            self.stacktrace = params["stackTrace"]
+
+    @classmethod
+    def from_json(cls, params):
+        return cls(params)
 
 
 class _FakeScript:
     def __init__(self):
-        self.console_handlers = []
-        self.error_handlers = []
+        self.conn = _FakeConn()
+        self.subscribed = False
+
+    def _subscribe_to_log_entries(self):
+        self.subscribed = True
+
+    def _add(self, kind, handler):
+        self._subscribe_to_log_entries()
+        self.conn.add_callback(_StrictEntry, lambda entry: handler(entry) if entry.type_ == kind else None)
 
     def add_console_message_handler(self, handler):
-        self.console_handlers.append(handler)
+        self._add("console", handler)
 
     def add_javascript_error_handler(self, handler):
-        self.error_handlers.append(handler)
+        self._add("javascript", handler)
 
 
 class _FakeDriver:
     def __init__(self):
         self.script = _FakeScript()
+
+
+def _entry(kind, level, text, **extra):
+    return {"type": kind, "level": level, "text": text, "timestamp": 1, "method": "log", "args": [], **extra}
 
 
 class _Log:
@@ -143,15 +181,15 @@ def test_is_allowed_honours_the_page_restriction(tmp_path):
 # --- collector -----------------------------------------------------------------------------------
 
 
-def test_collector_attaches_both_bidi_handlers_and_records():
+def test_collector_subscribes_and_records_console_and_javascript_entries():
     driver = _FakeDriver()
     collector = console.ConsoleCollector()
     collector.attach(driver)
-    assert len(driver.script.console_handlers) == 1 and len(driver.script.error_handlers) == 1
+    assert driver.script.subscribed
 
-    driver.script.console_handlers[0](_Msg("error", "from console"))
-    driver.script.error_handlers[0](_Msg("error", "Error: uncaught"))
-    driver.script.console_handlers[0](_Msg("info", "plain log"))
+    driver.script.conn.emit(_entry("console", "error", "from console"))
+    driver.script.conn.emit(_entry("javascript", "error", "Error: uncaught", stackTrace={"callFrames": []}))
+    driver.script.conn.emit(_entry("console", "info", "plain log"))
 
     events = collector.drain()
     assert [(e.source, e.level, e.text) for e in events] == [
@@ -160,6 +198,42 @@ def test_collector_attaches_both_bidi_handlers_and_records():
         ("console", "info", "plain log"),
     ]
     assert collector.drain() == []
+
+
+def test_a_javascript_error_without_a_stack_trace_reaches_the_collector():
+    driver = _FakeDriver()
+    collector = console.ConsoleCollector()
+    collector.attach(driver)
+
+    driver.script.conn.emit(_entry("javascript", "error", "SyntaxError: unexpected token"))
+
+    assert [(e.source, e.text) for e in collector.drain()] == [("jserror", "SyntaxError: unexpected token")]
+
+
+def test_selenium_hands_over_a_javascript_error_without_a_stack_trace():
+    """The same over selenium's own classes (not in the unit venv: runs in the harness venv, tests/requirements.txt)."""
+    pytest.importorskip("selenium")
+    from selenium.webdriver.common.bidi.script import Script
+    from selenium.webdriver.remote.websocket_connection import WebSocketConnection
+
+    class Conn:
+        add_callback = WebSocketConnection.add_callback
+
+        def __init__(self):
+            self.callbacks = {}
+
+        def execute(self, command):
+            return {}
+
+    class Driver:
+        script = Script(Conn())
+
+    collector = console.ConsoleCollector()
+    collector.attach(Driver())
+    for callback in Driver.script.conn.callbacks["log.entryAdded"]:
+        callback(_entry("javascript", "error", "SyntaxError: unexpected token"))
+
+    assert [(e.source, e.text) for e in collector.drain()] == [("jserror", "SyntaxError: unexpected token")]
 
 
 def test_collector_tolerates_a_missing_text():
@@ -225,3 +299,22 @@ def test_report_file_gets_one_json_line_per_error(tmp_path, monkeypatch):
     rows = [json.loads(line) for line in report.read_text().splitlines()]
     assert [(r["text"], r["allowed"]) for r in rows] == [("known thing", True), ("new thing", False)]
     assert rows[0]["spec"] == "jobs/jobs" and rows[0]["step"] == "step1" and rows[0]["page"] == "https://x/jobs"
+
+
+def test_shipped_allowlist_covers_the_wizard_poll_and_nothing_wider():
+    allow = console.load_allowlist()
+    wizard = "AJAX request failed: 404 error "  # loading.js: console.error("AJAX request failed:", status, textStatus, errorThrown)
+    assert console.is_allowed(allow, wizard, "https://www.example.com/login")
+    assert console.is_allowed(allow, wizard, "https://www.example.com/setup/loading?target_endpoint=https://www.example.com/check")
+    assert not console.is_allowed(allow, wizard, "https://www.example.com/instances")
+    assert not console.is_allowed(allow, "AJAX request failed: 500 error ", "https://www.example.com/login")
+
+
+def test_shipped_allowlist_lets_a_font_load_cut_by_a_navigation_through_and_no_other_font_failure():
+    allow = console.load_allowlist()
+    text = (
+        'downloadable font: download failed (font-family: "Courier Prime" style:normal weight:700 stretch:100 src index:0): status={} source: https://x/f.ttf'
+    )
+    assert console.is_allowed(allow, text.format(2152398850), "https://www.example.com/global-settings?mode=raw")  # NS_BINDING_ABORTED
+    assert not console.is_allowed(allow, text.format(2152398870), "https://www.example.com/global-settings?mode=raw")
+    assert not console.is_allowed(allow, text.format(21523988501), "https://www.example.com/global-settings?mode=raw")

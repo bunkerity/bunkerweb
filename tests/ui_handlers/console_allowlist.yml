@@ -4,4 +4,15 @@
 #   pattern: regex, searched (not full-matched) in the message text
 #   page:    optional regex searched in the page URL the error was seen on; leave out to allow it everywhere
 #   reason:  required, why the error is expected on a healthy stack
-allow: []
+allow:
+  # The wizard's /setup/loading page polls https://<server>/check until it answers. Until the saved settings are applied, the
+  # default server still answers that URL: it serves /setup* only (core/ui/confs/default-server-http/ui.conf), so /check is a
+  # 404 for a few polls and then 200. loading.js logs each of them with console.error. The runner judges a step's errors on
+  # the page the step ends on, /login for the wizard.
+  - pattern: '^AJAX request failed: 404 error\s*$'
+    page: '/(setup/loading|login)(\?|$)'
+    reason: "the setup wizard polls /check before the new settings are applied"
+  # A save navigates away while a web font is still loading and Firefox reports the cancelled load as an error. 2152398850 is
+  # NS_BINDING_ABORTED (0x804B0002) only: a font that is missing or broken reports another status and still fails.
+  - pattern: "^downloadable font: download failed .*status=2152398850 "
+    reason: "a font load cancelled by the navigation"

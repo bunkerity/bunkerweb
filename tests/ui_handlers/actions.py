@@ -2,15 +2,20 @@
 # -*- coding: utf-8 -*-
 
 from logging import Logger
+from time import sleep
 from typing import Any
 
 from ui_handlers.page_checks import assert_expected_rows
-from utils.ui import access_page, assert_button_click, safe_get_element
+from utils.ui import access_page, assert_button_click, on_page, safe_get_element, wait_out_loading
 
 
 def handle_click(LOGGER: Logger, ctx, step_data: Any) -> None:
     assert_button_click(LOGGER, ctx.driver, step_data.selector, step_data.by)
     LOGGER.info(f"🦊 Clicked on element {step_data.selector} ✅")
+    # A click that applies something (reload, stop) lands on /loading: the next step would look for its flash too early
+    sleep(1)
+    if on_page(ctx.driver, "loading"):
+        wait_out_loading(LOGGER, ctx.driver)
 
 
 def handle_access_page(LOGGER: Logger, ctx, step_data: Any) -> None:

@@ -793,6 +793,22 @@ function k8s_dump_state() {
     timeout 30 kubectl get events -n "$namespace" --sort-by=.lastTimestamp 2>&1 | tail -n 20
 }
 
+# One spec, one database. CI gives every spec its own runner; on one host they share the daemon, and the SQLite database (bans
+# included, which the scheduler restores) lives in the volume start.sh creates outside compose, which Docker Compose 5 then
+# refuses to delete on `down -v`. Called by build.sh before a spec and by cleanup_stack (end of run, `full_clean`): a restart
+# inside a spec keeps it. build.sh also names `bw-data`, the database server volume a killed run leaves behind.
+function drop_storage_volume() {
+    [ "$integration" == "Docker" ] || [ "$integration" == "Autoconf" ] || return 0
+    local volume
+    for volume in "${@:-bw-storage}" ; do
+        docker volume inspect "$volume" > /dev/null 2>&1 || continue
+        if ! docker volume rm "$volume" > /dev/null ; then
+            log "UTILS" "❌" "🐳 Could not remove the $volume volume, a container still mounts it: stop that stack first"
+            return 1
+        fi
+    done
+}
+
 function cleanup_stack () {
     exit_code=$?
     if [ -n "${1:-}" ] ; then
@@ -1250,6 +1266,9 @@ function cleanup_stack () {
             log "UTILS" "❌" "🐳 Failed to stop BunkerWeb Scheduler"
             return 1
         fi
+
+        # Docker Compose 5 skips it in the `down -v` above, see drop_storage_volume
+        drop_storage_volume || return 1
 
         containers=$(docker ps -a --format "{{.Names}}")
         if echo "$containers" | grep -qx "syslog" ; then

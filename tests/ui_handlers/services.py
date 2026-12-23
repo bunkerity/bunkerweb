@@ -12,7 +12,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support.ui import WebDriverWait
 
-from utils.ui import access_page, assert_button_click, on_page, safe_get_element
+from utils.ui import access_page, assert_button_click, on_page, open_row_menu, safe_get_element, wait_out_loading
 
 
 def handle_service_flow(LOGGER: Logger, ctx, step_data: Any) -> None:
@@ -26,7 +26,8 @@ def handle_service_flow(LOGGER: Logger, ctx, step_data: Any) -> None:
         sleep(2)
 
     if step_data.type == "delete":
-        assert_button_click(LOGGER, driver, f'//button[contains(@class, "delete-service") and @data-service-id="{step_data.name}"]')
+        delete = f'//button[contains(@class, "delete-service") and @data-service-id="{step_data.name}"]'
+        assert_button_click(LOGGER, driver, open_row_menu(LOGGER, driver, delete, "bx-trash"))
         sleep(2)
         access_page(
             LOGGER,
@@ -98,24 +99,26 @@ def handle_service_flow(LOGGER: Logger, ctx, step_data: Any) -> None:
         if step_data.item == "service":
             if step_data.type == "create":
                 if step_data.clone:
+                    clone = f'//a[@data-i18n="tooltip.link.clone_service" and contains(@data-i18n-options, "{step_data.clone}")]'
                     access_page(
                         LOGGER,
                         driver,
-                        f'//a[@data-i18n="tooltip.link.clone_service" and contains(@data-i18n-options, "{step_data.clone}")]',
+                        open_row_menu(LOGGER, driver, clone, "bx-copy-alt"),
                         # Path only: `on_page` matches the URL path, so a `?clone=` query here never
                         # matched and the clone step timed out on the page it was already on. Which
                         # service was cloned is proven by the settings read that follows.
                         "new",
                     )
                 else:
-                    # The create action is a link in the page-head band since the 1.7 reskin, not
-                    # the green button the DataTable toolbar used to carry.
-                    access_page(
-                        LOGGER,
-                        driver,
-                        "//*[@id='services-create-btn']",
-                        "new",
-                    )
+                    # A new service is a four-step page (Service, Templates, Certificate, Review): the name, no layer and no
+                    # certificate. It creates a draft and opens it; the settings are then written through raw, as below.
+                    access_page(LOGGER, driver, "//*[@id='services-create-btn']", "new")
+                    safe_get_element(LOGGER, driver, By.ID, "sn-names").send_keys(step_data.name)
+                    for _ in range(3):
+                        assert_button_click(LOGGER, driver, "sn-next", By.ID)
+                        sleep(0.3)
+                    assert_button_click(LOGGER, driver, "sn-create", By.ID)
+                    access_page(LOGGER, driver, True, f"services/{step_data.name}")
             # `read` navigates too: saving leaves the browser on /loading, the check above then
             # lands it on the services list, and a read that assumed it was still on the service
             # page would look for the settings editor on a DataTable.
@@ -220,16 +223,4 @@ def handle_service_flow(LOGGER: Logger, ctx, step_data: Any) -> None:
                 "//div[@id='navs-modes-raw']//button[contains(@class, 'save-settings')]",
             )
 
-            # Saving goes through /loading while the scheduler applies the change, and the page
-            # redirects itself when it is done. Returning here without waiting handed the next
-            # step a browser sitting on the interstitial: it navigated away on its own, killing
-            # the redirect, and then looked for a service the list had not picked up yet.
-            waited = 0
-            while on_page(driver, "loading") and waited < 120:
-                sleep(1)
-                waited += 1
-            if on_page(driver, "loading"):
-                LOGGER.error("🦊 Settings save never left the loading page, exiting ...")
-                driver.save_screenshot("error.png")
-                exit(1)
-            sleep(2)
+            wait_out_loading(LOGGER, driver)

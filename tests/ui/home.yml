@@ -21,19 +21,20 @@ actions:
       assert_2fa_warning:
         type: find
         selector: '//div[@class="toast-body" and contains(text(), "Please enable two-factor authentication")]'
-      # Status band, first column: the plan name, with the "Free plan" chip next to it.
+      # Status band, first column: the edition name, and under it the line saying this is the open source edition.
       assert_plan_card:
         type: find
-        selector: '//span[contains(@class, "sb-plan-name") and normalize-space(text()) = "FREE"]'
+        selector: '//span[contains(@class, "sb-plan-name") and normalize-space(text()) = "Community"]'
         sleep: 0.0
-      assert_free_plan_chip:
+      # Rendered on the free edition only, where the PRO one shows its renewal date instead
+      assert_free_edition_line:
         type: find
         # A red here means one of two things, and they look identical in the log: the element moved,
         # or its label rendered as a raw catalog key. The dot-free predicate is the second check --
         # with i18next gone there is no browser-side English fallback, so a key missing from the
         # catalog paints `dashboard.tile.bans_active` into the page and a structural-only selector
         # would happily match it. Check the rendered text before re-anchoring the selector.
-        selector: '//div[contains(@class, "sb-plan")]//span[contains(@class, "sb-chip-muted") and not(contains(normalize-space(text()), "."))]'
+        selector: '//div[contains(@class, "sb-meta")][a[@href="/pro"]]/span[normalize-space(.) != "" and not(contains(normalize-space(.), "."))]'
         sleep: 0.0
       assert_memory_card:
         type: find
@@ -46,11 +47,12 @@ actions:
         sleep: 0.0
       assert_instances_number:
         type: find
-        selector: '//a[@href="/instances"]//span[contains(@class, "don-jose") and contains(text(), "01")]'
+        selector: '//a[@href="/instances"]//span[contains(@class, "don-jose") and normalize-space(text()) = "1"]'
         sleep: 0.0
       assert_services_number:
         type: find
-        selector: '//a[@href="/services"]//span[contains(@class, "don-jose") and contains(text(), "01")]'
+        # The wizard's service and the reserved default server, which 1.7 lists and counts as a service
+        selector: '//a[@href="/services"]//span[contains(@class, "don-jose") and normalize-space(text()) = "2"]'
         sleep: 0.0
       # The plugin count left the dashboard with the reskin; Upstreams and Certificates took the
       # two remaining tiles. A fresh stack declares no upstream, so that tile reads exactly 0.

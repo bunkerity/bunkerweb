@@ -89,7 +89,9 @@ actions:
         sleep: 2.0
       verify_service_method:
         type: find
-        selector: '//td[@id="method-app1-example-com" and contains(text(), "ui")]'
+        # The new-service page creates through the API, which records `api` (the clone below goes through the settings form
+        # and records `ui`): both are user-managed methods
+        selector: '//td[@id="method-app1-example-com" and contains(., "api")]'
       check_service:
         type: click
         selector: '//a[@data-i18n="tooltip.link.access_service" and contains(@data-i18n-options, "app1.example.com")]'
@@ -132,7 +134,7 @@ actions:
         sleep: 2.0
       verify_clone_service_method:
         type: find
-        selector: '//td[@id="method-app2-example-com" and contains(text(), "ui")]'
+        selector: '//td[@id="method-app2-example-com" and contains(., "ui")]'
       check_clone_service:
         type: access
         url: "http://app2.example.com"
@@ -144,9 +146,13 @@ actions:
         findable: false
       close_clone_service_tab:
         type: close_tab
+      # A row keeps two actions and puts the others in its "⋯" menu (components/row-actions.js)
+      open_convert_menu:
+        type: click
+        selector: '//tr[.//button[@data-service-id="app2.example.com"]]//button[contains(@class, "row-more")]'
       convert_clone_service:
         type: click
-        selector: '//button[@data-service-id="app2.example.com" and contains(@class, "convert-service")]'
+        selector: '//tr[.//button[@data-service-id="app2.example.com"]]//button[contains(@class, "bw-ra-item")][i[contains(@class, "bx-transfer")]]'
       convert_clone_service_1:
         type: click
         selector: '//div[@id="modal-convert-services"]//button[@type="submit"]'

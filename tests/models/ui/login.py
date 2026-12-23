@@ -13,6 +13,8 @@ class Login(StepBase):
     totp_code: str = ""
     login_success: bool = True
     totp_success: bool = True
+    # Forget this browser's cookies first: the session already open stays alive on the server, as on another device
+    new_device: bool = False
 
 
 __all__ = ("Login",)

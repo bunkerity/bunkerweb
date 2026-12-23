@@ -10,16 +10,13 @@ from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 
-from utils.ui import access_page, assert_button_click, safe_get_element
+from utils.ui import access_page, assert_button_click, open_row_menu, safe_get_element
 
 
 def handle_instance_delete(LOGGER: Logger, ctx, step_data: Any) -> None:
     driver = ctx.driver
-    assert_button_click(
-        LOGGER,
-        driver,
-        f'//button[@data-instance="{step_data.hostname}" and contains(@class, "delete-instance")]',
-    )
+    delete = f'//button[@data-instance="{step_data.hostname}"]'
+    assert_button_click(LOGGER, driver, open_row_menu(LOGGER, driver, delete, "bx-trash"))
     sleep(1)
 
     access_page(
@@ -59,10 +56,13 @@ def handle_instance_create(LOGGER: Logger, ctx, step_data: Any) -> None:
     assert_button_click(LOGGER, driver, "//button[@id='instances-create-btn']")
     sleep(1)
 
+    # A refused create leaves its input in the form (js/components/form-retry.js): replace it
     hostname_field = safe_get_element(LOGGER, driver, By.ID, "hostname")
+    hostname_field.clear()
     hostname_field.send_keys(step_data.hostname)
 
     name_field = safe_get_element(LOGGER, driver, By.ID, "name")
+    name_field.clear()
     name_field.send_keys(step_data.name)
 
     access_page(

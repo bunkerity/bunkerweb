@@ -90,6 +90,20 @@ def is_allowed(allowlist: List[AllowEntry], text: str, page: str) -> bool:
     return any(e.pattern.search(text) and (e.page is None or e.page.search(page)) for e in allowlist)
 
 
+class RawLogEntry:
+    """`log.entryAdded` handed over as the browser sent it.
+
+    Selenium 4.37 reads `stackTrace` unconditionally (common/bidi/log.py) although it is optional: its callback thread
+    died with KeyError and the entry, possibly an uncaught error, never reached the collector.
+    """
+
+    event_class = "log.entryAdded"
+
+    @staticmethod
+    def from_json(params: dict) -> dict:
+        return params
+
+
 class ConsoleCollector:
     """Receives BiDi log entries on selenium's listener thread; the runner drains them from its own."""
 
@@ -102,8 +116,12 @@ class ConsoleCollector:
             self._events.append(ConsoleEvent((level or "").lower(), text or "", source))
 
     def attach(self, driver: Any) -> None:
-        driver.script.add_console_message_handler(lambda entry: self.record(entry.level, entry.text, "console"))
-        driver.script.add_javascript_error_handler(lambda entry: self.record(entry.level, entry.text, "jserror"))
+        # Not the public add_*_handler helpers: both parse with selenium's own entry classes, see RawLogEntry
+        driver.script._subscribe_to_log_entries()
+        driver.script.conn.add_callback(RawLogEntry, self._on_entry)
+
+    def _on_entry(self, entry: dict) -> None:
+        self.record(entry.get("level"), entry.get("text"), "console" if entry.get("type") == "console" else "jserror")
 
     def drain(self) -> List[ConsoleEvent]:
         with self._lock:

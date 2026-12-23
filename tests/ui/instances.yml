@@ -80,6 +80,20 @@ actions:
       check_invalid_port:
         type: find
         selector: '//div[contains(@class, "toast-body") and contains(text(), "Port out of range")]'
+      # A refused create comes back to the modal, reopened with what was typed and the refusal inside it
+      check_invalid_port_kept:
+        type: find
+        by: "js"
+        selector: |-
+          (function () {
+            var modal = document.getElementById('modal-create-instance');
+            if (!modal || !modal.classList.contains('show') || !modal.querySelector('.alert-danger')) return null;
+            return document.getElementById('hostname').value === 'worker.example:99999' ? modal : null;
+          })()
+      close_invalid_port_modal:
+        type: click
+        selector: '//div[@id="modal-create-instance"]//button[contains(@class, "btn-close")]'
+        sleep: 1.0
       create_instance:
         type: create
         item: "instance"
@@ -91,29 +105,27 @@ actions:
           - "Docker"
       add_method_column:
         type: click
-        selector: '//button[@aria-controls="instances" and contains(@class, "buttons-colvis")]'
-      # By label, not by column index: `data-cv-idx` counts every column including the
-      # selection checkbox, so inserting one anywhere to its left silently toggles a different
-      # column and the assertion below fails somewhere else entirely. The entry's own text is
-      # `"4. Method"` -- pages/instances.js numbers each colvis entry -- so match the inner
-      # <span>, which carries the column title alone.
+        selector: '//div[@id="instances_wrapper"]//button[contains(@class, "bw-columns-button")]'
+      # By label, not by column index: inserting a column anywhere to the left of this one would
+      # silently toggle a different column and fail the assertion below somewhere else entirely.
       add_method_column_1:
         type: click
-        selector: '//*[contains(@class, "buttons-columnVisibility")][.//span[normalize-space()="Method"]]'
+        selector: '//div[@id="instances-columns-popover"]//label[normalize-space()="Method"]'
+      # The same button closes its popover
       add_method_column_2:
         type: click
-        selector: '//div[contains(@class, "dt-button-background")]'
+        selector: '//div[@id="instances_wrapper"]//button[contains(@class, "bw-columns-button")]'
         sleep: 2.0
       verify_instance:
         type: find
-        selector: '//td[@id="method-bunkerweb" and contains(text(), "manual")]'
+        selector: '//td[@id="method-bunkerweb" and contains(., "manual")]'
         sleep: 2.0
         Linux:
-          selector: '//td[@id="method-127.0.0.1" and contains(text(), "manual")]'
+          selector: '//td[@id="method-127.0.0.1" and contains(., "manual")]'
         Autoconf:
-          selector: '//td[@id="method-bunkerweb" and contains(text(), "autoconf")]'
+          selector: '//td[@id="method-bunkerweb" and contains(., "autoconf")]'
         Kubernetes:
-          selector: '//td[contains(@id, "method-") and  contains(@id, ".bunkerweb.pod") and contains(text(), "autoconf")]'
+          selector: '//td[contains(@id, "method-") and  contains(@id, ".bunkerweb.pod") and contains(., "autoconf")]'
       # The last reload error column: shown by default, and empty while the last reload was accepted.
       # The header is matched on its English text, so a raw key rendered in its place (`table.header.…`) reds.
       verify_last_reload_error_header:
@@ -153,23 +165,30 @@ actions:
         sleep: 2.0
         value: ""
         clear: true
+      # The filters are one card above the table: a select per filter, applied by its Filter button
       show_filters:
         type: click
-        by: "id"
-        selector: "show-filters-instances"
+        selector: '//div[@id="instances_wrapper"]//button[contains(@class, "toggle-filters")]'
         integrations: # ? On autoconf integrations, this is not testable
           - "Linux"
           - "Docker"
       check_filters_panes:
         type: find
-        selector: '//div[contains(@class, "dtsp-panes dtsp-panesContainer") and @style=""]'
+        selector: '//section[@id="instances-advanced-filters" and not(@hidden)]'
         sleep: 3.0
         integrations: # ? On autoconf integrations, this is not testable
           - "Linux"
           - "Docker"
       test_filters:
         type: click
-        selector: '//span[@title="ui" and @class="dtsp-name"]'
+        selector: '//section[@id="instances-advanced-filters"]//label[span[normalize-space()="Method"]]//option[normalize-space()="ui"]'
+        integrations: # ? On autoconf integrations, this is not testable
+          - "Linux"
+          - "Docker"
+      apply_filters:
+        type: click
+        selector: '//section[@id="instances-advanced-filters"]//button[normalize-space()="Filter"]'
+        sleep: 1.0
         integrations: # ? On autoconf integrations, this is not testable
           - "Linux"
           - "Docker"
@@ -186,7 +205,8 @@ actions:
           selector: '//button[contains(@data-instance, "extra-bunkerweb") and contains(@class, "ping-instance")]'
       test_filters_1:
         type: click
-        selector: '//span[@title="ui" and @class="dtsp-name"]'
+        selector: '//section[@id="instances-advanced-filters"]//button[normalize-space()="Reset"]'
+        sleep: 1.0
         integrations: # ? On autoconf integrations, this is not testable
           - "Linux"
           - "Docker"
@@ -202,14 +222,13 @@ actions:
           selector: '//button[contains(@data-instance, "extra-bunkerweb") and contains(@class, "ping-instance")]'
       hide_filters:
         type: click
-        by: "id"
-        selector: "hide-filters-instances"
+        selector: '//div[@id="instances_wrapper"]//button[contains(@class, "toggle-filters")]'
         integrations: # ? On autoconf integrations, this is not testable
           - "Linux"
           - "Docker"
       check_filters_panes_1:
         type: find
-        selector: '//div[contains(@class, "dtsp-panes dtsp-panesContainer") and @style="display: none;"]'
+        selector: '//section[@id="instances-advanced-filters" and @hidden]'
         sleep: 3.0
         integrations: # ? On autoconf integrations, this is not testable
           - "Linux"
@@ -240,22 +259,33 @@ actions:
           selector: '//button[contains(@data-instance, "extra-bunkerweb") and contains(@class, "reload-instance")]'
       check_reload:
         type: find
-        selector: '//div[contains(@class, "toast-body") and contains(text(), "Reloaded successfully.")]'
+        selector: '//div[contains(@class, "toast-body") and contains(text(), "extra-bunkerweb") and contains(text(), "reloaded successfully.")]'
         Linux:
           selector: '//button[@data-instance="extra-bunkerweb" and contains(@class, "reload-instance disabled")]'
           sleep: 2.0
-      stop_instance:
+      # A row keeps two actions and puts the others in its "⋯" menu (components/row-actions.js), whose items
+      # are told apart by icon so that the selector does not depend on the language
+      open_stop_menu:
         type: click
-        selector: '//button[@data-instance="extra-bunkerweb" and contains(@class, "stop-instance")]'
+        selector: '//tr[.//button[@data-instance="extra-bunkerweb"]]//button[contains(@class, "row-more")]'
         integrations: # ? On linux integrations, this is not possible as the reload button is not available because the instance will be down
           - "Docker"
           - "Autoconf"
           - "Kubernetes"
         Kubernetes:
-          selector: '//button[contains(@data-instance, "extra-bunkerweb") and contains(@class, "stop-instance")]'
+          selector: '//tr[.//button[contains(@data-instance, "extra-bunkerweb")]]//button[contains(@class, "row-more")]'
+      stop_instance:
+        type: click
+        selector: '//tr[.//button[@data-instance="extra-bunkerweb"]]//button[contains(@class, "bw-ra-item")][i[contains(@class, "bx-stop-circle")]]'
+        integrations: # ? On linux integrations, this is not possible as the reload button is not available because the instance will be down
+          - "Docker"
+          - "Autoconf"
+          - "Kubernetes"
+        Kubernetes:
+          selector: '//tr[.//button[contains(@data-instance, "extra-bunkerweb")]]//button[contains(@class, "bw-ra-item")][i[contains(@class, "bx-stop-circle")]]'
       check_stopped:
         type: find
-        selector: '//div[contains(@class, "toast-body") and contains(text(), "Stopped successfully.")]'
+        selector: '//div[contains(@class, "toast-body") and contains(text(), "extra-bunkerweb") and contains(text(), "stopped successfully.")]'
         Linux:
           selector: '//button[@data-instance="extra-bunkerweb" and contains(@class, "stop-instance disabled")]'
           sleep: 0.0
@@ -269,7 +299,7 @@ actions:
           - "Docker"
       check_deletion:
         type: find
-        selector: '//div[contains(@class, "toast-body") and contains(text(), "Deleted successfully.")]'
+        selector: '//div[contains(@class, "toast-body") and contains(text(), "extra-bunkerweb") and contains(text(), "deleted successfully.")]'
         Autoconf:
           selector: '//button[@data-instance="extra-bunkerweb" and contains(@class, "delete-instance disabled")]'
         Kubernetes:

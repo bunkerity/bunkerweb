@@ -160,27 +160,18 @@ actions:
       close_global_service_tab_non_existent:
         type: close_tab
 
-      # `check_config_deletion` below is a `findable: false`, and a negative assertion that has
-      # never been seen to match is indistinguishable from one that cannot match. Asserting the
-      # link positively here, while the config still exists, is what tells the two apart.
-      #
-      # It does, and the answer is that the deletion check has never been able to match: the row
-      # is `/configs/global/server_http/my_global_config`, not `/configs/app1.example.com/...`.
-      # `update_global_config` above sets `new_service: app1.example.com` and the listing still
-      # reports the config as Global afterwards -- while `find_world_service_non_existent`, thirty
-      # seconds earlier in the same run, proves `www.example.com/hello` returns Not Found, which a
-      # config that were still global would serve. The behaviour moved; the listing did not.
-      # Whether that is the listing lying or the move silently not persisting is a product
-      # question, and it is with the PO -- so this asserts what the UI actually renders today, and
-      # `check_config_deletion` is deliberately left as it was rather than re-pointed at a shape
-      # nobody has confirmed is correct.
+      # The config is listed under the service it was moved to, before the deletion removes it
       access_configs_before_delete:
         type: access
         url: "%BASE_URL%/configs"
         sleep: 2.0
+      # One type tab is shown at a time and the other rows are not in the DOM
+      show_server_http_configs:
+        type: click
+        selector: '//button[contains(@class, "config-type-tab") and @data-type="SERVER_HTTP"]'
       check_config_link_present:
         type: find
-        selector: '//a[@href="/configs/global/server_http/my_global_config"]'
+        selector: '//a[@href="/configs/app1.example.com/server_http/my_global_config"]'
 
       delete_clone_service:
         type: delete
@@ -191,13 +182,16 @@ actions:
         type: access
         url: "%BASE_URL%/configs"
         sleep: 10.0
+      # Its only config went with the service: the empty state is rendered only when no config is left, whichever
+      # type tab would have been showing it
       check_config_deletion:
         type: find
-        selector: '//a[@href="/configs/app1.example.com/server_http/my_global_config"]'
-        findable: false
+        selector: '//div[@id="configs-empty"]'
+      # The default server has its page on "/" only: any other path of an unknown host is a plain 404, so "/" is what tells
+      # that the deleted service's name is no longer served
       check_service_config_deletion:
         type: access
-        url: "http://app1.example.com/hello"
+        url: "http://app1.example.com/"
         new_tab: true
       switch_to_service_config_tab_deletion:
         type: switch_tab

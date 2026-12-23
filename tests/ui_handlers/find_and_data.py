@@ -31,7 +31,8 @@ def handle_save_data(LOGGER: Logger, ctx, step_data: Any) -> None:
             from pyotp import TOTP
 
             LOGGER.debug(f"🦊 Got TOTP secret: {ctx.saved_data[step_data.key]}")
-            ctx.saved_data["totp"] = TOTP(ctx.saved_data[step_data.key].replace("-", ""))
+            # The page shows the key in groups of four, as authenticator apps take it
+            ctx.saved_data["totp"] = TOTP("".join(ctx.saved_data[step_data.key].split()).replace("-", ""))
     else:
         ctx.saved_data[step_data.key] = element.text.strip()
 
