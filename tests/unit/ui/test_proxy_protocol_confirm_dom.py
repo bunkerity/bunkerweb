@@ -19,8 +19,9 @@ from shutil import which
 from subprocess import run
 
 import pytest
+from app.utils import get_blacklisted_settings, get_filtered_settings
 from flask import Flask
-from jinja2 import Environment, FileSystemLoader
+from jinja2 import ChainableUndefined, ChoiceLoader, DictLoader, Environment, FileSystemLoader
 from test_global_settings_propagation import _import_route_module
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -301,11 +302,61 @@ def test_a_confirm_click_during_the_fade_in_does_not_apply_to_all_services(tmp_p
 # ------------------------------------------------------------------------------------ templates
 
 
-def test_both_writing_pages_include_the_guard():
-    include = '{% include "models/proxy_protocol_guard.html" %}'
-    assert include in (TEMPLATES / "global_settings.html").read_text(encoding="utf-8")
-    plugin_page = (TEMPLATES / "plugin_settings_page.html").read_text(encoding="utf-8")
-    assert f'{{% if not service_id and "USE_PROXY_PROTOCOL" in filtered_settings %}}{include}{{% endif %}}' in plugin_page
+class _Anything(ChainableUndefined):
+    """Whatever the layout asks the app for: the pages render through base.html and dashboard.html as they ship."""
+
+    def __call__(self, *args, **kwargs):
+        return _Anything()
+
+
+def _render_page(template, **context):
+    """The page through its real inheritance chain; only the navigation around it is emptied."""
+    navigation = ("breadcrumb.html", "flash.html", "footer.html", "menu.html", "navbar.html", "sidebar-news.html", "sidebar-notifications.html")
+    env = Environment(
+        loader=ChoiceLoader([DictLoader(dict.fromkeys(navigation, "")), FileSystemLoader(TEMPLATES)]),
+        autoescape=True,
+        undefined=_Anything,
+        extensions=["jinja2.ext.do"],
+    )
+    env.globals.update(
+        url_for=lambda endpoint, **values: f"/{values.get('filename', endpoint)}",
+        _=lambda key, **_kwargs: key,
+        get_blacklisted_settings=get_blacklisted_settings,
+        get_filtered_settings=get_filtered_settings,
+    )
+    env.filters["decimalformat"] = lambda value, *_args: value
+    return env.get_template(template).render(config={}, **context)
+
+
+def _render_plugin_page(plugin, service_id=""):
+    declared = json.loads((ROOT / "src/common/core" / plugin / "plugin.json").read_text(encoding="utf-8"))
+    return _render_page(
+        "plugin_settings_page.html",
+        plugin=plugin,
+        plugin_data=declared | {"type": "core"},
+        service_id=service_id,
+    )
+
+
+GUARD = 'id="proxy-protocol-guard"'
+GUARD_SCRIPT = "js/components/proxy-protocol-guard.js"
+
+
+def test_the_global_realip_page_includes_the_guard():
+    html = _render_plugin_page("realip")
+    assert GUARD in html and GUARD_SCRIPT in html
+
+
+@pytest.mark.parametrize(("plugin", "service_id"), [("antibot", ""), ("realip", "app.example.com")], ids=["another-plugin", "service-page"])
+def test_a_plugin_page_that_cannot_switch_it_on_has_no_guard(plugin, service_id):
+    html = _render_plugin_page(plugin, service_id)
+    assert "plugin-settings-form" in html, "the page itself did not render"
+    assert GUARD not in html and GUARD_SCRIPT not in html
+
+
+def test_the_global_settings_page_includes_the_guard():
+    html = _render_page("global_settings.html", mode="raw")
+    assert GUARD in html and GUARD_SCRIPT in html
 
 
 def test_the_guard_partial_carries_the_address_and_the_translated_texts():
