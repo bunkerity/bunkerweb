@@ -1,0 +1,32 @@
+src/common/confs/nginx.conf
+  s_14256b12801715::t_40430579b88763 44
+src/common/confs/default-server-http.conf
+  s_14256b12801715::t_40430579b88763 20,70,79
+src/common/gen/Templator.py
+  s_14256b12801715::t_5ead61baa053af 756-760
+  s_14256b12801715::t_40430579b88763 412-431,716
+  s_14256b12801715::t_c177543a5c2878 356-357,491,510-512,722-723,731
+tests/unit/gen/test_empty_directive_arguments.py
+  s_14256b12801715::t_c177543a5c2878 125
+src/common/confs/http.conf
+  s_14256b12801715::t_40430579b88763 58,129
+tests/unit/gen/test_templator_fork_context.py
+  s_14256b12801715::t_90ac05441d6dea 3,10-11,52-70,72-79,81-82,84
+  s_14256b12801715::t_4a1fe78e16e465 71,80,83,85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "87cd9bea3e098670ebe410068c9b83bca0d20048",
+  "prompts": {},
+  "sessions": {
+    "s_14256b12801715": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27dfb-8b2b-7d70-866d-1a3bc3b4ae24",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
