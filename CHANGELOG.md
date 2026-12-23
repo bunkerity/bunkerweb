@@ -672,6 +672,7 @@
 - [BUGFIX] `autoconf`: Gateway API TCPRoute, UDPRoute, TLSRoute and annotation-driven stream services on backend port 80 now keep the port in their upstream, so NGINX no longer refuses the whole configuration.
 - [BUGFIX] `autoconf`: the derived reverse proxy host of Ingress and Gateway stream services is converted like a configured one; Gateway routes report `Accepted` and `ResolvedRefs` from the matched listener and the found Services, and `attachedRoutes` counts only attachments the listener supports.
 - [BUGFIX] `autoconf`: `PUT /instances/bulk` no longer fails with "Incorrect datetime value" on MariaDB/MySQL (or with a type error on SQLite) when the roster carries the ISO 8601 timestamps returned by `GET /instances`.
+- [BUGFIX] `autoconf`: configuration applied again after a settings change is now recorded as loaded, and no exception is logged.
 - [BUGFIX] `linux`: a package upgrade from 1.6.x no longer corrupts the database when the old scheduler is still running during the package swap; the config saver now refuses to touch a database whose migration has not run, even when its `bw_metadata` table is in the previous release's layout.
 - [BUGFIX] `linux`: the BunkerWeb API service is enabled on upgrade from 1.6.x when the scheduler runs on the host.
 - [BUGFIX] `all-in-one`: a reload is reported successful only when every enabled service is running again; a service that is stopped, failed or never started makes it fail (a declared one-shot worker that exits with an expected status is accepted).

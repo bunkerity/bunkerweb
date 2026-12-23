@@ -276,7 +276,7 @@ class Controller(Config):
                         continue
 
                     if self.apply_config(force=True):
-                        self._set_autoconf_load_db()
+                        self._set_autoconf_loaded()
                         self._logger.info("Successfully re-applied autoconf configuration after settings change 🚀")
                     else:
                         self._logger.error("Error while re-applying autoconf configuration after settings change")

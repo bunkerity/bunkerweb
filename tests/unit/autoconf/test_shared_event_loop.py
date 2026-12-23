@@ -349,3 +349,31 @@ def test_both_controllers_route_through_the_shared_loop():
     for name, source in (("DockerController", docker_source), ("SwarmController", swarm_source)):
         assert "_run_event_loop(" in source, f"{name} no longer calls the shared loop"
         assert "Batched" not in source, f"{name} grew its own copy of the debounce loop again"
+
+
+class _WorkerDone(BaseException):
+    """Raised from the recheck worker's sleep, outside its exception handler."""
+
+
+def _recheck_once(controller, *, settings_changed=False):
+    """One tick of the settings recheck worker."""
+    controller._settings_recheck_interval = 300
+    controller._internal_lock = Lock()
+    controller._extra_config = {}
+    controller.settings_changed = Mock(return_value=settings_changed)
+    controller.has_pending_work = Mock(return_value=False)
+    with patch.object(BASE, "sleep", Mock(side_effect=[None, _WorkerDone])), pytest.raises(_WorkerDone):
+        controller._settings_recheck_worker()
+
+
+def test_the_recheck_worker_marks_autoconf_loaded_after_it_applies():
+    controller = _controller()
+    controller._loaded = False
+    del controller._set_autoconf_loaded  # the real method, under the real name
+    controller._api.set_metadata.return_value = ""
+
+    _recheck_once(controller, settings_changed=True)
+
+    controller.apply_config.assert_called_once_with(force=True)
+    controller._logger.error.assert_not_called()
+    assert controller._loaded is True
