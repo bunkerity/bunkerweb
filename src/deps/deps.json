@@ -253,7 +253,7 @@
       "name": "ModSecurity-nginx v1.0.5",
       "url": "https://github.com/owasp-modsecurity/ModSecurity-nginx.git",
       "commit": "8fc992d721b82261831f986d76187aa57d84ec95",
-      "post_install": "rm -r src/deps/src/modsecurity-nginx/tests && bash src/deps/apply_patch.sh src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_log.c src/deps/misc/modsecurity-nginx-log.patch && bash src/deps/apply_patch.sh src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_module.c src/deps/misc/modsecurity-nginx-module.patch && bash src/deps/apply_patch.sh src/deps/src/modsecurity-nginx/config src/deps/misc/modsecurity-nginx-config.patch && bash src/deps/apply_patch.sh src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_access.c src/deps/misc/modsecurity-nginx-http3.patch"
+      "post_install": "rm -r src/deps/src/modsecurity-nginx/tests && bash src/deps/apply_patch.sh src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_log.c src/deps/misc/modsecurity-nginx-log.patch && bash src/deps/apply_patch.sh src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_module.c src/deps/misc/modsecurity-nginx-module.patch src/deps/misc/modsecurity-nginx-reload-memory.patch && bash src/deps/apply_patch.sh src/deps/src/modsecurity-nginx/config src/deps/misc/modsecurity-nginx-config.patch && bash src/deps/apply_patch.sh src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_access.c src/deps/misc/modsecurity-nginx-http3.patch"
     },
     {
       "id": "nginx",

@@ -1586,6 +1586,14 @@ SecRule REQUEST_HEADERS:Host "@rx ^app1\.example\.com$" "nolog"
 
 Sie können das globale Laden von CRS-Regeln aktivieren, indem Sie `USE_MODSECURITY_GLOBAL_CRS` auf `yes` setzen.
 
+### Speicherbedarf mit CRS pro Service
+
+Wird das CRS pro Service geladen (Standardeinstellung), hält NGINX für jeden Service eine eigene Kopie der Regeln: Rechnen Sie mit den Standardregeln mit etwa 30 MiB pro Service. Ein Reload benötigt vorübergehend mehr, weil die alte und die neue Konfiguration gleichzeitig im Speicher liegen: Planen Sie mindestens das Dreifache dieser Summe ein, zusätzlich zum Rest von BunkerWeb.
+
+Gemessen mit einem Test-Build, der nur aus NGINX, ModSecurity und dem CRS besteht (5 Services, 8 Worker, keine weitere BunkerWeb-Komponente): 185 bis 270 MiB belegt, Spitzen beim Reload zwischen 470 und 550 MiB. Diese Werte gelten für 20 Reloads; danach steigen sie langsam an (Spitze von 1,6 GiB nach 200), bis zu einem Neustart.
+
+Reicht das nicht, laden Sie das CRS global. Eine BunkerWeb-Instanz mit 8 Workern belegte dann etwa 190 MiB bei 10 Services und 250 MiB bei 50, und ein Reload blieb unter 800 MiB.
+
 ### `max_allowed_packet` für MariaDB/MySQL anpassen
 
 Es scheint, dass der Standardwert für den Parameter `max_allowed_packet` in MariaDB- und MySQL-Datenbankservern nicht ausreicht, wenn BunkerWeb mit einer großen Anzahl von Diensten verwendet wird.

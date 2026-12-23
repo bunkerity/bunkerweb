@@ -1,0 +1,49 @@
+--- a/src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_module.c
++++ b/src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_module.c
+@@ -25,6 +25,9 @@
+ #include "stdio.h"
+ #include <ngx_core.h>
+ #include <ngx_http.h>
++#if defined(__GLIBC__)
++#include <malloc.h>
++#endif
+ 
+ static ngx_int_t ngx_http_modsecurity_init(ngx_conf_t *cf);
+ static void *ngx_http_modsecurity_create_main_conf(ngx_conf_t *cf);
+@@ -1277,6 +1280,17 @@
+     old_pool = ngx_http_modsecurity_pcre_malloc_init(mmcf->pool);
+     msc_cleanup(mmcf->modsec);
+     ngx_http_modsecurity_pcre_malloc_done(old_pool);
++
++#if defined(__GLIBC__)
++    /*
++     * This cleanup was added first, so it runs last: the rules of the replaced
++     * cycle are all freed. glibc keeps them in its bins, where each new worker
++     * would rewrite, and so copy, those pages; give them back before it forks.
++     */
++    if (ngx_process != NGX_PROCESS_WORKER && ngx_process != NGX_PROCESS_HELPER) {
++        malloc_trim(0);
++    }
++#endif
+ }
+ 
+ 
+@@ -1288,6 +1302,18 @@
+ 
+     mcf = (ngx_http_modsecurity_conf_t *) data;
+ 
++    /*
++     * An exiting worker keeps its rules. Their pages are shared with the
++     * master, and freeing them would copy them into every old worker just
++     * before the kernel takes the whole process back. The master (and a
++     * single process) still frees them when a reload replaces the cycle.
++     */
++    if (ngx_process == NGX_PROCESS_WORKER
++        || ngx_process == NGX_PROCESS_HELPER)
++    {
++        return;
++    }
++
+     dd("deleting a loc conf -- RuleSet is: \"%p\"", mcf->rules_set);
+ 
+     old_pool = ngx_http_modsecurity_pcre_malloc_init(mcf->pool);

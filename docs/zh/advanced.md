@@ -1584,6 +1584,14 @@ SecRule REQUEST_HEADERS:Host "@rx ^app1\.example\.com$" "nolog"
 
 您可以通过将 `USE_MODSECURITY_GLOBAL_CRS` 设置为 `yes` 来启用全局 CRS 加载。
 
+### 按服务加载 CRS 时的内存占用
+
+按服务加载 CRS 时（默认设置），NGINX 会为每个服务各保留一份规则：使用默认规则时，每个服务约需 30 MiB。重新加载期间需要的内存会暂时增加，因为新旧配置同时驻留在内存中：除 BunkerWeb 其他部分外，请至少预留该总量的三倍。
+
+以下数据来自仅包含 NGINX、ModSecurity 和 CRS 的测试版本（5 个服务、8 个 worker，不含任何其他 BunkerWeb 组件）：占用 185 到 270 MiB，重新加载峰值在 470 到 550 MiB 之间。以上为 20 次重新加载内的数据；之后会缓慢上升（200 次后峰值为 1.6 GiB），重启后复位。
+
+如果内存不够，请全局加载 CRS。此时一个有 8 个 worker 的 BunkerWeb 实例在 10 个服务时约占用 190 MiB，50 个服务时约 250 MiB，重新加载时低于 800 MiB。
+
 ### 为 MariaDB/MySQL 调整 max_allowed_packet
 
 在使用 BunkerWeb 并有大量服务时，MariaDB 和 MySQL 数据库服务器中 `max_allowed_packet` 参数的默认值似乎不足。

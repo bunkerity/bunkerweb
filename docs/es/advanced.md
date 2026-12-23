@@ -1586,6 +1586,14 @@ SecRule REQUEST_HEADERS:Host "@rx ^app1\.example\.com$" "nolog"
 
 Puedes habilitar la carga global de CRS estableciendo `USE_MODSECURITY_GLOBAL_CRS` en `yes`.
 
+### Uso de memoria con CRS por servicio
+
+Con el CRS cargado por servicio, que es la configuración predeterminada, NGINX mantiene una copia de las reglas para cada servicio: cuente con unos 30 MiB por servicio con las reglas predeterminadas. Una recarga necesita más durante un tiempo, porque la configuración antigua y la nueva están en memoria a la vez: prevea al menos el triple de ese total, además del resto de BunkerWeb.
+
+Medido en una compilación de prueba compuesta solo por NGINX, ModSecurity y el CRS (5 servicios, 8 workers, ningún otro componente de BunkerWeb): entre 185 y 270 MiB en uso, y picos de recarga entre 470 y 550 MiB. Estas cifras corresponden a 20 recargas; después suben lentamente (pico de 1,6 GiB tras 200) hasta un reinicio.
+
+Si no cabe, cargue el CRS globalmente. Una instancia de BunkerWeb con 8 workers usaba entonces unos 190 MiB para 10 servicios y 250 MiB para 50, y una recarga se mantenía por debajo de 800 MiB.
+
 ### Ajustar max_allowed_packet para MariaDB/MySQL
 
 Parece que el valor predeterminado para el parámetro `max_allowed_packet` en los servidores de bases de datos MariaDB y MySQL no es suficiente cuando se utiliza BunkerWeb con un gran número de servicios.

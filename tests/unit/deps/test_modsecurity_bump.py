@@ -62,3 +62,11 @@ def test_post_install_accepts_the_vendored_tree(tmp_path, dep_id):
         assert result.returncode == 0, result.stdout + result.stderr
     after = {path: path.read_bytes() for path in (tmp_path / "src/deps/src" / dep_id).rglob("*") if path.is_file()}
     assert after == before
+
+
+def test_a_reload_does_not_copy_the_rules_into_the_workers():
+    """An exiting worker must not free the rules it shares with the master, and the master gives freed rules back to the kernel before it forks."""
+    module = (NGINX_SRC / "ngx_http_modsecurity_module.c").read_text()
+    bodies = {name: module.split(f"ngx_http_modsecurity_cleanup_{name}(void *data)\n{{")[1].split("\n}")[0] for name in ("rules", "instance")}
+    assert bodies["rules"].index("ngx_process == NGX_PROCESS_WORKER") < bodies["rules"].index("return;") < bodies["rules"].index("msc_rules_cleanup")
+    assert bodies["instance"].index("msc_cleanup") < bodies["instance"].index("ngx_process != NGX_PROCESS_WORKER") < bodies["instance"].index("malloc_trim(0)")
