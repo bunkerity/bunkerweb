@@ -284,7 +284,7 @@
                                                         <div class="sw-field">
                                                             {{ sw_head("SERVER_NAME", "form.label.server_name", tip_key="tooltip.server_name", key="SERVER_NAME") }}
                                                             {% set server_name_setting = plugins_settings.get('SERVER_NAME', {'default': 'www.example.com', 'regex': '^.+$'}) %}
-                                                            {{ text(id="SERVER_NAME", label=none, value=server_name, placeholder=server_name_setting['default'], pattern=server_name_setting['regex'], required=true, input_class="plugin-setting") }}
+                                                            {{ text(id="SERVER_NAME", label=none, value=server_name, placeholder=server_name_setting['default'], pattern=server_name_setting['regex'] | v_safe_pattern, required=true, input_class="plugin-setting") }}
                                                         </div>
                                                     </div>
                                                     <div class="sw-group">
@@ -310,7 +310,7 @@
                                                         <div class="sw-grid">
                                                             <div class="sw-field">
                                                                 {{ sw_head("EMAIL_LETS_ENCRYPT", "form.label.email_for_lets_encrypt", tip_key="tooltip.email_lets_encrypt", key="EMAIL_LETS_ENCRYPT", from_global=(email_lets_encrypt)) }}
-                                                                {{ text(id="EMAIL_LETS_ENCRYPT", label=none, value=email_lets_encrypt, placeholder="John.doe@example.com", pattern=plugins_settings.get('EMAIL_LETS_ENCRYPT', {'regex': '^.*$'})['regex'], input_class="plugin-setting") }}
+                                                                {{ text(id="EMAIL_LETS_ENCRYPT", label=none, value=email_lets_encrypt, placeholder="John.doe@example.com", pattern=plugins_settings.get('EMAIL_LETS_ENCRYPT', {'regex': '^.*$'})['regex'] | v_safe_pattern, input_class="plugin-setting") }}
                                                             </div>
                                                         </div>
                                                         <div class="sw-field">
@@ -380,7 +380,7 @@
                                                                                    min="0"
                                                                                    value="{{ lets_encrypt_zerossl_api_retry }}"
                                                                                    class="form-control plugin-setting"
-                                                                                   pattern="{{ plugins_settings.get('LETS_ENCRYPT_ZEROSSL_API_RETRY', {'regex': '^\\d+$'})['regex'] | v_safe_pattern }}" />
+                                                                                   pattern="{{ plugins_settings.get('LETS_ENCRYPT_ZEROSSL_API_RETRY', {'regex': '^\\d+$'})['regex'] | v_safe_pattern('number') }}" />
                                                                         </div>
                                                                         <div class="sw-field">
                                                                             {{ sw_head("LETS_ENCRYPT_ZEROSSL_API_RETRY_DELAY", "form.label.zerossl_api_retry_delay", tip_key="tooltip.zerossl_api_retry_delay", key="LETS_ENCRYPT_ZEROSSL_API_RETRY_DELAY", from_global=(lets_encrypt_zerossl_api_retry_delay != "2")) }}
@@ -476,13 +476,13 @@
                                                         <div class="sw-grid sw-grid-3">
                                                             <div class="sw-field">
                                                                 {{ sw_head("LETS_ENCRYPT_CUSTOM_PROFILE", "form.label.lets_encrypt_custom_profile", tip_key="tooltip.lets_encrypt_custom_profile", key="LETS_ENCRYPT_CUSTOM_PROFILE", from_global=(lets_encrypt_custom_profile)) }}
-                                                                {{ text(id="LETS_ENCRYPT_CUSTOM_PROFILE", label=none, value=lets_encrypt_custom_profile, pattern=plugins_settings.get('LETS_ENCRYPT_CUSTOM_PROFILE', {'regex': '^.*$'})['regex'], input_class="plugin-setting") }}
+                                                                {{ text(id="LETS_ENCRYPT_CUSTOM_PROFILE", label=none, value=lets_encrypt_custom_profile, pattern=plugins_settings.get('LETS_ENCRYPT_CUSTOM_PROFILE', {'regex': '^.*$'})['regex'] | v_safe_pattern, input_class="plugin-setting") }}
                                                             </div>
                                                             <div class="sw-field"
                                                                  data-le-field="dns-propagation"
                                                                  {% if lets_encrypt_challenge == 'http' %} data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-title="{{ _("tooltip.dns_propagation_dns_only") }}"{% endif %}>
                                                                 {{ sw_head("LETS_ENCRYPT_DNS_PROPAGATION", "form.label.dns_propagation", tip_key="tooltip.dns_propagation", key="LETS_ENCRYPT_DNS_PROPAGATION", from_global=(lets_encrypt_dns_propagation != "default")) }}
-                                                                {{ text(id="LETS_ENCRYPT_DNS_PROPAGATION", label=none, value=lets_encrypt_dns_propagation, pattern=plugins_settings.get('LETS_ENCRYPT_DNS_PROPAGATION', {'regex': '^(default|\\d+(ms?|[shdwMy])?)$'})['regex'], disabled=(lets_encrypt_challenge == 'http'), input_class="plugin-setting") }}
+                                                                {{ text(id="LETS_ENCRYPT_DNS_PROPAGATION", label=none, value=lets_encrypt_dns_propagation, pattern=plugins_settings.get('LETS_ENCRYPT_DNS_PROPAGATION', {'regex': '^(default|\\d+(ms?|[shdwMy])?)$'})['regex'] | v_safe_pattern, disabled=(lets_encrypt_challenge == 'http'), input_class="plugin-setting") }}
                                                             </div>
                                                         </div>
                                                         <div class="sw-field"
@@ -518,12 +518,12 @@
                                                         <div class="sw-grid">
                                                             <div class="sw-field">
                                                                 {{ sw_head("REVERSE_PROXY_HOST", "form.label.ui_host", tip_key="tooltip.ui_host", key="REVERSE_PROXY_HOST", from_global=(ui_host), global_tip=_("setup.from_ui_host")) }}
-                                                                {{ text(id="REVERSE_PROXY_HOST", label=none, value=ui_host, pattern=plugins_settings.get('REVERSE_PROXY_HOST', {'regex': '^.+$'})['regex'], required=true, input_class="plugin-setting") }}
+                                                                {{ text(id="REVERSE_PROXY_HOST", label=none, value=ui_host, pattern=plugins_settings.get('REVERSE_PROXY_HOST', {'regex': '^.+$'})['regex'] | v_safe_pattern, required=true, input_class="plugin-setting") }}
                                                             </div>
                                                             <div class="sw-field">
                                                                 {{ sw_head("REVERSE_PROXY_URL", "form.label.ui_url", tip_key="tooltip.ui_url", key="REVERSE_PROXY_URL", warn_tip="tooltip.ui_url_security") }}
                                                                 {% set reverse_proxy_url_setting = plugins_settings.get('REVERSE_PROXY_URL', {'default': '/', 'regex': '^.+$'}) %}
-                                                                {{ text(id="REVERSE_PROXY_URL", label=none, value=reverse_proxy_url_setting['default'], pattern=reverse_proxy_url_setting['regex'], required=true, input_class="plugin-setting") }}
+                                                                {{ text(id="REVERSE_PROXY_URL", label=none, value=reverse_proxy_url_setting['default'], pattern=reverse_proxy_url_setting['regex'] | v_safe_pattern, required=true, input_class="plugin-setting") }}
                                                             </div>
                                                         </div>
                                                     </section>
@@ -548,16 +548,16 @@
                                                         <div class="sw-grid">
                                                             <div class="sw-field">
                                                                 {{ sw_head("REAL_IP_HEADER", "form.label.real_ip_header", tip_key="tooltip.real_ip_header", key="REAL_IP_HEADER", from_global=(real_ip_header != "X-Forwarded-For")) }}
-                                                                {{ text(id="REAL_IP_HEADER", label=none, value=real_ip_header, pattern=plugins_settings.get('REAL_IP_HEADER', {'regex': '^.+$'})['regex'], input_class="plugin-setting") }}
+                                                                {{ text(id="REAL_IP_HEADER", label=none, value=real_ip_header, pattern=plugins_settings.get('REAL_IP_HEADER', {'regex': '^.+$'})['regex'] | v_safe_pattern, input_class="plugin-setting") }}
                                                             </div>
                                                             <div class="sw-field">
                                                                 {{ sw_head("REAL_IP_FROM", "form.label.real_ip_from", tip_key="tooltip.real_ip_from", key="REAL_IP_FROM", from_global=(real_ip_from != "192.168.0.0/16 172.16.0.0/12 10.0.0.0/8")) }}
-                                                                {{ text(id="REAL_IP_FROM", label=none, value=real_ip_from, pattern=plugins_settings.get('REAL_IP_FROM', {'regex': '^.+$'})['regex'], input_class="plugin-setting") }}
+                                                                {{ text(id="REAL_IP_FROM", label=none, value=real_ip_from, pattern=plugins_settings.get('REAL_IP_FROM', {'regex': '^.+$'})['regex'] | v_safe_pattern, input_class="plugin-setting") }}
                                                             </div>
                                                         </div>
                                                         <div class="sw-field">
                                                             {{ sw_head("REAL_IP_FROM_URLS", "form.label.real_ip_from_urls", tip_key="tooltip.real_ip_from_urls", key="REAL_IP_FROM_URLS", from_global=(real_ip_from_urls)) }}
-                                                            {{ text(id="REAL_IP_FROM_URLS", label=none, value=real_ip_from_urls, pattern=plugins_settings.get('REAL_IP_FROM_URLS', {'regex': '^.+$'})['regex'], input_class="plugin-setting") }}
+                                                            {{ text(id="REAL_IP_FROM_URLS", label=none, value=real_ip_from_urls, pattern=plugins_settings.get('REAL_IP_FROM_URLS', {'regex': '^.+$'})['regex'] | v_safe_pattern, input_class="plugin-setting") }}
                                                         </div>
                                                     </section>
                                                     <section class="sw-subsec">
@@ -581,11 +581,11 @@
                                                         <div class="sw-grid">
                                                             <div class="sw-field">
                                                                 {{ sw_head("CUSTOM_SSL_CERT", "form.label.custom_ssl_certificate", tip_key="tooltip.custom_ssl_cert_path", key="CUSTOM_SSL_CERT", from_global=(custom_ssl_cert)) }}
-                                                                {{ text(id="CUSTOM_SSL_CERT", label=none, value=custom_ssl_cert, placeholder="/tmp/cert.pem", pattern=plugins_settings.get('CUSTOM_SSL_CERT', {'regex': '^.*$'})['regex'], disabled=(use_custom_ssl == "no"), input_class="plugin-setting") }}
+                                                                {{ text(id="CUSTOM_SSL_CERT", label=none, value=custom_ssl_cert, placeholder="/tmp/cert.pem", pattern=plugins_settings.get('CUSTOM_SSL_CERT', {'regex': '^.*$'})['regex'] | v_safe_pattern, disabled=(use_custom_ssl == "no"), input_class="plugin-setting") }}
                                                             </div>
                                                             <div class="sw-field">
                                                                 {{ sw_head("CUSTOM_SSL_KEY", "form.label.custom_ssl_key", tip_key="tooltip.custom_ssl_key_path", key="CUSTOM_SSL_KEY", from_global=(custom_ssl_key)) }}
-                                                                {{ text(id="CUSTOM_SSL_KEY", label=none, value=custom_ssl_key, placeholder="/tmp/key.pem", pattern=plugins_settings.get('CUSTOM_SSL_KEY', {'regex': '^.*$'})['regex'], disabled=(use_custom_ssl == "no"), input_class="plugin-setting") }}
+                                                                {{ text(id="CUSTOM_SSL_KEY", label=none, value=custom_ssl_key, placeholder="/tmp/key.pem", pattern=plugins_settings.get('CUSTOM_SSL_KEY', {'regex': '^.*$'})['regex'] | v_safe_pattern, disabled=(use_custom_ssl == "no"), input_class="plugin-setting") }}
                                                             </div>
                                                         </div>
                                                         <div class="sw-grid">
@@ -596,7 +596,7 @@
                                                                 variant="inline",
                                                                 accept=".pem,.crt,.cer,.txt",
                                                                 disabled=(use_custom_ssl == "no"),
-                                                                pattern=plugins_settings.get('CUSTOM_SSL_CERT_DATA', {'regex': '^.*$'})['regex'],
+                                                                pattern=(plugins_settings.get('CUSTOM_SSL_CERT_DATA', {'regex': '^.*$'})['regex'] | v_safe_pattern('file')) or none,
                                                                 upload_id="custom-ssl-cert-data-upload",
                                                                 manual_id="custom-ssl-cert-data-manual",
                                                                 manual_placeholder="Paste or edit the certificate data here...",
@@ -611,7 +611,7 @@
                                                                 variant="inline",
                                                                 accept=".pem,.key,.txt",
                                                                 disabled=(use_custom_ssl == "no"),
-                                                                pattern=plugins_settings.get('CUSTOM_SSL_KEY_DATA', {'regex': '^.*$'})['regex'],
+                                                                pattern=(plugins_settings.get('CUSTOM_SSL_KEY_DATA', {'regex': '^.*$'})['regex'] | v_safe_pattern('file')) or none,
                                                                 upload_id="custom-ssl-key-data-upload",
                                                                 manual_id="custom-ssl-key-data-manual",
                                                                 manual_placeholder="Paste or edit the key data here...",

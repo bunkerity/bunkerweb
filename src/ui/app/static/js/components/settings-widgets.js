@@ -120,12 +120,15 @@ $(document).ready(() => {
     return $target;
   };
 
+  // Under `v`, as the browser compiles `pattern`; one it refuses is no check, as in the browser.
   const buildValidationRegex = ($input, pattern) => {
-    if ($input.hasClass("plugin-setting-file-text")) {
-      // File settings often contain multiline payloads (PEM/base64 blocks).
-      return new RegExp(pattern, "s");
+    // File settings often contain multiline payloads (PEM/base64 blocks).
+    const flags = $input.hasClass("plugin-setting-file-text") ? "s" : "";
+    try {
+      return new RegExp(pattern, `${flags}v`);
+    } catch (_error) {
+      return { test: () => true };
     }
-    return new RegExp(pattern);
   };
 
   const FILE_NAME_STORAGE_PREFIX = "bw-file-setting-name::";
@@ -404,11 +407,7 @@ $(document).ready(() => {
       const pattern = $input.attr("pattern");
       let isValid = true;
       if (pattern) {
-        try {
-          isValid = buildValidationRegex($input, pattern).test($input.val());
-        } catch (_err) {
-          isValid = false;
-        }
+        isValid = buildValidationRegex($input, pattern).test($input.val());
       }
       const $target = getValidationTargetInput($input);
       if ($input.hasClass("plugin-setting-file-text")) {

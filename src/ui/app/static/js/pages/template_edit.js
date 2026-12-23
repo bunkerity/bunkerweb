@@ -276,6 +276,7 @@ const normalizeCatalogEntry = (entry, index) => {
           : "",
     multiple: Boolean(entry.multiple),
     regex: typeof entry.regex === "string" ? entry.regex : "",
+    regexCheck: entry.regex_check !== false,
     advanced: Boolean(entry.advanced),
     tokens: Array.from(tokenSet),
     popularity,

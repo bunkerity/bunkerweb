@@ -299,8 +299,6 @@ NON_COPY = {
     ("pages/setup.js", "Confetti effect unavailable:"): "console-only diagnostic prefix",
     ("pages/template-settings-page.js", "template-settings-page.js: js/components/settings-widgets.js must load first "): "console-only dependency diagnostic",
     ("pages/template-settings-page.js", "(window.BWSettingsWidgets is missing). Stepper disabled."): "console-only dependency diagnostic",
-    ("pages/template-settings-page.js", "Invalid regex pattern:"): "console-only diagnostic prefix",
-    ("pages/template-settings-page.js", "for input:"): "console-only diagnostic fragment",
     ("pages/template_edit.js", "input.form-check-input, select, textarea"): "form-control selector",
     ("pages/threatmap.js", "threatmap-ticker__target text-muted"): "CSS class list",
     ("pages/threatmap.js", "session expired"): "internal thrown sentinel",

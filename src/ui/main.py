@@ -47,7 +47,7 @@ from app.models.reverse_proxied import ReverseProxied
 
 from app.dependencies import API_CLIENT, BW_CONFIG, DATA, CORE_PLUGINS_PATH, EXTERNAL_PLUGINS_PATH, PRO_PLUGINS_PATH, safe_reload_plugins
 from app.api_client import ApiClientError, ApiUnavailableError
-from app.html_pattern import v_safe_pattern
+from app.html_pattern import regex_check_ignored, v_safe_pattern
 from app.static_assets import version_static_urls
 from app.models.models import AnonymousUser, UiUsers
 from app.utils import (
@@ -1031,7 +1031,7 @@ with app.app_context():
         return str(val)
 
     app.jinja_env.filters["to_iso"] = to_iso
-    app.jinja_env.filters["v_safe_pattern"] = v_safe_pattern
+    app.jinja_env.filters["v_safe_pattern"] = (lambda *_: "") if regex_check_ignored() else v_safe_pattern
 
     app.jinja_env.globals.update(
         get_multiples=get_multiples,

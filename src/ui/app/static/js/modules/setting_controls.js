@@ -1,5 +1,11 @@
 const controlRegistry = new WeakMap();
 
+// `regexCheck` is false when the server does not check the value against the bare regex.
+const settingPattern = (entry) =>
+  entry?.regexCheck === false
+    ? ""
+    : vSafePattern(entry?.regex, (entry?.type || "").toLowerCase());
+
 const normalizeDefaultValue = (entry, rawValue) => {
   if (typeof rawValue === "undefined" || rawValue === null || rawValue === "") {
     // For multiselect and multivalue, empty string is a valid value meaning
@@ -36,18 +42,66 @@ const parseMultivalueItems = (value, separator) => {
 
 // A plugin regex is Python; the browser compiles `pattern` with the `v` flag and silently
 // ignores a pattern it refuses (a bare `-` or `{` in a class, `\"` outside one...). This
-// respells the literals only, or gives "" when it cannot keep the same meaning. Twin of
+// gives a pattern with the server's verdict, or "" when it cannot. Twin of
 // v_safe_pattern in src/ui/app/html_pattern.py: tests/unit/ui/test_setting_patterns_v_flag.py
 // checks both give the same output, so change them together.
 const V_SYNTAX = new Set("^$\\.*+?()[]{}|/");
 const V_CLASS_ESCAPED = new Set("()[]{}/-\\|&!#%,:;<=>@`~^$.*+?");
-const V_CLASS_SETS = new Set("dDwWsS");
-const V_KEPT = /[dDwWsSbBnrtfv]|x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}/y;
+const V_KEPT = /[bBnrtfv]|x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}/y;
 const V_BACKREF = /[1-9][0-9]?/y;
 const V_QUANTIFIER = /\{([0-9]*)(,([0-9]*))?\}/y;
 const V_GROUP_NAME = /P<([A-Za-z_][A-Za-z0-9_]*)>/y;
 const V_GROUP_OPENERS = ["(?:", "(?=", "(?!", "(?<=", "(?<!"];
 const V_UNSUPPORTED = new Error();
+// Python's `\d`, `\w` and `\s` on a str, spelled as class items.
+const V_DIGIT = String.raw`\p{Decimal_Number}`;
+const V_WORD = String.raw`\p{L}\p{N}_`;
+const V_SPACE = String.raw`\t-\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000`;
+const V_SPACES = `[${V_SPACE}]*`;
+const V_ANY = String.raw`[\s\S]*`;
+// Each set escape, inside a class and outside one.
+const V_SETS = {
+  d: [V_DIGIT, V_DIGIT],
+  D: [String.raw`\P{Decimal_Number}`, String.raw`\P{Decimal_Number}`],
+  w: [V_WORD, `[${V_WORD}]`],
+  W: [`[^${V_WORD}]`, `[^${V_WORD}]`],
+  s: [V_SPACE, `[${V_SPACE}]`],
+  S: [`[^${V_SPACE}]`, `[^${V_SPACE}]`],
+};
+const V_W = `[${V_WORD}]`;
+const V_BOUNDARIES = {
+  b: `(?:(?<=${V_W})(?!${V_W})|(?<!${V_W})(?=${V_W}))`,
+  B: `(?:(?<=${V_W})(?=${V_W})|(?<!${V_W})(?!${V_W}))`,
+};
+
+const vAnyCase = (words) =>
+  words
+    .map((word) =>
+      Array.from(word, (char) => `[${char.toUpperCase()}${char}]`).join(""),
+    )
+    .join("|");
+
+// A `size` or `duration` value reaches its regex only after common/utils/unit_parser.py
+// rewrote it, so the browser checks that parser's grammar instead.
+const V_DURATION_GROUPS = [
+  ["y", ["yr", "yrs", "year", "years"]],
+  ["M", ["mo", "month", "months"]],
+  ["w", ["week", "weeks"]],
+  ["d", ["day", "days"]],
+  ["h", ["hr", "hrs", "hour", "hours"]],
+  ["m", ["min", "mins", "minute", "minutes"]],
+  ["s", ["sec", "secs", "second", "seconds"]],
+  ["ms", ["msec", "msecs", "millisecond", "milliseconds"]],
+]
+  .map(
+    ([unit, words]) =>
+      `(?:${V_DIGIT}+${V_SPACES}(?:${unit}|${vAnyCase(words)})${V_SPACES})?`,
+  )
+  .join("");
+const V_UNIT_GRAMMARS = {
+  duration: `${V_SPACES}(?:${V_DIGIT}+|(?=${V_DIGIT})${V_DURATION_GROUPS})${V_SPACES}`,
+  size: `${V_SPACES}${V_DIGIT}+(?:${V_SPACES}[KkMmGg](?:[Ii]?[Bb])?)?${V_SPACES}`,
+};
 
 const vMatchAt = (sticky, text, index) => {
   sticky.lastIndex = index;
@@ -60,17 +114,18 @@ const vClassLiteral = (char) =>
 const vEscape = (regex, index, inClass) => {
   const char = regex.charAt(index + 1);
   if (!char) throw V_UNSUPPORTED;
+  if (Object.hasOwn(V_SETS, char))
+    return [V_SETS[char][inClass ? 0 : 1], index + 2, "set"];
   if (!/[A-Za-z0-9]/.test(char)) {
     if (inClass) return [vClassLiteral(char), index + 2, "char"];
     return [V_SYNTAX.has(char) ? `\\${char}` : char, index + 2, "char"];
   }
   const kept = vMatchAt(V_KEPT, regex, index + 1);
-  if (kept && !(inClass && char === "B")) {
-    const kind = V_CLASS_SETS.has(char) ? "set" : "char";
-    return [`\\${kept[0]}`, index + 1 + kept[0].length, kind];
-  }
+  if (kept && !(inClass && char === "B"))
+    return [`\\${kept[0]}`, index + 1 + kept[0].length, "char"];
   const backref = inClass ? null : vMatchAt(V_BACKREF, regex, index + 1);
-  if (backref)
+  // `\123` is an octal character.
+  if (backref && !/[0-9]/.test(regex.charAt(index + 1 + backref[0].length)))
     return [`\\${backref[0]}`, index + 1 + backref[0].length, "char"];
   throw V_UNSUPPORTED;
 };
@@ -123,59 +178,123 @@ const vClass = (regex, start) => {
   }
 };
 
-export const vSafePattern = (regex) => {
-  if (typeof regex !== "string" || !regex || /[\uD800-\uDFFF]/.test(regex))
-    return "";
-  const out = [];
+const vTranslate = (regex, dotall, trim) => {
+  const done = [];
+  let out = [];
   let index = 0;
+  let begin = 0;
   let quantified = false;
-  try {
-    while (index < regex.length) {
-      const char = regex[index];
-      const wasQuantified = quantified;
-      quantified = false;
-      if (char === "\\") {
+  let assertion = false;
+  let closed = false;
+  const groups = []; // open groups, true for a lookaround
+  // The browser matches the whole value, the server searches it: open each unanchored side.
+  const whole = (ended) =>
+    (regex.startsWith("^", begin) ? "" : V_ANY) +
+    out.join("") +
+    (ended ? "" : V_ANY);
+  while (index < regex.length) {
+    const char = regex[index];
+    const wasQuantified = quantified;
+    const wasAssertion = assertion;
+    const wasClosed = closed;
+    quantified = assertion = closed = false;
+    // The v flag refuses a quantified assertion.
+    if (
+      wasAssertion &&
+      ("*+?".includes(char) ||
+        (char === "{" && vMatchAt(V_QUANTIFIER, regex, index)))
+    )
+      throw V_UNSUPPORTED;
+    if (char === "\\") {
+      const next = regex.charAt(index + 1);
+      if (Object.hasOwn(V_BOUNDARIES, next)) {
+        out.push(V_BOUNDARIES[next]);
+        index += 2;
+        assertion = true;
+      } else {
         let text;
         [text, index] = vEscape(regex, index, false);
         out.push(text);
-      } else if (char === "[") {
-        let text;
-        [text, index] = vClass(regex, index);
-        out.push(text);
-      } else if (char === "(" && regex.charAt(index + 1) === "?") {
-        const name = vMatchAt(V_GROUP_NAME, regex, index + 2);
-        const opener = name
-          ? `(?<${name[1]}>`
-          : V_GROUP_OPENERS.find((item) => regex.startsWith(item, index));
-        if (!opener) throw V_UNSUPPORTED;
-        out.push(opener);
-        index = name ? index + 2 + name[0].length : index + opener.length;
-      } else if (char === "{") {
-        const bounds = vMatchAt(V_QUANTIFIER, regex, index);
-        if (bounds && bounds[0] !== "{}") {
-          const upper = bounds[2] ? `,${bounds[3]}` : "";
-          out.push(`{${bounds[1] || "0"}${upper}}`);
-          index += bounds[0].length;
-          quantified = true;
-        } else {
-          out.push("\\{");
-          index += 1;
-        }
-      } else if (char === "}" || char === "]") {
-        out.push(`\\${char}`);
-        index += 1;
+      }
+    } else if (char === "[") {
+      let text;
+      [text, index] = vClass(regex, index);
+      out.push(text);
+    } else if (char === "(" && regex.charAt(index + 1) === "?") {
+      const name = vMatchAt(V_GROUP_NAME, regex, index + 2);
+      const opener = name
+        ? `(?<${name[1]}>`
+        : V_GROUP_OPENERS.find((o) => regex.startsWith(o, index));
+      if (!opener) throw V_UNSUPPORTED;
+      out.push(opener);
+      groups.push(V_GROUP_OPENERS.indexOf(opener) > 0);
+      index = name ? index + 2 + name[0].length : index + opener.length;
+    } else if (char === "{") {
+      const bounds = vMatchAt(V_QUANTIFIER, regex, index);
+      if (bounds && bounds[0] !== "{}") {
+        const high = bounds[2] ? `,${bounds[3]}` : "";
+        out.push(`{${bounds[1] || "0"}${high}}`);
+        index += bounds[0].length;
+        quantified = true;
       } else {
-        if (char === "+" && wasQuantified) throw V_UNSUPPORTED;
-        out.push(char);
-        quantified = char === "*" || char === "+" || char === "?";
+        out.push("\\{");
         index += 1;
       }
+    } else if (char === "}" || char === "]") {
+      out.push(`\\${char}`);
+      index += 1;
+    } else if (char === ".") {
+      out.push(dotall ? String.raw`[\s\S]` : String.raw`[^\n]`);
+      index += 1;
+    } else if (char === "^") {
+      out.push(trim ? `(?<=^${V_SPACES})` : "^");
+      index += 1;
+      assertion = true;
+    } else if (char === "$") {
+      // Python's `$` also matches before a final newline, which only a file value can hold.
+      if (trim) out.push(`(?=${V_SPACES}$)`);
+      else out.push(dotall ? String.raw`(?:\n?$)` : "$");
+      index += 1;
+      assertion = true;
+      closed = groups.length === 0;
+    } else if (char === "|" && groups.length === 0) {
+      done.push(whole(wasClosed));
+      out = [];
+      index += 1;
+      begin = index;
+    } else {
+      // A possessive quantifier (`a*+`) is Python only.
+      if (char === "+" && wasQuantified) throw V_UNSUPPORTED;
+      if (char === "(") groups.push(false);
+      else if (char === ")") assertion = Boolean(groups.pop());
+      out.push(char);
+      quantified = "*+?".includes(char);
+      index += 1;
     }
-  } catch (error) {
-    if (error === V_UNSUPPORTED) return "";
-    throw error;
   }
-  return out.join("");
+  return [...done, whole(closed)].join("|");
+};
+
+export const vSafePattern = (regex, type = "") => {
+  if (typeof regex !== "string" || !regex || /[\uD800-\uDFFF]/.test(regex))
+    return "";
+  if (Object.hasOwn(V_UNIT_GRAMMARS, type)) {
+    let empty = false;
+    try {
+      empty = new RegExp(vTranslate(regex, false, false), "v").test("");
+    } catch (_error) {
+      // Untranslatable regex: the grammar alone.
+    }
+    return `${empty ? `^${V_SPACES}$|` : ""}^${V_UNIT_GRAMMARS[type]}$`;
+  }
+  const trim = type === "number"; // the server strips the value before the regex sees it
+  try {
+    const pattern = vTranslate(regex, type === "file", trim);
+    new RegExp(pattern, "v");
+    return trim ? `${V_SPACES}(?:${pattern})${V_SPACES}` : pattern;
+  } catch (_error) {
+    return "";
+  }
 };
 
 class SettingControl {
@@ -253,7 +372,7 @@ class SettingControl {
     input.dataset.settingType = inputType;
     if (inputType === "number") input.inputMode = "decimal";
     input.value = value;
-    const pattern = vSafePattern(this.entry?.regex);
+    const pattern = settingPattern(this.entry);
     if (pattern) input.setAttribute("pattern", pattern);
     this.root.append(input);
     this.primary = input;
@@ -270,7 +389,7 @@ class SettingControl {
     input.dataset.settingType = "password";
     input.autocomplete = "new-password";
     input.value = value;
-    const pattern = vSafePattern(this.entry?.regex);
+    const pattern = settingPattern(this.entry);
     if (pattern) input.setAttribute("pattern", pattern);
 
     const toggle = document.createElement("button");
@@ -738,7 +857,7 @@ class SettingControl {
       const input = document.createElement("input");
       input.type = "text";
       input.className = "form-control setting-multivalue-input";
-      const pattern = vSafePattern(this.entry?.regex);
+      const pattern = settingPattern(this.entry);
       if (pattern) input.setAttribute("pattern", pattern);
       input.value = initial;
       // Every added row is its own <input>, none tied to the field's one visible <label>
@@ -802,7 +921,7 @@ class SettingControl {
     hidden.className = "d-none setting-value";
     hidden.dataset.settingType = "file";
     hidden.value = value;
-    const pattern = vSafePattern(this.entry?.regex);
+    const pattern = settingPattern(this.entry);
     if (pattern) hidden.setAttribute("pattern", pattern);
 
     const upload = document.createElement("input");

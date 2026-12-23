@@ -18,6 +18,7 @@ from unit_parser import normalize_unit  # type: ignore
 from app.dependencies import API_CLIENT, BW_CONFIG, DATA
 from app.api_client import ApiClientError, ApiUnavailableError
 from app.i18n import plugin_text, setting_text, translated
+from app.html_pattern import checks_bare_regex
 from app.routes.configs import CONFIG_TYPES
 from app.models.plugin_catalog import (
     SOURCES,
@@ -146,6 +147,8 @@ def _build_multisite_settings_catalog() -> List[Dict[str, Any]]:
         regex = meta.get("regex")
         if regex:
             entry["regex"] = regex
+            if not checks_bare_regex(key):
+                entry["regex_check"] = False
 
         category = meta.get("category")
         if category and category != plugin_category:

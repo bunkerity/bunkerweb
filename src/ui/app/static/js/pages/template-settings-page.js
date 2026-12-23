@@ -338,8 +338,7 @@ $(document).ready(() => {
       // and postable_template_scope admits exactly `editable or global` (routes/services.py:545).
       // So validating one can only ever BLOCK a save; it can never prevent a deletion. Without
       // this, a field the user cannot even edit can permanently kill Save -- a stored value that
-      // no longer matches a tightened regex, or an external/PRO plugin shipping a Python-only
-      // regex (`(?i)`, `(?P<n>)`) that throws in `new RegExp` and is caught below as invalid.
+      // no longer matches a tightened regex.
       // The monolith gates the same loop behind a `.save-settings` click this page does not have.
       if (this.disabled) return;
 
@@ -410,20 +409,8 @@ $(document).ready(() => {
 
       // Validate based on pattern if the input is not empty
       if (isValid && pattern && value !== "") {
-        try {
-          const regex = buildValidationRegex($input, pattern);
-          if (!regex.test(value)) {
-            errorMessage = patternMessage;
-            isValid = false;
-          }
-        } catch (e) {
-          console.error(
-            "Invalid regex pattern:",
-            pattern,
-            "for input:",
-            $input.attr("id"),
-          );
-          errorMessage = t("validation.pattern", { field: fieldName }); // Generic pattern message on error
+        if (!buildValidationRegex($input, pattern).test(value)) {
+          errorMessage = patternMessage;
           isValid = false;
         }
       }

@@ -23,6 +23,7 @@ from jinja2 import Environment, FileSystemLoader, meta, nodes
 
 from app.models.plugin_activation import is_plugin_active_for_service
 from app.models.save_scope import control_keys
+from app.html_pattern import v_safe_pattern
 from app.utils import get_blacklisted_settings, get_filtered_settings, is_editable_method, is_plugin_active
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -280,7 +281,7 @@ def test_the_new_service_name_is_checked_against_the_save_regex_before_posting(r
     rule = r"^(?!.*\.\.)(?:(\b[^\s+\/:A-Z]{1,255}\b)(?:\s+\b[^\s+\/:A-Z]{1,255}\b)*)?$"
     html = render_pane(service_id="", server_name_regex=rule)
     typed = [attrs for tag, attrs in _form(html).inside if tag == "input" and attrs.get("name") == "SERVER_NAME"]
-    assert typed[0]["data-regex"] == rule
+    assert typed[0]["data-regex"] == v_safe_pattern(rule)  # respelled for the script's `v` flag
     assert typed[0]["aria-describedby"] == "compose-server-name-feedback"
     assert 'id="compose-server-name-feedback"' in html
     assert 'nonce="nonce-value"' in html and "stopImmediatePropagation" in html

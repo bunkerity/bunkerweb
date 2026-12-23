@@ -174,7 +174,7 @@ def _render(template, **context):
         autoescape=True,
         undefined=ChainableUndefined,
     )
-    env.filters["v_safe_pattern"] = lambda value: value
+    env.filters["v_safe_pattern"] = lambda value, setting_type="": value
     env.globals.update(
         _=lambda key, **kwargs: f"[{key}]",
         csrf_token=lambda: "test-token",

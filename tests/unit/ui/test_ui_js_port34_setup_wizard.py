@@ -20,6 +20,7 @@ STEP_NAVIGATION = {
     "chunks": [
         ["\n  const openAccordion = ", "\n  };\n"],
         ["\n  const revealField = ", "\n  };\n"],
+        ["\n  const patternAccepts = ", "\n  };\n"],
         ["\n  const validateCurrentStepInputs = ", "\n  };\n"],
         ["\n  const handleStepNavigation = ", "\n  };\n"],
     ],

@@ -198,7 +198,8 @@
                                              data-svce-base="{{ field.base }}"
                                              data-svce-has-base="{{ 1 if field.resettable else 0 }}"
                                              data-svce-orig="{{ field.value }}"
-                                             data-svce-kind="{{ field.type }}">
+                                             data-svce-kind="{{ field.type }}"
+                                             {% if field.type == "multivalue" %}data-svce-separator="{{ field.separator }}"{% endif %}>
                                             <div class="svce-f-head">
                                                 <label class="form-label fw-semibold mb-0" for="{{ fid }}">{{ setting_text(field.key, 'label', field.label) }}</label>
                                                 <span class="svce-tags">
@@ -266,7 +267,7 @@
                                                        data-svce-input
                                                        {% if field.type == 'password' %}autocomplete="new-password"{% endif %}
                                                        {% if field.type == 'number' %}inputmode="numeric"{% endif %}
-                                                       {% if field.regex | v_safe_pattern %}pattern="{{ field.regex | v_safe_pattern }}"{% endif %}
+                                                       {% if field.regex | v_safe_pattern(field.type) %}pattern="{{ field.regex | v_safe_pattern(field.type) }}"{% endif %}
                                                        {% if field.locked %}disabled{% endif %}>
                                             {% endif %}
                                             {% if field.locked and not is_readonly %}

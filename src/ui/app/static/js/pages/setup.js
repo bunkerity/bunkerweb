@@ -32,6 +32,15 @@ $(document).ready(() => {
 
   // Utility Functions
 
+  // Under `v`, as the browser compiles `pattern`; one it refuses is no check, as in the browser.
+  const patternAccepts = (pattern, flags, value) => {
+    try {
+      return new RegExp(pattern, `${flags}v`).test(value);
+    } catch (_error) {
+      return true;
+    }
+  };
+
   /**
    * Validates a password based on multiple conditions.
    * @returns {boolean} True if the password is valid, else false.
@@ -438,8 +447,7 @@ $(document).ready(() => {
       if (isValid && pattern && value !== "") {
         // File settings may contain multiline payloads (PEM/base64 blocks)
         const flags = $input.hasClass("plugin-setting-file-text") ? "s" : "";
-        const regex = new RegExp(pattern, flags);
-        if (!regex.test(value)) {
+        if (!patternAccepts(pattern, flags, value)) {
           errorMessage = patternMessage;
           isValid = false;
         }
@@ -788,7 +796,7 @@ $(document).ready(() => {
       const pattern = $this.attr("pattern");
       const value = $this.val();
       const flags = $this.hasClass("plugin-setting-file-text") ? "s" : "";
-      const isValid = pattern ? new RegExp(pattern, flags).test(value) : true;
+      const isValid = pattern ? patternAccepts(pattern, flags, value) : true;
       $this
         .toggleClass("is-valid", isValid)
         .toggleClass("is-invalid", !isValid);

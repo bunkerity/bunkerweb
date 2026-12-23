@@ -149,7 +149,7 @@
                            placeholder="www.example.com"
                            autocomplete="off"
                            aria-describedby="compose-server-name-feedback"
-                           data-regex="{{ server_name_regex | default('') }}"
+                           data-regex="{{ server_name_regex | default('') | v_safe_pattern }}"
                            required>
                     <div class="invalid-feedback" id="compose-server-name-feedback">{{ _("validation.server_name_invalid") }}</div>
                     <input type="hidden" name="OLD_SERVER_NAME" value="">
@@ -246,10 +246,7 @@
             if (!form || !input || !input.dataset.regex) return;
             let rule;
             try {
-                // ponytail: JS `\b` is ASCII-only, Python's is Unicode -- a name that starts or
-                // ends with a non-ASCII letter is refused here but accepted by the save. Punycode
-                // is what NGINX matches anyway; a `\p{L}` rewrite if IDN names ever matter.
-                rule = new RegExp(input.dataset.regex);
+                rule = new RegExp(input.dataset.regex, "v");
             } catch (_error) {
                 return;
             }

@@ -61,6 +61,20 @@
     else input.value = value;
   };
 
+  // The server trims a list's items and drops the empty ones before its regex sees them
+  // (normalize_list_value): check, and post, that same value.
+  const tidyList = (field) => {
+    const input = inputOf(field);
+    const separator = attr(field, "separator");
+    if (!input || !separator) return;
+    const tidy = input.value
+      .split(separator)
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .join(separator);
+    if (tidy !== input.value) input.value = tidy;
+  };
+
   const byKey = new Map();
   fields.forEach((field) => {
     const key = keyOf(field);
@@ -151,7 +165,10 @@
   root.addEventListener("change", (event) => {
     const field =
       event.target.closest && event.target.closest("[data-svce-field]");
-    if (field && event.target.matches("[data-svce-input]")) update(field);
+    if (field && event.target.matches("[data-svce-input]")) {
+      tidyList(field);
+      update(field);
+    }
   });
 
   root.addEventListener("click", (event) => {

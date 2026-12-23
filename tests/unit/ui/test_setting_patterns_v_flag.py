@@ -8,13 +8,10 @@ literals only. Over every regex shipped in settings.json and the core plugin.jso
 checks, through the real JS in node, that:
 
 - both twins give the same output;
-- that output compiles with `new RegExp(p, "v")` (and without flags, for the page scripts
-  that re-test `pattern` themselves);
-- the browser's full match agrees with Python `re.fullmatch` on a sample corpus.
-
-Corpus limit, on purpose: ASCII only. Under the `v` flag `\\w`, `\\d` and `\\b` are ASCII, in
-Python `re` they are Unicode; that engine gap predates this transform and a `\\p{...}` spelling
-would break the page scripts that compile `pattern` without a flag.
+- that output compiles with `new RegExp(p, "v")`, the flag both the browser and the page
+  scripts use;
+- the browser's verdict is the server's: `re.search` over the value canonicalized by type,
+  as `check_variables` does it, non-ASCII values included.
 """
 
 import json
@@ -25,7 +22,10 @@ from subprocess import run
 
 import pytest
 
-from app.html_pattern import v_safe_pattern
+from common_utils import trim_scalar_value  # type: ignore
+from unit_parser import normalize_unit  # type: ignore
+
+from app.html_pattern import checks_bare_regex, v_safe_pattern
 
 ROOT = Path(__file__).resolve().parents[3]
 UI = ROOT / "src" / "ui"
@@ -43,6 +43,31 @@ def _shipped_settings() -> dict[str, dict]:
             if isinstance(setting, dict) and setting.get("regex"):
                 found[f"{path.relative_to(ROOT)}:{name}"] = setting
     return found
+
+
+# Types whose translation depends on the type: the server canonicalizes the value first, or compiles with DOTALL.
+TYPED = ("duration", "file", "number", "size")
+
+
+def _type(setting: dict) -> str:
+    return setting.get("type", "") if setting.get("type") in TYPED else ""
+
+
+def _pattern(regex: str, setting_type: str = "") -> str:
+    return v_safe_pattern(regex, setting_type) if setting_type else v_safe_pattern(regex)
+
+
+def _server_accepts(regex: str, setting_type: str, value: str) -> bool:
+    """What `check_variables` and the Configurator answer for this value."""
+    if setting_type == "number":
+        value = trim_scalar_value(setting_type, value)
+    elif setting_type in ("size", "duration"):
+        value = trim_scalar_value(setting_type, value)
+        if value:
+            value = normalize_unit(setting_type, value)
+            if value is None:
+                return False
+    return re.search(regex, value, re.DOTALL if setting_type == "file" else 0) is not None
 
 
 SHIPPED = _shipped_settings()
@@ -80,6 +105,73 @@ SYNTHETIC = [
     r"(?<=a)b(?<!c)",
     r"[a",
     "",
+]
+
+# Shapes an external or PRO plugin can ship, each with the setting type it is declared with.
+PLUGIN_REGEXES = [
+    (r"\d+", ""),
+    (r"^ab", ""),
+    (r"ab$", ""),
+    (r"a|^b$", ""),
+    (r"^a|b", ""),
+    (r"\bfoo\b", ""),
+    (r"^\Bx", ""),
+    (r"^\w+$", ""),
+    (r"^\W+$", ""),
+    (r"^[^\w]+$", ""),
+    (r"^[^\W\D]+$", ""),
+    (r"^[\S\d]+$", ""),
+    (r"^\S+\s\S+$", ""),
+    (r"^\D+$", ""),
+    (r"^a.c$", ""),
+    (r"^a.c$", "file"),
+    (r"^[a-z]+$", "file"),
+    (r"\b(on|off)\b", ""),
+    (r"^\d{1,3}$", "number"),
+    (r"^(?:\d+)?$", "number"),
+    (r"^x\$y$", ""),
+]
+PLUGIN_SAMPLES = [
+    "",
+    "1",
+    "12",
+    " 12 ",
+    "a1b",
+    "ab",
+    "abz",
+    "zab",
+    "b",
+    "zzbzz",
+    "a",
+    "az",
+    "foo",
+    "a foo b",
+    "afoob",
+    "xfoo",
+    "ax",
+    "x",
+    "a b",
+    "a\u00a0b",
+    "a\x85b",
+    "a\x1cb",
+    "a\ufeffb",
+    "a\u2028b",
+    "a\u2028c",
+    "a\rc",
+    "abc",
+    "abc\n",
+    "a\nc",
+    "\u00e9",
+    "caf\u00e9",
+    "\u00e9xample",
+    "\u0661\u0660",
+    "\u00bd",
+    "\u00ab",
+    "\U0001f600",
+    "on",
+    "turn off",
+    "onoff",
+    "x$y",
 ]
 
 _BASE_SAMPLES = [
@@ -155,6 +247,15 @@ _BASE_SAMPLES = [
     "TLSv1.2 TLSv1.3",
     "ECDHE-RSA-AES128-GCM-SHA256:ECDHE",
     "x25519:secp384r1",
+    "\u00e9xample.com",
+    "www.caf\u00e9.fr app.example.com",
+    "/caf\u00e9",
+    "X-H\u00e9ader value",
+    "user@\u00e9xample.com",
+    "\u0661\u0660",
+    "a\u00a0b",
+    "a\u2028b",
+    "a\ufeffb",
     '"q"',
     "'q'",
     "#",
@@ -197,6 +298,17 @@ _BASE_SAMPLES = [
     '(self "https://a.b")',
     "geolocation=(self)",
     "camera=()",
+    " 5 ",
+    "1h30m",
+    "30m1h",
+    "1 h 30 m",
+    "1mo",
+    "1 Month",
+    "1 hours",
+    "1.5h",
+    "10 MB",
+    "10kib",
+    "10 xb",
 ]
 _MUTANTS = [" ", "-", "{", "}", ";", "/", "\\", '"', "'", "#", "|", "[", "]", "(", ")", ".", "*", "?", "$", "&", "!", "%", "@", "a", "0", "_"]
 
@@ -204,7 +316,7 @@ _MUTANTS = [" ", "-", "{", "}", ";", "/", "\\", '"', "'", "#", "|", "[", "]", "(
 def _samples(setting: dict) -> list[str]:
     samples, defaults = set(_BASE_SAMPLES), set()
     for value in (setting.get("default"), *setting.get("select", ())):
-        if isinstance(value, str) and value.isascii() and "\n" not in value:
+        if isinstance(value, str) and "\n" not in value:
             defaults.add(value)
             value = value[:12]
             samples.update((value[1:], value[:-1], f"{value} {value}"))
@@ -225,12 +337,15 @@ const { transform, check, literal } = JSON.parse(readFileSync(inputPath, "utf8")
 const compiles = (pattern, flags) => {
   try { new RegExp(pattern, flags); return true; } catch { return false; }
 };
-const out = { transformed: {}, invalid: [], matches: {}, literal: {} };
-for (const regex of transform) out.transformed[regex] = vSafePattern(regex);
+const out = { transformed: {}, invalid: [], matches: [], literal: {} };
+for (const [regex, type] of transform) out.transformed[`${type}:${regex}`] = vSafePattern(regex, type);
 for (const [pattern, samples] of check) {
-  if (!compiles(`^(?:${pattern})$`, "v") || !compiles(pattern, "")) { out.invalid.push(pattern); continue; }
+  // By position: two regexes can translate to one pattern and still have their own samples.
+  if (!compiles(`^(?:${pattern})$`, "v")) { out.invalid.push(pattern); out.matches.push(null); continue; }
+  // The browser's own check is a full match, the page scripts search: both must say the same.
   const browser = new RegExp(`^(?:${pattern})$`, "v");
-  out.matches[pattern] = samples.map((sample) => browser.test(sample));
+  const script = compiles(pattern, "v") ? new RegExp(pattern, "v") : browser;
+  out.matches.push(samples.map((sample) => [browser.test(sample), script.test(sample)]));
 }
 for (const pattern of literal) out.literal[pattern] = compiles(`^(?:${pattern})$`, "v");
 process.stdout.write(JSON.stringify(out));
@@ -249,55 +364,96 @@ def _template_patterns() -> dict[str, list[str]]:
     return found
 
 
+TRANSFORMED = sorted({(setting["regex"], _type(setting)) for setting in SHIPPED.values()} | {(regex, "") for regex in SYNTHETIC} | set(PLUGIN_REGEXES))
+
+
 @pytest.fixture(scope="module")
 def node_results(tmp_path_factory):
-    transformed = {regex: v_safe_pattern(regex) for regex in SHIPPED_REGEXES}
-    check, expected = [], {}
+    cases = {}  # (regex, type) -> (pattern, samples, where it comes from)
     for key, setting in SHIPPED.items():
-        pattern = transformed[setting["regex"]]
-        if pattern and pattern not in expected:
-            samples = _samples(setting)
-            check.append((pattern, samples))
-            expected[pattern] = (setting["regex"], samples, key)
+        case = (setting["regex"], _type(setting))
+        samples = sorted(set(cases.get(case, ("", [], ""))[1]) | set(_samples(setting)))
+        cases[case] = (_pattern(*case), samples, key)
+    for case in PLUGIN_REGEXES:
+        cases[case] = (_pattern(*case), PLUGIN_SAMPLES, "plugin")
+    check = [(pattern, samples) for pattern, samples, _ in cases.values() if pattern]
     literal = [pattern for pattern in _template_patterns() if "{{" not in pattern and "{%" not in pattern]
     payload = tmp_path_factory.mktemp("vflag") / "input.json"
-    payload.write_text(json.dumps({"transform": SHIPPED_REGEXES + SYNTHETIC, "check": check, "literal": literal}), encoding="utf-8")
-    result = run(["node", "--input-type=module", "-e", NODE_RUNNER, str(SETTING_CONTROLS), str(payload)], capture_output=True, text=True, timeout=300)
+    payload.write_text(json.dumps({"transform": TRANSFORMED, "check": check, "literal": literal}), encoding="utf-8")
+    result = run(["node", "--input-type=module", "-e", NODE_RUNNER, str(SETTING_CONTROLS), str(payload)], capture_output=True, text=True, timeout=600)
     assert result.returncode == 0, result.stderr
-    return json.loads(result.stdout), transformed, expected
+    return json.loads(result.stdout), cases
 
 
 @requires_node
 def test_the_python_and_js_twins_give_the_same_pattern(node_results):
-    results, _, _ = node_results
-    differ = {regex: (v_safe_pattern(regex), results["transformed"][regex]) for regex in SHIPPED_REGEXES + SYNTHETIC}
-    assert {regex: pair for regex, pair in differ.items() if pair[0] != pair[1]} == {}
+    results, _ = node_results
+    differ = {(regex, kind): (_pattern(regex, kind), results["transformed"][f"{kind}:{regex}"]) for regex, kind in TRANSFORMED}
+    assert {case: pair for case, pair in differ.items() if pair[0] != pair[1]} == {}
 
 
 @requires_node
 def test_every_shipped_regex_gets_a_pattern_the_browser_compiles(node_results):
-    results, transformed, _ = node_results
+    results, cases = node_results
     assert results["invalid"] == []
-    assert {regex: WITHOUT_PATTERN.get(regex, "?") for regex, pattern in transformed.items() if not pattern} == WITHOUT_PATTERN
+    assert {case[0]: WITHOUT_PATTERN.get(case[0], "?") for case, (pattern, _, _) in cases.items() if not pattern} == WITHOUT_PATTERN
 
 
 @requires_node
-def test_the_browser_accepts_exactly_what_the_server_regex_accepts(node_results):
-    results, _, expected = node_results
+def test_the_browser_accepts_exactly_what_the_server_accepts(node_results):
+    results, cases = node_results
     disagreements = []
-    for pattern, (regex, samples, key) in expected.items():
-        for sample, browser in zip(samples, results["matches"][pattern]):
-            if browser != bool(re.fullmatch(regex, sample)):
-                disagreements.append((key, sample, browser))
-    assert disagreements == []
+    checked = [(case, value) for case, value in cases.items() if value[0]]
+    assert len(checked) == len(results["matches"])
+    for ((regex, kind), (_, samples, key)), matches in zip(checked, results["matches"]):
+        for sample, (browser, script) in zip(samples, matches or []):
+            if kind != "file" and ("\n" in sample or "\r" in sample):
+                continue  # a text input drops line breaks
+            # A browser does not check `pattern` on an empty value; the page scripts do.
+            server = _server_accepts(regex, kind, sample)
+            if (sample and browser != server) or script != server:
+                disagreements.append((key, regex, sample, {"server": server, "browser": browser, "script": script}))
+    assert disagreements[:20] == [], len(disagreements)
 
 
 @requires_node
 def test_every_literal_template_pattern_compiles_with_the_v_flag(node_results):
-    results, _, _ = node_results
+    results, _ = node_results
     locations = _template_patterns()
     refused = {pattern: locations[pattern] for pattern, ok in results["literal"].items() if not ok}
     assert {pattern: places for pattern, places in refused.items() if places} == {}
+
+
+_MACRO_PATTERN = re.compile(r"(?<![\w-])pattern=(?![\"'])([^\n]*)")
+
+
+def test_no_macro_call_passes_a_raw_setting_regex():
+    raw = []
+    for path in sorted(TEMPLATES.rglob("*.html")):
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            for argument in _MACRO_PATTERN.findall(line):
+                if ("regex" in argument or "_setting" in argument) and "v_safe_pattern" not in argument:
+                    raw.append(f"{path.relative_to(ROOT)}:{number}")
+    assert raw == []
+
+
+def test_no_browser_check_where_the_server_accepts_more_than_the_regex(monkeypatch):
+    monkeypatch.delenv("IGNORE_REGEX_CHECK", raising=False)
+    # `@group` tokens are stripped before the server's check.
+    assert [checks_bare_regex(key) for key in ("WHITELIST_IP", "www.example.com_REAL_IP_FROM", "SERVER_NAME")] == [False, False, True]
+    monkeypatch.setenv("IGNORE_REGEX_CHECK", "yes")
+    assert checks_bare_regex("SERVER_NAME") is False
+
+
+def test_no_page_script_compiles_a_setting_pattern_without_the_v_flag():
+    """A translated pattern means the same only under `v` (`\\p{L}` is the letter p without it)."""
+    scripts = UI / "app" / "static" / "js"
+    bare = []
+    for name in ("pages/setup.js", "components/settings-widgets.js", "pages/template-settings-page.js"):
+        for number, line in enumerate((scripts / name).read_text(encoding="utf-8").splitlines(), 1):
+            if re.search(r"new RegExp\(pattern\b", line) and '"v"' not in line and "}v`" not in line:
+                bare.append(f"{name}:{number}")
+    assert bare == []
 
 
 def test_no_template_or_script_emits_a_raw_setting_regex():
@@ -315,12 +471,17 @@ def test_no_template_or_script_emits_a_raw_setting_regex():
     "regex,pattern",
     [
         (r"^[A-Za-z0-9_-]+$", r"^[A-Za-z0-9_\-]+$"),
-        (r"^$|^[^\s\"'\;{}#]+$", r"^$|^[^\s" + "\"'" + r"\;\{\}\#]+$"),
+        (r"^$|^[^\"'\;{}#]+$", "^$|^[^\"'" + r"\;\{\}\#]+$"),
         (r"^/[^/]+/$", r"^/[^\/]+/$"),
-        (r"a\-b\"c", 'a-b"c'),
-        (r"a{,3}", "a{0,3}"),
-        (r"a{}", r"a\{\}"),
-        (r"(?P<n>a)", "(?<n>a)"),
+        (r"a\-b\"c", '[\\s\\S]*a-b"c[\\s\\S]*'),
+        (r"^ab|cd$", r"^ab[\s\S]*|[\s\S]*cd$"),
+        (r"^a.$", r"^a[^\n]$"),
+        (r"^*", ""),
+        (r"(?=a)*", ""),
+        (r"^(a)\123$", ""),
+        (r"^a{,3}$", "^a{0,3}$"),
+        (r"^a{}$", r"^a\{\}$"),
+        (r"^(?P<n>a)$", "^(?<n>a)$"),
         (r"(?i)a", ""),
         (r"a*+", ""),
         (r"[\w-a]", ""),

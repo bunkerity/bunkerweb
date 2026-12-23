@@ -18,6 +18,7 @@ from regex import search
 
 from common_utils import split_templates  # type: ignore
 
+from app.html_pattern import checks_bare_regex
 from app.utils import is_editable_method
 
 # The page owns these: a template may carry them, Easy must never offer them.
@@ -95,7 +96,7 @@ def _field(key: str, definition: Dict[str, Any], config: Dict[str, Any], layers:
         "type": field_type,
         "options": list(definition.get("select") or []),
         "separator": definition.get("separator", " "),
-        "regex": definition.get("regex", ""),
+        "regex": definition.get("regex", "") if checks_bare_regex(key) else "",
         "value": value,
         "base": base,
         "winner": layer[0] if layer else None,

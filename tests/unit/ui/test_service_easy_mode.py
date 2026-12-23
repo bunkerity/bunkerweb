@@ -735,6 +735,24 @@ def test_typing_a_value_the_layers_do_not_give_shows_the_overridden_badge_and_th
 
 
 @needs_dom
+def test_a_list_is_tidied_as_the_server_does_before_it_is_checked(tmp_path, monkeypatch):
+    monkeypatch.setitem(SETTINGS, "RATE", {**SETTINGS["RATE"], "type": "multivalue", "separator": "|", "regex": r"^[A-Z]+(\|[A-Z]+)*$"})
+
+    result = _run(
+        tmp_path,
+        _pane(),
+        """
+        const el = input("RATE", 1);
+        el.value = " GET || POST ";
+        fire(el, "change");
+        return el.value;
+        """,
+    )
+
+    assert result == "GET|POST"
+
+
+@needs_dom
 def test_the_template_value_line_follows_the_badge(tmp_path):
     result = _run(
         tmp_path,

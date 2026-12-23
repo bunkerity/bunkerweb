@@ -6,7 +6,7 @@
                type="hidden"
                class="plugin-setting plugin-setting-file-text"
                aria-labelledby="label-{{ setting_id_prefix }}{{ setting_data['id'] }}{{ setting_id_suffix }}"
-               {% if setting_data['regex'] | v_safe_pattern %}pattern="{{ setting_data['regex'] | v_safe_pattern }}"{% endif %}
+               {% if setting_data['regex'] | v_safe_pattern(setting_data['type']) %}pattern="{{ setting_data['regex'] | v_safe_pattern(setting_data['type']) }}"{% endif %}
                value="{{ setting_value }}"
                data-original="{% if current_endpoint != 'new' %}{{ setting_value }}{% else %}{{ setting_default }}{% endif %}"
                data-default="{{ setting_default }}"
@@ -89,7 +89,7 @@
                type="{{ setting_data['type'] }}"
                class="form-control plugin-setting"
                aria-labelledby="label-{{ setting_id_prefix }}{{ setting_data['id'] }}{{ setting_id_suffix }}"
-               {% if setting_data['regex'] | v_safe_pattern %}pattern="{{ setting_data['regex'] | v_safe_pattern }}"{% endif %}
+               {% if setting_data['regex'] | v_safe_pattern(setting_data['type']) %}pattern="{{ setting_data['regex'] | v_safe_pattern(setting_data['type']) }}"{% endif %}
                value="{{ setting_value }}"
                data-original="{% if current_endpoint != 'new' %}{{ setting_value }}{% else %}{{ setting_default }}{% endif %}"
                data-default="{{ setting_default }}"
