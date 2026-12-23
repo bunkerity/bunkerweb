@@ -1,0 +1,21 @@
+src/common/utils/letsencrypt_consistency.py
+  s_f64d57179b66fe::t_80a4230e21ddb3 18,336-337,342,344-348,359-361
+tests/unit/letsencrypt/test_hook_interpreter_refresh.py
+  s_f64d57179b66fe::t_86ae435995801e 66-88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c444b1d0e9e46362ec4edc9f3359a461dc07a245",
+  "prompts": {},
+  "sessions": {
+    "s_f64d57179b66fe": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cc3-2827-7420-a25f-daf384f74fb6",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
