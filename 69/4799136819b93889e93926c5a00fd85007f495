@@ -1,0 +1,16 @@
+src/common/utils/common_utils.py
+  h_a33a1e80933106 65-66
+tests/unit/common/test_sensitive_job_cache.py
+  h_a33a1e80933106 68-69,106-108
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "694799136819b93889e93926c5a00fd85007f495",
+  "prompts": {},
+  "humans": {
+    "h_a33a1e80933106": {
+      "author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
