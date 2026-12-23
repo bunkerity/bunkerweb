@@ -877,6 +877,9 @@ msgstr "ডাউনলোড করুন"
 msgid "button.edit"
 msgstr "সম্পাদনা"
 
+msgid "button.enable_and_save"
+msgstr "সক্রিয় করুন ও সংরক্ষণ করুন"
+
 msgid "button.enable_totp"
 msgstr "TOTP সক্ষম করুন"
 
@@ -5731,6 +5734,12 @@ msgstr "গ্লোবাল সেটিংস দ্বারা ব্যব
 msgid "modal.body.delete_template_services_list"
 msgstr "এই পরিষেবাগুলি ব্যবহার করছে: %(services)s"
 
+msgid "modal.body.enable_proxy_protocol"
+msgstr "PROXY প্রোটোকল সক্রিয় থাকলে BunkerWeb এমন প্রতিটি সংযোগ প্রত্যাখ্যান করে যা PROXY প্রোটোকল হেডার দিয়ে শুরু হয় না। BunkerWeb-এর সামনে কোনো লোড ব্যালান্সার বা প্রক্সি এই হেডার না পাঠালে আপনার সব সার্ভিস সাড়া দেওয়া বন্ধ করে দেবে, BunkerWeb-এর মাধ্যমে খোলা এই ওয়েব UI-সহ।"
+
+msgid "modal.body.enable_proxy_protocol_hint"
+msgstr "শুধুমাত্র তখনই সক্রিয় করুন যখন প্রতিটি ক্লায়েন্ট এমন লোড ব্যালান্সার বা প্রক্সির মাধ্যমে BunkerWeb-এ পৌঁছায়।"
+
 msgid "modal.body.enroll_description"
 msgstr "এই ভেরিয়েবলগুলো দিয়ে ইনস্ট্যান্স শুরু করুন। এটি বুট হওয়ার সময় কোডটি একবার ব্যবহার করে এবং নিজের ক্রেডেনশিয়াল পায়।"
 
@@ -5862,6 +5871,9 @@ msgstr "টেমপ্লেটগুলি মুছুন"
 
 msgid "modal.title.edit_template"
 msgstr "টেমপ্লেট সম্পাদনা করুন: %(name)s"
+
+msgid "modal.title.enable_proxy_protocol"
+msgstr "PROXY প্রোটোকল সক্রিয় করবেন?"
 
 msgid "modal.title.enroll_instance"
 msgstr "ইনস্ট্যান্স নিবন্ধন করুন"

@@ -484,6 +484,7 @@
     "crowdsec": "CrowdSec"
   },
   "button": {
+    "enable_and_save": "Etkinleştir ve kaydet",
     "actions": "Aksiyonlar",
     "activate_key": "Anahtarı Etkinleştir",
     "add": "EKLE",
@@ -1862,6 +1863,8 @@
   },
   "modal": {
     "body": {
+      "enable_proxy_protocol": "PROXY protokolü etkinken BunkerWeb, PROXY protokolü başlığıyla başlamayan her bağlantıyı reddeder. BunkerWeb'in önündeki hiçbir yük dengeleyici veya proxy bu başlığı göndermiyorsa, BunkerWeb üzerinden erişildiğinde bu web arayüzü de dahil olmak üzere tüm hizmetleriniz yanıt vermeyi durdurur.",
+      "enable_proxy_protocol_hint": "Yalnızca her istemci BunkerWeb'e böyle bir yük dengeleyici veya proxy üzerinden ulaşıyorsa etkinleştirin.",
       "add_plugin_dropzone": "Eklenti arşivinizi buraya sürükleyip bırakın veya dosya seçmek için tıklayın.",
       "apply_all_services": "Bu kayıtta değiştirilen genel ayarlar, her hizmetin veya şablonunun belirlediği değerlerin yerini alacak. Değiştirilmeyen ayarlar korunur.",
       "apply_all_services_count": "Güncellenebilecek bilinen tüm hizmetler ({{count}}):",
@@ -1933,6 +1936,7 @@
       "delete": "Sil"
     },
     "title": {
+      "enable_proxy_protocol": "PROXY protokolü etkinleştirilsin mi?",
       "add_bans": "Yasaklama ekle",
       "add_plugins": "Eklenti Ekle",
       "apply_all_services": "Tüm hizmetlere uygulansın mı?",

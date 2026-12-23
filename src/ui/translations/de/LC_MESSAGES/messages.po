@@ -877,6 +877,9 @@ msgstr "Herunterladen"
 msgid "button.edit"
 msgstr "Bearbeiten"
 
+msgid "button.enable_and_save"
+msgstr "Aktivieren und speichern"
+
 msgid "button.enable_totp"
 msgstr "TOTP aktivieren"
 
@@ -5731,6 +5734,12 @@ msgstr "Verwendet von den globalen Einstellungen"
 msgid "modal.body.delete_template_services_list"
 msgstr "Verwendet von Diensten: %(services)s"
 
+msgid "modal.body.enable_proxy_protocol"
+msgstr "Mit aktiviertem PROXY-Protokoll lehnt BunkerWeb jede Verbindung ab, die nicht mit einem PROXY-Protokoll-Header beginnt. Sendet kein Load Balancer oder Proxy vor BunkerWeb diesen Header, antworten alle Ihre Dienste nicht mehr, einschließlich dieser Weboberfläche, wenn sie über BunkerWeb erreicht wird."
+
+msgid "modal.body.enable_proxy_protocol_hint"
+msgstr "Aktivieren Sie es nur, wenn jeder Client BunkerWeb über einen solchen Load Balancer oder Proxy erreicht."
+
 msgid "modal.body.enroll_description"
 msgstr "Starten Sie die Instanz mit diesen Variablen. Sie löst den Code beim Start einmalig ein und erhält ihre eigenen Anmeldedaten."
 
@@ -5862,6 +5871,9 @@ msgstr "Vorlagen löschen"
 
 msgid "modal.title.edit_template"
 msgstr "Vorlage bearbeiten: %(name)s"
+
+msgid "modal.title.enable_proxy_protocol"
+msgstr "PROXY-Protokoll aktivieren?"
 
 msgid "modal.title.enroll_instance"
 msgstr "Instanz registrieren"

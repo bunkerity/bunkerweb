@@ -877,6 +877,9 @@ msgstr "다운로드"
 msgid "button.edit"
 msgstr "편집"
 
+msgid "button.enable_and_save"
+msgstr "활성화 후 저장"
+
 msgid "button.enable_totp"
 msgstr "TOTP 활성화"
 
@@ -5726,6 +5729,12 @@ msgstr "전역 설정에서 사용 중"
 msgid "modal.body.delete_template_services_list"
 msgstr "사용 중인 서비스: %(services)s"
 
+msgid "modal.body.enable_proxy_protocol"
+msgstr "PROXY 프로토콜을 활성화하면 BunkerWeb은 PROXY 프로토콜 헤더로 시작하지 않는 모든 연결을 거부합니다. BunkerWeb 앞단의 로드 밸런서나 프록시가 이 헤더를 보내지 않으면, BunkerWeb을 통해 접속하는 경우 이 웹 UI를 포함한 모든 서비스가 응답하지 않게 됩니다."
+
+msgid "modal.body.enable_proxy_protocol_hint"
+msgstr "모든 클라이언트가 이러한 로드 밸런서나 프록시를 거쳐 BunkerWeb에 접속하는 경우에만 활성화하세요."
+
 msgid "modal.body.enroll_description"
 msgstr "이 변수들로 인스턴스를 시작하세요. 부팅 시 코드를 한 번 사용하고 고유한 자격 증명을 받습니다."
 
@@ -5856,6 +5865,9 @@ msgstr "템플릿 삭제"
 
 msgid "modal.title.edit_template"
 msgstr "템플릿 수정: %(name)s"
+
+msgid "modal.title.enable_proxy_protocol"
+msgstr "PROXY 프로토콜을 활성화할까요?"
 
 msgid "modal.title.enroll_instance"
 msgstr "인스턴스 등록"

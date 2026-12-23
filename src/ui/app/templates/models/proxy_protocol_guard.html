@@ -1,0 +1,11 @@
+{# Confirmation before USE_PROXY_PROTOCOL is switched on, for the two Global Settings pages that can write it: the raw
+   editor and the realip plugin page. The texts are translated here; the script asks the server what applies now. #}
+<div id="proxy-protocol-guard"
+     hidden
+     data-state-url="{{ url_for('global_settings.global_settings_page', proxy_protocol_state='true') }}"
+     data-title="{{ _("modal.title.enable_proxy_protocol") }}"
+     data-message="{{ _("modal.body.enable_proxy_protocol") }} {{ _("modal.body.enable_proxy_protocol_hint") }}"
+     data-confirm-label="{{ _("button.enable_and_save") }}"></div>
+<script src="{{ url_for('static', filename='js/components/proxy-protocol-guard.js') }}"
+        nonce="{{ script_nonce }}"
+        defer></script>

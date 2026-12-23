@@ -246,7 +246,7 @@ def test_the_json_to_gettext_count_delta_is_only_plural_folding():
     # 4,688 adds the 28 `service.easy.*` keys and `service.config.mode_desc_easy` for the Easy mode of the service page
     # (P-EASY; English placeholder in every locale).
     # 4,824 adds the 136 `services.wizard.*` keys for the four-step New service page and the draft banner after it (P-WIZARD; English placeholder in every locale).
-    assert len(_catalog("en")) == len(english) - len(pairs) == 5100
+    assert len(_catalog("en")) == len(english) - len(pairs) == 5104
 
 
 @pytest.mark.parametrize("code", CODES)

@@ -877,6 +877,9 @@ msgstr "İndir"
 msgid "button.edit"
 msgstr "Düzenle"
 
+msgid "button.enable_and_save"
+msgstr "Etkinleştir ve kaydet"
+
 msgid "button.enable_totp"
 msgstr "TOTP'yi Etkinleştir"
 
@@ -5726,6 +5729,12 @@ msgstr "Küresel ayarlar tarafından kullanılıyor"
 msgid "modal.body.delete_template_services_list"
 msgstr "Servisler tarafından kullanılıyor: %(services)s"
 
+msgid "modal.body.enable_proxy_protocol"
+msgstr "PROXY protokolü etkinken BunkerWeb, PROXY protokolü başlığıyla başlamayan her bağlantıyı reddeder. BunkerWeb'in önündeki hiçbir yük dengeleyici veya proxy bu başlığı göndermiyorsa, BunkerWeb üzerinden erişildiğinde bu web arayüzü de dahil olmak üzere tüm hizmetleriniz yanıt vermeyi durdurur."
+
+msgid "modal.body.enable_proxy_protocol_hint"
+msgstr "Yalnızca her istemci BunkerWeb'e böyle bir yük dengeleyici veya proxy üzerinden ulaşıyorsa etkinleştirin."
+
 msgid "modal.body.enroll_description"
 msgstr "Örneği bu değişkenlerle başlatın. Kodu önyüklemede bir kez kullanır ve kendi kimlik bilgisini alır."
 
@@ -5856,6 +5865,9 @@ msgstr "Şablonları sil"
 
 msgid "modal.title.edit_template"
 msgstr "Şablonu düzenle: %(name)s"
+
+msgid "modal.title.enable_proxy_protocol"
+msgstr "PROXY protokolü etkinleştirilsin mi?"
 
 msgid "modal.title.enroll_instance"
 msgstr "Örneği kaydet"

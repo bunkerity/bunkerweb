@@ -484,6 +484,7 @@
     "crowdsec": "CrowdSec"
   },
   "button": {
+    "enable_and_save": "啟用並儲存",
     "actions": "操作",
     "activate_key": "啟用金鑰",
     "add": "新增",
@@ -1806,6 +1807,8 @@
   },
   "modal": {
     "body": {
+      "enable_proxy_protocol": "啟用 PROXY 協定後，BunkerWeb 會拒絕所有不以 PROXY 協定標頭開頭的連線。如果 BunkerWeb 前方沒有負載平衡器或代理傳送該標頭，您的所有服務都會停止回應，包括透過 BunkerWeb 存取的此網頁介面。",
+      "enable_proxy_protocol_hint": "僅在所有用戶端都透過此類負載平衡器或代理連線到 BunkerWeb 時才啟用。",
       "add_plugin_dropzone": "將您的外掛程式封存拖放到此處或點擊以選取檔案。",
       "apply_all_services": "本次儲存中變更的全域設定將取代每個服務或其範本設定的值。未變更的設定將保留。",
       "apply_all_services_count": "可能更新的所有已知服務 ({{count}})：",
@@ -1877,6 +1880,7 @@
       "delete": "刪除"
     },
     "title": {
+      "enable_proxy_protocol": "要啟用 PROXY 協定嗎？",
       "add_bans": "新增封鎖",
       "add_plugins": "新增外掛程式",
       "apply_all_services": "套用至所有服務？",

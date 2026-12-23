@@ -484,6 +484,7 @@
     "crowdsec": "CrowdSec"
   },
   "button": {
+    "enable_and_save": "Włącz i zapisz",
     "actions": "Działania",
     "activate_key": "Aktywuj klucz",
     "add": "DODAJ",
@@ -1862,6 +1863,8 @@
   },
   "modal": {
     "body": {
+      "enable_proxy_protocol": "Przy włączonym protokole PROXY BunkerWeb odrzuca każde połączenie, które nie zaczyna się od nagłówka protokołu PROXY. Jeśli żaden load balancer ani proxy przed BunkerWeb nie wysyła tego nagłówka, wszystkie usługi przestają odpowiadać, łącznie z tym interfejsem WWW, gdy jest dostępny przez BunkerWeb.",
+      "enable_proxy_protocol_hint": "Włącz go tylko wtedy, gdy każdy klient łączy się z BunkerWeb przez taki load balancer lub proxy.",
       "add_plugin_dropzone": "Przeciągnij i upuść tutaj archiwum wtyczki lub kliknij, aby wybrać pliki.",
       "apply_all_services": "Ustawienia globalne zmienione podczas tego zapisu zastąpią wartości ustawione przez każdą usługę lub jej szablon. Niezmienione ustawienia zostaną zachowane.",
       "apply_all_services_count": "Wszystkie znane usługi ({{count}}), które mogą zostać zaktualizowane:",
@@ -1933,6 +1936,7 @@
       "delete": "Usuń"
     },
     "title": {
+      "enable_proxy_protocol": "Włączyć protokół PROXY?",
       "add_bans": "Dodaj blokadę (blokady)",
       "add_plugins": "Dodaj wtyczki",
       "apply_all_services": "Zastosować do wszystkich usług?",

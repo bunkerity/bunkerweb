@@ -877,6 +877,9 @@ msgstr "ڈاؤن لوڈ کریں"
 msgid "button.edit"
 msgstr "ترمیم کریں"
 
+msgid "button.enable_and_save"
+msgstr "فعال کریں اور محفوظ کریں"
+
 msgid "button.enable_totp"
 msgstr "TOTP فعال کریں"
 
@@ -5731,6 +5734,12 @@ msgstr "عالمی ترتیبات کے ذریعہ استعمال کیا جاتا
 msgid "modal.body.delete_template_services_list"
 msgstr "سروسز کے ذریعہ استعمال کیا جاتا ہے: %(services)s"
 
+msgid "modal.body.enable_proxy_protocol"
+msgstr "PROXY پروٹوکول فعال ہونے پر BunkerWeb ہر اس کنکشن کو مسترد کر دیتا ہے جو PROXY پروٹوکول ہیڈر سے شروع نہیں ہوتا۔ اگر BunkerWeb کے سامنے کوئی لوڈ بیلنسر یا پراکسی یہ ہیڈر نہیں بھیجتا تو آپ کی تمام سروسز جواب دینا بند کر دیتی ہیں، بشمول یہ ویب UI جب اس تک BunkerWeb کے ذریعے رسائی ہو۔"
+
+msgid "modal.body.enable_proxy_protocol_hint"
+msgstr "اسے صرف تب فعال کریں جب ہر کلائنٹ ایسے لوڈ بیلنسر یا پراکسی کے ذریعے BunkerWeb تک پہنچتا ہو۔"
+
 msgid "modal.body.enroll_description"
 msgstr "ان متغیرات کے ساتھ انسٹینس شروع کریں۔ یہ بوٹ کے وقت کوڈ ایک بار استعمال کرتا ہے اور اپنی الگ کریڈینشل حاصل کرتا ہے۔"
 
@@ -5862,6 +5871,9 @@ msgstr "ٹیمپلیٹس حذف کریں"
 
 msgid "modal.title.edit_template"
 msgstr "ٹیمپلیٹ میں ترمیم کریں: %(name)s"
+
+msgid "modal.title.enable_proxy_protocol"
+msgstr "کیا PROXY پروٹوکول فعال کریں؟"
 
 msgid "modal.title.enroll_instance"
 msgstr "انسٹینس کا اندراج کریں"

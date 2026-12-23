@@ -484,6 +484,7 @@
     "crowdsec": "CrowdSec"
   },
   "button": {
+    "enable_and_save": "Enable and save",
     "actions": "Actions",
     "activate_key": "Activate Key",
     "add": "INSERT",
@@ -1862,6 +1863,8 @@
   },
   "modal": {
     "body": {
+      "enable_proxy_protocol": "With PROXY protocol enabled, BunkerWeb refuses every connection that does not start with a PROXY protocol header. If no load balancer or proxy in front of BunkerWeb sends that header, all your services stop answering, including this web UI when it is reached through BunkerWeb.",
+      "enable_proxy_protocol_hint": "Only enable it if every client reaches BunkerWeb through such a load balancer or proxy.",
       "add_plugin_dropzone": "Drag and drop your plugin archive here or click to select files.",
       "apply_all_services": "The global settings changed in this save will replace values set by each service or its template. Unchanged settings are kept.",
       "apply_all_services_count": "All known services ({{count}}) that may be updated:",
@@ -1933,6 +1936,7 @@
       "delete": "Delete"
     },
     "title": {
+      "enable_proxy_protocol": "Enable PROXY protocol?",
       "add_bans": "Add bans",
       "add_plugins": "Add Plugins",
       "apply_all_services": "Apply to all services?",

@@ -877,6 +877,9 @@ msgstr "下载"
 msgid "button.edit"
 msgstr "编辑"
 
+msgid "button.enable_and_save"
+msgstr "启用并保存"
+
 msgid "button.enable_totp"
 msgstr "启用 TOTP"
 
@@ -5726,6 +5729,12 @@ msgstr "由全局设置使用"
 msgid "modal.body.delete_template_services_list"
 msgstr "由服务使用：%(services)s"
 
+msgid "modal.body.enable_proxy_protocol"
+msgstr "启用 PROXY 协议后，BunkerWeb 会拒绝所有不以 PROXY 协议头开头的连接。如果 BunkerWeb 前面没有负载均衡器或代理发送该协议头，您的所有服务都将停止响应，包括通过 BunkerWeb 访问的此 Web 界面。"
+
+msgid "modal.body.enable_proxy_protocol_hint"
+msgstr "仅当所有客户端都通过此类负载均衡器或代理访问 BunkerWeb 时才启用。"
+
 msgid "modal.body.enroll_description"
 msgstr "使用这些变量启动实例。它会在启动时使用一次该注册码,并获得自己的凭证。"
 
@@ -5856,6 +5865,9 @@ msgstr "删除模板"
 
 msgid "modal.title.edit_template"
 msgstr "编辑模板：%(name)s"
+
+msgid "modal.title.enable_proxy_protocol"
+msgstr "启用 PROXY 协议？"
 
 msgid "modal.title.enroll_instance"
 msgstr "注册实例"

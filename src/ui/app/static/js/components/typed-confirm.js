@@ -50,8 +50,11 @@
     const modal = new bootstrap.Modal(root);
     return new Promise((resolve) => {
       let confirmed = false;
+      // Bootstrap ignores hide() during the fade-in: a click then would leave the dialog open with
+      // the action already accepted, whatever the user does next.
+      let shown = false;
       confirm.addEventListener("click", () => {
-        if (!valid()) return;
+        if (!shown || !valid()) return;
         confirmed = true;
         modal.hide();
       });
@@ -61,7 +64,10 @@
           confirm.click();
         }
       });
-      $(root).one("shown.bs.modal", () => (phrase ? input : cancel).focus());
+      $(root).one("shown.bs.modal", () => {
+        shown = true;
+        (phrase ? input : cancel).focus();
+      });
       $(root).one("hidden.bs.modal", () => {
         modal.dispose();
         root.remove();

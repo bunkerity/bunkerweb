@@ -357,6 +357,18 @@ def global_settings_page():
             )
         )
 
+    # What applies right now, for the confirmation before PROXY protocol is switched on
+    # (static/js/components/proxy-protocol-guard.js). An unreadable state is an error: the script then asks.
+    if request.args.get("proxy_protocol_state") == "true":
+        try:
+            drafts = API_CLIENT.get_global_settings(full=True, methods=True, with_setting_drafts=True)
+        except (ApiClientError, ApiUnavailableError):
+            return {"error": "unavailable"}, 503
+        return {
+            "applied": global_config.get("USE_PROXY_PROTOCOL", {}).get("value", ""),
+            "drafted": bool(drafts.get("USE_PROXY_PROTOCOL", {}).get("is_draft")),
+        }
+
     secrets = secret_setting_names(BW_CONFIG.get_plugins_settings())
     if request.args.get("as_json", "false").lower() == "true":
         # Read by template-settings-page.js to copy global values into a template: a secret is left

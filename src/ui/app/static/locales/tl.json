@@ -484,6 +484,7 @@
     "crowdsec": "CrowdSec"
   },
   "button": {
+    "enable_and_save": "I-enable at i-save",
     "actions": "Mga Aksyon",
     "activate_key": "I-activate ang Key",
     "add": "IDAGDAG",
@@ -1862,6 +1863,8 @@
   },
   "modal": {
     "body": {
+      "enable_proxy_protocol": "Kapag naka-enable ang PROXY protocol, tinatanggihan ng BunkerWeb ang bawat koneksyon na hindi nagsisimula sa header ng PROXY protocol. Kung walang load balancer o proxy sa harap ng BunkerWeb na nagpapadala ng header na iyon, hihinto sa pagsagot ang lahat ng iyong serbisyo, kasama ang web UI na ito kapag naaabot ito sa pamamagitan ng BunkerWeb.",
+      "enable_proxy_protocol_hint": "I-enable lamang ito kung ang bawat client ay umaabot sa BunkerWeb sa pamamagitan ng ganoong load balancer o proxy.",
       "add_plugin_dropzone": "I-drag at i-drop ang iyong plugin archive dito o mag-click upang pumili ng mga file.",
       "apply_all_services": "Papalitan ng mga pandaigdigang setting na binago sa pag-save na ito ang mga halagang itinakda ng bawat serbisyo o ng template nito. Pananatilihin ang mga setting na hindi binago.",
       "apply_all_services_count": "Lahat ng kilalang serbisyo ({{count}}) na maaaring ma-update:",
@@ -1933,6 +1936,7 @@
       "delete": "Burahin"
     },
     "title": {
+      "enable_proxy_protocol": "I-enable ang PROXY protocol?",
       "add_bans": "Magdagdag ng ban",
       "add_plugins": "Magdagdag ng Mga Plugin",
       "apply_all_services": "Ilapat sa lahat ng serbisyo?",

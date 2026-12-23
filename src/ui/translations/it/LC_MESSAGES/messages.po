@@ -877,6 +877,9 @@ msgstr "Scarica"
 msgid "button.edit"
 msgstr "Modifica"
 
+msgid "button.enable_and_save"
+msgstr "Attiva e salva"
+
 msgid "button.enable_totp"
 msgstr "Abilita TOTP"
 
@@ -5731,6 +5734,12 @@ msgstr "Utilizzato dalle impostazioni globali"
 msgid "modal.body.delete_template_services_list"
 msgstr "Utilizzato dai servizi: %(services)s"
 
+msgid "modal.body.enable_proxy_protocol"
+msgstr "Con il protocollo PROXY attivo, BunkerWeb rifiuta ogni connessione che non inizia con un'intestazione del protocollo PROXY. Se nessun bilanciatore di carico o proxy davanti a BunkerWeb invia questa intestazione, tutti i servizi smettono di rispondere, compresa questa interfaccia web quando viene raggiunta tramite BunkerWeb."
+
+msgid "modal.body.enable_proxy_protocol_hint"
+msgstr "Attivalo solo se tutti i client raggiungono BunkerWeb tramite un bilanciatore di carico o proxy di questo tipo."
+
 msgid "modal.body.enroll_description"
 msgstr "Avviare l'istanza con queste variabili. Consuma il codice una sola volta all'avvio e riceve una propria credenziale."
 
@@ -5862,6 +5871,9 @@ msgstr "Elimina modelli"
 
 msgid "modal.title.edit_template"
 msgstr "Modifica modello: %(name)s"
+
+msgid "modal.title.enable_proxy_protocol"
+msgstr "Attivare il protocollo PROXY?"
 
 msgid "modal.title.enroll_instance"
 msgstr "Registra istanza"

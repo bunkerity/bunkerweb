@@ -877,6 +877,9 @@ msgstr "Unduh"
 msgid "button.edit"
 msgstr "Ubah"
 
+msgid "button.enable_and_save"
+msgstr "Aktifkan dan simpan"
+
 msgid "button.enable_totp"
 msgstr "Aktifkan TOTP"
 
@@ -5731,6 +5734,12 @@ msgstr "Digunakan oleh pengaturan global"
 msgid "modal.body.delete_template_services_list"
 msgstr "Digunakan oleh layanan: %(services)s"
 
+msgid "modal.body.enable_proxy_protocol"
+msgstr "Dengan protokol PROXY aktif, BunkerWeb menolak setiap koneksi yang tidak diawali header protokol PROXY. Jika tidak ada load balancer atau proxy di depan BunkerWeb yang mengirim header tersebut, semua layanan Anda berhenti merespons, termasuk antarmuka web ini saat diakses melalui BunkerWeb."
+
+msgid "modal.body.enable_proxy_protocol_hint"
+msgstr "Aktifkan hanya jika setiap klien menjangkau BunkerWeb melalui load balancer atau proxy tersebut."
+
 msgid "modal.body.enroll_description"
 msgstr "Mulai instans dengan variabel ini. Kode digunakan satu kali saat boot dan instans menerima kredensialnya sendiri."
 
@@ -5862,6 +5871,9 @@ msgstr "Hapus template"
 
 msgid "modal.title.edit_template"
 msgstr "Ubah templat: %(name)s"
+
+msgid "modal.title.enable_proxy_protocol"
+msgstr "Aktifkan protokol PROXY?"
 
 msgid "modal.title.enroll_instance"
 msgstr "Daftarkan instans"

@@ -207,7 +207,7 @@ const fire = (target, type) => {
 const modalElement = element("modal-apply-all-services");
 const confirmButton = element("confirm-apply-all-services");
 let modalShown = 0;
-const bootstrap = {Modal: {getOrCreateInstance: (el) => ({show() { modalShown++; }, hide() { fire(el, "hidden.bs.modal"); }})}};
+const bootstrap = {Modal: {getOrCreateInstance: (el) => ({show() { modalShown++; fire(el, "shown.bs.modal"); }, hide() { fire(el, "hidden.bs.modal"); }})}};
 const form = element("compose-form");
 form.requestSubmit = (submitter) => { form.submitted = (form.submitted || 0) + 1; form.lastSubmitter = submitter; submitNow(submitter); };
 const hasModal = {value: true};

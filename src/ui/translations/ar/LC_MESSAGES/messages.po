@@ -877,6 +877,9 @@ msgstr "تنزيل"
 msgid "button.edit"
 msgstr "تعديل"
 
+msgid "button.enable_and_save"
+msgstr "تفعيل وحفظ"
+
 msgid "button.enable_totp"
 msgstr "تمكين TOTP"
 
@@ -5751,6 +5754,12 @@ msgstr "يُستخدم هذا القالب أيضًا كقالب عالمي. س�
 msgid "modal.body.delete_template_services_list"
 msgstr "الخدمات التي تستخدم هذا القالب: %(services)s"
 
+msgid "modal.body.enable_proxy_protocol"
+msgstr "عند تفعيل بروتوكول PROXY، يرفض BunkerWeb كل اتصال لا يبدأ بترويسة بروتوكول PROXY. إذا لم يرسل أي موازن أحمال أو وكيل أمام BunkerWeb هذه الترويسة، فستتوقف جميع خدماتك عن الاستجابة، بما في ذلك واجهة الويب هذه عند الوصول إليها عبر BunkerWeb."
+
+msgid "modal.body.enable_proxy_protocol_hint"
+msgstr "لا تفعّله إلا إذا كان كل عميل يصل إلى BunkerWeb عبر موازن أحمال أو وكيل من هذا النوع."
+
 msgid "modal.body.enroll_description"
 msgstr "شغّل النسخة بهذه المتغيرات. تستخدم الرمز مرة واحدة عند الإقلاع وتحصل على بيانات اعتماد خاصة بها."
 
@@ -5886,6 +5895,9 @@ msgstr "حذف القوالب"
 
 msgid "modal.title.edit_template"
 msgstr "تعديل القالب: %(name)s"
+
+msgid "modal.title.enable_proxy_protocol"
+msgstr "هل تريد تفعيل بروتوكول PROXY؟"
 
 msgid "modal.title.enroll_instance"
 msgstr "تسجيل نسخة"

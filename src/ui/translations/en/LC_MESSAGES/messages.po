@@ -877,6 +877,9 @@ msgstr "Download"
 msgid "button.edit"
 msgstr "Edit"
 
+msgid "button.enable_and_save"
+msgstr "Enable and save"
+
 msgid "button.enable_totp"
 msgstr "Enable TOTP"
 
@@ -5731,6 +5734,12 @@ msgstr "Used by the global settings"
 msgid "modal.body.delete_template_services_list"
 msgstr "Used by services: %(services)s"
 
+msgid "modal.body.enable_proxy_protocol"
+msgstr "With PROXY protocol enabled, BunkerWeb refuses every connection that does not start with a PROXY protocol header. If no load balancer or proxy in front of BunkerWeb sends that header, all your services stop answering, including this web UI when it is reached through BunkerWeb."
+
+msgid "modal.body.enable_proxy_protocol_hint"
+msgstr "Only enable it if every client reaches BunkerWeb through such a load balancer or proxy."
+
 msgid "modal.body.enroll_description"
 msgstr "Start the instance with these variables. It redeems the code once at boot and receives its own credential."
 
@@ -5862,6 +5871,9 @@ msgstr "Delete template"
 
 msgid "modal.title.edit_template"
 msgstr "Edit template: %(name)s"
+
+msgid "modal.title.enable_proxy_protocol"
+msgstr "Enable PROXY protocol?"
 
 msgid "modal.title.enroll_instance"
 msgstr "Enroll instance"

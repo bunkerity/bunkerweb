@@ -877,6 +877,9 @@ msgstr "Transferir"
 msgid "button.edit"
 msgstr "Editar"
 
+msgid "button.enable_and_save"
+msgstr "Ativar e guardar"
+
 msgid "button.enable_totp"
 msgstr "Ativar TOTP"
 
@@ -5731,6 +5734,12 @@ msgstr "Utilizado pelas configurações globais"
 msgid "modal.body.delete_template_services_list"
 msgstr "Utilizado pelos serviços: %(services)s"
 
+msgid "modal.body.enable_proxy_protocol"
+msgstr "Com o protocolo PROXY ativado, o BunkerWeb recusa todas as ligações que não comecem com um cabeçalho do protocolo PROXY. Se nenhum balanceador de carga ou proxy à frente do BunkerWeb enviar esse cabeçalho, todos os seus serviços deixam de responder, incluindo esta interface web quando é acedida através do BunkerWeb."
+
+msgid "modal.body.enable_proxy_protocol_hint"
+msgstr "Ative-o apenas se todos os clientes chegarem ao BunkerWeb através de um balanceador de carga ou proxy desse tipo."
+
 msgid "modal.body.enroll_description"
 msgstr "Inicie a instância com estas variáveis. Utiliza o código uma única vez no arranque e recebe a sua própria credencial."
 
@@ -5862,6 +5871,9 @@ msgstr "Eliminar modelos"
 
 msgid "modal.title.edit_template"
 msgstr "Editar modelo: %(name)s"
+
+msgid "modal.title.enable_proxy_protocol"
+msgstr "Ativar o protocolo PROXY?"
 
 msgid "modal.title.enroll_instance"
 msgstr "Registar instância"

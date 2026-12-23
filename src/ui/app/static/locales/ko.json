@@ -484,6 +484,7 @@
     "crowdsec": "CrowdSec"
   },
   "button": {
+    "enable_and_save": "활성화 후 저장",
     "actions": "작업",
     "activate_key": "키 활성화",
     "add": "삽입",
@@ -1862,6 +1863,8 @@
   },
   "modal": {
     "body": {
+      "enable_proxy_protocol": "PROXY 프로토콜을 활성화하면 BunkerWeb은 PROXY 프로토콜 헤더로 시작하지 않는 모든 연결을 거부합니다. BunkerWeb 앞단의 로드 밸런서나 프록시가 이 헤더를 보내지 않으면, BunkerWeb을 통해 접속하는 경우 이 웹 UI를 포함한 모든 서비스가 응답하지 않게 됩니다.",
+      "enable_proxy_protocol_hint": "모든 클라이언트가 이러한 로드 밸런서나 프록시를 거쳐 BunkerWeb에 접속하는 경우에만 활성화하세요.",
       "add_plugin_dropzone": "플러그인 압축 파일을 여기에 드래그하거나 클릭하여 파일을 선택하세요.",
       "apply_all_services": "이번 저장에서 변경한 전역 설정이 각 서비스 또는 해당 템플릿에서 설정한 값을 대체합니다. 변경하지 않은 설정은 유지됩니다.",
       "apply_all_services_count": "업데이트될 수 있는 알려진 모든 서비스 ({{count}}):",
@@ -1933,6 +1936,7 @@
       "delete": "삭제"
     },
     "title": {
+      "enable_proxy_protocol": "PROXY 프로토콜을 활성화할까요?",
       "add_bans": "차단 추가",
       "add_plugins": "플러그인 추가",
       "apply_all_services": "모든 서비스에 적용하시겠습니까?",

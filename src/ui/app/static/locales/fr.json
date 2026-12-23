@@ -484,6 +484,7 @@
     "crowdsec": "CrowdSec"
   },
   "button": {
+    "enable_and_save": "Activer et enregistrer",
     "actions": "Actions",
     "activate_key": "Activer la clé",
     "add": "INSÉRER",
@@ -1862,6 +1863,8 @@
   },
   "modal": {
     "body": {
+      "enable_proxy_protocol": "Avec le protocole PROXY activé, BunkerWeb refuse toute connexion qui ne commence pas par un en-tête du protocole PROXY. Si aucun répartiteur de charge ou proxy placé devant BunkerWeb n’envoie cet en-tête, tous vos services cessent de répondre, y compris cette interface web lorsqu’elle est servie par BunkerWeb.",
+      "enable_proxy_protocol_hint": "Ne l’activez que si tous les clients passent par un tel répartiteur de charge ou proxy pour joindre BunkerWeb.",
       "add_plugin_dropzone": "Glissez-déposez votre archive de plugin ici ou cliquez pour sélectionner des fichiers.",
       "apply_all_services": "Les paramètres globaux modifiés lors de cet enregistrement remplaceront les valeurs définies par chaque service ou son modèle. Les paramètres inchangés sont conservés.",
       "apply_all_services_count": "Tous les services connus ({{count}}) susceptibles d’être mis à jour :",
@@ -1933,6 +1936,7 @@
       "delete": "Supprimer"
     },
     "title": {
+      "enable_proxy_protocol": "Activer le protocole PROXY ?",
       "add_bans": "Ajouter des bannissements",
       "add_plugins": "Ajouter des plugins",
       "apply_all_services": "Appliquer à tous les services ?",

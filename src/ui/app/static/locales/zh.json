@@ -484,6 +484,7 @@
     "crowdsec": "CrowdSec"
   },
   "button": {
+    "enable_and_save": "启用并保存",
     "actions": "操作",
     "activate_key": "激活密钥",
     "add": "插入",
@@ -1806,6 +1807,8 @@
   },
   "modal": {
     "body": {
+      "enable_proxy_protocol": "启用 PROXY 协议后，BunkerWeb 会拒绝所有不以 PROXY 协议头开头的连接。如果 BunkerWeb 前面没有负载均衡器或代理发送该协议头，您的所有服务都将停止响应，包括通过 BunkerWeb 访问的此 Web 界面。",
+      "enable_proxy_protocol_hint": "仅当所有客户端都通过此类负载均衡器或代理访问 BunkerWeb 时才启用。",
       "add_plugin_dropzone": "将您的插件存档拖放到此处或单击以选择文件。",
       "apply_all_services": "本次保存中更改的全局设置将替换每个服务或其模板设置的值。未更改的设置将保留。",
       "apply_all_services_count": "可能更新的所有已知服务 ({{count}})：",
@@ -1877,6 +1880,7 @@
       "delete": "删除"
     },
     "title": {
+      "enable_proxy_protocol": "启用 PROXY 协议？",
       "add_bans": "添加封禁",
       "add_plugins": "添加插件",
       "apply_all_services": "应用到所有服务？",

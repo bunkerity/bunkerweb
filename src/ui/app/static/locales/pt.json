@@ -484,6 +484,7 @@
     "crowdsec": "CrowdSec"
   },
   "button": {
+    "enable_and_save": "Ativar e guardar",
     "actions": "Ações",
     "activate_key": "Ativar Chave",
     "add": "INSERIR",
@@ -1862,6 +1863,8 @@
   },
   "modal": {
     "body": {
+      "enable_proxy_protocol": "Com o protocolo PROXY ativado, o BunkerWeb recusa todas as ligações que não comecem com um cabeçalho do protocolo PROXY. Se nenhum balanceador de carga ou proxy à frente do BunkerWeb enviar esse cabeçalho, todos os seus serviços deixam de responder, incluindo esta interface web quando é acedida através do BunkerWeb.",
+      "enable_proxy_protocol_hint": "Ative-o apenas se todos os clientes chegarem ao BunkerWeb através de um balanceador de carga ou proxy desse tipo.",
       "add_plugin_dropzone": "Arraste e solte aqui o ficheiro do plugin ou clique para selecionar ficheiros.",
       "apply_all_services": "As definições globais alteradas nesta gravação substituirão os valores definidos por cada serviço ou pelo seu modelo. As definições inalteradas são mantidas.",
       "apply_all_services_count": "Todos os serviços conhecidos ({{count}}) que poderão ser atualizados:",
@@ -1933,6 +1936,7 @@
       "delete": "Eliminar"
     },
     "title": {
+      "enable_proxy_protocol": "Ativar o protocolo PROXY?",
       "add_bans": "Adicionar bloqueios",
       "add_plugins": "Adicionar Plugins",
       "apply_all_services": "Aplicar a todos os serviços?",

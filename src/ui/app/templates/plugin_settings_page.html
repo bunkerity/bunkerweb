@@ -194,6 +194,7 @@
        plus the native-submit normalisation. NEVER load the multi-plugin monolith
        (js/plugins-settings) alongside it: every handler in both files is
        document-delegated and would double-fire (one ADD click would clone twice). #}
+    {% if not service_id and "USE_PROXY_PROTOCOL" in filtered_settings %}{% include "models/proxy_protocol_guard.html" %}{% endif %}
     <script src="{{ url_for('static', filename='js/components/settings-widgets.js') }}"
             nonce="{{ script_nonce }}"
             defer></script>

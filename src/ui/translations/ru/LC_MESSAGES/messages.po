@@ -877,6 +877,9 @@ msgstr "Скачать"
 msgid "button.edit"
 msgstr "Изменить"
 
+msgid "button.enable_and_save"
+msgstr "Включить и сохранить"
+
 msgid "button.enable_totp"
 msgstr "Включить TOTP"
 
@@ -5736,6 +5739,12 @@ msgstr "Используется глобальными настройками"
 msgid "modal.body.delete_template_services_list"
 msgstr "Используется сервисами: %(services)s"
 
+msgid "modal.body.enable_proxy_protocol"
+msgstr "При включённом протоколе PROXY BunkerWeb отклоняет любое соединение, которое не начинается с заголовка протокола PROXY. Если ни балансировщик нагрузки, ни прокси перед BunkerWeb не отправляет этот заголовок, все ваши сервисы перестают отвечать, включая этот веб-интерфейс, если он доступен через BunkerWeb."
+
+msgid "modal.body.enable_proxy_protocol_hint"
+msgstr "Включайте его, только если все клиенты подключаются к BunkerWeb через такой балансировщик нагрузки или прокси."
+
 msgid "modal.body.enroll_description"
 msgstr "Запустите экземпляр с этими переменными. Он использует код один раз при запуске и получает собственные учётные данные."
 
@@ -5868,6 +5877,9 @@ msgstr "Удалить шаблоны"
 
 msgid "modal.title.edit_template"
 msgstr "Редактировать шаблон: %(name)s"
+
+msgid "modal.title.enable_proxy_protocol"
+msgstr "Включить протокол PROXY?"
 
 msgid "modal.title.enroll_instance"
 msgstr "Зарегистрировать экземпляр"

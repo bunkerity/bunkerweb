@@ -57,6 +57,7 @@
     <script src="{{ url_for('static', filename='js/pages/ace-mode-bunkerweb_settings.js') }}"
             nonce="{{ script_nonce }}"
             defer></script>
+    {% include "models/proxy_protocol_guard.html" %}
     <script src="{{ url_for('static', filename='js/pages/settings-raw.js') }}"
             nonce="{{ script_nonce }}"
             defer

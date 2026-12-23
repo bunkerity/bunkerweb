@@ -308,11 +308,22 @@ $(document).ready(() => {
       document.body.appendChild(modalElement);
       const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
       let confirmed = false;
+      // Bootstrap ignores hide() during the fade-in: a click then would leave the modal open with
+      // the save already accepted, whatever the user does next.
+      let shown = false;
+      modalElement.addEventListener(
+        "shown.bs.modal",
+        () => {
+          shown = true;
+        },
+        { once: true },
+      );
       const onConfirm = () => {
+        if (!shown) return;
         confirmed = true;
         modal.hide();
       };
-      confirmButton.addEventListener("click", onConfirm, { once: true });
+      confirmButton.addEventListener("click", onConfirm);
       modalElement.addEventListener(
         "hidden.bs.modal",
         () => {
@@ -591,6 +602,16 @@ $(document).ready(() => {
       alert(t("alert.no_changes_detected"));
       return;
     }
+
+    // Global settings only: the guard is absent elsewhere (models/proxy_protocol_guard.html).
+    if (
+      window.BWProxyProtocolGuard &&
+      !(await window.BWProxyProtocolGuard.confirm(
+        form.find("[name='USE_PROXY_PROTOCOL']").val(),
+        () => rawDraftSettings.has("USE_PROXY_PROTOCOL"),
+      ))
+    )
+      return;
 
     if (isOverrideNonGlobalEnabled() && $("#modal-apply-all-services").length) {
       const predicates = makeRawKeyPredicates();

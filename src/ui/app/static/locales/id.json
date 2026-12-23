@@ -484,6 +484,7 @@
     "crowdsec": "CrowdSec"
   },
   "button": {
+    "enable_and_save": "Aktifkan dan simpan",
     "actions": "Tindakan",
     "activate_key": "Aktifkan Kunci",
     "add": "TAMBAHKAN",
@@ -1862,6 +1863,8 @@
   },
   "modal": {
     "body": {
+      "enable_proxy_protocol": "Dengan protokol PROXY aktif, BunkerWeb menolak setiap koneksi yang tidak diawali header protokol PROXY. Jika tidak ada load balancer atau proxy di depan BunkerWeb yang mengirim header tersebut, semua layanan Anda berhenti merespons, termasuk antarmuka web ini saat diakses melalui BunkerWeb.",
+      "enable_proxy_protocol_hint": "Aktifkan hanya jika setiap klien menjangkau BunkerWeb melalui load balancer atau proxy tersebut.",
       "add_plugin_dropzone": "Seret dan lepaskan arsip plugin Anda di sini atau klik untuk memilih file.",
       "apply_all_services": "Pengaturan global yang diubah dalam penyimpanan ini akan menggantikan nilai yang ditetapkan oleh setiap layanan atau templatnya. Pengaturan yang tidak diubah tetap dipertahankan.",
       "apply_all_services_count": "Semua layanan yang diketahui ({{count}}) yang mungkin diperbarui:",
@@ -1933,6 +1936,7 @@
       "delete": "Hapus"
     },
     "title": {
+      "enable_proxy_protocol": "Aktifkan protokol PROXY?",
       "add_bans": "Tambahkan Larangan",
       "add_plugins": "Tambahkan Plugin",
       "apply_all_services": "Terapkan ke semua layanan?",
