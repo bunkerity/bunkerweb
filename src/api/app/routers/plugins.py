@@ -144,7 +144,8 @@ def update_external_plugins(payload: UpdateExternalPluginsRequest) -> JSONRespon
     )
     if ret:
         # A refused lock rolled the whole synchronisation back: nothing was written, the same request may be sent again.
-        return JSONResponse(status_code=LOCK_REFUSAL_STATUS if is_lock_refusal(ret) else 500, content={"status": "error", "message": str(ret)})
+        code = LOCK_REFUSAL_STATUS if is_lock_refusal(ret) else 422 if str(ret).startswith("Invalid value in plugin") else 500
+        return JSONResponse(status_code=code, content={"status": "error", "message": str(ret)})
     return JSONResponse(status_code=200, content={"status": "success"})
 
 

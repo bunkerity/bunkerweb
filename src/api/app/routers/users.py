@@ -222,7 +222,7 @@ def create_user(req: CreateUserRequest) -> JSONResponse:
         admin=req.admin,
     )
     if ret:
-        code = 400 if "already exists" in ret or "read-only" in ret else 500
+        code = 400 if "already exists" in ret or "read-only" in ret or ret.startswith("Invalid") else 500
         return JSONResponse(status_code=code, content={"status": "error", "message": ret})
     return JSONResponse(status_code=201, content={"status": "success"})
 
@@ -278,7 +278,7 @@ def update_user(username: str, req: UpdateUserRequest) -> JSONResponse:
         language=req.language or user.get("language", "en"),
     )
     if ret:
-        code = 400 if "read-only" in ret or "doesn't exist" in ret else 500
+        code = 400 if "read-only" in ret or "doesn't exist" in ret or ret.startswith("Invalid") else 500
         return JSONResponse(status_code=code, content={"status": "error", "message": ret})
     return JSONResponse(status_code=200, content={"status": "success"})
 

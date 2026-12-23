@@ -7,7 +7,7 @@ from os import sep
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional, Set, Tuple
 
-from model import Bw_cli_commands, Global_values, Jobs, Jobs_cache, Jobs_runs, Metadata, Multiselects, Plugin_pages, Plugins, ResourceGroups, Selects, Services_settings, Settings, Template_custom_configs, Template_settings, Template_steps, Templates  # type: ignore
+from model import CONTEXTS_ENUM, METHODS_ENUM, SCHEDULES_ENUM, SETTINGS_TYPES_ENUM, STREAM_TYPES_ENUM, Bw_cli_commands, Global_values, Jobs, Jobs_cache, Jobs_runs, Metadata, Multiselects, Plugin_pages, Plugins, ResourceGroups, Selects, Services_settings, Settings, Template_custom_configs, Template_settings, Template_steps, Templates  # type: ignore
 
 from common_utils import PLUGIN_REMOVAL_PENDING_CHECKSUM, bytes_hash, create_plugin_tar_gz, is_reserved_plugin_checksum, resolve_plugin_icon  # type: ignore
 
@@ -60,6 +60,22 @@ class _NeedsLocationLock(Exception):
     """The synchronisation is about to remove a template without holding the location lock; run it again under the lock."""
 
 
+def _invalid_enum_field(plugin: Dict[str, Any]) -> str:
+    """The first field of a plugin manifest that its enum column cannot hold, else "".
+
+    SQLite stores such a value, and every later read of the table raises ``LookupError``.
+    """
+    settings, jobs = plugin.get("settings"), plugin.get("jobs")
+    settings = settings.values() if isinstance(settings, dict) else ()
+    fields = [("method", plugin, METHODS_ENUM), ("stream", plugin, STREAM_TYPES_ENUM)]
+    fields += [(key, setting, column) for setting in settings for key, column in (("context", CONTEXTS_ENUM), ("type", SETTINGS_TYPES_ENUM))]
+    fields += [("every", job, SCHEDULES_ENUM) for job in (jobs if isinstance(jobs, list) else ())]
+    for key, holder, column in fields:
+        if isinstance(holder, dict) and key in holder and holder[key] not in column.enums:
+            return f"{key} {str(holder[key])[:64]!r}"
+    return ""
+
+
 class DatabasePluginsUpdateMixin(DatabaseMixinBase):
     """External/UI/pro plugin synchronisation (update_external_plugins)."""
 
@@ -93,6 +109,10 @@ class DatabasePluginsUpdateMixin(DatabaseMixinBase):
         a template added and named after the lookup would otherwise be cascade-deleted with it. Synchronisations that remove
         nothing never take the lock.
         """
+        for plugin in plugins:
+            if field := _invalid_enum_field(plugin):
+                return f"Invalid value in plugin {str(plugin.get('id'))[:64]!r}: {field}. Nothing was changed."
+
         # The removal marker is written by the postponing path alone: a caller (the bulk API, a job, the UI) that ships it would make a
         # manual plugin deletable through the empty-list exemption. Refused for the whole batch, before anything is read or written.
         for plugin in plugins:

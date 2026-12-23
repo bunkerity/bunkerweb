@@ -5,6 +5,8 @@ from time import time
 from typing import List, Optional, Union
 
 from model import (  # type: ignore
+    METHODS_ENUM,
+    THEMES_ENUM,
     Roles,
     RolesPermissions,
     RolesUsers,
@@ -20,6 +22,14 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.orm import joinedload
 
 from .common import DatabaseMixinBase
+
+
+def _invalid_user_values(username: str, method: str, theme: str) -> str:
+    """The refusal for a method or theme outside its enum: SQLite stores it, and then the account can no longer be read."""
+    for label, value, column in (("method", method, METHODS_ENUM), ("theme", theme, THEMES_ENUM)):
+        if value not in column.enums:
+            return f"Invalid {label} for user {username}: expected one of {', '.join(column.enums)}"
+    return ""
 
 
 class DatabaseUIUsersMixin(DatabaseMixinBase):
@@ -157,6 +167,9 @@ class DatabaseUIUsersMixin(DatabaseMixinBase):
         """Create ui user."""
         from bcrypt import gensalt, hashpw
 
+        if error := _invalid_user_values(username, method, theme):
+            return error
+
         with self._db_session() as session:
             if self.readonly:
                 return "The database is read-only, the changes will not be saved"
@@ -229,6 +242,9 @@ class DatabaseUIUsersMixin(DatabaseMixinBase):
         language: str = "en",
     ) -> str:
         """Update ui user."""
+        if error := _invalid_user_values(username, method, theme):
+            return error
+
         totp_changed = False
         old_username = old_username or username
         with self._db_session() as session:

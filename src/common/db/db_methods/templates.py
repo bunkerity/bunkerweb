@@ -4,6 +4,7 @@ from re import compile as re_compile
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from model import (
+    METHODS_ENUM,
     Global_values,
     Metadata,
     Multiselects,
@@ -664,6 +665,8 @@ class DatabaseTemplatesMixin(DatabaseMixinBase):
             normalized_name = name.strip()
             if not normalized_name:
                 return "Template name cannot be empty"
+            if method not in METHODS_ENUM.enums:
+                return f"Invalid template method, expected one of {', '.join(METHODS_ENUM.enums)}"
 
             normalized_plugin = None
             if isinstance(plugin_id, str):

@@ -2,7 +2,7 @@
 from datetime import datetime
 from typing import Any, Dict, Iterable, List, Literal, Optional, Set, Tuple, Union
 
-from model import Custom_configs, Metadata, Services, Template_custom_configs  # type: ignore
+from model import CUSTOM_CONFIGS_TYPES_ENUM, METHODS_ENUM, Custom_configs, Metadata, Services, Template_custom_configs  # type: ignore
 
 from common_utils import bytes_hash, split_templates  # type: ignore
 
@@ -54,6 +54,14 @@ class DatabaseCustomConfigsMixin(DatabaseMixinBase):
         # Materialize once: callers may pass dict_values or a generator, and the
         # data-loss guard below needs to count items before the for-loop consumes them.
         custom_configs = [*custom_configs]
+        # Judged before the first write: SQLite stores a type or method outside its enum, and then no custom config can be read.
+        for item in custom_configs:
+            exploded = item.get("exploded")
+            kind = str(exploded[1] if exploded else item.get("type")).strip().replace("-", "_").lower()
+            owner = method if exploded else item.get("method", "manual")
+            if kind not in CUSTOM_CONFIGS_TYPES_ENUM.enums or owner not in METHODS_ENUM.enums:
+                name = exploded[2] if exploded else item.get("name")
+                return f"Refusing to save custom configs: unknown type or method for {str(name)[:64]!r}. Nothing was changed."
         with self._db_session() as session:
             if self.readonly:
                 return "The database is read-only, the changes will not be saved"
