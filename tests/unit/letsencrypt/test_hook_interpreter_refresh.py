@@ -63,6 +63,29 @@ def test_only_the_bunkerweb_hook_of_a_mixed_conf_is_rewritten(tmp_path):
     assert hooks(path) == {"manual_auth_hook": [NEW, f"{JOBS}/certbot-auth.py"], "manual_cleanup_hook": ["/srv/hooks/certbot-cleanup.py"]}
 
 
+@pytest.mark.parametrize("wrapper", ["/opt/operator/run-hook", "python3"])
+def test_an_operator_command_calling_the_bunkerweb_script_is_preserved(tmp_path, wrapper):
+    path = conf(tmp_path, f"{wrapper} {JOBS}/certbot-auth.py", f"{JOBS}/certbot-cleanup.py")
+    before = path.read_bytes()
+    assert refresh_hook_interpreters(tmp_path, NEW, JOBS) == ["app.example.com"]
+    assert path.read_bytes() == before.replace(b"manual_cleanup_hook = ", f"manual_cleanup_hook = {NEW} ".encode())
+
+
+def test_only_hook_lines_in_renewalparams_are_updated(tmp_path):
+    path = conf(tmp_path, f"{JOBS}/certbot-auth.py", "/srv/cleanup", extra=f"[[webroot_map]]\nmanual_auth_hook = {JOBS}/certbot-auth.py\n")
+    before = path.read_bytes()
+    assert refresh_hook_interpreters(tmp_path, NEW, JOBS) == ["app.example.com"]
+    assert path.read_bytes() == before.replace(b"manual_auth_hook = ", f"manual_auth_hook = {NEW} ".encode(), 1)
+
+
+def test_refresh_preserves_line_endings_and_missing_final_newline(tmp_path):
+    path = conf(tmp_path, f"{JOBS}/certbot-auth.py", "/srv/cleanup")
+    before = path.read_bytes().rstrip(b"\n").replace(b"\n", b"\r\n")
+    path.write_bytes(before)
+    assert refresh_hook_interpreters(tmp_path, NEW, JOBS) == ["app.example.com"]
+    assert path.read_bytes() == before.replace(b"manual_auth_hook = ", f"manual_auth_hook = {NEW} ".encode())
+
+
 def test_current_hooks_are_not_rewritten_and_a_second_pass_is_a_no_op(tmp_path):
     path = conf(tmp_path, f"/usr/bin/python3.11 {JOBS}/certbot-auth.py", f"/usr/bin/python3.11 {JOBS}/certbot-cleanup.py")
     refresh_hook_interpreters(tmp_path, NEW, JOBS)

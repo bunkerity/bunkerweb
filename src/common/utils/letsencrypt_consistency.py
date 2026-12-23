@@ -15,6 +15,7 @@ Imported by:
 
 import fcntl
 import os
+import re
 import shlex
 from contextlib import contextmanager, suppress
 from datetime import datetime, timezone
@@ -332,12 +333,19 @@ def refresh_hook_interpreters(data_path: Path, interpreter: str, jobs_path: Path
 
     for conf in sorted(renewal_dir.glob("*.conf")):
         try:
-            lines = conf.read_text(encoding="utf-8").splitlines(keepends=True)
+            with conf.open(encoding="utf-8", newline="") as handle:
+                lines = handle.readlines()
         except (OSError, UnicodeDecodeError):
             continue
 
         changed = False
+        in_renewalparams = False
         for index, line in enumerate(lines):
+            if line.lstrip().startswith("["):
+                in_renewalparams = line.partition("#")[0].strip() == "[renewalparams]"
+                continue
+            if not in_renewalparams:
+                continue
             key, sep_char, value = line.partition("=")
             script = _OWN_HOOK_SCRIPTS.get(key.strip())
             if not sep_char or not script:
@@ -347,6 +355,9 @@ def refresh_hook_interpreters(data_path: Path, interpreter: str, jobs_path: Path
             # Every BunkerWeb release stored the script at this one path, bare or behind an interpreter.
             # A same-named script elsewhere is the operator's own hook.
             if len(tokens) not in (1, 2) or tokens[-1] != expected[1]:
+                continue
+            # hook_command uses an absolute Python executable. An operator may run our script through a wrapper.
+            if len(tokens) == 2 and not re.fullmatch(r"/(?:.*/)?python(?:3(?:\.\d+t?)?)?", tokens[0]):
                 continue
             if tokens == expected:
                 continue
@@ -426,8 +437,6 @@ def is_safe_cert_name(cert_name: str) -> bool:
     separators or other shell metacharacters. Use in conjunction with a
     post-join resolved-path containment check for defense in depth.
     """
-    import re
-
     if cert_name in _CERT_NAME_FORBIDDEN:
         return False
     if not re.fullmatch(r"[A-Za-z0-9._-]+", cert_name):
