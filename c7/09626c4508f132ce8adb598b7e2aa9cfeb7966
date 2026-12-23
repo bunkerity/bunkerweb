@@ -1,0 +1,33 @@
+CHANGELOG.md
+  s_9a8f2758796f40::t_a287bbcbda15b2 443
+src/worker/tasks.py
+  s_e507c0ff256f75::t_46df0499fe4734 66-67,72-78,80,729,2076-2078
+tests/unit/worker/test_coldboot_reload_deferral.py
+  s_e507c0ff256f75::t_46acfd7f1e3e75 264-266
+tests/unit/worker/test_round_unusable_instance.py
+  s_e507c0ff256f75::t_7c16d6077120f2 55-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c709626c4508f132ce8adb598b7e2aa9cfeb7966",
+  "prompts": {},
+  "sessions": {
+    "s_9a8f2758796f40": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e0034fcb-10c6-4835-a48c-ce8d7308b935",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e507c0ff256f75": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9ea1df6f-920d-45b7-be1c-e42370220d37",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
