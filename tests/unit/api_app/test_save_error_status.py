@@ -22,6 +22,9 @@ import app.routers.upstreams as upstreams_mod  # noqa: E402
     [
         "Invalid setting a.example.com_REVERSE_PROXY_HOST: value doesn't match the regex",
         "Cannot save these reverse proxy settings: a.example.com already serves /api through an attached resource. Detach it first.",
+        "Redirect old cannot serve /api on a.example.com: that path is already served by its reverse proxy configuration.",
+        "Upstream pool cannot serve / on a.example.com: that path is already served by redirect old.",
+        "Service a.example.com has two stream upstreams, one and two",
         "Unknown resource group @office referenced by a.example.com_WHITELIST_IP",
         "Resource group @office has no ip entries required by a.example.com_WHITELIST_IP",
     ],

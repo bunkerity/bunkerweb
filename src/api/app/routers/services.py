@@ -362,7 +362,7 @@ def _persist_config(config: Dict[str, Any], token: Optional[str] = None, method:
         elif ret.startswith(SAVE_REFUSAL_PREFIX):
             code = 409
         # The request's own fault: an invalid value, a path or a server type an attached resource rules out, a resource group.
-        elif ret.startswith(("Invalid setting", "Cannot ")) or any(
+        elif ret.startswith(("Invalid setting", "Cannot ", "Redirect ", "Upstream ", "Service ")) or any(
             hint in ret.lower() for hint in ("read-only", "already exists", "doesn't exist", "resource group")
         ):
             code = 400

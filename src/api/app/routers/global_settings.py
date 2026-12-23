@@ -354,7 +354,14 @@ def save_config(req: SaveConfigRequest, request: Request) -> JSONResponse:
         code = (
             LOCK_REFUSAL_STATUS
             if is_lock_refusal(ret) or ret == STALE_CONFIG_ERROR or ret.startswith(SAVE_REFUSAL_PREFIX)
-            else 400 if any(hint in ret.lower() for hint in ("read-only", "resource group", "unknown template")) else 500
+            # The request's own fault: an invalid value, a path or a server type an attached resource rules out ("Redirect …",
+            # "Upstream …" and "Service …" are how the location conflicts start), a resource group.
+            else (
+                400
+                if ret.startswith(("Invalid setting", "Cannot ", "Redirect ", "Upstream ", "Service "))
+                or any(hint in ret.lower() for hint in ("read-only", "resource group", "unknown template"))
+                else 500
+            )
         )
         return JSONResponse(status_code=code, content={"status": "error", "message": ret})
     # ret is a set of changed plugin IDs
