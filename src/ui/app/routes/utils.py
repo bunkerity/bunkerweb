@@ -302,6 +302,8 @@ def submit_config_task(task, *args, **kwargs):
             future.result()
         except Exception:
             LOGGER.exception("Configuration task failed")
+            # `main.py` announces a set CONFIG_CHANGED as "applied successfully" on the next page.
+            DATA.update({"CONFIG_CHANGED": False})
             flash_from_task(DATA, {"content": error_message, "type": "error"})
         finally:
             try:

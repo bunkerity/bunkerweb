@@ -781,6 +781,7 @@ def configs_new():
                         "type": "error",
                     },
                 )
+                DATA["CONFIG_CHANGED"] = False
                 return
             flash_from_task(
                 DATA,

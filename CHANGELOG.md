@@ -660,6 +660,7 @@
 - [BUGFIX] `ui`: a resource group (`@group`) in a country list is kept when the settings page of the plugin is saved. The page listed countries only, and saving anything on it removed the group.
 - [BUGFIX] `ui`, `api`: a web UI user whose name holds `#`, `?`, `%` or `/` can log in. The setup wizard accepts these names, and the login could not find the account.
 - [BUGFIX] `ui`: importing a services export keeps certificates, keys and other values of several lines whole, and accepts service names with an underscore.
+- [BUGFIX] `ui`: a save that was refused or failed (service, global settings, custom configuration, PRO license key) is no longer followed by "The last changes have been applied successfully".
 - [PERF] `ui`: the reports and bans tables no longer rebuild every tooltip on each draw, which also stops the reports table's memory growth, and restoring saved hidden columns measures the table once instead of once per column.
 - [PERF] `ui`: static assets and JSON replies are compressed with Brotli or gzip (never HTML pages), and the API gzips replies above 1 KiB.
 - [BUGFIX] `antibot`: the hCaptcha, Turnstile, mCaptcha, reCAPTCHA and Cap.js challenge pages show an accessible error message and a reload control when the provider script fails to load, errors or expires, instead of reloading the page on expiry.

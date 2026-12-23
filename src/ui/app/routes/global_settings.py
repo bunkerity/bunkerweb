@@ -209,6 +209,7 @@ def update_global_config(
     )
 
     if error:
+        DATA["CONFIG_CHANGED"] = False
         if operation:
             flash_from_task(DATA, {"content": operation, "type": "error"})
     else:

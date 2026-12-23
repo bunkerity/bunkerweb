@@ -176,3 +176,10 @@ def test_the_license_key_save_reads_the_config_token_before_the_config_and_hands
     names = [call[0] for call in order.mock_calls]
     assert names.index("api.get_config_token") < names.index("bw.get_config")
     assert pro_route.BW_CONFIG.edit_global_conf.call_args.kwargs["config_token"] == "t1"
+
+
+def test_a_refused_license_key_save_does_not_leave_config_changed_set(pro_route):
+    """A set `CONFIG_CHANGED` is read by `main.py` as "applied successfully"."""
+    _save(pro_route, edit_global_conf_return=("API returned 422", 1))
+
+    assert pro_route.DATA["CONFIG_CHANGED"] is False

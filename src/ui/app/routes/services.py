@@ -124,23 +124,6 @@ CLONE_EXCLUDED_SETTINGS = frozenset(
 )
 
 
-def _submit_service_task(task, *args, **kwargs):
-    """`submit_config_task`, plus: a task that raises does not leave `CONFIG_CHANGED` set.
-
-    `submit_config_task` already flashes the error and clears the loading state, but `main.py` reads a set
-    `CONFIG_CHANGED` as "The last changes have been applied successfully." on the next page, which
-    announced a failed service operation as applied.
-    """
-
-    def failed(done):
-        if done.cancelled() or done.exception():
-            DATA.update({"CONFIG_CHANGED": False})
-
-    future = submit_config_task(task, *args, **kwargs)
-    future.add_done_callback(failed)
-    return future
-
-
 def config_token_before_save() -> Tuple[Optional[str], Optional[Any]]:
     """``(token, None)``, or ``(None, response)`` when the token cannot be read and the save must not start.
 
@@ -995,7 +978,7 @@ def services_convert():
         DATA["RELOADING"] = False
 
     DATA.update({"RELOADING": True, "LAST_RELOAD": time(), "CONFIG_CHANGED": True})
-    _submit_service_task(convert_services, services, convert_to)
+    submit_config_task(convert_services, services, convert_to)
 
     # The service page's own "Move to draft" / "Put online" lands back on that service. Built from
     # the posted id, never from a posted URL, so this cannot be turned into an open redirect.
@@ -1108,7 +1091,7 @@ def services_mode_convert(service: str):
         DATA["RELOADING"] = False
 
     DATA.update({"RELOADING": True, "LAST_RELOAD": time(), "CONFIG_CHANGED": True})
-    _submit_service_task(convert_mode, service, mode)
+    submit_config_task(convert_mode, service, mode)
 
     return redirect(
         url_for(
@@ -1242,7 +1225,7 @@ def services_delete():
         DATA["RELOADING"] = False
 
     DATA.update({"RELOADING": True, "LAST_RELOAD": time(), "CONFIG_CHANGED": True})
-    _submit_service_task(delete_services, services)
+    submit_config_task(delete_services, services)
 
     return redirect(
         url_for(
@@ -2228,6 +2211,9 @@ def update_service(
                     translated("services.flash.configuration_saved", service=server_name) or f"Configuration successfully saved for service {server_name}."
                 )
 
+    if error:
+        DATA["CONFIG_CHANGED"] = False
+
     if operation:
         if error:
             flash_from_task(DATA, {"content": operation, "type": "error"})
@@ -2745,7 +2731,7 @@ def services_service_page(service: str):
             return refusal
 
         DATA.update({"RELOADING": True, "LAST_RELOAD": time(), "CONFIG_CHANGED": True})
-        _submit_service_task(
+        submit_config_task(
             update_service, service, variables.copy(), is_draft, mode, clone, file_setting_names, scope=scope, draft_settings=draft_settings, config_token=token
         )
 
@@ -3065,7 +3051,7 @@ def services_plugin_page(service: str, plugin: str):
             return refusal
 
         DATA.update({"RELOADING": True, "LAST_RELOAD": time(), "CONFIG_CHANGED": True})
-        _submit_service_task(
+        submit_config_task(
             update_service,
             service,
             variables.copy(),
@@ -3187,7 +3173,7 @@ def services_template_page(service: str, template: str):
             return refusal
 
         DATA.update({"RELOADING": True, "LAST_RELOAD": time(), "CONFIG_CHANGED": True})
-        _submit_service_task(
+        submit_config_task(
             update_service,
             service,
             variables.copy(),
@@ -3516,7 +3502,7 @@ def services_service_import():
         DATA.update({"RELOADING": False, "CONFIG_CHANGED": config_changed})
 
     DATA.update({"RELOADING": True, "LAST_RELOAD": time(), "CONFIG_CHANGED": True})
-    _submit_service_task(
+    submit_config_task(
         import_services,
         services_map,
         parse_errors,

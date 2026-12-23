@@ -145,6 +145,9 @@ def pro_key():
 
         operation, error = BW_CONFIG.edit_global_conf(variables, check_changes=True, config_token=config_token)
 
+        if error or refused_count:
+            DATA["CONFIG_CHANGED"] = False
+
         if not error:
             operation = translated("pro.flash.license_key_updated_successfully") or "The PRO license key was updated successfully."
 

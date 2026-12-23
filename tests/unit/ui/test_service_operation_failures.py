@@ -5,11 +5,10 @@ service operation must not read as a success).
 
 The shared helper ``submit_config_task`` already flashes the generic error for a task that raises. What it
 leaves behind is ``CONFIG_CHANGED``: ``main.py`` turns it into "The last changes have been applied
-successfully." on the next page, so a failed save was announced as applied.
+successfully." on the next page, so a failed save was announced as applied. The reset for a task that raises lives
+in `submit_config_task` and is tested in `test_refused_save_not_applied.py`.
 """
 
-import ast
-from pathlib import Path
 from unittest.mock import Mock
 from urllib.parse import parse_qs, urlparse
 
@@ -19,7 +18,6 @@ from flask import Flask
 from app.models.config import Config  # type: ignore  (src/ui on path via the ui conftest)
 from test_save_scope import _FakeData, _import_services_module, _with_permissions
 
-SERVICES_ROUTE = Path(__file__).resolve().parents[3] / "src" / "ui" / "app" / "routes" / "services.py"
 MODULE = _import_services_module()
 
 
@@ -61,53 +59,6 @@ def test_a_service_server_name_with_aliases_passes():
     )
 
     assert result == variables
-
-
-# ------------------------------------------------------------------ a failed task is not applied
-def _submit_calls():
-    """Every `submit_config_task(...)` call in the route module, by line."""
-    tree = ast.parse(SERVICES_ROUTE.read_text(encoding="utf-8"))
-    return sorted(
-        node.lineno for node in ast.walk(tree) if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "submit_config_task"
-    )
-
-
-def test_every_service_task_goes_through_the_one_submit_helper():
-    """Seven call sites; the one that is forgotten keeps announcing its failures as applied."""
-    assert hasattr(MODULE, "_submit_service_task"), "no helper owns the CONFIG_CHANGED reset"
-    helper = next(node for node in ast.parse(SERVICES_ROUTE.read_text(encoding="utf-8")).body if getattr(node, "name", "") == "_submit_service_task")
-    inside = {call for call in range(helper.lineno, helper.end_lineno + 1)}
-    outside = [line for line in _submit_calls() if line not in inside]
-    assert outside == [], f"submit_config_task called directly at lines {outside}"
-
-
-def _run_submit(monkeypatch, *, error):
-    data = _FakeData(TO_FLASH=[], CONFIG_CHANGED=True, RELOADING=True)
-    monkeypatch.setattr(MODULE, "DATA", data)
-    from concurrent.futures import Future
-
-    future = Future()
-    monkeypatch.setattr(MODULE, "submit_config_task", lambda task, *args, **kwargs: future)
-
-    returned = MODULE._submit_service_task(lambda: None)
-    assert returned is future
-    if error:
-        future.set_exception(error)
-    else:
-        future.set_result(None)
-    return data
-
-
-def test_a_task_that_raises_does_not_leave_the_change_marked_applied(monkeypatch):
-    data = _run_submit(monkeypatch, error=RuntimeError("boom"))
-
-    assert data["CONFIG_CHANGED"] is False
-
-
-def test_a_task_that_succeeds_keeps_the_change_marked(monkeypatch):
-    data = _run_submit(monkeypatch, error=None)
-
-    assert data["CONFIG_CHANGED"] is True
 
 
 # ------------------------------------------------------- a failed custom config save is not a success
