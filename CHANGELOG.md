@@ -645,6 +645,7 @@
 - [BUGFIX] `api`: saving the configuration refuses a change that breaks the `http-01` challenge also when another component owns the Let's Encrypt setting.
 - [BUGFIX] `api`: the list of services shows the `stream` server type that a service inherits from the global value or from a template, so its stream pools can be attached.
 - [BUGFIX] `api`: detaching a certificate from a service named `renew` or `revoke` asks for the permission to assign certificates.
+- [BUGFIX] `api`: creating an instance no longer reports a stored credential or TLS pin when it could not be saved.
 - [BUGFIX] `ui`: a failed service operation or custom-config save is no longer reported as applied, and creating a service says "Creating".
 - [SECURITY] `reverseproxy`/`grpc`: services served only by an attached upstream pool now get their upstream CA, CRL and client certificate cached, so upstream verification and mutual TLS are no longer silently off for them.
 - [BUGFIX] `grpc`: gRPC sends `X-Forwarded-Protocol` like the reverse proxy.

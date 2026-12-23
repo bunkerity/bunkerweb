@@ -460,13 +460,18 @@ def create_instance(req: InstanceCreateRequest) -> JSONResponse:
         code = 400 if "already exists" in err or "read-only" in err else 500
         return JSONResponse(status_code=code, content={"status": "error", "message": err})
 
+    # The answer reports what was stored: the row exists even when one of these two writes fails.
+    credential_set = bool(req.credential)
+    tls_mode = req.tls_mode or "off"
     if req.credential:
         cred_err = db.set_instance_credential(hostname, req.credential)
         if cred_err:
+            credential_set = False
             LOGGER.warning(f"Instance {hostname} created but its credential could not be stored: {cred_err}")
     if req.tls_mode is not None or req.tls_fingerprint is not None:
         tls_err = db.update_instance_fields(hostname, tls_mode=req.tls_mode, tls_fingerprint=req.tls_fingerprint)
         if tls_err:
+            tls_mode = "off"
             LOGGER.warning(f"Instance {hostname} created but its TLS settings could not be applied: {tls_err}")
 
     return JSONResponse(
@@ -481,8 +486,8 @@ def create_instance(req: InstanceCreateRequest) -> JSONResponse:
                 "method": method,
                 "listen_https": listen_https,
                 "https_port": https_port,
-                "tls_mode": req.tls_mode or "off",
-                "credential_set": bool(req.credential),
+                "tls_mode": tls_mode,
+                "credential_set": credential_set,
             },
         },
     )
