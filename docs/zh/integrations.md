@@ -2646,10 +2646,10 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
         sudo dnf config-manager setopt updates-testing.enabled=1
         ```
 
-    Fedora 尚未提供 NGINX 1.30.9。Fedora 44 和 45 的 BunkerWeb 软件包需要使用 Fedora 仓库中的 NGINX 1.30.8。
+    Fedora 44 和 45 的 BunkerWeb 软件包需要使用 Fedora 仓库中的 NGINX 1.30.9。
 
     ```shell
-    sudo dnf install -y --allowerasing nginx-1.30.8
+    sudo dnf install -y --allowerasing nginx-1.30.9
     ```
 
     !!! example "禁用设置向导"

@@ -247,10 +247,9 @@ fi
 # Set CFALGS
 export CFLAGS="$CFLAGS -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=1"
 
-# Fedora 44/45 stable updates ship 1.30.8, one patch release behind the source-built target (1.30.9).
 # Dynamic modules must be compiled against the matching nginx source tree or nginx refuses to load them.
+# A distribution whose repositories lag behind src/nginx gets its own vendored tree and a line here.
 case "$OS:$OS_VERSION" in
-	fedora:44 | fedora:45) NGINX_SRC_DIR="/tmp/bunkerweb/deps/src/nginx-1.30.8" ;;
 	*) NGINX_SRC_DIR="/tmp/bunkerweb/deps/src/nginx" ;;
 esac
 export CHANGE_DIR="$NGINX_SRC_DIR"

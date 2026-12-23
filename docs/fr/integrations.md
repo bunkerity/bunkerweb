@@ -2645,10 +2645,10 @@ Sur Debian, Ubuntu et RHEL, installez **NGINX 1.30.9 avant d’installer BunkerW
         sudo dnf config-manager setopt updates-testing.enabled=1
         ```
 
-    Fedora ne fournit pas encore NGINX 1.30.9. Les paquets BunkerWeb pour Fedora 44 et 45 exigent NGINX 1.30.8 issu des dépôts Fedora.
+    Les paquets BunkerWeb pour Fedora 44 et 45 exigent NGINX 1.30.9 issu des dépôts Fedora.
 
     ```shell
-    sudo dnf install -y --allowerasing nginx-1.30.8
+    sudo dnf install -y --allowerasing nginx-1.30.9
     ```
 
     !!! example "Désactiver l'assistant d'installation"

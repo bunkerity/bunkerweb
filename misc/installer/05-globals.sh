@@ -189,8 +189,6 @@ declare -A _NGINX_VERSION_BY_BW_FEDORA=(
     [1.6.19]="1.30.7"
     # 1.6.20: Fedora 44/45 lack 1.30.9, so they ship 1.30.8.
     [1.6.20]="1.30.8"
-    # 1.6.21: Fedora 44/45 still build against 1.30.8.
-    [1.6.21]="1.30.8"
 )
 # Fedora 43 only, 1.6.19 and earlier: its stable updates repo shipped 1.30.6 while 44/45 had 1.30.7.
 # Fedora 43 is no longer supported from 1.6.20 (its repositories stop at 1.30.6); the entry stays so
