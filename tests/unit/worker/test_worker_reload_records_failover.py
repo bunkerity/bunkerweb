@@ -20,6 +20,7 @@ BUSY = {"status": "error", "msg": "a configuration swap is still in progress"}
 def _apis(sent, responses):
     apis = Mock()
     apis.send_files = Mock(return_value=True)
+    apis.apis, apis.bw_instances = [Mock(endpoint=f"http://{host}:5000") for host in responses], []
     apis.send_to_apis = Mock(return_value=(sent, responses))
     return apis
 

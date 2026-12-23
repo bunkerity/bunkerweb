@@ -37,7 +37,6 @@ from os import (
     close as os_close,
     fdopen,
     fstat,
-    link as os_link,
     open as os_open,
 )
 from os.path import lexists
@@ -1465,6 +1464,16 @@ def withdraw(root: Path, instance, owner=None) -> bool:
     return True
 
 
+def pending_hosts(root: Path, instances) -> list[str]:
+    """The hostnames of `instances` whose record is pending: they have a recovery copy that no run may put back, until a full push writes a new one. A record that cannot be read says nothing and is left out.
+
+    Only meaningful under `publication_lock`, or as a hint: a publication in progress holds its records pending too.
+    """
+    check_state_root(root)
+    records = ((instance, read_record_checked(record_path(root, instance))[0]) for instance in instances)
+    return [str(instance.get("hostname")) for instance, record in records if record is not None and record.owner is not None]
+
+
 def listed_kinds(manifest: dict) -> list[str] | None:
     """The kinds a manifest lists, or None when the manifest cannot be trusted to name directories of its state.
 
@@ -1997,15 +2006,6 @@ def key_of_entry(name: str) -> str:
     A key never holds a dot (`instance_key` quotes them), so the first dot ends it.
     """
     return name.split(".", 1)[0]
-
-
-def link_or_copy(source, destination, *, follow_symlinks=True):
-    """Copy a file into a set as a hard link when the filesystem allows (the captured files are never written to again)."""
-    try:
-        os_link(source, destination, follow_symlinks=False)
-    except OSError:
-        shutil_copy2(source, destination, follow_symlinks=follow_symlinks)
-    return destination
 
 
 def copier_with_content(source: Path, data: bytes):

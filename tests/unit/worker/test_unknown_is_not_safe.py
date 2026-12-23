@@ -420,7 +420,7 @@ def test_a_broker_that_stops_answering_after_the_cache_was_sent_requests_no_relo
         _go(push)
     assert reloads == [], "a reload is only requested by a round that can show it owns the lock"
     assert push.disk["bw-1"] == {"job.txt": "old"}, "the instance does not keep a cache no reload confirmed"
-    assert push.cache_of(instance) == {"job.txt": "old"}
+    assert push.cache_of(instance) is None and push.record_pending(instance), "a manual reload may have loaded it: the put-back proves nothing"
     assert TASKS.RELOAD_OWED_KEY in push.broker.keys
 
 

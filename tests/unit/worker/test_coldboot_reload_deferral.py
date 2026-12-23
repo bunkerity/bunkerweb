@@ -392,6 +392,8 @@ class TestTheDeferralPillClearsWhenThePushLands:
 
     def _carry(self, client, apis=None, db=None):
         apis = apis or _apis()
+        if db is not None:
+            db.record_reload_outcome.return_value = ""  # the instance's verdict is recorded: the real method answers a string
         with _with_redis(client), patch.object(TASKS, "_broker_client", return_value=client):
             with patch.object(TASKS, "get_worker_db", return_value=db):
                 TASKS._request_reload_debounced(apis, BROKER, LOGGER)

@@ -73,7 +73,7 @@ def test_the_lock_is_released_before_the_reload(cache_root):
     seen = []
     apis = _apis()
     apis.send_files.side_effect = lambda *a, **k: seen.append(("push", _probe(cache_root))) or True
-    apis.send_to_apis.side_effect = lambda *a, **k: (seen.append(("reload", _probe(cache_root))), (True, {}))[1]
+    apis.send_to_apis.side_effect = lambda *a, **k: (seen.append(("reload", _probe(cache_root))), apis.send_to_apis.return_value)[1]
 
     with _with_redis(_LockRedis()):
         TASKS._request_reload_debounced(apis, BROKER, LOGGER)

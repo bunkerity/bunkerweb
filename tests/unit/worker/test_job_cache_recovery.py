@@ -260,7 +260,7 @@ def test_the_caller_built_from_the_database_carries_its_instance_rows():
     db.get_instances.return_value = rows
     api_module, caller_module = Mock(), Mock()
     caller_module.ApiCaller = lambda apis: Mock(apis=apis)
-    api_module.API.from_instance = lambda row, token=None: Mock(endpoint=f"http://{row['hostname']}:5000")
+    api_module.API.try_from_instance = lambda row, **_: Mock(endpoint=f"http://{row['hostname']}:5000")
     with patch.object(TASKS, "get_worker_db", return_value=db), patch.object(TASKS, "_api_token", return_value=None), patch.dict(
         "sys.modules", {"API": api_module, "ApiCaller": caller_module}
     ):

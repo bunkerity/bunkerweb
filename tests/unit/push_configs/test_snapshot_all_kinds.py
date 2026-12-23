@@ -613,6 +613,7 @@ def _after_reload(responses, *, instances, states, restore_answers=None, push=No
         states=states,
         status=0,
         unreached_instances=[],
+        unusable_instances=[],
         _tolerated_push_failures=lambda instances: [],
         sys_exit=lambda code: (_ for _ in ()).throw(SystemExit(code)),
     )
@@ -827,7 +828,6 @@ def _push_phase(push_ok, mixed):
         _new_capture=lambda: Path("capture"),
         _publish=lambda *a: (calls.publish(), push_ok)[1],
         _begin_publications=calls.begin,
-        _RELOAD_ISSUED=set(),
         instance_state=instance_state,
         _undo_partial_push=lambda *a: (calls.undo(*a), mixed)[1],
         _mark_failover=calls.mark,
@@ -840,6 +840,7 @@ def _push_phase(push_ok, mixed):
         states={"one": "state"},
         rendered_path=Path("."),
         unreached_instances=[],
+        unusable_instances=[],
         _tolerated_push_failures=lambda instances: [],
         sys_exit=lambda code: (_ for _ in ()).throw(SystemExit(code)),
     )

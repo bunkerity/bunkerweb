@@ -240,7 +240,7 @@ def test_the_copy_of_an_untouched_directory_equals_the_old_construction(tmp_path
     capture, tree, pinned = _pinned(tmp_path, source)
     try:
         old = tmp_path / "old"
-        shutil.copytree(capture / "shared" / "cache", old, symlinks=True, copy_function=instance_state.link_or_copy, ignore=_without_fifos)
+        shutil.copytree(capture / "shared" / "cache", old, symlinks=True, copy_function=os.link, ignore=_without_fifos)
         new = tmp_path / "new"
         pinned.copy_to(new)
         assert stat.S_ISFIFO((new / "pipe").lstat().st_mode), "a FIFO is carried as the FIFO, as the archive carries it"

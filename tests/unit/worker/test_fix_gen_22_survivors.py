@@ -1,7 +1,8 @@
-"""FIX-GEN-22: tests added for the mutants of rounds 19 to 21 that survived (a directory `fsync` failure, and the two call sites that say no reload was requested).
+"""FIX-GEN-22: tests added for the mutants of rounds 19 to 21 that survived (a directory `fsync` failure, and the two call sites that put a cache back with no reload requested).
 
 What a directory `fsync` failure leads to, per caller (`instance_state._sync_directory`): `begin_publication` -> unarmed, `install_set` -> `NotInService`, `restore_eligible` -> False,
-`withdraw` -> False. A put-back after a round that requested no reload (a failed send, a lease lost before `/reload`) returns the record to plain: nothing was asked of any host.
+`withdraw` -> False. A put-back after a round that requested no reload (a failed send, a lease lost before `/reload`) leaves the record pending: a manual reload through the API
+or the UI may have loaded what was sent (BW-2829).
 """
 
 import errno
@@ -57,13 +58,13 @@ def test_a_withdrawal_whose_directory_cannot_be_synced_is_not_claimed(tmp_path, 
     assert instance_state.withdraw(root, instance, instance_state.Owner()) is False
 
 
-def test_a_stand_down_after_the_lease_was_lost_releases_the_record_it_put_back(put_back):  # noqa: F811
+def test_a_stand_down_after_the_lease_was_lost_puts_the_cache_back_and_keeps_the_record_pending(put_back):  # noqa: F811
     root, instance, sent, owner, api = _armed_round(put_back)
     TASKS._stand_down_after_send(TASKS.ReloadLeaseLost("not mine"), Mock(apis=[api]), [(instance, api)], None, None, LOGGER, {}, owner)
-    assert sent and _owner_of(root, instance) is None, "no reload was requested of any host: the put-back made is evidence enough"
+    assert sent and _owner_of(root, instance) == str(owner), "a manual reload may have loaded the cache: the disk is repaired, the record stays pending"
 
 
-def test_a_round_whose_send_failed_releases_the_record_it_put_back(tmp_path, monkeypatch):
+def test_a_round_whose_send_failed_keeps_the_record_it_put_back_pending(tmp_path, monkeypatch):
     instance = _instance("bw-1")
     push = Push(tmp_path, monkeypatch, [instance])
     _state(push.root, instance, cache="old")
@@ -72,5 +73,5 @@ def test_a_round_whose_send_failed_releases_the_record_it_put_back(tmp_path, mon
     push.apis.send_files = lambda *a, **k: False
     with pytest.raises(RuntimeError):
         push.run()
-    assert not push.record_pending(instance), "nothing was reloaded: the put-back made returns the record to plain"
-    assert push.state(instance) is not None
+    assert push.record_pending(instance), "what arrived may have been loaded by a manual reload: the put-back alone proves nothing"
+    assert push.state(instance) is None and push.cache_on_disk(instance) == {"job.txt": "old"}

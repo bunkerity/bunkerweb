@@ -789,6 +789,7 @@ def _push_captured(api_caller: ApiCaller, instances, rendered: Path, capture: Pa
     ok = True
     trees = {}
     _UNREACHED.clear()
+    _UPLOADED.clear()
     for instance in instances:
         hostname = instance.get("hostname", "unknown")
         try:
@@ -836,6 +837,7 @@ def _push_captured(api_caller: ApiCaller, instances, rendered: Path, capture: Pa
             del configurations[hostname]
             ok = False
 
+    _UPLOADED.update(instance.get("hostname") for instance in instances)  # BEFORE the first send: a partial upload counts
     ok = _push_one_kind(api_caller, CACHE_PATH, "/cache", capture_to=capture.joinpath("shared", "cache")) and ok
     for instance in instances:
         pinned = configurations.get(instance.get("hostname", "unknown"))
@@ -867,13 +869,21 @@ def _service_count() -> int:
 
 
 def _trigger_reload(api_caller: ApiCaller) -> tuple[bool, dict]:
-    """Reload every instance. Returns ``(all_ok, {host: answer})``; an unreachable instance has no answer."""
+    """Reload every instance. Returns ``(all_ok, {host: answer})``; an unreachable instance has no answer.
+
+    `all_ok` needs each instance's own explicit success under its own host: HTTP 200 alone is no verdict, and one answer shared by two targets confirms neither.
+    """
     test = "no" if getenv("DISABLE_CONFIGURATION_TESTING", "no").lower() == "yes" else "yes"
     LOGGER.info(f"Reloading {len(api_caller.apis)} instance(s) (test={test}) ...")
     # The read timeout is also declared to the instance, which sizes its own answer budget from it.
     read_timeout = reload_timeout(_service_count(), environ, RELOAD_TIMEOUT, LOGGER)
     sent, responses = api_caller.send_to_apis("POST", f"/reload?test={test}&read_timeout={int(read_timeout[1])}", timeout=read_timeout, response=True)
-    return bool(sent), responses or {}
+    responses = responses or {}
+    hosts = [_host_of(api) for api in api_caller.apis]
+    unconfirmed = [host for host in hosts if hosts.count(host) > 1 or not _reload_succeeded(responses.get(host))]
+    if sent and unconfirmed:
+        LOGGER.error(f"No reload confirmation of its own from {', '.join(unconfirmed)}")
+    return bool(sent) and bool(hosts) and not unconfirmed, responses
 
 
 def _record_failover(db: Database, responses: dict, *, fleet: bool = True) -> None:
@@ -1142,12 +1152,12 @@ def _capture_kind(live: Path, destination: Path) -> None:
 
 
 # The token of the publication this run is (set by the main block before anything is sent): the owner of the pending records `_begin_publications` wrote, and the only run that may put those
-# generations back (`_restore_accepted_files`) and return them to plain after a confirmed put-back (`_put_back_confirmed`). None outside a run.
+# generations back (`_restore_accepted_files`) and return them to plain with evidence of what the host runs (`_put_back_confirmed`). None outside a run.
 _PUBLICATION_OWNER = None
 
-# The hostnames a reload was requested of in this run (set by the main block right before the first `POST /reload`). From then on a host may already run the candidate: a put-back of its files
-# (`_undo_partial_push`) is disk only and does not return its record to plain (Rule A: only a definite refusal, or a put-back followed by a confirmed reload, does).
-_RELOAD_ISSUED = set()
+# The hostnames the files of this run may have reached (set by `_push_captured` right before the first send). A manual reload through the API or the UI takes no publication lock, so from then on
+# such a host may run the candidate: a put-back of its files alone does not return its record to plain (Rule A: a put-back followed by a confirmed reload does).
+_UPLOADED = set()
 
 # With IGNORE_FAIL_SENDING_CONFIG: the instances the publication of this run did not reach, by lower-cased host (the key `send_to_apis` files an answer under), as the senders note them
 # (`_sent`, `_prepare_failed`). `None` is a failure of the push that no instance explains (a capture that was refused, a lock that was not free, an exception): such a
@@ -1193,7 +1203,7 @@ def _say_unsettled(instances) -> None:
 
 
 def _put_back_confirmed(instance) -> None:
-    """The last accepted files of `instance` were put back (and, where a reload followed, it was confirmed): the generation this run held pending is again the last working one."""
+    """The last accepted files of `instance` were put back and reloaded, or nothing of this run was ever sent to it: the generation this run held pending is again the last working one."""
     try:
         instance_state.restore_eligible(CONFIRMED_SET_PATH, instance, _PUBLICATION_OWNER)
     except Exception as exc:
@@ -1466,7 +1476,8 @@ def _restore_deferred_hosts(states: dict, api_caller: ApiCaller, instances, resp
                 LOGGER.error(f"Could not put the last accepted files back on {hostname}; the candidate may still be on disk there")
                 ok = False
             else:
-                _put_back_confirmed(instance)  # no reload ran on this host: it still serves that generation
+                # Its record stays pending: this request reloaded nothing there, which says nothing about a manual reload of the candidate.
+                LOGGER.warning(f"The recovery copy of {hostname} stays out of service until the next successful full push")
     finally:
         instance_state.take_refusal()
         if kept:
@@ -1475,14 +1486,14 @@ def _restore_deferred_hosts(states: dict, api_caller: ApiCaller, instances, resp
 
 
 def _undo_partial_push(states: dict, instances) -> list:
-    """After a push that failed part way: put each instance's last accepted files back, with no reload. Returns those left mixed.
+    """After a push that failed: put each instance's last accepted files back, with no reload. Returns those left mixed.
 
     A push replaces files kind by kind, so a failure in the middle leaves the instances it reached with part of the candidate
     on disk, and a default restart keeps whatever is on disk (`KEEP_CONFIG_ON_RESTART`, bw/entrypoint.sh), so that mixed tree
     would run. Every instance of the run is treated as touched: the cache goes to all of them first and the sender cannot say
-    which one failed. No reload: none ran this run, so each instance still serves the accepted generation, and the files put
-    back are the files that generation was loaded from. An instance with no recovery copy (nothing to put back) or whose
-    put-back failed is returned: it keeps what the push left, which the caller reports by name.
+    which one failed. No reload is requested here. The record of a host the push may have reached stays pending, because a manual
+    reload may have loaded what it received; with nothing sent at all it returns to plain. An instance with no recovery copy
+    (nothing to put back) or whose put-back failed is returned: it keeps what the push left, which the caller reports by name.
     """
     mixed = []
     # The put-back logs lines of its own; none of them is the reason of the run, which stays the one the failure noted before it (or none).
@@ -1502,13 +1513,10 @@ def _undo_partial_push(states: dict, instances) -> list:
                 put_back = False
             if put_back:
                 LOGGER.warning(f"Put the last accepted files back on {hostname} after a push that failed part way")
-                if hostname in _RELOAD_ISSUED:
-                    # A reload was requested of this host before the run was interrupted: it may already run the candidate, and the files put back are not reloaded here. Its record stays pending.
-                    LOGGER.warning(
-                        f"A reload was requested of {hostname} before the push stopped: its recovery state stays out of service until the next successful push"
-                    )
+                if hostname in _UPLOADED:
+                    LOGGER.warning(f"The recovery copy of {hostname} stays out of service until the next successful full push")
                 else:
-                    _put_back_confirmed(instance)  # no reload ran: the instance still serves that generation
+                    _put_back_confirmed(instance)  # nothing was sent: the instance still serves that generation
             else:
                 LOGGER.error(f"Could not put the last accepted files back on {hostname}: the push left its files incomplete")
                 mixed.append(instance)
@@ -1553,7 +1561,7 @@ def _tolerated_push_failures(instances) -> list:
 def _roll_back_after_crash(db: Database, states: dict, instances) -> None:
     """The run is ending on an exception, with candidate files that no reload has confirmed on the instances: put the accepted ones back.
 
-    The same undo as a failed push (no reload: the instances still serve the generation those files belong to). It never
+    The same undo as a failed push (`_undo_partial_push`: files only, no reload). It never
     raises, so it cannot hide the exception that brought the run here; what it could not put back is named and marked.
     """
     try:
@@ -1590,6 +1598,8 @@ states: dict = {}
 instances: list = []
 # The instances IGNORE_FAIL_SENDING_CONFIG left out of this run after a push they did not take: `instances` is narrowed to the others, and the end of the run still accounts for these.
 unreached_instances = []
+# The instance rows with an unusable API port: nothing can be sent to them, so they leave the run before it starts and nothing is acknowledged.
+unusable_instances = []
 # Holds `instance_state.publication_lock` once this run owns a publication; closed by the handler at the end, whichever way it ends.
 publication = ExitStack()
 
@@ -1676,6 +1686,18 @@ try:
             LOGGER.warning(f"No live targets matched {sorted(target_hostnames)}; nothing to push")
             sys_exit(0)
 
+    # `_build_api_caller` has no caller for such a row. It is taken out before anything is armed, sent or promoted, so it is never counted as delivered
+    # and every other instance stays paired with its own answer (`zip(instances, api_caller.apis)`). The warning naming it is `try_from_instance`'s.
+    unusable_instances = [inst for inst in instances if API.try_from_instance(inst, logger=LOGGER) is None]
+    if unusable_instances:
+        instances = [inst for inst in instances if inst not in unusable_instances]
+        unusable_names = ", ".join(str(inst.get("hostname")) for inst in unusable_instances)
+        if not instances:
+            reason = f"{unusable_names} did not receive the push (unusable API port); no other instance to push to, a re-push is still owed"
+            LOGGER.warning(f"Not pushing: {reason}")
+            note_deferral(reason)
+            sys_exit(0)
+
     # One writer at a time owns a publication, from here to the end of the run: the worker's job-driven cache push sends the same
     # instances their cache and reloads them, and two writers that interleave cannot be ordered afterwards (the state of an instance
     # would record the cache of whichever promoted last, not the one its last confirmed reload loaded). Taken BEFORE the states
@@ -1716,7 +1738,6 @@ try:
     capture_dir = _new_capture()
     # BEFORE anything is sent: every host's eligibility record goes pending for this run (the generation it names can be put back by this run alone, and only after its put-back is
     # confirmed is it plain again), so a kill at any later point, whichever host is being built, leaves no host with an older state eligible.
-    _RELOAD_ISSUED.clear()
     _PUBLICATION_OWNER = instance_state.Owner()
     _begin_publications(instances, _PUBLICATION_OWNER)
     # From the first byte sent until the candidate is confirmed, or the accepted files are back: an exception in between
@@ -1747,9 +1768,6 @@ try:
             _mark_failover(db, left_mixed)
         sys_exit(2)
 
-    _RELOAD_ISSUED.update(
-        instance.get("hostname") for instance in instances
-    )  # BEFORE the request: an interruption from here on may leave a host on the candidate
     reload_ok, reload_responses = _trigger_reload(api_caller)
     if not reload_ok and _reload_left_applied(reload_responses, api_caller):
         # Only the confirmation timed out. Establish which generation is serving before deciding: if the new one
@@ -1765,7 +1783,7 @@ try:
             reload_ok = not _reload_not_attempted(reload_responses, api_caller)
         else:
             LOGGER.error("The new generation did not become ready; treating the reload as failed")
-    _record_failover(db, reload_responses, fleet=not target_hostnames and not unreached_instances)
+    _record_failover(db, reload_responses, fleet=not target_hostnames and not unreached_instances and not unusable_instances)
     if reload_ok:
         unrestored = False
         LOGGER.info("Push and reload completed successfully")
@@ -1790,6 +1808,10 @@ try:
                 f"{', '.join(str(instance.get('hostname')) for instance in unreached_instances)} did not receive the push "
                 "(IGNORE_FAIL_SENDING_CONFIG is set); a re-push is still owed"
             )
+            LOGGER.warning(f"Not acknowledging the changes: {reason}")
+            note_deferral(reason)
+        elif unusable_instances:
+            reason = f"{unusable_names} did not receive the push (unusable API port); a re-push is still owed"
             LOGGER.warning(f"Not acknowledging the changes: {reason}")
             note_deferral(reason)
         elif not custom_configs_materialized:

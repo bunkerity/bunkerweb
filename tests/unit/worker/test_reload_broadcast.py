@@ -135,7 +135,9 @@ def _checked_send(*_args, **kwargs):
 def _apis():
     apis = Mock()
     apis.send_files = Mock(return_value=True, side_effect=_checked_send)
-    apis.send_to_apis = Mock(return_value=(True, {}))
+    # One stock instance, answering the reload with its own success; no recovery state to arm.
+    apis.apis, apis.bw_instances = [Mock(endpoint="http://bw-1:5000")], []
+    apis.send_to_apis = Mock(return_value=(True, {"bw-1": {"status": "success", "msg": "reload successful"}}))
     return apis
 
 

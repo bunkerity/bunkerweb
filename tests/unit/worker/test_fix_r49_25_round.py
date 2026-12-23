@@ -1,7 +1,8 @@
 """FIX-R49-25 (review round 49, items 1, 2 and 4 of the worker side).
 
 Item 1: a fallback destination whose record enumeration FAILED is an arming failure (`owner.unarmed`, a warning, the cache is still sent, the host is on the row until settled).
-Item 2: `_reload_refused_for_certain` is a closed list of the replies `api.lua` gives before nginx was signalled (one test case per reply of the table in the report).
+Item 2: `_reload_refused_for_certain` (one test case per reply of `api.lua`). Since BW-2829 only the configuration test's verdict on the files proves it: the other replies given
+before the signal say nothing about a manual reload of the same files.
 Item 4: the failed row of a job that exits 3 (a cache round follows) keeps its primary failure and gets the at-risk notice appended.
 """
 
@@ -46,6 +47,7 @@ def test_a_fallback_host_whose_records_cannot_be_enumerated_is_unarmed_and_still
     push = Push(tmp_path, monkeypatch, [registered])
     del push.apis.bw_instances
     _state(push.root, registered, cache="old")
+    push.responses = {"bw-1": push.responses["BW-1"]}  # `ApiCaller` files the answer under the lower-cased host
     monkeypatch.setitem(TASKS.registered_names.__globals__, "os", _OsWhoseListingFails())
     push.run()
     assert push.sent == {"job.txt": "new"}, "the cache is still sent (product-owner decision: send anyway)"
@@ -61,22 +63,22 @@ def test_a_missing_state_root_is_an_observed_absence_not_an_arming_failure(tmp_p
     assert TASKS.take_notice() is None
 
 
-# ── item 2: the closed list of replies that prove the candidate did not take effect ───────────────────────────────────────────────────────────
+# ── item 2: the replies that prove the candidate did not take effect ───────────────────────────────────────────────────────────
 
-# (api.lua line, the reply as the worker reads it, whether it PROVES that no signal was sent / the candidate did not take effect)
+# (api.lua line, the reply as the worker reads it, whether it PROVES that the candidate did not take effect, whoever asked)
 REPLIES = [
     # POST /reload before `reload_locked`
-    ("api.lua:818", "cannot take the swap lock: memory", True),
-    ("api.lua:824", "a configuration swap is still in progress", True),
+    ("api.lua:818", "cannot take the swap lock: memory", False),
+    ("api.lua:824", "a configuration swap is still in progress", False),
     # `reload_locked`, before the signal
-    ("api.lua:688", "reload not attempted: the swap lock wait left no time for the preflight (25s budget)", True),
-    ("api.lua:661", "cannot run ModSecurity audit preflight", True),
+    ("api.lua:688", "reload not attempted: the swap lock wait left no time for the preflight (25s budget)", False),
+    ("api.lua:661", "cannot run ModSecurity audit preflight", False),
     ("api.lua:709", "Concurrent audit storage is not valid: free text of the preflight script", False),
     ("api.lua:725", "config check failed: nginx: [emerg] unknown directive", True),
-    ("api.lua:734", "reload failed: can't create reload marker: Permission denied", True),
-    ("api.lua:742", "reload failed: can't write reload marker: No space left on device", True),
+    ("api.lua:734", "reload failed: can't create reload marker: Permission denied", False),
+    ("api.lua:742", "reload failed: can't write reload marker: No space left on device", False),
     # the signal
-    ("api.lua:775", "err = No such process", True),
+    ("api.lua:775", "err = No such process", False),
     ("api.lua:775", "err = Operation not permitted", False),
     ("api.lua:773", "reload failed: the service reload did not finish inside the 25s budget", False),
     # after the signal
@@ -89,7 +91,7 @@ REPLIES = [
 
 
 @pytest.mark.parametrize(("origin", "message", "proves"), REPLIES, ids=[f"{origin}-{message[:30]}" for origin, message, _ in REPLIES])
-def test_only_a_reply_that_proves_that_nothing_was_signalled_releases_the_record(origin, message, proves):
+def test_only_a_verdict_on_the_files_releases_the_record(origin, message, proves):
     assert TASKS._reload_refused_for_certain({"status": "error", "msg": message}) is proves
 
 

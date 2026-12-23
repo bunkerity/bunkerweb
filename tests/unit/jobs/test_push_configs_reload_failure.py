@@ -73,6 +73,7 @@ def test_failed_reload_is_not_hidden_by_successful_failover(responses, accepted,
         custom_configs_materialized=True,
         status=0,
         unreached_instances=[],
+        unusable_instances=[],
         _tolerated_push_failures=lambda instances: [],
         sys_exit=exit_job,
     )

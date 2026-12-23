@@ -45,7 +45,7 @@ def new_construction(pinned: PinnedDirectory):
 
 
 def _realistic_state(root: Path) -> Path:
-    """A state as `push-configs` leaves it: kinds hard-linked from a capture (`link_or_copy`), certificate links, modes, an empty directory, odd names."""
+    """A legacy state: kinds hard-linked from a capture, certificate links, modes, an empty directory, odd names."""
     capture = root / "capture"
     for relative, mode, text in (
         ("cache/letsencrypt/etc/archive/example.org/fullchain1.pem", 0o640, "CERT"),
@@ -78,8 +78,8 @@ def _realistic_state(root: Path) -> Path:
     state.parent.mkdir(parents=True)
     state.mkdir()
     for kind in ("cache", "custom_configs", "plugins", "pro_plugins", "nginx"):
-        # What the capture promotion does: every file a hard link of the captured one (so the state holds nlink > 1 files).
-        shutil.copytree(capture / kind, state / kind, symlinks=True, copy_function=instance_state.link_or_copy)
+        # What the old capture promotion did: every file a hard link of the captured one (so the state holds nlink > 1 files).
+        shutil.copytree(capture / kind, state / kind, symlinks=True, copy_function=os.link)
     generation = "c" * 32
     (state / "MANIFEST.json").write_text(
         '{"kinds": ["nginx", "cache", "custom_configs", "plugins", "pro_plugins"], "not_held": [], "identity": "bw-1|2026", "generation": "%s"}' % generation

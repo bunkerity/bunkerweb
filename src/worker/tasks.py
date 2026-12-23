@@ -72,9 +72,16 @@ def _get_apis(logger=None):
         except Exception:
             db_instances = []
         if db_instances:
-            caller = ApiCaller([API.from_instance(inst, token=token) for inst in db_instances])
+            # A row with an unusable API port (logged) is kept apart: the others are served and the round does not count the push as delivered (`bw_unusable`).
+            pairs = [(inst, API.try_from_instance(inst, token=token, logger=logger)) for inst in db_instances]
+            usable = [(inst, api) for inst, api in pairs if api is not None]
+            if not usable:
+                # Never the environment fallback: the rows are the fleet, and a bare name would be dialled without its port, credential or pin.
+                return None
+            caller = ApiCaller([api for _inst, api in usable])
             # Parallel to `caller.apis`: the recovery state of an instance (see `_keep_cache_recovery`) is keyed by its row.
-            caller.bw_instances = db_instances
+            caller.bw_instances = [inst for inst, _api in usable]
+            caller.bw_unusable = [str(inst.get("hostname")) for inst, api in pairs if api is None]
             return caller
 
     env_hostnames = [hostname.strip() for hostname in os.getenv("BUNKERWEB_INSTANCES", "").split() if hostname.strip()]
@@ -96,6 +103,9 @@ def _load_job_config_env(db, logger) -> dict:
     ``global_only=False`` is required so per-service multisite keys are emitted.
     Bootstrap keys are dropped so the config can't overwrite the worker's own
     ``DATABASE_URI`` / ``PATH`` / ``PYTHONPATH``.
+
+    A failed read raises: a job takes an absent setting as "disabled" or "emptied" and deletes what it keeps.
+    ``db`` None is no failed read, it is a worker started without ``DATABASE_URI`` whose settings are its own environment.
     """
     if db is None:
         # Not cosmetic: without the DB the job runs against compiled defaults, so USE_BLACKLIST,
@@ -103,17 +113,14 @@ def _load_job_config_env(db, logger) -> dict:
         # the job itself will look like it succeeded.
         logger.warning("Worker database is not initialized; running the job with default settings, NOT the stored configuration")
         return {}
-    try:
-        config = db.get_config(global_only=False, methods=False, with_drafts=False)
-    except Exception as exc:
-        logger.warning(f"Could not load config from database for job env: {exc}")
-        return {}
+    config = db.get_config(global_only=False, methods=False, with_drafts=False)
     # Expand @resource-group tokens (e.g. WHITELIST_IP=@office) into flat values so jobs
     # reading settings via os.getenv() never see an unresolved token. The DB keeps the
     # @name; only the materialized job env is expanded.
-    from resource_group_resolver import expand_config_groups  # type: ignore
+    from resource_group_resolver import build_group_index, expand_resource_group_refs  # type: ignore
 
-    config = expand_config_groups(config, db, logger)
+    # Not `expand_config_groups`: it drops the references when the groups cannot be read, which empties the lists that named them.
+    config = expand_resource_group_refs(config, build_group_index(db), logger)
     for key in _BOOTSTRAP_ENV_KEYS:
         config.pop(key, None)
     return {key: "" if value is None else str(value) for key, value in config.items()}
@@ -224,6 +231,7 @@ from instance_state import (  # type: ignore # noqa: E402
     note_unenumerated,
     open_capture,
     open_state,
+    pending_hosts,
     promote_cache,
     publication_lock,
     refused_warning,
@@ -243,7 +251,7 @@ from instance_state import (  # type: ignore # noqa: E402
     unsettled_hosts,
 )
 from reload_confirmation import hosts_confirmed_late  # type: ignore # noqa: E402
-from reload_outcome import BUSY_REPLIES, NOT_ATTEMPTED_REPLY, is_unconfirmed_reply  # type: ignore # noqa: E402
+from reload_outcome import is_unconfirmed_reply  # type: ignore # noqa: E402
 from jobs import (  # type: ignore # noqa: E402
     JOB_DEFERRAL_PREFIX,
     JOB_REQUEUE_COUNT_ENV,
@@ -299,6 +307,19 @@ RELOAD_OWED_KEY = "bw:reload_owed"
 RELOAD_OWED_ATTEMPTS_KEY = "bw:reload_owed_attempts"
 RELOAD_OWED_FAST_RETRIES = 3
 RELOAD_OWED_SLOW_RETRY_EVERY = 20
+# Only a full push writes a recovery record again (`instance_state.install_set`), and after a failed job-driven round nothing else starts one: no change flag is raised and a later
+# round leaves a pending host alone. So the worker asks for the full push itself, `len(RECOVERY_PUSH_DELAYS)` times at most (seconds before each). The count lives in the broker and
+# starts over only when an ordinary publication (not one of these) succeeds and leaves every served instance with a usable copy: a push that works and a round that never does
+# cannot take turns for ever.
+RECOVERY_PUSH_DELAYS = (60, 300, 900)
+RECOVERY_PUSH_COUNT_KEY = "bw:recovery_push_count"
+# Set while one is on its way, so that publications following each other do not spend the count before the first one runs. It expires well after the delay, in case the message is lost.
+RECOVERY_PUSH_QUEUED_KEY = "bw:recovery_push_queued"
+# Set from the request until the copies are seen usable again, so that each is said once.
+RECOVERY_WAITING_KEY = "bw:recovery_waiting"
+# What marks the job payload of such a push.
+RECOVERY_PUSH_FLAG = "recovery_push"
+PUSH_CONFIGS_PLUGIN_PATH = "/usr/share/bunkerweb/core/jobs"
 # The floor of the reload budget, aligned with common/core/jobs/jobs/push-configs.py. The wait itself is `reload_timeout(services, os.environ, RELOAD_TIMEOUT)`:
 # `max(30, RELOAD_MIN_TIMEOUT, 3 * services)` seconds of read, as the scheduler sized it on 1.6 (`job_env`).
 RELOAD_TIMEOUT = (5, 30)
@@ -926,7 +947,6 @@ def _keep_cache_recovery(
     lease: "Optional[ReloadLease]" = None,
     locality: Optional[dict] = None,
     owner: Optional[Owner] = None,
-    reload_issued: bool = True,
 ) -> list:
     """Make the recovery state of each instance agree with its own answer, so that a later refused save restores THIS cache.
 
@@ -939,8 +959,8 @@ def _keep_cache_recovery(
     accepted cache could not be put back. `lease` is checked before each put-back but does not stop it (see there); `locality`
     is the dict of the round that remembers which instances read this worker's own cache directory. `owner` is the token of the publication this round is: the records of its hosts were set
     pending for it before the send (`_begin_round`), so only it reads those states as eligible, and it returns a host's record to plain only after the put-back of that host was made AND the refusal
-    is certain (Rule A, `_reload_refused_for_certain`): `reload_issued` False says that no reload was requested of any host (the cache send failed, or the lease was lost before `/reload`), so what each
-    host runs is what its state says; otherwise a missing reply, one that is no object, an empty one or the confirmation timeout leaves the record pending (the host may already run the new generation).
+    is certain (Rule A, `_reload_refused_for_certain`). With no reload answer (the cache send failed, the lease was lost before `/reload`, the host did not reply) the record stays pending: a manual
+    reload may have loaded what was sent.
     """
     taken = [(instance, api) for instance, api in targets if _reload_took(responses.get(host_of(api)))]
     refused = [(instance, api) for instance, api in targets if not _reload_took(responses.get(host_of(api)))]
@@ -1045,7 +1065,7 @@ def _keep_cache_recovery(
     not_put_back = []
     locality = {} if locality is None else locality
     for instance, api in refused:
-        certain = (not reload_issued) or _reload_refused_for_certain(responses.get(host_of(api)))
+        certain = _reload_refused_for_certain(responses.get(host_of(api)))
         if not _put_back_accepted_cache(instance, api, logger, lease, locality, owner, refused=certain):
             not_put_back.append(str(instance.get("hostname")))
     return not_put_back
@@ -1072,44 +1092,17 @@ def _reload_took(answer) -> bool:
     return isinstance(answer, dict) and answer.get("status") == "success"
 
 
-# The replies of `POST /reload` (`src/bw/lua/bunkerweb/api.lua`) that PROVE the candidate did not take effect: each is given before nginx was signalled, so the instance still runs the
-# generation it ran before (Rule A (ii)). A closed list; every other reply, known or unknown, keeps the record pending (a reply that comes after the signal, or that cannot tell whether it was sent):
-#   api.lua:818  `cannot take the swap lock: <reason>` and :824 `a configuration swap is still in progress` (`BUSY_REPLIES`: the handler returns before `reload_locked`)
-#   api.lua:688  `reload not attempted: <reason>` (`NOT_ATTEMPTED_REPLY`: the preflight used its budget, nothing signalled)
-#   api.lua:661  `cannot run ModSecurity audit preflight` (the preflight did not start)
-#   api.lua:725  `config check failed: <nginx -t output>` (the configuration test failed before the signal)
-#   api.lua:734, :742  `reload failed: can't create reload marker: ...`, `reload failed: can't write reload marker: ...` (before the signal)
-#   api.lua:775  `err = <kill error>` when `kill(HUP)` itself failed and no service reload was tried: every error but `Operation not permitted` (that one goes to the `sudo ... service reload` fallback, whose
-#                failure carries the same text, and a command that failed may have signalled nginx)
-# NOT on the list: api.lua:348/:784 `reload failed: initialization did not confirm readiness` (given AFTER the HUP: `read_reload_marker` returns nil on an open error, `api.lua:315`, and `confirm_reload` reads that as a changed marker, so the
-# candidate may be starting), api.lua:709 (the free text of the preflight script: no fixed prefix to recognise), :773 `reload failed: the service reload did not finish inside the Ns budget` (the FreeBSD
-# command was killed by the deadline and may already have signalled nginx), :356/:784 `reload failed: timed out waiting for new workers ...` (nginx was signalled and may serve the candidate), :833 `reload failed: <error>` (the handler raised, at an unknown point), a missing reply, and anything else.
-_REFUSED_BEFORE_THE_SIGNAL = (
-    *BUSY_REPLIES,
-    NOT_ATTEMPTED_REPLY,
-    "cannot run ModSecurity audit preflight",
-    "config check failed",
-    "reload failed: can't create reload marker",
-    "reload failed: can't write reload marker",
-)
-_SIGNAL_NOT_SENT = "err = "
-_SIGNAL_MAYBE_SENT = "err = Operation not permitted"
+# The one reply of `POST /reload` that PROVES the candidate on the disk did not take effect (Rule A (ii)): `nginx -t` refused those files (`src/bw/lua/bunkerweb/api.lua`, before any signal),
+# so a manual reload of them, which takes no publication lock, is refused too. Every other reply, the pre-signal ones included (busy, not attempted, a marker or signal error), says only that
+# THIS request did not load them.
+_REFUSED_FILES_REPLY = "config check failed"
 
 
 def _reload_refused_for_certain(answer) -> bool:
-    """Whether the host ANSWERED that the reload was refused BEFORE nginx was signalled, so that it still runs the generation it ran before (Rule A (ii)).
-
-    A closed list (`_REFUSED_BEFORE_THE_SIGNAL`, with the `api.lua` lines): a missing reply, an answer that is no object or says nothing, the confirmation timeout, a failure after the signal, the
-    timeout of the FreeBSD service reload and any text this version does not know are not evidence.
-    """
+    """Whether the host answered that the configuration test refused the files, so that it still runs the generation it ran before (Rule A (ii))."""
     if not isinstance(answer, dict) or answer.get("status") == "success":
         return False
-    message = answer.get("msg")
-    if not isinstance(message, str):
-        return False
-    if message.startswith(_REFUSED_BEFORE_THE_SIGNAL):
-        return True
-    return message.startswith(_SIGNAL_NOT_SENT) and not message.startswith(_SIGNAL_MAYBE_SENT)
+    return str(answer.get("msg") or "").startswith(_REFUSED_FILES_REPLY)
 
 
 def _caller_for(api):
@@ -1236,8 +1229,8 @@ def _put_back_accepted_cache(
     no longer there. That is established first (`_shares_cache_directory`), and such an instance keeps the refused cache on its
     disk until the next push, which is reported by name.
 
-    The put-back is disk only: the record of the host returns to plain only when `refused` says that the host cannot run what was sent (nothing was requested of it, or it answered with a definite
-    refusal of the reload: Rule A). Otherwise it stays pending for `owner` and the host has no recovery copy until the next successful full push.
+    The put-back is disk only: the record of the host returns to plain only when `refused` says that the host cannot run what was sent (its configuration test refused those files: Rule A).
+    Otherwise it stays pending for `owner` and the host has no recovery copy until the next successful full push.
     """
     name = instance.get("hostname")
     state = confirmed_set(STATE_ROOT, instance, owner=owner)
@@ -1325,7 +1318,7 @@ def _stand_down_after_send(exc: "ReloadLeaseError", apis, targets, capture, cach
     The put-back is the usual one (`_put_back_accepted_cache`: an instance on this host or without a usable copy is skipped and named).
     Returns the exception to raise, the same class as `exc`, whose message names what could not be put back.
     """
-    not_put_back = _keep_cache_recovery(targets, capture, cache, {}, logger, None, locality, owner, reload_issued=False)
+    not_put_back = _keep_cache_recovery(targets, capture, cache, {}, logger, None, locality, owner)
     held = {id(api) for _instance, api in targets}
     # An instance with no recovery state at all received the cache too, and has nothing to be given back.
     every = apis.apis if isinstance(getattr(apis, "apis", None), list) else []
@@ -1384,6 +1377,9 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
     test = "no" if os.getenv("DISABLE_CONFIGURATION_TESTING", "no").lower() == "yes" else "yes"
     # Decided once for the whole call: which instances read this worker's own cache directory (`_shares_cache_directory`).
     locality: dict = {}
+    # The rows `_get_apis` could build no caller for: nothing is sent to them.
+    unusable = getattr(apis, "bw_unusable", None)
+    unusable = unusable if isinstance(unusable, list) else []
 
     # Never reload on top of a configuration push. push-configs renders with
     # `gen/main.py --output /etc/nginx`, and gen/main.py EMPTIES its output directory before
@@ -1535,7 +1531,7 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
                         if attempted and not sent:
                             # Some instance may already hold the new cache with no reload coming: none of them has confirmed it.
                             # Outside the cache publication lock: the put-back sends from the state, not from the live directory.
-                            not_restored = _keep_cache_recovery(targets, captured, cache, {}, logger, lease, locality, owner, reload_issued=False)
+                            not_restored = _keep_cache_recovery(targets, captured, cache, {}, logger, lease, locality, owner)
                         elif not attempted:
                             _release_round(destinations, owner, logger)  # nothing reached an instance: what each one runs is what its state says
                     if not sent:
@@ -1555,6 +1551,8 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
                     reloaded, reload_responses = apis.send_to_apis(
                         "POST", f"/reload?test={test}&read_timeout={int(read_timeout[1])}", timeout=read_timeout, response=True
                     )
+                    # HTTP 200 alone is no verdict: every instance has to answer success itself before anything is acknowledged or settled.
+                    reloaded = reloaded and _all_took(apis, reload_responses)
                     if not reloaded:
                         # Decided like a full push decides it: from the generation that became ready, before the copy is dropped.
                         reloaded, reload_responses = _settle_late_reloads(apis, lease, reload_responses, logger)
@@ -1580,28 +1578,35 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
                     not_restored,
                 )
 
-            # The material is on the instances and they have reloaded: now, and only now, is a
-            # change that shipped with it genuinely applied.
-            _apply_deferred_acks(client, claimed_acks, logger)
-            # Whatever was owed when this round started left with this push: it ships the whole
-            # tree, so one successful round settles every job whose own push was skipped or failed
-            # earlier. Compare-and-delete, never a blind one -- a debt raised after the tar was
-            # built belongs to material this push did not carry. The attempt budget is reset either
-            # way: it counts consecutive failures to settle, not lifetime ones, and a debt that
-            # outlived this round is a new debt entitled to its own fast window.
-            if claimed_owed is not None:
-                client.eval(SETTLE_OWED_IF_UNCHANGED, 1, RELOAD_OWED_KEY, claimed_owed)
-                # Only when a debt was actually outstanding, and for cost rather than correctness:
-                # with nothing owed nothing deferred, so the LIKE scan over bw_jobs_runs would find
-                # nothing on every reload round of an untroubled deployment. The price of the gate
-                # is that a debt the broker loses (eviction, a Redis restart) leaves those pills up
-                # for good -- `_mark_reload_owed` runs before the run row is written, so the row can
-                # outlive the key it was recorded against.
-                #
-                # Not gated on the compare-and-set above: whether a NEWER debt survived this push
-                # says nothing about the rows `round_start` already vouches for.
-                _clear_settled_deferral_pills(round_start, logger)
-            client.delete(RELOAD_OWED_ATTEMPTS_KEY)
+            if unusable:
+                # Nothing reached those rows: no deferred acknowledgement is applied and no debt is settled (its attempt budget stays, so the retries back off). Owed before
+                # the lock goes, as in the `finally` below. The round itself goes on, so what a later job wrote still reaches the instances that can be served.
+                client.set(RELOAD_OWED_KEY, uuid4().hex)
+                note_owed()
+                note_refusal(f"Not reached (unusable API port): {host_names(unusable)}. The other instance(s) were served, the cache push stays owed")
+            else:
+                # The material is on the instances and they have reloaded: now, and only now, is a
+                # change that shipped with it genuinely applied.
+                _apply_deferred_acks(client, claimed_acks, logger)
+                # Whatever was owed when this round started left with this push: it ships the whole
+                # tree, so one successful round settles every job whose own push was skipped or failed
+                # earlier. Compare-and-delete, never a blind one -- a debt raised after the tar was
+                # built belongs to material this push did not carry. The attempt budget is reset either
+                # way: it counts consecutive failures to settle, not lifetime ones, and a debt that
+                # outlived this round is a new debt entitled to its own fast window.
+                if claimed_owed is not None:
+                    client.eval(SETTLE_OWED_IF_UNCHANGED, 1, RELOAD_OWED_KEY, claimed_owed)
+                    # Only when a debt was actually outstanding, and for cost rather than correctness:
+                    # with nothing owed nothing deferred, so the LIKE scan over bw_jobs_runs would find
+                    # nothing on every reload round of an untroubled deployment. The price of the gate
+                    # is that a debt the broker loses (eviction, a Redis restart) leaves those pills up
+                    # for good -- `_mark_reload_owed` runs before the run row is written, so the row can
+                    # outlive the key it was recorded against.
+                    #
+                    # Not gated on the compare-and-set above: whether a NEWER debt survived this push
+                    # says nothing about the rows `round_start` already vouches for.
+                    _clear_settled_deferral_pills(round_start, logger)
+                client.delete(RELOAD_OWED_ATTEMPTS_KEY)
 
             outcome = lease.release_if_clean(RELOAD_DIRTY_KEY)
             if outcome == -1:
@@ -1777,6 +1782,97 @@ def _record_round_refusal(
         logger.warning(f"[{run_id}] Could not record the refusal of the cache push on the run of {job}: {exc}")
 
 
+def _queue_recovery_push(job_data: dict, missing: list, client, logger) -> None:
+    """Dispatch one more `push-configs` for the instances in `missing`, within `RECOVERY_PUSH_DELAYS`."""
+    if not client.set(RECOVERY_PUSH_QUEUED_KEY, "1", nx=True, ex=RECOVERY_PUSH_DELAYS[-1] * 2):
+        return
+    attempt = int(client.incr(RECOVERY_PUSH_COUNT_KEY))
+    limit = len(RECOVERY_PUSH_DELAYS)
+    if attempt > limit:
+        client.delete(RECOVERY_PUSH_QUEUED_KEY)
+        if attempt == limit + 1:
+            logger.error(
+                f"{host_names(missing)} stays without a recovery copy: {limit} extra full pushes did not restore it. Until a push succeeds, a refused reload has nothing to put back there"
+            )
+        return
+    delay = RECOVERY_PUSH_DELAYS[attempt - 1]
+    run_id = str(uuid4())
+    payload = {
+        "name": "push-configs",
+        "plugin_id": "jobs",
+        "file": "push-configs.py",
+        "path": PUSH_CONFIGS_PLUGIN_PATH,
+        "async": True,
+        "run_id": run_id,
+        RECOVERY_PUSH_FLAG: True,
+    }
+    if job_data.get("env"):
+        payload["env"] = job_data["env"]
+    try:
+        execute_job.apply_async(args=[payload], task_id=run_id, queue=queue_for("push-configs", is_async=True), countdown=delay)
+    except BaseException:
+        client.delete(RECOVERY_PUSH_QUEUED_KEY)  # nothing is on its way: the next publication asks again
+        raise
+    client.set(RECOVERY_WAITING_KEY, "1")
+    logger.warning(f"{host_names(missing)} has no usable recovery copy: asking for a full push in {delay}s (request {attempt}/{limit})")
+
+
+def _say_recovery_restored(client, logger) -> None:
+    if client.delete(RECOVERY_WAITING_KEY):
+        logger.info("The recovery copies are usable again on every reachable instance")
+
+
+def _check_recovery_copies(job_data: dict, apis, broker_url: str, logger, succeeded: bool) -> None:
+    """At the end of a run that published: ask for a full push when a served instance is left without a usable recovery copy. Best effort, never the run's result."""
+    rows = getattr(apis, "bw_instances", None)
+    if not isinstance(rows, list) or not rows:
+        return
+    try:
+        try:
+            # A publication in progress holds its records pending: its own run looks at them when it ends.
+            with publication_lock(STATE_ROOT, timeout=0):
+                missing = pending_hosts(STATE_ROOT, rows)
+        except StateLockError:
+            return
+        client = _broker_client(broker_url)
+        if not missing:
+            _say_recovery_restored(client, logger)
+            if succeeded and not job_data.get(RECOVERY_PUSH_FLAG):
+                client.delete(RECOVERY_PUSH_COUNT_KEY)
+        elif not _push_configs_in_flight(client, logger):
+            # Otherwise a push is running, or a change is pending and its push is the scheduler's (it restores the copies when it succeeds).
+            _queue_recovery_push(job_data, missing, client, logger)
+    except Exception as exc:
+        logger.warning(f"Could not ask for a full push to restore the recovery copies: {exc}")
+
+
+def _start_recovery_push(job_data: dict, broker_url: str, logger) -> bool:
+    """Whether the extra full push that was asked for should still run, now that its delay is over."""
+    try:
+        client = _broker_client(broker_url)
+        client.delete(RECOVERY_PUSH_QUEUED_KEY)
+        if _push_configs_in_flight(client, logger):
+            logger.info("A configuration push is running or a change is pending: leaving the recovery copies to it")
+            return False
+        apis = _get_apis(logger)
+        rows = getattr(apis, "bw_instances", None)
+        if not rows:
+            return False
+        missing = pending_hosts(STATE_ROOT, rows)
+        if not missing:
+            _say_recovery_restored(client, logger)
+            return False
+        # A push that cannot reach one instance fails for all of them, and would take the usable copies of the others away.
+        if not apis.send_to_apis("GET", "/ping")[0]:
+            logger.warning("Not starting the full push for the recovery copies yet: an instance does not answer")
+            _queue_recovery_push(job_data, missing, client, logger)
+            return False
+        return True
+    except Exception as exc:
+        logger.warning(f"Not starting the full push for the recovery copies: {exc}")
+        return False
+
+
 @app.task(
     bind=True,
     name="worker.execute_job",
@@ -1828,6 +1924,9 @@ def execute_job(self, job_data: dict) -> dict:
             "abandoned_after_attempts": attempt,
         }
 
+    if job_data.get(RECOVERY_PUSH_FLAG) and not _start_recovery_push(job_data, broker_url, logger):
+        return {"duration_seconds": 0.0, "name": name, "needs_reload": False, "plugin": plugin, "return_code": 0, "run_id": run_id, "success": True}
+
     executor = JobExecutor(logger)
 
     # A delivery after the first means an earlier one started this dispatch and never acknowledged it (the worker died, `task_acks_late`): it may have written files the instances never got
@@ -1853,6 +1952,8 @@ def execute_job(self, job_data: dict) -> dict:
     # all three sources (a non-zero SystemExit, an exception, the executor's own refusals), so it
     # is where the message is assembled for Jobs_runs.error.
     error: Optional[str] = None
+    # The job did not run: nothing is sent or acknowledged on this dispatch, an owed push included.
+    settings_unread = False
     # What the job deferred instead of doing, if anything -- drained in `finally` below, folded
     # into `error` (prefixed) only once we know the run is otherwise a success.
     deferral_reason: Optional[str] = None
@@ -1877,24 +1978,29 @@ def execute_job(self, job_data: dict) -> dict:
         # AUTO_LETS_ENCRYPT, multisite per-service settings, ...) instead of
         # compiled defaults. The scheduler no longer runs jobs in-process, so it
         # can no longer provide this env — the worker must.
-        os.environ.update(_load_job_config_env(db, logger))
+        try:
+            os.environ.update(_load_job_config_env(db, logger))
+        except Exception as exc:
+            settings_unread = True
+            error = f"Job not run: the configuration could not be read from the database ({row_kind(exc)})"
+            logger.error(f"[{run_id}] Job {plugin}/{name} not run, the configuration could not be read from the database: {exc}")
+        else:
+            # Identity of THIS dispatch, stable across a redelivery (Celery keeps the task id). A
+            # job that takes a distributed lease needs it: without an owner token it cannot tell a
+            # lease held by another run from the one its own killed delivery left behind, and the
+            # retry then skips itself. Set after the config overlay so a stored setting cannot
+            # shadow it, and before the per-job env so an explicit override still wins.
+            os.environ["BW_JOB_RUN_ID"] = self.request.id or run_id
+            # Which deferral of this dispatch the job is on, so a job that gates itself on a
+            # precondition can tell "not ready yet" from "not ready after N tries" and stop waiting.
+            os.environ[JOB_REQUEUE_COUNT_ENV] = str(int(job_data.get("requeue_count") or 0))
 
-        # Identity of THIS dispatch, stable across a redelivery (Celery keeps the task id). A
-        # job that takes a distributed lease needs it: without an owner token it cannot tell a
-        # lease held by another run from the one its own killed delivery left behind, and the
-        # retry then skips itself. Set after the config overlay so a stored setting cannot
-        # shadow it, and before the per-job env so an explicit override still wins.
-        os.environ["BW_JOB_RUN_ID"] = self.request.id or run_id
-        # Which deferral of this dispatch the job is on, so a job that gates itself on a
-        # precondition can tell "not ready yet" from "not ready after N tries" and stop waiting.
-        os.environ[JOB_REQUEUE_COUNT_ENV] = str(int(job_data.get("requeue_count") or 0))
+            # What the scheduler forwarded (`job_env`): its settings that jobs read here, in another container. Over the worker's own value, which
+            # stays when nothing is forwarded. Nothing else is applied: the dispatch is not a way to set an arbitrary variable in a job.
+            os.environ.update(forwarded_env)
 
-        # What the scheduler forwarded (`job_env`): its settings that jobs read here, in another container. Over the worker's own value, which
-        # stays when nothing is forwarded. Nothing else is applied: the dispatch is not a way to set an arbitrary variable in a job.
-        os.environ.update(forwarded_env)
-
-        ret = executor.run(job_data)
-        success = ret in SUCCESS_CODES
+            ret = executor.run(job_data)
+            success = ret in SUCCESS_CODES
     except SystemExit as exc:
         ret = exc.code if isinstance(exc.code, int) else 1
         success = ret in SUCCESS_CODES
@@ -1956,7 +2062,7 @@ def execute_job(self, job_data: dict) -> dict:
         # to BUNKERWEB_INSTANCES and returns None, so a refusing DB is still reported as an empty
         # fleet (deliberate: from here the two are indistinguishable, and the operator's next step
         # is the same). `resolution_failed` means `_get_apis` itself raised: a failed
-        # `from API import API`, a malformed instance row `API.from_instance()` chokes on, an
+        # `from API import API`, an
         # `ApiCaller()` that will not construct.
         said, recorded = (
             ("the BunkerWeb instances could not be resolved", "could not resolve any reachable instance")
@@ -2029,7 +2135,9 @@ def execute_job(self, job_data: dict) -> dict:
     round_notice: Optional[str] = None
     # Whether the broker holds the debt of the push this round failed to make (`note_owed`): without it the row must not promise a retry.
     round_owed = False
-    if apis and (ret in CHANGED_CODES or redelivered_clean or _reload_is_owed(broker_url, logger)):
+    published = name == "push-configs" and not settings_unread
+    if apis and not settings_unread and (ret in CHANGED_CODES or redelivered_clean or _reload_is_owed(broker_url, logger)):
+        published = True
         try:
             logger.info(
                 f"[{run_id}] Job {plugin}/{name} requested reload"
@@ -2056,6 +2164,9 @@ def execute_job(self, job_data: dict) -> dict:
             # Written here, not after the block: an exit that is no `Exception` (the round interrupted) still leaves the notice of a host at risk on the row.
             if (round_refusal or round_notice) and db and run_refs:
                 _record_round_refusal(db, run_refs[0], success, error, round_refusal, f"{plugin}/{name}", run_id, logger, round_notice, round_owed)
+
+    if published:
+        _check_recovery_copies(job_data, apis, broker_url, logger, success and not round_refusal)
 
     logger.info(f"[{run_id}] Job {plugin}/{name} completed with code {ret} in {duration:.1f}s")
 

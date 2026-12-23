@@ -50,10 +50,10 @@ def test_a_put_back_after_a_definite_refusal_returns_the_record_to_plain(put_bac
     assert instance_state.confirmed_set(root, instance) is not None
 
 
-def test_a_put_back_of_a_round_that_requested_no_reload_returns_the_record_to_plain(put_back):  # noqa: F811
+def test_a_put_back_of_a_round_that_requested_no_reload_leaves_the_record_pending(put_back):  # noqa: F811
     root, instance, sent, owner, api = _armed_round(put_back)
-    assert TASKS._keep_cache_recovery([(instance, api)], None, None, {}, LOGGER, None, {}, owner, reload_issued=False) == []
-    assert sent and _owner_of(root, instance) is None
+    assert TASKS._keep_cache_recovery([(instance, api)], None, None, {}, LOGGER, None, {}, owner) == []
+    assert sent and _owner_of(root, instance) == str(owner), "a manual reload takes no lock: that this round asked for none proves nothing"
 
 
 def test_the_put_back_itself_releases_the_record_only_when_told_the_refusal_was_certain(put_back):  # noqa: F811

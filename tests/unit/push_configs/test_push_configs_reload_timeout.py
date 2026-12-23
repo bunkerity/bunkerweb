@@ -25,7 +25,7 @@ def _timeout(monkeypatch, services):
     db.get_services.return_value = [{"id": f"svc-{index}"} for index in range(services)]
     monkeypatch.setattr(PUSH, "db", db)
     caller = Mock()
-    caller.apis = [Mock()]
+    caller.apis = [Mock(endpoint="http://bw-1:5000")]
     caller.send_to_apis.return_value = (True, {})
     PUSH._trigger_reload(caller)
     caller.send_to_apis.assert_called_once()
@@ -60,7 +60,7 @@ def test_an_unusable_value_is_ignored(monkeypatch, value):
 def test_without_a_database_the_environment_sizes_it(monkeypatch):
     monkeypatch.setenv("SERVER_NAME", " ".join(f"s{index}.example.com" for index in range(20)))
     caller = Mock()
-    caller.apis = [Mock()]
+    caller.apis = [Mock(endpoint="http://bw-1:5000")]
     caller.send_to_apis.return_value = (True, {})
 
     PUSH._trigger_reload(caller)
@@ -73,8 +73,9 @@ def test_a_database_failure_is_not_a_reload_failure(monkeypatch):
     db.get_services.side_effect = RuntimeError("database is locked")
     monkeypatch.setattr(PUSH, "db", db)
     caller = Mock()
-    caller.apis = [Mock()]
-    caller.send_to_apis.return_value = (True, {})
+    caller.apis = [Mock(endpoint="http://bw-1:5000")]
+    answers = {"bw-1": {"status": "success", "msg": "reload successful"}}
+    caller.send_to_apis.return_value = (True, answers)
 
-    assert PUSH._trigger_reload(caller) == (True, {})
+    assert PUSH._trigger_reload(caller) == (True, answers)
     assert caller.send_to_apis.call_args.kwargs["timeout"] == (5, 30)

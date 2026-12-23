@@ -6,13 +6,12 @@ Item 1: `reload failed: initialization did not confirm readiness` is NOT proof t
 import pytest
 from test_delivery_guarantees import TASKS
 
-# every entry of `_REFUSED_BEFORE_THE_SIGNAL`: the `api.lua` line that returns before any signal
-KEPT = [
+# replies that `api.lua` gives before the signal: this request signalled nothing, which says nothing about a manual reload of the same files (BW-2829)
+UNPROVEN = [
     ("api.lua:818", "cannot take the swap lock: memory"),
     ("api.lua:824", "a configuration swap is still in progress"),
     ("api.lua:688", "reload not attempted: nginx -t did not finish inside the 25s budget"),
     ("api.lua:661", "cannot run ModSecurity audit preflight"),
-    ("api.lua:725", "config check failed: nginx: [emerg] unknown directive"),
     ("api.lua:734", "reload failed: can't create reload marker: Permission denied"),
     ("api.lua:742", "reload failed: can't write reload marker: No space left on device"),
     ("api.lua:775", "err = No such process"),
@@ -24,9 +23,13 @@ def test_the_readiness_reply_is_not_a_definite_refusal():
     assert TASKS._reload_refused_for_certain(answer) is False
 
 
-@pytest.mark.parametrize(("origin", "message"), KEPT, ids=[origin for origin, _ in KEPT])
-def test_each_remaining_entry_returns_before_a_signal(origin, message):
-    assert TASKS._reload_refused_for_certain({"status": "error", "msg": message}) is True
+@pytest.mark.parametrize(("origin", "message"), UNPROVEN, ids=[origin for origin, _ in UNPROVEN])
+def test_a_reply_that_only_says_this_request_signalled_nothing_is_no_proof(origin, message):
+    assert TASKS._reload_refused_for_certain({"status": "error", "msg": message}) is False
+
+
+def test_the_configuration_test_verdict_is_proof():
+    assert TASKS._reload_refused_for_certain({"status": "error", "msg": "config check failed: nginx: [emerg] unknown directive"}) is True
 
 
 # ── item 3: a run that follows an unfinished one owes the whole cache a round ─────────────────────────────────────────────────────────────────

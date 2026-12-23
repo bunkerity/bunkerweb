@@ -230,7 +230,8 @@ class TestBrokerClient:
         monkeypatch.setattr(TASKS, "_broker_client", _client)
         apis = Mock()
         apis.send_files = Mock(return_value=True)
-        apis.send_to_apis = Mock(return_value=(True, {}))
+        apis.apis = [Mock(endpoint="http://bw-1:5000")]
+        apis.send_to_apis = Mock(return_value=(True, {"bw-1": {"status": "success", "msg": "reload successful"}}))
         TASKS._request_reload_debounced(apis, BROKER, LOGGER)
         assert seen == [BROKER]
 

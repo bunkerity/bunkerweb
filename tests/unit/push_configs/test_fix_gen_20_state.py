@@ -167,16 +167,16 @@ def _owner_of(push, instance):
     return instance_state.read_record_checked(instance_state.record_path(push.CONFIRMED_SET_PATH, instance))[0].owner
 
 
-def test_an_undo_after_a_reload_was_requested_puts_the_files_back_but_keeps_the_record_pending(tmp_path):
+def test_an_undo_after_an_upload_puts_the_files_back_but_keeps_the_record_pending(tmp_path):
     push, [one, two], states, owner = _armed(tmp_path, ("bw-1", "bw-2"))
-    push._RELOAD_ISSUED = {"bw-1"}  # `POST /reload` was requested of bw-1 only
+    push._UPLOADED = {"bw-1"}  # the files of this run may have reached bw-1 only
     assert push._undo_partial_push(states, [one, two]) == []
-    assert _owner_of(push, one) == str(owner), "bw-1 may already run the candidate: its older generation is not what it runs"
-    assert _owner_of(push, two) is None, "bw-2 was never asked to reload: the put-back of its files is the last step"
+    assert _owner_of(push, one) == str(owner), "bw-1 may have loaded the candidate through a manual reload"
+    assert _owner_of(push, two) is None, "nothing was sent to bw-2: it runs what its state says"
 
 
-def test_an_undo_with_no_reload_requested_returns_the_record_to_plain(tmp_path):
+def test_an_undo_with_nothing_uploaded_returns_the_record_to_plain(tmp_path):
     push, [one], states, _owner = _armed(tmp_path)
-    assert not push._RELOAD_ISSUED
+    assert not push._UPLOADED
     assert push._undo_partial_push(states, [one]) == []
     assert _owner_of(push, one) is None

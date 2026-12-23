@@ -12,7 +12,7 @@ from unittest.mock import Mock
 import pytest
 
 from test_delivery_guarantees import BROKER, LOGGER, TASKS
-from test_reload_broadcast import _LockRedis, _checked_send, _with_redis
+from test_reload_broadcast import _LockRedis, _apis, _checked_send, _with_redis
 
 
 class _Cluster:
@@ -21,9 +21,8 @@ class _Cluster:
     def __init__(self):
         self.disk = {"a.pem": "A"}
         self.sent = []
-        self.apis = Mock()
+        self.apis = _apis()
         self.apis.send_files = Mock(side_effect=self._send)
-        self.apis.send_to_apis = Mock(return_value=(True, {}))
         self.b_done = False
         self.during_send = None  # called with the number of the send, inside it, after the tar was built
 
@@ -37,9 +36,8 @@ class _Cluster:
 
 def _job_b_finishes(cluster):
     """Job B writes its file, then does what `execute_job` does for an exit 1: ask for a round on the broker, while A holds the lease."""
-    b = Mock()
+    b = _apis()
     b.send_files = Mock(return_value=True)
-    b.send_to_apis = Mock(return_value=(True, {}))
 
     def finish(number):
         if number != 1:

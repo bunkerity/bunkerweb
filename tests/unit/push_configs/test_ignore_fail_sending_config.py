@@ -66,7 +66,7 @@ def _main_body_from_publication():
     main = next(
         node for node in tree.body if isinstance(node, ast.Try) and any(isinstance(s, ast.Assign) and ast.unparse(s.targets[0]) == "db" for s in node.body)
     )
-    begin = next(i for i, stmt in enumerate(main.body) if ast.unparse(stmt).startswith("_RELOAD_ISSUED.clear()"))
+    begin = next(i for i, stmt in enumerate(main.body) if ast.unparse(stmt).startswith("_PUBLICATION_OWNER = instance_state.Owner()"))
     return ast.Module(body=main.body[begin:], type_ignores=[])
 
 
@@ -112,6 +112,7 @@ class Run:
             status=0,
             unrestored=False,
             unreached_instances=[],  # a fresh process per run, in the job
+            unusable_instances=[],
         )
         with pytest.raises(SystemExit) as raised:
             exec(compile(_main_body_from_publication(), str(JOB_PATH), "exec"), push.__dict__)  # noqa: S102
@@ -180,7 +181,8 @@ def test_an_instance_that_refuses_the_push_is_put_back_and_left_out(two_instance
     assert fleet.received["bw-2"]["/cache"] == {"cache.txt": "cache-old"}, "the cache it did take was put back with the rest of its accepted files"
     run.mark_failover.assert_not_called()
     run.acknowledge.assert_not_called()
-    assert run.state_of(instances[1], "cache/cache.txt") == "cache-old", "its recovery copy was not moved to a generation it never received"
+    assert push._confirmed_set(instances[1]) is None, "it may have received part of the push: its copy is out of service until a full push confirms"
+    assert (push._set_path(instances[1]) / "cache/cache.txt").read_text() == "cache-old", "its recovery copy was not moved to a generation it never received"
 
 
 def test_the_next_dispatch_sends_it_the_configuration_and_only_then_acknowledges(two_instances):

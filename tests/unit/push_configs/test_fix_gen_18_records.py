@@ -200,15 +200,15 @@ def test_a_put_back_that_was_not_made_leaves_the_record_pending_for_every_path(t
     assert [_owner_of(push, instance) is not None for instance in instances] == [True, True]
 
 
-def test_the_deferred_and_the_partial_push_put_backs_return_the_records_they_made(tmp_path):
+def test_a_deferred_put_back_keeps_the_record_pending_and_an_undo_with_nothing_uploaded_releases_it(tmp_path):
     push, instances, states, _owner, _seen = _armed(tmp_path, ("bw-1", "bw-2"))
     caller = _caller(["bw-1", "bw-2"])
     deferred = {"bw-1": {"status": "error", "msg": "reload not attempted: nginx -t did not finish inside the 25s budget"}, "bw-2": OK}
     assert push._restore_deferred_hosts(states, caller, instances, deferred) is True
-    assert _owner_of(push, instances[0]) is None, "bw-1 never attempted its reload: its put-back is the last step"
+    assert _owner_of(push, instances[0]) is not None, "bw-1 did not run this reload, but a manual one may have loaded the candidate"
     assert _owner_of(push, instances[1]) is not None, "bw-2 reloaded the candidate: its old generation is not what it runs, the record stays pending"
     assert push._undo_partial_push(states, [instances[1]]) == []
-    assert _owner_of(push, instances[1]) is None, "an undo of a partial push makes no reload: the put-back is the last step"
+    assert _owner_of(push, instances[1]) is None, "nothing was uploaded in this run: the put-back state is what bw-2 runs"
 
 
 def test_a_second_unrelated_run_that_meets_a_pending_record_puts_nothing_back_and_says_so(tmp_path):

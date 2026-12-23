@@ -41,7 +41,7 @@ def test_pending_generation_is_checked_again_before_next_round(monkeypatch):
     def reload(*args, **kwargs):
         metadata["plugins_config_changed"] = {"misc": "watermark"}
         client.set(TASKS.RELOAD_DIRTY_KEY, "1")
-        return True, {}
+        return apis.send_to_apis.return_value
 
     apis.send_to_apis.side_effect = reload
     with _with_redis(client):
