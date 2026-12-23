@@ -46,6 +46,7 @@ from custom_configs_drift import (  # type: ignore
     DRIFT_SETTING,
     custom_config_path,
     get_drift_policy,
+    is_as_written,
     log_drift,
     log_refusal,
     move_dotted_copies,
@@ -1350,7 +1351,8 @@ if __name__ == "__main__":
             # unreadable file stops the scan too: nothing is saved, nothing is regenerated, rows and files stay as they are.
             try:
                 CUSTOM_CONFIGS_PATH.mkdir(parents=True, exist_ok=True)
-                move_dotted_copies(LOGGER, CUSTOM_CONFIGS_PATH, db_configs, read_projection())
+                written = read_projection()
+                move_dotted_copies(LOGGER, CUSTOM_CONFIGS_PATH, db_configs, written)
                 row_files = {custom_config_path(CUSTOM_CONFIGS_PATH, config) for config in db_configs if not config.get("is_draft")}
                 for root, _, names in walk(CUSTOM_CONFIGS_PATH, onerror=scan_error):
                     for name in sorted(names):
@@ -1376,6 +1378,7 @@ if __name__ == "__main__":
                         saving = True
                         in_db = False
                         from_template = False
+                        row = None
                         owner = None
                         for db_conf in db_configs:
                             # The type is part of the identity: a config of another type that shares the service and the
@@ -1386,6 +1389,7 @@ if __name__ == "__main__":
                                 and db_conf["type"].replace("-", "_") == config_type.replace("-", "_")
                             ):
                                 in_db = True
+                                row = db_conf
                                 owner = db_conf.get("method")
                                 if db_conf["template"]:
                                     from_template = True
@@ -1393,6 +1397,15 @@ if __name__ == "__main__":
                         if from_template or (not in_db and content.startswith("# CREATED BY ENV")):
                             saving = False
                             changes = not from_template
+                        # Nobody edited this file since it was written, so it is only older than a row changed since:
+                        # submitting it would undo that change. A `manual` row's file is its source and is always read.
+                        elif row is not None and owner != "manual" and is_as_written(CUSTOM_CONFIGS_PATH, file, written):
+                            saving = False
+                            if row.get("is_draft") or (row.get("data") or b"") != file.read_bytes():
+                                LOGGER.warning(
+                                    f"Custom config file {file} has not changed since it was last written and the stored configuration has: "
+                                    "it is not imported, the stored one is kept."
+                                )
 
                         if saving:
                             custom_configs.append({"value": content, "exploded": (service_id, config_type, file.stem), "is_draft": False})

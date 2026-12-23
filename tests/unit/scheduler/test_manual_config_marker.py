@@ -354,3 +354,84 @@ def test_a_withdrawal_leaves_no_evidence_behind_on_a_reload(scan, db):
     add_custom_config_row(db, name="only", data=b"# only")  # the database is restored
     scan(generate=False)
     assert db.get_custom_config("http", "only")["data"] == b"# only"
+
+
+def _change(db, method, data, *, is_draft=False):
+    """An edit through the web UI or the API while the folder still holds what was written before it."""
+    config = {"name": "only", "type": "http", "method": method, "data": data, "is_draft": is_draft}
+    assert db.upsert_custom_config("http", "only", config) == ""
+
+
+def _stored(db):
+    row = db.get_custom_config("http", "only")
+    return row["data"], row["method"], row["is_draft"]
+
+
+@pytest.mark.parametrize("data, is_draft", [("# changed", False), ("", False), ("# as written", True)], ids=["content", "emptied", "drafted"])
+@pytest.mark.parametrize("generate", [False, True], ids=["reload", "boot"])
+@pytest.mark.parametrize("policy", ["overwrite", "refuse"])
+@pytest.mark.parametrize("method", ["ui", "api"])
+def test_a_file_as_last_written_never_overwrites_a_row_changed_since(scan, db, monkeypatch, method, policy, generate, data, is_draft):
+    monkeypatch.setenv("CUSTOM_CONFIGS_DRIFT", policy)
+    add_custom_config_row(db, name="only", method=method, data=b"# as written")
+    scan()
+    _change(db, method, data, is_draft=is_draft)
+    file = scan.root / "http/only.conf"
+    written = None if is_draft or not data else data.encode()
+
+    assert scan(generate=generate) is True  # a reload asks the main loop for a projection
+    assert _stored(db) == (data.encode(), method, is_draft)
+    assert str(file) in str(scan.__globals__["LOGGER"].warning.call_args_list)
+    if not generate:
+        scan.__globals__["generate_custom_configs"](scan.__globals__["API_CLIENT"].get_custom_configs())
+    assert (file.read_bytes() if file.exists() else None) == written
+
+    scan.__globals__["LOGGER"].reset_mock()
+    scan(generate=generate)
+    assert _stored(db) == (data.encode(), method, is_draft)
+    assert (file.read_bytes() if file.exists() else None) == written
+    scan.__globals__["LOGGER"].warning.assert_not_called()
+
+
+@pytest.mark.parametrize("method", ["ui", "api"])
+def test_an_edited_file_still_wins_over_a_row_changed_since(scan, db, method):
+    add_custom_config_row(db, name="only", method=method, data=b"# as written")
+    scan()
+    _change(db, method, "# changed")
+    (scan.root / "http/only.conf").write_bytes(b"# edited")
+    scan()
+    assert _stored(db) == (b"# edited", method, False)
+    assert (scan.root / "http/only.conf").read_bytes() == b"# edited"
+
+
+def test_the_file_of_a_manual_row_wins_even_unchanged(scan, db):
+    """Neither the web UI nor the API edits a manual row: its file is the source, also behind a restored database."""
+    (scan.root / "http").mkdir()
+    (scan.root / "http/only.conf").write_bytes(b"# newer")
+    scan()
+    _change(db, "manual", "# restored")
+    scan()
+    assert _stored(db) == (b"# newer", "manual", False)
+
+
+def test_without_a_manifest_the_file_still_wins(scan, db):
+    add_custom_config_row(db, name="only", method="ui", data=b"# as written")
+    scan()
+    custom_configs_drift.PROJECTION_STATE_PATH.unlink()
+    _change(db, "ui", "# changed")
+    scan()
+    assert _stored(db) == (b"# as written", "ui", False)
+
+
+def test_only_stale_files_and_a_manual_row_without_its_file(scan, db):
+    """Nothing is left to submit from the folder: the manual row is still carried and both files are written."""
+    add_custom_config_row(db, name="only", method="ui", data=b"# as written")
+    scan()
+    _change(db, "ui", "# changed")
+    add_custom_config_row(db, name="elsewhere", data=b"# manual")
+    for _ in range(2):
+        scan()
+        assert _stored(db) == (b"# changed", "ui", False)
+        assert db.get_custom_config("http", "elsewhere")["data"] == b"# manual"
+        assert (scan.root / "http/only.conf").read_bytes() == b"# changed"
+        assert (scan.root / "http/elsewhere.conf").read_bytes() == b"# manual"

@@ -233,6 +233,12 @@ def _projected_files(root: Path) -> List[Path]:
     return sorted(files)
 
 
+def is_as_written(root: Union[Path, str], file: Path, projection: Optional[Dict[str, str]]) -> bool:
+    """True when ``file`` still holds what a projection or a scan last recorded for it: nobody edited it since."""
+    written = (projection or {}).get(file.relative_to(root).as_posix())
+    return written is not None and written == _short(file.read_bytes())
+
+
 def read_projection(path: Optional[Union[Path, str]] = None) -> Optional[Dict[str, str]]:
     """The manifest of the last projection, or ``None`` when there is no usable history.
 
