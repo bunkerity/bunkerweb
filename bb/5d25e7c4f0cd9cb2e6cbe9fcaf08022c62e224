@@ -1,0 +1,115 @@
+src/common/utils/custom_configs_drift.py
+  s_cd1b6234e5b3bb::t_01f35ac317f39d 179-200
+src/common/db/db_methods/custom_configs.py
+  s_6b0c39f6bbedec::t_78b34ad2e89510 76
+  s_7cb0d2977010bd::t_ee08f410daa478 40,75,77,95-100,102,104
+tests/unit/scheduler/test_healthcheck_loading.py
+  s_74e4cb75df7e11::t_63291d3a2c01c2 333-362
+  s_74e4cb75df7e11::t_a8707861907a13 150,193,215,222,236,263,315
+src/api/app/schemas.py
+  s_7cb0d2977010bd::t_dc7a038906dcd6 776
+src/scheduler/main.py
+  s_cd1b6234e5b3bb::t_6d2d1919c93a73 1489-1490
+  s_cd1b6234e5b3bb::t_a4d59a4d0ab8f0 1329,1381,1411-1412
+  s_7cb0d2977010bd::t_1045156ea8de66 1393-1394,1397
+  s_7cb0d2977010bd::t_dc7a038906dcd6 1386-1392
+  s_7cb0d2977010bd::t_eb0cbbd76e9cfb 1395-1396
+  s_7cb0d2977010bd::t_b1062784fe3703 496-498,527-528,548-549,569-570,1330-1336,1448-1450,1491
+  s_74e4cb75df7e11::t_a8707861907a13 144,1002,1007,1009,1052,1061-1064
+  s_cd1b6234e5b3bb::t_01f35ac317f39d 52,1327-1328,1362,1372,1383-1385,1398-1410,1413-1438,1447,1486-1487
+src/scheduler/api_client.py
+  s_74e4cb75df7e11::t_a8707861907a13 51,56-57,60-62,64
+  s_7cb0d2977010bd::t_ee08f410daa478 157,166-168
+tests/unit/scheduler/test_unusable_instance_rows.py
+  s_74e4cb75df7e11::t_a8707861907a13 39
+tests/unit/scheduler/test_manual_config_marker.py
+  s_7cb0d2977010bd::t_7acd5180019249 114,123,142,210-221,223-235
+  s_7cb0d2977010bd::t_b3811da2b5544f 35-36,45-65,206,222
+  s_7cb0d2977010bd::t_19139a0e567729 1-34,37-44,66-113,118,121-122,124-127,131-140,149-162,186-201,203-205,208-209
+  s_ab479b7fcd039f::t_c5d80a73a2c09e 128-130
+  s_cd1b6234e5b3bb::t_01f35ac317f39d 115-117,119-120,202,207
+  s_cd1b6234e5b3bb::t_2b14dbb70e6eeb 333-343,348
+  s_7cb0d2977010bd::t_d8a68bd1cd3036 146-148
+  s_cd1b6234e5b3bb::t_0f19702fc84e37 236-332,349-350,352-353,355-356
+  s_7cb0d2977010bd::t_633b017436b432 141,143-145,163-185
+  s_7580304c5255fa::t_cd819adeadaba6 344-347,351,354
+tests/unit/scheduler/test_scheduler_env_and_config_rescan.py
+  s_cd1b6234e5b3bb::t_7e5fcb3eb760dd 187,193-194
+tests/unit/api/test_configs_bulk_save_classification.py
+  s_7cb0d2977010bd::t_b3811da2b5544f 217,221,228
+  s_7cb0d2977010bd::t_2053081b8785ce 26,28,210-216,218-220,222-227
+tests/unit/scheduler/test_manual_config_scan_safety.py
+  s_cd1b6234e5b3bb::t_a4d59a4d0ab8f0 49-50
+  s_cd1b6234e5b3bb::t_7e5fcb3eb760dd 19-20
+tests/unit/scheduler/test_apply_stall_after_upgrade.py
+  s_74e4cb75df7e11::t_a8707861907a13 98
+src/api/app/routers/configs.py
+  s_7cb0d2977010bd::t_ee08f410daa478 195-202
+src/scheduler/AGENTS.md
+  s_be75926ba06071::t_0b1bbe178f1d28 80-81
+  s_cd1b6234e5b3bb::t_145c51a08eb271 106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "bb5d25e7c4f0cd9cb2e6cbe9fcaf08022c62e224",
+  "prompts": {},
+  "sessions": {
+    "s_6b0c39f6bbedec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc5dfb7e-3930-44fa-93d4-8908d542451a",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_74e4cb75df7e11": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ce9-14bb-7710-9f3e-13712588f628",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_7580304c5255fa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8cff6dd0-4c03-4b09-a288-3f32a6000cd2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_7cb0d2977010bd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cc3-1049-7d20-bd4d-a5e9fd35d431",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_ab479b7fcd039f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c410ef76-1f23-42f7-a21a-9eda268a81d4",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_be75926ba06071": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dc90fbe1-a775-4326-8283-81492216e8b4",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_cd1b6234e5b3bb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e60188bd-cf36-4538-a85a-44e49399a347",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
