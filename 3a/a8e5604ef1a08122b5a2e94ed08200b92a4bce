@@ -1,0 +1,152 @@
+src/common/core/crowdsec/locales/pt.json
+  s_be75926ba06071::t_6befaf04997511 27
+src/common/core/crowdsec/plugin.json
+  s_be75926ba06071::t_6befaf04997511 38
+tests/unit/common/test_crowdsec_bouncer_stream_coverage_lua.py
+  s_9ec4359ea6bbe4::t_eefa27105e27da 74
+src/common/core/crowdsec/locales/pl.json
+  s_be75926ba06071::t_6befaf04997511 26
+src/common/core/crowdsec/locales/tl.json
+  s_be75926ba06071::t_6befaf04997511 26
+tests/unit/api_app/test_sensitive_cache.py
+  s_e03d63363407d6::t_55cb6f4ad53f65 79,96
+src/common/core/crowdsec/locales/ur.json
+  s_be75926ba06071::t_6befaf04997511 27
+src/common/core/crowdsec/README.de.md
+  s_79264b22384e1f::t_965ec9040b5ef9 53,381,424
+src/common/core/crowdsec/locales/hi.json
+  s_be75926ba06071::t_6befaf04997511 27
+tests/unit/jobs/test_crowdsec_certset.py
+  s_09d571c2d610fc::t_c61375f9a3442a 63-70,98,101-106,202-229,233-234
+  s_09d571c2d610fc::t_f83bbc123995ec 230-232,235-246
+src/common/core/crowdsec/locales/bn.json
+  s_be75926ba06071::t_6befaf04997511 27
+src/common/core/crowdsec/jobs/crowdsec-conf.py
+  s_09d571c2d610fc::t_b978ee0de291e4 27-44,85,136
+src/common/core/crowdsec/locales/tw.json
+  s_be75926ba06071::t_6befaf04997511 27
+tests/unit/common/test_sensitive_job_cache_inventory.py
+  s_e03d63363407d6::t_55cb6f4ad53f65 1-67
+src/common/core/crowdsec/locales/ru.json
+  s_be75926ba06071::t_6befaf04997511 26
+tests/unit/ui/test_cache_view_sensitive.py
+  s_e03d63363407d6::t_55cb6f4ad53f65 42,52
+src/common/core/crowdsec/locales/ar.json
+  s_be75926ba06071::t_6befaf04997511 27
+tests/unit/common/test_crowdsec_shared_prefix_pull_lua.py
+  s_27ebe29f4f92d4::t_370b07fdcf3a4d 42,47,137-139,142-143,146
+  s_be75926ba06071::t_8696d7a2eb4b89 1-18,29-31,41,43-46,48-136,140-141,144-145,147-166
+  s_6e56ccb4130708::t_b8c59993c4406b 19-28,32,35-39
+  s_be75926ba06071::t_130139a880afe6 33-34,40,167-181
+src/common/core/crowdsec/locales/tr.json
+  s_be75926ba06071::t_6befaf04997511 26
+src/common/core/crowdsec/locales/br.json
+  s_be75926ba06071::t_6befaf04997511 27
+src/common/core/crowdsec/README.zh.md
+  s_79264b22384e1f::t_965ec9040b5ef9 53,383,426
+src/common/core/crowdsec/README.es.md
+  s_79264b22384e1f::t_965ec9040b5ef9 53,379,422
+src/common/utils/common_utils.py
+  s_073bb086ec610c::t_0edffdd7503398 72
+src/common/core/crowdsec/locales/zh.json
+  s_be75926ba06071::t_6befaf04997511 27
+src/common/core/crowdsec/locales/ko.json
+  s_be75926ba06071::t_6befaf04997511 27
+tests/unit/api/test_sensitive_job_cache_credentials.py
+  s_e03d63363407d6::t_55cb6f4ad53f65 49-53
+src/common/core/crowdsec/lib/bouncer.lua
+  s_be75926ba06071::t_130139a880afe6 529-530,532
+  s_27ebe29f4f92d4::t_370b07fdcf3a4d 171-172,208-209,527-528,531,536,547-548,559,631
+src/common/core/crowdsec/locales/de.json
+  s_be75926ba06071::t_6befaf04997511 27
+src/common/core/crowdsec/locales/id.json
+  s_be75926ba06071::t_6befaf04997511 26
+src/common/core/crowdsec/locales/es.json
+  s_be75926ba06071::t_6befaf04997511 27
+src/common/core/crowdsec/README.fr.md
+  s_79264b22384e1f::t_965ec9040b5ef9 53,383,426
+tests/unit/jobs/test_crowdsec_port_settings.py
+  s_09d571c2d610fc::t_05047fdc45796a 254-258
+src/common/core/crowdsec/README.md
+  s_79264b22384e1f::t_965ec9040b5ef9 53,385,428
+src/common/core/crowdsec/locales/fr.json
+  s_be75926ba06071::t_6befaf04997511 27
+src/common/core/crowdsec/locales/it.json
+  s_be75926ba06071::t_6befaf04997511 27
+src/common/core/crowdsec/control.lua
+  s_be75926ba06071::t_12aa01037303f1 204-208,219
+tests/unit/common/test_crowdsec_upstream_port_lua.py
+  s_be75926ba06071::t_bdbf7cdd83b823 172-203
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3aa8e5604ef1a08122b5a2e94ed08200b92a4bce",
+  "prompts": {},
+  "sessions": {
+    "s_073bb086ec610c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0f9b3243-1ab0-4755-a2a7-94be250f7c01",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_09d571c2d610fc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "47d5d7c4-78da-4056-8718-e22669d83251",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_27ebe29f4f92d4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01d43c00-3475-40e7-933e-b6f18582b3af",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_6e56ccb4130708": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cc3-6554-7af0-8ab7-a0b99cd638ee",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_79264b22384e1f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "205a9232-48cb-489f-857c-99e8de995ad7",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_9ec4359ea6bbe4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cd5-7846-7872-865b-36cb412b7864",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_be75926ba06071": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dc90fbe1-a775-4326-8283-81492216e8b4",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e03d63363407d6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "93c959e5-4b4c-4c13-b15f-5295e880dab6",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
