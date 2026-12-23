@@ -47,6 +47,7 @@ settings.json + plugin.json schemas
 - **`Configurator.py`** loads `settings.json` and every `plugin.json` at startup and pre-compiles all validation regexes for O(1) membership testing. It carries an exclusion set for system environment variables (Docker, Kubernetes, Python internals). `IGNORE_REGEX_CHECK=yes` disables validation — development only.
 - **`Templator.py`** renders the templates in `confs/` with a `ProcessPoolExecutor`. `ConfigurableCustomUndefined` falls back to config-dict values for undefined template variables. SSL helpers: `_supports_tls_group()` tests cipher support with result caching, `_best_ssl_ecdh_curve()` picks the ECDH curve.
 - `main.py` and `save_config.py` are the subprocess entry points the Scheduler shells out to.
+- When `Database.save_config` answers a data-loss refusal (`SAVE_REFUSAL_PREFIX`), `save_config.py` exits 1 before it writes the custom configs, the instances or the change flags: they come from the same input. Any other save error still lets them be written, so a first start gets its instances.
 - Every `ssl_session_cache shared:` zone name ends with `{{ mtls_cache_digest }}`: a zone survives a reload, so a new CA bundle or CRL drops cached sessions only through a new name. A new declaration without it lets a revoked client resume.
 
 **Validation is not one-shot.** The Configurator validates at generation time and the Database validates again at runtime (`is_valid_setting`) against its own compiled regex caches. Both matter.

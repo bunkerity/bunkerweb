@@ -19,6 +19,7 @@ from custom_configs_validation import build_env_style_key_rx, validate as valida
 from env_file import parse_env_file  # type: ignore
 from logger import getLogger  # type: ignore
 from Database import Database  # type: ignore
+from db_methods.common import SAVE_REFUSAL_PREFIX  # type: ignore
 from sqlalchemy import inspect, text
 from sqlalchemy.engine import Engine
 from Configurator import Configurator
@@ -289,7 +290,12 @@ if __name__ == "__main__":
         changed_plugins = set()
         err = db.save_config(settings, args.method, changed=False, explicit_keys=config.explicit_keys)
 
-        if isinstance(err, str):
+        if isinstance(err, str) and err.startswith(SAVE_REFUSAL_PREFIX):
+            # A data-loss guard judged this input partial (an empty or half-loaded environment). The custom
+            # configurations and the instances come from the same input: writing them would delete rows.
+            LOGGER.error(f"Couldn't save config to database : {err}. The custom configs and the instances were not saved either")
+            sys_exit(1)
+        elif isinstance(err, str):
             LOGGER.error(f"Couldn't save config to database : {err}, config may not work as expected")
         else:
             config_saved = True
