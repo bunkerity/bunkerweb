@@ -1,0 +1,22 @@
+docs/concepts.md
+  h_a33a1e80933106 270-277
+docs/de/concepts.md
+  h_a33a1e80933106 270-277
+docs/es/concepts.md
+  h_a33a1e80933106 270-277
+docs/fr/concepts.md
+  h_a33a1e80933106 270-277
+docs/zh/concepts.md
+  h_a33a1e80933106 270-277
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6969ea8eb6dcce05a6daa606a47e8ab63a6c8314",
+  "prompts": {},
+  "humans": {
+    "h_a33a1e80933106": {
+      "author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
