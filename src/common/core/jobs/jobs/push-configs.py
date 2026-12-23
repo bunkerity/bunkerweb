@@ -30,6 +30,7 @@ import redis  # type: ignore
 
 from API import API  # type: ignore
 from ApiCaller import ApiCaller  # type: ignore
+from cache_restore import checked_cache_path, checked_folder_target, recover_directory, restore_directory  # type: ignore
 from env_file import ENV_FORMAT_MARKER, format_env_line  # type: ignore
 from job_env import reload_timeout  # type: ignore
 from Database import Database  # type: ignore
@@ -497,36 +498,38 @@ def _is_letsencrypt_tree(cache: dict) -> bool:
     return cache.get("plugin_id") == "letsencrypt" and (cache.get("file_name") or "").endswith(".tgz")
 
 
-def _materialize_cache_row(cache: dict) -> None:
-    """Write one job-cache row to disk. The caller holds the locks (see `_materialize_caches`)."""
+def _materialize_cache_row(cache: dict, manifest: bytes = None) -> None:
+    """Write one job-cache row to disk. The caller holds the locks (see `_materialize_caches`).
+
+    A directory is extracted beside its target and swapped in (`restore_directory`), so a failure keeps the previous one.
+    `manifest` is the CRS `crs-plugins.json`, published in the same transaction as the directory it describes.
+    """
     plugin_id = cache["plugin_id"]
     file_name = cache["file_name"]
-    cache_dir = CACHE_PATH.joinpath(plugin_id, cache.get("service_id") or "")
-    cache_path = cache_dir.joinpath(file_name)
+    plugin_path = CACHE_PATH.joinpath(plugin_id)
+    service_id = cache.get("service_id") or ""
     desired_perms = S_IRUSR | S_IWUSR | S_IRGRP  # 0o640
     try:
-        cache_dir.mkdir(parents=True, exist_ok=True)
         if file_name.endswith(".tgz"):
-            extract_path = cache_dir
+            extract_path = plugin_path.joinpath(service_id, file_name).parent
             if file_name.startswith("folder:"):
-                extract_path = Path(file_name.split("folder:", 1)[1].rsplit(".tgz", 1)[0])
-            # Open once to inspect membership before any destructive rmtree.
-            with tar_open(fileobj=BytesIO(cache["data"]), mode="r:gz") as tar:
-                members = tar.getmembers()
-                if plugin_id == "letsencrypt" and not any(
-                    m.name.replace("\\", "/").endswith("fullchain.pem") and "/live/" in ("/" + m.name.replace("\\", "/")) for m in members
-                ):
+                extract_path = checked_folder_target(file_name)
+            if plugin_id == "letsencrypt":
+                with tar_open(fileobj=BytesIO(cache["data"]), mode="r:gz") as tar:
+                    names = [member.name.replace("\\", "/") for member in tar.getmembers()]
+                if not any(name.endswith("fullchain.pem") and "/live/" in ("/" + name) for name in names):
                     # Empty/skeleton LE row: never wipe a possibly-good on-disk tree
                     # (certbot may be mid-issuance or already delivered a real cert).
                     LOGGER.warning("Skipping rebuild of Let's Encrypt cache tree: DB row contains no live/*/fullchain.pem (empty/skeleton row)")
                     return
-                rmtree(extract_path, ignore_errors=True)
-                extract_path.mkdir(parents=True, exist_ok=True)
-                try:
-                    tar.extractall(extract_path, members=members, filter="fully_trusted")
-                except TypeError:
-                    tar.extractall(extract_path, members=members)
+            if manifest is None:
+                restore_directory(extract_path, cache["data"])
+            else:
+                restore_directory(extract_path, cache["data"], plugin_path.joinpath("crs-plugins.json"), manifest)
+            # The staging directory is private (0700); what is published has the mode of the rest of the cache.
+            extract_path.chmod(S_IRUSR | S_IWUSR | S_IXUSR | S_IRGRP | S_IXGRP)
             return
+        cache_path = checked_cache_path(plugin_path, service_id, file_name)
         _write_atomic(cache_path, cache["data"])
         if cache_path.stat().st_mode & 0o777 != desired_perms:
             cache_path.chmod(desired_perms)
@@ -556,13 +559,31 @@ def _materialize_caches(db: Database) -> bool:
     has_letsencrypt_tree = False
     try:
         with cache_publication_lock(LOGGER):
-            for cache in db.get_jobs_cache_files():
-                if not _cache_row_usable(cache):
-                    continue
+            rows = [cache for cache in db.get_jobs_cache_files() if _cache_row_usable(cache)]
+            # The rendered ModSecurity configuration is the intersection of the CRS manifest and its directory: both or neither.
+            crs_directory = CACHE_PATH.joinpath("modsecurity", "crs", "plugins")
+            crs_archive = f"folder:{crs_directory}.tgz"
+            crs = {
+                row["file_name"]: row
+                for row in rows
+                if row["plugin_id"] == "modsecurity" and row.get("job_name") == "download-crs-plugins" and row["file_name"] in ("crs-plugins.json", crs_archive)
+            }
+            if crs:
+                try:
+                    recover_directory(crs_directory)
+                    if len(crs) != 2:
+                        raise ValueError("Incomplete CRS plugin cache pair; keeping the existing directory and manifest")
+                except BaseException as e:
+                    LOGGER.error(f"Failed to materialize the CRS plugins: {e}")
+                    rows = [row for row in rows if row not in crs.values()]
+                    crs = {}
+            for cache in rows:
                 if _is_letsencrypt_tree(cache):
                     has_letsencrypt_tree = True
                     continue
-                _materialize_cache_row(cache)
+                if crs and cache is crs["crs-plugins.json"]:
+                    continue  # published with its directory
+                _materialize_cache_row(cache, crs["crs-plugins.json"]["data"] if crs and cache is crs[crs_archive] else None)
 
         if has_letsencrypt_tree:
             # Serialize the LE-tree rebuild against certbot-new's direct /cache push.

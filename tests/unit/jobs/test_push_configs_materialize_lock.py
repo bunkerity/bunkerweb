@@ -23,6 +23,7 @@ from stat import S_IRGRP, S_IRUSR, S_IWUSR
 from tarfile import TarInfo, open as tar_open
 from unittest.mock import Mock
 
+import cache_restore
 import instance_state
 import jobs
 import letsencrypt_consistency
@@ -70,6 +71,12 @@ def _lift(tmp_path, **overrides):
         "rmtree": rmtree,
         "nullcontext": nullcontext,
         "tar_open": tar_open,
+        "checked_cache_path": cache_restore.checked_cache_path,
+        "checked_folder_target": cache_restore.checked_folder_target,
+        "recover_directory": cache_restore.recover_directory,
+        "restore_directory": cache_restore.restore_directory,
+        "S_IXUSR": 0o100,
+        "S_IXGRP": 0o010,
         "S_IRUSR": S_IRUSR,
         "S_IWUSR": S_IWUSR,
         "S_IRGRP": S_IRGRP,
@@ -93,6 +100,7 @@ def cache_root(tmp_path, monkeypatch):
     root = tmp_path / "cache"
     root.mkdir()
     monkeypatch.setattr(jobs, "CACHE_PATH", root)
+    monkeypatch.setattr(cache_restore, "FOLDER_ROOTS", (root,))
     monkeypatch.setattr(letsencrypt_consistency, "LE_CACHE_LOCK_PATH", tmp_path / "le.lock")
     return root
 

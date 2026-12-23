@@ -4,6 +4,7 @@ from pathlib import Path
 from shutil import rmtree
 from tarfile import open as tar_open
 
+import cache_restore  # type: ignore
 import pytest
 
 SOURCE = Path(__file__).resolve().parents[3] / "src" / "common" / "core" / "jobs" / "jobs" / "push-configs.py"
@@ -61,6 +62,12 @@ def _load_cache_functions(cache_path, failover_path):
         "nullcontext": nullcontext,
         "rmtree": rmtree,
         "tar_open": tar_open,
+        "checked_cache_path": cache_restore.checked_cache_path,
+        "checked_folder_target": cache_restore.checked_folder_target,
+        "recover_directory": cache_restore.recover_directory,
+        "restore_directory": cache_restore.restore_directory,
+        "S_IXUSR": 0o100,
+        "S_IXGRP": 0o010,
     }
     exec(compile(ast.Module(body=body, type_ignores=[]), str(SOURCE), "exec"), namespace)
     return namespace["_purge_retired_caches"], namespace["_materialize_caches"]
