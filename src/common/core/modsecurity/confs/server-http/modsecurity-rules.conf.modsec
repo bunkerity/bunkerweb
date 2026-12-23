@@ -110,14 +110,14 @@ SecRule MULTIPART_STRICT_ERROR "!@eq 0" \
 SecRule MULTIPART_UNMATCHED_BOUNDARY "@eq 1" \
   "id:'9800202',phase:2,t:none,log,deny,setvar:'tx.bunkerweb_reason=modsecurity-body-9800202',msg:'Multipart parser detected a possible unmatched boundary.'"
 
-# Reject the RFC 2231 filename* parameter in multipart parts. RFC 7578 parsers (Werkzeug,
-# Starlette, busboy, Go, Spring) prefer it over filename=, the only one ModSecurity read
-# before 3.0.19, so a part could show the WAF a benign name and the application a
-# malicious one. RFC 7578 section 4.2 forbids RFC 2231 encoding here, so refusing it
-# costs nothing for a compliant client.
-SecRule MULTIPART_PART_HEADERS "@rx ^content-disposition\s*:.*;\s*filename\s*\*\s*=" \
-  "id:'9800204',phase:2,t:none,t:lowercase,log,deny,setvar:'tx.bunkerweb_reason=modsecurity-body-9800204',status:400, \
-  msg:'Multipart Content-Disposition uses the RFC 2231 filename* parameter',logdata:'%{MATCHED_VAR}'"
+# Reject a part whose filename= and filename*= differ: backends disagree on which of the two
+# they use. ModSecurity 3.0.19 reads both, puts both in FILES for the CRS and raises this flag
+# when they differ (upstream blocks on it in its rule 200005). .NET clients send both with the
+# same value, which passes. A filename* that stands alone, repeats or cannot be decoded is
+# refused by the strict multipart rules above.
+SecRule TX:MSC_MULTIPART_FILENAME_MISMATCH "!@streq 0" \
+  "id:'9800204',phase:2,t:none,log,deny,setvar:'tx.bunkerweb_reason=modsecurity-body-9800204',status:400, \
+  msg:'Multipart: filename and filename* differ'"
 
 # Reject a filename= or filename*= parameter written inside a quoted part name (upstream
 # rule 200016). ModSecurity reads the whole quoted value as a field name, while a backend

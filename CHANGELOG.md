@@ -639,6 +639,7 @@
 - [SECURITY] `reverseproxy`/`grpc`: services served only by an attached upstream pool now get their upstream CA, CRL and client certificate cached, so upstream verification and mutual TLS are no longer silently off for them.
 - [BUGFIX] `grpc`: gRPC sends `X-Forwarded-Protocol` like the reverse proxy.
 - [BUGFIX] `modsecurity`: request-body parser denials (rules 200002 and 200005) show in Reports with the reason `modsecurity-body` and their rule ID, and keep the request method when the denial comes before it is saved, without changing enforcement or sharing them through BunkerNet. (Refs #3905)
+- [BUGFIX] `modsecurity`: a file upload that sends the same name in `filename` and `filename*`, as .NET `HttpClient` does for an ASCII name, is no longer refused with 400. Rule `9800204` now refuses only two different names, and the CRS reads both. A non-ASCII .NET file name is still refused.
 - [FEATURE] `modsecurity`: opt-in Concurrent audit logging (`MODSECURITY_SEC_AUDIT_LOG_TYPE`, `MODSECURITY_SEC_AUDIT_LOG_STORAGE_DIR`). The storage directory is created for the NGINX worker on start and reload, and an invalid configuration is refused before it replaces the running one. (Refs #3891)
 - [PERF] `metrics`: trimming and rebuilding the Redis request indexes reads payloads in 256-item slices, limiting temporary Lua heap usage.
 - [BUGFIX] `pro`: PRO plugin pages remain in the database when a repeated update finds their UI archive unchanged.
