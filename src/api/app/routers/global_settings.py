@@ -9,7 +9,7 @@ from ports import HTTP_PORT_SETTING  # type: ignore
 from service_prefix import new_service_prefix_conflicts  # type: ignore
 
 from ..auth.guard import guard
-from ..http01 import http01_refusals_for
+from ..http01 import http01_refusals_for, with_surviving_rows
 from ..utils import (
     LOGGER,
     SECRET_PLACEHOLDER,
@@ -246,9 +246,9 @@ def save_config(req: SaveConfigRequest, request: Request) -> JSONResponse:
     if not autoconf_exemption and (refusal := _masked_value_refusal(req.config)):
         return refusal
 
-    # Semantic gate, deliberately beyond this endpoint's payload-shape contract. The payload IS
-    # the complete desired state here (`Database.save_config` deletes any in-scope key it omits),
-    # so unlike PATCH below there is nothing to merge and nothing to skip: judge it as written.
+    # Semantic gate, deliberately beyond this endpoint's payload-shape contract. The payload is
+    # the desired state here (`Database.save_config` deletes any in-scope key it omits), except
+    # for the rows another component owns, which stay: judge it with them.
     #
     # This is the autoconf settings-apply path -- `src/autoconf/Config.py:apply()` reaches it
     # through `AutoconfApiClient.save_config` -- and the UI's config editor
@@ -257,7 +257,7 @@ def save_config(req: SaveConfigRequest, request: Request) -> JSONResponse:
     # surfaced sixty seconds later inside the certificate job.
     server_names = str(req.config.get("SERVER_NAME", "") or "").split()
     if server_names and _touches_http01(req.config):
-        refusal = _http01_refusal_message(db, req.config, server_names)
+        refusal = _http01_refusal_message(db, with_surviving_rows(db, req.config, HTTP01_SETTINGS, req.method, server_names), server_names)
         if refusal:
             # Split by CALLER, and only here. `autoconf` is a declarative reconciler with no
             # operator in the loop, and its payload is the WHOLE fleet: refusing it would leave

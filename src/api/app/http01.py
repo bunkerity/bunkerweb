@@ -1,6 +1,24 @@
 from typing import Any, Dict, Mapping, Sequence
 
+from db_methods.common import EDITABLE_METHODS  # type: ignore
 from ports import HTTP_PORT_SETTING, http01_refusals, services_from_config  # type: ignore
+
+
+def with_surviving_rows(db, config: Mapping[str, Any], settings: Sequence[str], save_method: str, server_names: Sequence[str]) -> Dict[str, Any]:
+    """``config`` plus the stored rows of ``settings`` that a full-replace save under ``save_method`` cannot remove.
+
+    Such a save only deletes the rows its method may clean up: another component's row stays when the payload omits it.
+    """
+    removable = EDITABLE_METHODS if save_method in EDITABLE_METHODS else {save_method}
+    prefixes = tuple(f"{name}_" for name in server_names)
+    rows = db.get_non_default_settings(methods=True, with_drafts=True, filtered_settings=tuple(settings))
+    kept = {
+        key: row["value"]
+        for key, row in rows.items()
+        # A global row under a service prefix is the read's copy of a global value, not a row of the service.
+        if row.get("method") not in removable and not (row.get("global") is True and key.startswith(prefixes))
+    }
+    return {**kept, **config}
 
 
 def http01_refusals_for(db, config: Mapping[str, Any], server_names: Sequence[str]) -> Dict[str, str]:
