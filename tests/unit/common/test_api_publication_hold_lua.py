@@ -32,6 +32,7 @@ local dict = {
         return true
     end,
     safe_set = function(_, key, value, ttl) data[key], expires[key] = value, ttl and now + ttl return true end,
+    set = function(_, key, value) data[key], expires[key] = value, nil return true end,
     delete = function(_, key) data[key], expires[key] = nil, nil end,
 }
 local logged = {}

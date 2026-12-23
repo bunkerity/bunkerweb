@@ -132,7 +132,7 @@ local ERR, NOTICE = ngx.ERR, ngx.NOTICE
 local logger = { log = function() end }
 local shared = { internalstore = { get = function(_, key)
     if key == "misc_ready_" .. tostring(marker) and hup_at and now >= hup_at + ready_after then return "ok" end
-end } }
+end, set = function() return true end, delete = function() end } }
 local HTTP_OK, HTTP_INTERNAL_SERVER_ERROR, HTTP_SERVICE_UNAVAILABLE = 200, 500, 503
 local VARIABLES_PATH = "/etc/nginx/variables.env"
 
@@ -202,6 +202,7 @@ def run_reload(*, timeout_installed=True, kill_refused=False, service=0.5, queue
             "test_nginx_conf",
             "read_reload_marker",
             "clear_reload_marker",
+            "keep_reload_ticket",
             "confirm_reload",
             "check_audit_storage",
             "reload_locked",

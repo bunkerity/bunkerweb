@@ -78,7 +78,7 @@ end
 package.preload["cjson"] = function() return { encode = function() return "[]" end } end
 package.preload["resty.random"] = function() return {} end
 package.preload["resty.string"] = function() return {} end
-ngx = { config = { subsystem = "http" }, shared = { internalstore = { incr = function() return 1 end } }, INFO = 1, ERR = 2, NOTICE = 3, WARN = 4 }
+ngx = { config = { subsystem = "http" }, shared = { internalstore = { incr = function() return 1 end, get = function() end } }, INFO = 1, ERR = 2, NOTICE = 3, WARN = 4 }
 local body = assert(loadfile(body_path))
 io.open = function(path)
     if path == "/var/run/bunkerweb/api-internal.token" then

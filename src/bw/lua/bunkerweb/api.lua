@@ -380,6 +380,24 @@ local function clear_reload_marker(token)
 	end
 end
 
+-- init_by_lua runs only once nginx has parsed the configuration, which can outlast confirm_reload() and the marker it
+-- removes. The token is therefore also kept in the shared dict, where init-lua.conf finds it: "<time> <token>" lines,
+-- newest first, so a cycle that was already parsing when a later reload was asked still finds its own.
+local function keep_reload_ticket(token)
+	ngx.update_time()
+	local tickets = shared.internalstore:get("reload_ticket") or ""
+	local ticket = string.format("%.3f %s\n", ngx.now(), token)
+	local stored, err = shared.internalstore:set("reload_ticket", ticket .. tickets:sub(1, 512))
+	if not stored then
+		-- Without a ticket init reads the marker, as it did before there was one: never leave an older ticket behind.
+		shared.internalstore:delete("reload_ticket")
+		logger:log(
+			ERR,
+			"can't keep the reload token, a reload slower than its confirmation stays unconfirmed : " .. tostring(err)
+		)
+	end
+end
+
 -- Neither worker rotation nor nginx -t proves this reload's init_by_lua succeeded.
 --
 -- `started` is when the request began (before the swap lock queue). The wait ends when RELOAD_CONFIRM_TIMEOUT is
@@ -840,6 +858,9 @@ local function reload_locked(test_arg, started, answer_budget)
 			"error",
 			"reload failed: can't write reload marker: " .. tostring(write_err or close_err)
 	end
+
+	-- Before the signal: the cycle it starts must find the ticket, and is recognised by beginning after it.
+	keep_reload_ticket(token)
 
 	-- Reload Nginx
 	logger:log(NOTICE, "Reloading Nginx")

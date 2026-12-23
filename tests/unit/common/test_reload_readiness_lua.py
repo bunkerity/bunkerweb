@@ -75,6 +75,7 @@ check_audit_storage = function() return true end
 test_nginx_conf = function() return true, "syntax is ok" end
 new_swap_token = function() return "current" end
 read_reload_marker = function() return marker end
+keep_reload_ticket = function() end
 clear_reload_marker = function(token) if marker == token then marker = nil end end
 get_variable = function() return "10s" end
 utils = { parse_duration = function() return 10000 end }
