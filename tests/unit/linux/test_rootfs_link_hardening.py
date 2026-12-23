@@ -162,3 +162,21 @@ def test_a_missing_config_dir_is_not_an_error(tmp_path):
     result = _chown_tree(tmp_path, "start.sh", tmp_path / "nope")
     assert result.returncode == 0, result.stdout + result.stderr
     assert re.search(r"done", result.stdout)
+
+
+@pytest.mark.parametrize("unclean", ["{}:", ":{}", "{}::/usr/bin", ".:{}", "{}:relative/bin"], ids=["trailing", "leading", "double", "dot", "relative"])
+@pytestmark_groups
+def test_an_empty_or_relative_path_entry_does_not_stop_the_chown(tmp_path, unclean):
+    """find refuses -execdir on such a PATH: the package install stopped half configured. A `chown` in the current directory never runs."""
+    tree, _ = _tree(tmp_path)
+    (tmp_path / "chown").write_text(f"#!/bin/bash\ntouch {tmp_path}/planted-ran\n")
+    (tmp_path / "chown").chmod(0o755)
+    path = unclean.format(f"{_shim(tmp_path)}:/usr/bin:/bin")
+    program = f'cd {tmp_path}\nsource {SAFE_FS}\nbefore=$PATH\nbw_chown_tree nginx:nginx {tree} || exit 1\n[ "$PATH" = "$before" ]\n'
+
+    result = bash(program, env={"PATH": path, "BW_TEST_GROUP": str(TARGET_GROUPS[0])})
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert not (tmp_path / "planted-ran").exists()
+    for entry in (tree, tree / "sub", tree / "nginx.conf", tree / "sub/site.conf"):
+        assert entry.stat().st_gid == TARGET_GROUPS[0], entry
