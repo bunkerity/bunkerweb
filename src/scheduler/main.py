@@ -1742,8 +1742,47 @@ if __name__ == "__main__":
             errors = 0
             _gc_counter = 0
             changes = {}  # a SIGHUP rescan leaves the loop before the first read
-            while RUN and not NEED_RELOAD:
+            while RUN:
                 try:
+                    # Inside the try: the API can answer 503 while the change is read. The flags stay, the next tick retries.
+                    if NEED_RELOAD:
+                        APPLYING_CHANGES.set()
+                        LOGGER.debug(f"Changes: {changes}")
+
+                        if CONFIGS_NEED_GENERATION:
+                            generate_custom_configs(API_CLIENT.get_custom_configs())
+
+                        if PLUGINS_NEED_GENERATION:
+                            generate_external_plugins()
+                            SCHEDULER.update_jobs()
+
+                        if PRO_PLUGINS_NEED_GENERATION:
+                            generate_external_plugins(PRO_PLUGINS_PATH)
+                            SCHEDULER.update_jobs()
+
+                        if CONFIG_NEED_GENERATION:
+                            new_env = API_CLIENT.get_config()
+                            _strip_bootstrap_env(new_env)
+                            if env.get("API_HTTP_PORT", "5000") != new_env.get("API_HTTP_PORT", "5000") or env.get("API_SERVER_NAME", "bwapi") != new_env.get(
+                                "API_SERVER_NAME", "bwapi"
+                            ):
+                                err = API_CLIENT.update_instance_endpoints(
+                                    API_CLIENT.get_instances(),
+                                    int(new_env.get("API_HTTP_PORT", "5000")),
+                                    new_env.get("API_SERVER_NAME", "bwapi"),
+                                )
+                                if err:
+                                    LOGGER.error(f"Couldn't update instances: {err}")
+                            env = new_env
+                            tz = getenv("TZ")
+                            if tz:
+                                env["TZ"] = tz
+
+                        # After the reads above, which can fail and be tried again: dispatched once.
+                        if CERTIFICATES_NEED_DEPLOYMENT:
+                            SCHEDULER.run_single("deploy-certificates")
+                        break
+
                     # SIGHUP: re-read /etc/bunkerweb/configs before the folder gets regenerated
                     # from the database, otherwise a manual edit is reverted on every reload.
                     if rescan_configs_on_reload():
@@ -1887,6 +1926,7 @@ if __name__ == "__main__":
                         LOGGER.error(f"An error occurred when executing the scheduler : {format_exc()}")
                         stop(1)
                     errors += 1
+                    APPLYING_CHANGES.clear()  # nothing is being applied while we wait: a stop must not wait for it
                     sleep(5)
                 else:
                     # Consecutive failures, not failures ever. Without this the counter only
@@ -1895,42 +1935,6 @@ if __name__ == "__main__":
                     # to a scheduler that exits and, with no restart policy on the shipped
                     # stacks, never comes back.
                     errors = 0
-
-            if NEED_RELOAD:
-                APPLYING_CHANGES.set()
-                LOGGER.debug(f"Changes: {changes}")
-
-                if CERTIFICATES_NEED_DEPLOYMENT:
-                    SCHEDULER.run_single("deploy-certificates")
-
-                if CONFIGS_NEED_GENERATION:
-                    generate_custom_configs(API_CLIENT.get_custom_configs())
-
-                if PLUGINS_NEED_GENERATION:
-                    generate_external_plugins()
-                    SCHEDULER.update_jobs()
-
-                if PRO_PLUGINS_NEED_GENERATION:
-                    generate_external_plugins(PRO_PLUGINS_PATH)
-                    SCHEDULER.update_jobs()
-
-                if CONFIG_NEED_GENERATION:
-                    old_env = env.copy()
-                    env = API_CLIENT.get_config()
-                    _strip_bootstrap_env(env)
-                    if old_env.get("API_HTTP_PORT", "5000") != env.get("API_HTTP_PORT", "5000") or old_env.get("API_SERVER_NAME", "bwapi") != env.get(
-                        "API_SERVER_NAME", "bwapi"
-                    ):
-                        err = API_CLIENT.update_instance_endpoints(
-                            API_CLIENT.get_instances(),
-                            int(env.get("API_HTTP_PORT", "5000")),
-                            env.get("API_SERVER_NAME", "bwapi"),
-                        )
-                        if err:
-                            LOGGER.error(f"Couldn't update instances: {err}")
-                    tz = getenv("TZ")
-                    if tz:
-                        env["TZ"] = tz
 
     except:
         LOGGER.error(f"Exception while executing scheduler : {format_exc()}")

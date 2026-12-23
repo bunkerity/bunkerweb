@@ -115,33 +115,37 @@ def _run(scheduler_main, tmp_path, api, **overrides):
     def _stop(status):
         raise _Stopped(status)
 
-    namespace = dict(vars(scheduler_main)) | {
-        "API_CLIENT": api,
-        "SCHEDULER": _Scheduler(),
-        "LOGGER": _Logger(),
-        "APPLYING_CHANGES": Event(),
-        "DB_LOCK_FILE": tmp_path / "db.lock",
-        "RUN": True,
-        "FIRST_START": False,
-        "NEED_RELOAD": False,
-        "RUN_JOBS_ONCE": False,
-        "CONFIG_NEED_GENERATION": False,
-        "CONFIGS_NEED_GENERATION": False,
-        "PLUGINS_NEED_GENERATION": False,
-        "PRO_PLUGINS_NEED_GENERATION": False,
-        "CERTIFICATES_NEED_DEPLOYMENT": False,
-        "changed_plugins": [],
-        "old_changes": {},
-        "last_dispatch": None,
-        "env": {},
-        "sleep": lambda seconds: None,
-        "run_pending": lambda: None,
-        "collect": lambda: None,
-        "stop": _stop,
-        "rescan_configs_on_reload": lambda: False,
-        "generate_custom_configs": lambda configs: written.append(configs),
-        "generate_external_plugins": lambda *args: written.append("plugins"),
-    } | overrides
+    namespace = (
+        dict(vars(scheduler_main))
+        | {
+            "API_CLIENT": api,
+            "SCHEDULER": _Scheduler(),
+            "LOGGER": _Logger(),
+            "APPLYING_CHANGES": Event(),
+            "DB_LOCK_FILE": tmp_path / "db.lock",
+            "RUN": True,
+            "FIRST_START": False,
+            "NEED_RELOAD": False,
+            "RUN_JOBS_ONCE": False,
+            "CONFIG_NEED_GENERATION": False,
+            "CONFIGS_NEED_GENERATION": False,
+            "PLUGINS_NEED_GENERATION": False,
+            "PRO_PLUGINS_NEED_GENERATION": False,
+            "CERTIFICATES_NEED_DEPLOYMENT": False,
+            "changed_plugins": [],
+            "old_changes": {},
+            "last_dispatch": None,
+            "env": {},
+            "sleep": lambda seconds: None,
+            "run_pending": lambda: None,
+            "collect": lambda: None,
+            "stop": _stop,
+            "rescan_configs_on_reload": lambda: False,
+            "generate_custom_configs": lambda configs: written.append(configs),
+            "generate_external_plugins": lambda *args: written.append("plugins"),
+        }
+        | overrides
+    )
     source = "for _pass in (0,):\n" + "\n".join("    " + line for line in _loop_source().splitlines())
     exec(compile(source, str(_MAIN_PATH), "exec"), namespace)
     namespace["written"] = written
@@ -154,3 +158,30 @@ def test_a_sighup_during_start_up_reaches_the_rebuild(scheduler_main, tmp_path):
     result = _run(scheduler_main, tmp_path, _Api(IDLE), rescan_configs_on_reload=lambda: next(rescans, False))
 
     assert result["written"] == [["a config"]]
+
+
+@pytest.mark.parametrize("failing", ["get_custom_configs", "get_config"])
+def test_a_503_while_a_change_is_read_is_retried(scheduler_main, tmp_path, failing):
+    changed = IDLE | {"custom_configs_changed": True, "last_custom_configs_change": "t1"}
+
+    result = _run(scheduler_main, tmp_path, _Api(changed, {failing: 2}))
+
+    assert result["written"][-1] == ["a config"]
+    assert result["NEED_RELOAD"] and result["CONFIG_NEED_GENERATION"], "the change must still be dispatched"
+
+
+def test_an_endpoint_change_survives_a_503_on_the_instance_list(scheduler_main, tmp_path):
+    changed = IDLE | {"custom_configs_changed": True, "last_custom_configs_change": "t1"}
+    api = _Api(changed, {"get_instances": 1}, config={"API_HTTP_PORT": "6000"})
+
+    result = _run(scheduler_main, tmp_path, api)
+
+    assert api.endpoint_updates == [(6000, "bwapi")]
+    assert result["env"]["API_HTTP_PORT"] == "6000"
+
+
+def test_an_api_that_stays_down_still_stops_the_scheduler(scheduler_main, tmp_path):
+    changed = IDLE | {"custom_configs_changed": True, "last_custom_configs_change": "t1"}
+
+    with pytest.raises(_Stopped):
+        _run(scheduler_main, tmp_path, _Api(changed, {"get_custom_configs": 100}))
