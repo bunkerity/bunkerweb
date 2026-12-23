@@ -77,6 +77,9 @@ def test_a_known_template_is_saved(real_db):
 @pytest.mark.parametrize("method", ["manual", "wizard"])
 def test_a_known_template_is_accepted_by_the_real_save_under_any_method(real_db, method):
     """The call with ``refuse_unknown_templates=True`` goes through for a method the database used to leave unchecked."""
-    response = _put(method, KNOWN)
+    # A whole-configuration save, so it names the seeded services: without SERVER_NAME it is refused as a wipe.
+    config = {"SERVER_NAME": " ".join(service["id"] for service in real_db.get_services()), "USE_TEMPLATE": KNOWN}
+    response = ROUTER.save_config(schemas.SaveConfigRequest(config=config, method=method), SHARED_BEARER)
 
     assert response.status_code == 200, response.content
+    assert _stored_template(real_db) == KNOWN

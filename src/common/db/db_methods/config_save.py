@@ -38,6 +38,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError, ProgrammingError
 
 from .common import (
     EDITABLE_METHODS,
+    SAVE_REFUSAL_PREFIX,
     STALE_CONFIG_ERROR,
     DatabaseMixinBase,
     canonicalize_setting_value,
@@ -818,9 +819,8 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
             if ret_changed_services:
                 changed_services = True
             if refused:
-                # Scheduler 100%-wipe data-loss guard tripped — abort with the
-                # plugins collected so far, exactly like the original early return.
-                return changed_plugins
+                # Scheduler 100%-wipe data-loss guard tripped. A sentence, never a set: every caller reads a set as success.
+                return refused
 
             (
                 refused,
@@ -839,9 +839,8 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
             if ret_service_template_change:
                 service_template_change = True
             if refused:
-                # ui/api whole-service-wipe data-loss guard tripped — abort with the
-                # plugins collected so far, exactly like the original early return.
-                return changed_plugins
+                # ui/api whole-service-wipe data-loss guard tripped.
+                return refused
 
             if config:
                 config.pop("DATABASE_URI", None)
@@ -862,9 +861,9 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                     if ret_service_template_change:
                         service_template_change = True
                     if refused:
-                        # Empty-SERVER_NAME data-loss guards tripped — abort with the
-                        # plugins collected so far, exactly like the original early returns.
-                        return changed_plugins
+                        # Empty-SERVER_NAME data-loss guards tripped. The autoconf one stays a set (``True``): the controller
+                        # retries a refused save for as long as the foreign service exists.
+                        return refused if isinstance(refused, str) else changed_plugins
                     ctx.drafts = drafts
 
                 if not skip_service_management and config.get("MULTISITE", "no") == "yes":
@@ -880,16 +879,16 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                     # It is not side-effect free -- it writes the shared `db_ids` dict from the pool
                     # threads (see `_sc_process_service`) -- but that is a plain dict, not a session.
                     with ThreadPoolExecutor() as executor:
-                        futures = [
+                        futures = {
                             executor.submit(
                                 self._sc_process_service,
                                 ctx,
                                 service_name,
                                 service_config,
                                 db_ids,
-                            )
+                            ): service_name
                             for service_name, service_config in service_configs.items()
-                        ]
+                        }
 
                         # Global settings stay in THIS thread while the services run. `session` is
                         # the `scoped_session` registry, so touching it from a pool thread hands
@@ -907,7 +906,10 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                             try:
                                 results.append(future.result())
                             except Exception as e:
-                                self.logger.error(f"Thread raised an exception: {e}")
+                                # Committing the other services would answer success for a save that lost this one.
+                                error = f"An error occurred while saving the settings of service {futures[future]}, nothing was written: {e}"
+                                self.logger.error(error)
+                                return error
 
                     for (
                         ret_to_put,
@@ -1272,13 +1274,12 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
             drafted_service_ids = {row.id for row in existing_autoconf_services if row.id not in incoming_service_ids}
         return drafted_service_ids
 
-    def _sc_cleanup_global_settings(self, session, ctx: _SaveConfigContext, changed_plugins: Set[str]) -> Tuple[bool, List[Any], bool]:
+    def _sc_cleanup_global_settings(self, session, ctx: _SaveConfigContext, changed_plugins: Set[str]) -> Tuple[str, List[Any], bool]:
         """save_config phase: global settings cleanup collection.
 
         Returns ``(refused, global_settings_to_delete, changed_services)``.
-        ``refused`` is True when the scheduler 100%-wipe data-loss guard trips;
-        save_config must then return ``changed_plugins`` unchanged (the original
-        early return). Mutates ``changed_plugins`` in place, like the original.
+        ``refused`` is the refusal sentence when the scheduler 100%-wipe data-loss guard trips (else ``""``);
+        save_config must then return it. Mutates ``changed_plugins`` in place.
         """
         changed_services = False
 
@@ -1347,9 +1348,13 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                 f"This almost always indicates a transient variables.env or environment race at scheduler "
                 f"startup. Aborting save_config to prevent data loss."
             )
-            return True, global_settings_to_delete, changed_services
+            return (
+                f"{SAVE_REFUSAL_PREFIX}it would delete all {global_method_total} global settings declared by the scheduler",
+                global_settings_to_delete,
+                changed_services,
+            )
 
-        return False, global_settings_to_delete, changed_services
+        return "", global_settings_to_delete, changed_services
 
     def _sc_cleanup_service_settings(
         self,
@@ -1358,13 +1363,12 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
         skip_service_management: bool,
         drafted_service_ids: Set[str],
         changed_plugins: Set[str],
-    ) -> Tuple[bool, List[Any], bool, bool]:
+    ) -> Tuple[str, List[Any], bool, bool]:
         """save_config phase: per-service settings cleanup collection.
 
         Returns ``(refused, service_settings_to_delete, changed_services, service_template_change)``.
-        ``refused`` is True when the ui/api whole-service-wipe data-loss guard trips;
-        save_config must then return ``changed_plugins`` unchanged (the original
-        early return). Mutates ``changed_plugins`` in place, like the original.
+        ``refused`` is the refusal sentence when the ui/api whole-service-wipe data-loss guard trips (else ``""``);
+        save_config must then return it. Mutates ``changed_plugins`` in place.
         """
         changed_services = False
         service_template_change = False
@@ -1467,14 +1471,14 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                     f"Aborting save_config to prevent data loss."
                 )
                 return (
-                    True,
+                    f"{SAVE_REFUSAL_PREFIX}it would delete every {ctx.method} setting of the service(s) {', '.join(refused_service_ids)}, still in SERVER_NAME",
                     service_settings_to_delete,
                     changed_services,
                     service_template_change,
                 )
 
         return (
-            False,
+            "",
             service_settings_to_delete,
             changed_services,
             service_template_change,
@@ -1491,9 +1495,8 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
         """save_config phase: SERVER_NAME service reconciliation (add/draftify/delete).
 
         Returns ``(refused, services, db_ids, drafts, changed_services, service_template_change)``.
-        ``refused`` is True when one of the empty-SERVER_NAME data-loss guards trips;
-        save_config must then return ``changed_plugins`` unchanged (the original
-        early returns). Appends to ``to_put``/``to_update`` in place, like the original.
+        ``refused`` is set when one of the empty-SERVER_NAME data-loss guards trips: the refusal sentence, which
+        save_config returns, or ``True`` for the autoconf guard, where it returns ``changed_plugins``. Appends to ``to_put``/``to_update`` in place, like the original.
         """
         changed_services = False
         service_template_change = False
@@ -1571,7 +1574,7 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                         "skipping entire config save to prevent data loss"
                     )
                     return (
-                        True,
+                        f"{SAVE_REFUSAL_PREFIX}SERVER_NAME is missing and {len(method_services)} services exist",
                         services,
                         db_ids,
                         set(),

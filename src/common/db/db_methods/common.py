@@ -132,6 +132,8 @@ LOCK_REFUSAL_MESSAGES = frozenset({LOCATION_LOCK_ERROR, RESOURCE_LOCK_ERROR, SER
 # Not a lock refusal (no lock was refused, the set above stays the four lock sentences): ``save_config`` returns it, never raises it, when the
 # ``config_token`` it was given no longer matches the stored configuration. Nothing was written and the caller may reload and send it again.
 STALE_CONFIG_ERROR = "The configuration was modified by another change while this one was being prepared, nothing was saved. Reload it and try again"
+# How a sentence of ``save_config``'s data-loss guards starts: the request is refused and nothing was written.
+SAVE_REFUSAL_PREFIX = "Refused to save, nothing was written: "
 
 
 class LockRefused(Exception):

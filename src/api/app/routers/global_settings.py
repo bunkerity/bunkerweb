@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
 
 from antibot_settings import antibot_refusals_for, drops_antibot_settings, own_stored_config, touches_antibot  # type: ignore
-from db_methods.common import STALE_CONFIG_ERROR  # type: ignore
+from db_methods.common import SAVE_REFUSAL_PREFIX, STALE_CONFIG_ERROR  # type: ignore
 from ports import HTTP_PORT_SETTING  # type: ignore
 from service_prefix import new_service_prefix_conflicts  # type: ignore
 
@@ -353,7 +353,7 @@ def save_config(req: SaveConfigRequest, request: Request) -> JSONResponse:
         # The database's own refusal of an unknown template (raised under the lock) is the same 400 as the pre-save check.
         code = (
             LOCK_REFUSAL_STATUS
-            if is_lock_refusal(ret) or ret == STALE_CONFIG_ERROR
+            if is_lock_refusal(ret) or ret == STALE_CONFIG_ERROR or ret.startswith(SAVE_REFUSAL_PREFIX)
             else 400 if any(hint in ret.lower() for hint in ("read-only", "resource group", "unknown template")) else 500
         )
         return JSONResponse(status_code=code, content={"status": "error", "message": ret})

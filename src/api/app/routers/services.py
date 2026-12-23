@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
 
 from antibot_settings import antibot_refusals_for  # type: ignore
-from db_methods.common import EDITABLE_METHODS, STALE_CONFIG_ERROR  # type: ignore
+from db_methods.common import EDITABLE_METHODS, SAVE_REFUSAL_PREFIX, STALE_CONFIG_ERROR  # type: ignore
 from default_server import (  # type: ignore
     DEFAULT_SERVER_ID,
     DEFAULT_SERVER_RESERVED_MESSAGE,
@@ -357,7 +357,11 @@ def _persist_config(config: Dict[str, Any], token: Optional[str] = None, method:
     if isinstance(ret, str):
         if ret == STALE_CONFIG_ERROR:
             raise _StaleSave(ret)
-        code = LOCK_REFUSAL_STATUS if is_lock_refusal(ret) else 400 if ("read-only" in ret or "already exists" in ret or "doesn't exist" in ret) else 500
+        code = (
+            LOCK_REFUSAL_STATUS
+            if is_lock_refusal(ret)
+            else 409 if ret.startswith(SAVE_REFUSAL_PREFIX) else 400 if ("read-only" in ret or "already exists" in ret or "doesn't exist" in ret) else 500
+        )
         return JSONResponse(status_code=code, content={"status": "error", "message": ret})
     return JSONResponse(status_code=200, content={"status": "success", "changed_plugins": sorted(list(ret))})
 
