@@ -235,3 +235,103 @@ def test_patch_service_blanking_its_own_key_is_refused(seeded):
     _store(seeded, _config((APP, {"USE_ANTIBOT": "hcaptcha", "ANTIBOT_HCAPTCHA_SITEKEY": "mine", "ANTIBOT_HCAPTCHA_SECRET": "s"})))
 
     _refused(_patch_service(APP, {"ANTIBOT_HCAPTCHA_SITEKEY": ""}))
+
+
+# --- a save that names no provider, while another component's row keeps one ---------------
+
+
+def _scheduler_provider(db, **service_extra):
+    """``app`` and its ``USE_ANTIBOT=hcaptcha`` owned by the scheduler, the global keys added from the UI."""
+    app = (APP, {"USE_ANTIBOT": "hcaptcha", **service_extra})
+    _store(db, _config(app), method="scheduler")
+    _store(db, _config(app, **GLOBAL_KEYS))
+    assert _stored_globals(db)["ANTIBOT_HCAPTCHA_SECRET"] == ("secret", "ui")
+
+
+@pytest.mark.parametrize("kept", [{}, {"ANTIBOT_HCAPTCHA_SITEKEY": "site"}], ids=["drops-both", "drops-one"])
+def test_put_naming_no_provider_that_drops_a_key_another_components_service_needs_is_refused(seeded, kept):
+    _scheduler_provider(seeded)
+    before = _stored_globals(seeded)
+
+    _refused(_put(_config((APP, {}), **kept)))
+
+    assert _stored_globals(seeded) == before
+
+
+def test_put_that_does_not_list_the_other_components_service_is_refused_too(seeded):
+    """A service the save cannot remove stays online, listed by the payload or not."""
+    _scheduler_provider(seeded)
+    _store(seeded, _config((APP, {"USE_ANTIBOT": "hcaptcha"}), (OTHER, {}), **GLOBAL_KEYS))
+
+    _refused(_put(_config((OTHER, {}))))
+
+
+def test_put_naming_no_provider_under_another_components_global_provider_is_refused(seeded):
+    _store(seeded, _config((APP, {}), USE_ANTIBOT="hcaptcha"), method="scheduler")
+    _store(seeded, _config((APP, {}), USE_ANTIBOT="hcaptcha", **GLOBAL_KEYS))
+
+    _refused(_put(_config((APP, {}))))
+
+
+def test_put_naming_no_provider_that_keeps_the_keys_saves(seeded):
+    _scheduler_provider(seeded)
+
+    assert _put(_config((APP, {}), **GLOBAL_KEYS)).status_code == 200
+
+
+def test_put_naming_no_provider_saves_when_the_other_component_also_owns_the_keys(seeded):
+    _store(seeded, _config((APP, {"USE_ANTIBOT": "hcaptcha"}), **GLOBAL_KEYS), method="scheduler")
+
+    assert _put(_config((APP, {}))).status_code == 200
+
+
+def test_put_naming_no_provider_saves_when_the_service_keeps_its_own_keys(seeded):
+    """The service's scheduler rows survive with the provider, so the global keys are not needed."""
+    _scheduler_provider(seeded, ANTIBOT_HCAPTCHA_SITEKEY="mine", ANTIBOT_HCAPTCHA_SECRET="mine-secret")
+
+    assert _put(_config((APP, {}))).status_code == 200
+
+
+def test_put_naming_no_provider_saves_when_the_provider_goes_with_the_save(seeded):
+    _hcaptcha_app(seeded, **GLOBAL_KEYS)
+
+    assert _put(_config((APP, {}))).status_code == 200
+
+
+def test_put_naming_no_provider_on_an_incomplete_configuration_saves(seeded):
+    _store(seeded, _config((APP, {"USE_ANTIBOT": "hcaptcha"})), method="scheduler")
+
+    assert _put(_config((APP, {}))).status_code == 200
+
+
+def test_put_naming_no_provider_for_another_components_draft_service_saves(seeded):
+    _scheduler_provider(seeded, IS_DRAFT="yes")
+
+    assert _put(_config((APP, {"IS_DRAFT": "yes"}))).status_code == 200
+
+
+def test_put_that_drops_no_antibot_key_reads_nothing_more(seeded, monkeypatch):
+    _store(seeded, _config((APP, {})))
+    reads = []
+    real = seeded.get_non_default_settings
+
+    def counted(*args, **kwargs):
+        reads.append(kwargs)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(seeded, "get_non_default_settings", counted)
+    monkeypatch.setattr(seeded, "get_setting_defaults", lambda *_a: pytest.fail("the gate read the database"))
+
+    assert _put(_config((APP, {}))).status_code == 200
+    # The one snapshot the route takes for its own checks (save_config reads with its own session).
+    assert [kwargs for kwargs in reads if kwargs.get("filtered_settings")] == []
+
+
+def test_put_naming_no_provider_does_not_judge_the_reserved_default_server(seeded):
+    """``antibot`` is not one of the default server's plugins: its row is not a service that could answer 403."""
+    _store(seeded, _config((APP, {"USE_ANTIBOT": "no"}), USE_ANTIBOT="hcaptcha"), method="scheduler")
+    _store(seeded, _config((APP, {"USE_ANTIBOT": "no"}), USE_ANTIBOT="hcaptcha", **GLOBAL_KEYS))
+    assert seeded.seed_default_server_service() == ""
+    assert "default-server" in [service["id"] for service in seeded.get_services()]
+
+    assert _put(_config((APP, {}))).status_code == 200

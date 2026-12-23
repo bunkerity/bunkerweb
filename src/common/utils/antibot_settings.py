@@ -9,6 +9,8 @@ is a saved service that answers 403 to everyone.
 
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Set
 
+from default_server import is_reserved_default_server  # type: ignore
+
 ANTIBOT_PROVIDERS = ("recaptcha", "hcaptcha", "turnstile", "mcaptcha", "capjs")
 
 ANTIBOT_SETTINGS = frozenset(
@@ -180,6 +182,49 @@ _EDITABLE_METHODS = frozenset({"ui", "api", "wizard"})
 _GLOBAL_READ = tuple(ANTIBOT_SETTINGS) + ("USE_TEMPLATE",)
 
 
+def _removable_methods(save_method: Optional[str]) -> Set[str]:
+    """The methods whose setting rows a full-replace save under ``save_method`` deletes when its payload omits them."""
+    if not save_method:
+        return set()
+    return set(_EDITABLE_METHODS) if save_method in _EDITABLE_METHODS else {save_method}
+
+
+def _is_gate_key(key: str) -> bool:
+    """A stored key the gate reads: a provider setting or a template selection, global or service-prefixed."""
+    return _is_antibot_key(key) or key == "USE_TEMPLATE" or key.endswith("_USE_TEMPLATE")
+
+
+def drops_antibot_settings(config: Mapping[str, Any], stored: Mapping[str, Any]) -> bool:
+    """Whether a full-replace payload omits a stored setting the gate reads.
+
+    Such a payload need not name a provider: the save may delete the key while another component's row keeps one.
+    """
+    return any(key not in config and _is_gate_key(key) for key in stored)
+
+
+def _with_surviving_rows(db, config: Mapping[str, Any], server_names: Sequence[str], save_method: str):
+    """``(config, server_names)`` with what a full-replace save cannot remove: another component's rows and services."""
+    removable = _removable_methods(save_method)
+    rows = db.get_non_default_settings(methods=True, with_drafts=True, filtered_settings=_GLOBAL_READ)
+    names = list(server_names)
+    for service in db.get_services(with_drafts=True):
+        # Deletion ownership of a service (``config_save._may_remove``) is narrower than that of its settings: no wizard.
+        owner = service.get("method")
+        # The reserved default server does not run ``antibot``.
+        if service["id"] in names or service.get("is_draft") or is_reserved_default_server(service):
+            continue
+        if owner != save_method and not {owner, save_method} <= {"ui", "api"}:
+            names.append(service["id"])
+    prefixes = tuple(f"{name}_" for name in names)
+    surviving = {
+        key: row["value"]
+        for key, row in rows.items()
+        # A global row under a service prefix is the read's copy of a global value, not a row of the service.
+        if _is_gate_key(key) and row.get("method") not in removable and not (row.get("global") is True and key.startswith(prefixes))
+    }
+    return {**surviving, **config, "SERVER_NAME": " ".join(names)}, names
+
+
 def own_stored_config(db) -> Dict[str, Any]:
     """The stored configuration as rows, without the copies a multisite read makes of the global values.
 
@@ -209,7 +254,7 @@ def _global_layers(db, save_method: Optional[str], draft_settings: Mapping[str, 
     declared = {key: "" if value is None else str(value) for key, value in db.get_setting_defaults(tuple(ANTIBOT_SETTINGS)).items()}
     rows = db.get_non_default_settings(global_only=True, methods=True, filtered_settings=_GLOBAL_READ)
     stored = {key: str(row["value"]) for key, row in rows.items() if key in _GLOBAL_READ and not row.get("is_draft")}
-    removable = (_EDITABLE_METHODS if save_method in _EDITABLE_METHODS else {save_method}) if save_method else set()
+    removable = _removable_methods(save_method)
     kept = {key: value for key, value in stored.items() if (draft_settings[key] is None if key in draft_settings else rows[key].get("method") not in removable)}
     return declared, stored, kept
 
@@ -237,6 +282,9 @@ def antibot_refusals_for(
     served, so they are not judged.
     """
     refusals: Dict[str, str] = {}
+    # A full-replace payload is not the whole result when the save cannot remove everything it leaves out.
+    if save_method and stored is not None and drops_antibot_settings(config, stored):
+        config, server_names = _with_surviving_rows(db, config, server_names, save_method)
     # The declared default of USE_ANTIBOT is "no", so a provider can only come from a USE_ANTIBOT value or
     # from a template layer: without either there is nothing to judge, and no database read to pay for.
     if not any(

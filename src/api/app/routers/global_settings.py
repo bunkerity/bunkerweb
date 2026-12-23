@@ -3,7 +3,7 @@ from typing import Any, Dict, List, Mapping, Optional, Tuple
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
 
-from antibot_settings import antibot_refusals_for, own_stored_config, touches_antibot  # type: ignore
+from antibot_settings import antibot_refusals_for, drops_antibot_settings, own_stored_config, touches_antibot  # type: ignore
 from db_methods.common import STALE_CONFIG_ERROR  # type: ignore
 from ports import HTTP_PORT_SETTING  # type: ignore
 from service_prefix import new_service_prefix_conflicts  # type: ignore
@@ -292,8 +292,9 @@ def save_config(req: SaveConfigRequest, request: Request) -> JSONResponse:
     # one added. Judged for the ids this save adds only, so a pair that already clashes keeps saving. Same split by
     # CALLER as the gates around it: autoconf's payload is the whole fleet, so one bad label is logged, not allowed to
     # refuse every other service.
+    stored_config = db.get_non_default_settings(methods=False, with_drafts=True) if server_names else {}
     if server_names:
-        stored_roster = str(db.get_non_default_settings(methods=False, with_drafts=True).get("SERVER_NAME", "") or "").split()
+        stored_roster = str(stored_config.get("SERVER_NAME", "") or "").split()
         if clashes := new_service_prefix_conflicts(stored_roster, server_names):
             # Two new ids that clash with each other are one pair, not two.
             pairs = {frozenset(pair): pair for pair in sorted(clashes.items(), reverse=True)}
@@ -307,10 +308,8 @@ def save_config(req: SaveConfigRequest, request: Request) -> JSONResponse:
     # visitor (antibot.lua denies it). Same split by CALLER as above, for the same reason: autoconf's payload
     # is the whole fleet, so one bad label is logged, not allowed to refuse every other service. Judged
     # against the stored configuration, so a service whose antibot settings this save leaves alone keeps saving.
-    if server_names and touches_antibot(req.config):
-        refusals = antibot_refusals_for(
-            db, req.config, server_names, db.get_non_default_settings(methods=False, with_drafts=True), req.draft_settings, save_method=req.method
-        )
+    if server_names and (touches_antibot(req.config) or drops_antibot_settings(req.config, stored_config)):
+        refusals = antibot_refusals_for(db, req.config, server_names, stored_config, req.draft_settings, save_method=req.method)
         if refusals:
             message = " ".join(refusals[name] for name in sorted(refusals))
             if autoconf_exemption:
