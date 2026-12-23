@@ -1,0 +1,37 @@
+CHANGELOG.md
+  s_9a8f2758796f40::t_1e9250b8435da2 445,602,618,644,652,677
+docs/de/plugins.md
+  s_5b998c9c30e78a::t_572e95dce3c4e4 75
+docs/es/plugins.md
+  s_5b998c9c30e78a::t_6318df30ca6fa8 75
+docs/fr/plugins.md
+  s_5b998c9c30e78a::t_be296f4ec490dc 75
+docs/plugins.md
+  s_5b998c9c30e78a::t_d9ffddf5a75d97 75
+docs/zh/plugins.md
+  s_5b998c9c30e78a::t_5226eead0429f2 75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b29cc0c4cb0e6eba433c1f3a7c71f5f97daaf6af",
+  "prompts": {},
+  "sessions": {
+    "s_5b998c9c30e78a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1d7b3e53-9b69-42b5-b56c-15de10428bca",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_9a8f2758796f40": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e0034fcb-10c6-4835-a48c-ce8d7308b935",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
