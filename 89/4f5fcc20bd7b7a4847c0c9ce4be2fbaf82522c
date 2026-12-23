@@ -1,0 +1,29 @@
+tests/unit/ui/test_ui_utils.py
+  s_9e159cb3548270::t_92c5b1f8caf649 89-104
+CHANGELOG.md
+  s_4673561a3bd783::t_035dd17b0fed38 86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "894f5fcc20bd7b7a4847c0c9ce4be2fbaf82522c",
+  "prompts": {},
+  "sessions": {
+    "s_4673561a3bd783": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2f88fc3b-1ffb-403e-b93c-64193d91e9d4",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_9e159cb3548270": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27ac9-baab-70f0-89d1-6ee4604a86ee",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
