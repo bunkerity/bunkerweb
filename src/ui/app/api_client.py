@@ -795,7 +795,8 @@ class ApiClient(BaseApiClient):
             payload["draft_settings"] = draft_settings
         if config_token is not None:
             payload["config_token"] = config_token
-        return self._put("/global_settings/config", json=payload)
+        # The token is spent by the write: sent again after a read timeout, the save that landed is answered 409.
+        return self._put("/global_settings/config", json=payload, retry=config_token is None)
 
     # ── Templates ───────────────────────────────────────────────────────
 

@@ -664,6 +664,7 @@
 - [BUGFIX] `ui`: the setup wizard stores the PRO license key and enables `MULTISITE`. The API refused both saves and nothing said so; a refused key is now reported.
 - [BUGFIX] `ui`: in the RAW editor, a draft that is removed or activated is saved even when another value of the same save is refused.
 - [BUGFIX] `ui`: custom configurations created by the setup wizard stay editable on the template page and in the RAW editor, and the copy of a service managed by autoconf no longer shows its numbered settings as locked.
+- [BUGFIX] `ui`: a configuration save that takes longer than 10 seconds is no longer sent a second time, which was answered "configuration changed" although the first one was saved.
 - [PERF] `ui`: the reports and bans tables no longer rebuild every tooltip on each draw, which also stops the reports table's memory growth, and restoring saved hidden columns measures the table once instead of once per column.
 - [PERF] `ui`: static assets and JSON replies are compressed with Brotli or gzip (never HTML pages), and the API gzips replies above 1 KiB.
 - [BUGFIX] `antibot`: the hCaptcha, Turnstile, mCaptcha, reCAPTCHA and Cap.js challenge pages show an accessible error message and a reload control when the provider script fails to load, errors or expires, instead of reloading the page on expiry.
