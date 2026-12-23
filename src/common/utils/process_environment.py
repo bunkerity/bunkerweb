@@ -10,7 +10,7 @@ from itertools import accumulate
 from typing import List, Mapping, Tuple
 
 # What was handed to libc. Never freed: C code may hold a pointer `getenv` returned, and libc itself never frees what `setenv` copied.
-# shortcut: grows by one environment per call. A worker child runs one job (`--max-tasks-per-child=1`); free old ones if a process ever loops on this.
+# shortcut: grows by one environment per call. A worker child runs one job (`--max-tasks-per-child=1`) and `bwcli` one command; free old ones if a process ever loops on this.
 _PUBLISHED: List[Tuple[ctypes.Array, ctypes.Array]] = []
 
 

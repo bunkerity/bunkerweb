@@ -32,6 +32,7 @@ from logger import getLogger  # type: ignore
 from common_utils import bytes_hash, get_integration, get_os_info, get_redis_client, handle_docker_secrets, parse_host  # type: ignore
 from env_file import parse_env_file  # type: ignore
 from ip_identity import normalize_ip  # type: ignore
+from process_environment import replace_environment  # type: ignore
 from redis_keys import ban_ip, is_cluster, unescape  # type: ignore
 from support_common import (  # type: ignore
     FILE_TAIL_CAP,
@@ -1627,8 +1628,8 @@ class CLI(ApiCaller):
             if extra_args:
                 plugin_env["CLI_EXTRA_ARGS"] = " ".join(extra_args)
 
-            environ.clear()
-            environ.update(plugin_env)
+            # In one step: written one by one, the 90,000 variables of 200 services cost 50 to 56 s per command (`process_environment`).
+            replace_environment(plugin_env)
 
             self.__logger.debug(f"Executing Python module {abs_command_path.as_posix()}")
             self.__logger.info(f"Executing {plugin_id}:{command} (Python module)")
@@ -1679,8 +1680,7 @@ class CLI(ApiCaller):
                 sys_argv[:] = old_argv
 
             # Restore original environment
-            environ.clear()
-            environ.update(old_env)
+            replace_environment(old_env)
 
             # Remove any paths we added to sys.path (in reverse order of addition)
             for p in reversed(added_paths):
