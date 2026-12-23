@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
 
 from antibot_settings import antibot_refusals_for  # type: ignore
-from db_methods.common import STALE_CONFIG_ERROR  # type: ignore
+from db_methods.common import EDITABLE_METHODS, STALE_CONFIG_ERROR  # type: ignore
 from default_server import (  # type: ignore
     DEFAULT_SERVER_ID,
     DEFAULT_SERVER_RESERVED_MESSAGE,
@@ -123,6 +123,15 @@ def _hide_secrets(db, conf: Dict[str, Any], service_writer: bool) -> Dict[str, A
 def _reserved_refusal() -> JSONResponse:
     """403, not 400: the request is well-formed, the operation is forbidden on this id."""
     return JSONResponse(status_code=403, content={"status": "error", "message": RESERVED_SERVICE_MESSAGE})
+
+
+def _foreign_owner_refusal(service: str, row: Optional[Dict[str, Any]]) -> Optional[JSONResponse]:
+    """409 when another method owns the row: ``save_config(method="api")`` would leave it as it is and answer success."""
+    owner = (row or {}).get("method")
+    if not owner or owner in EDITABLE_METHODS:
+        return None
+    message = f"Service {service} is managed by {owner} and cannot be changed this way through the API: change it where it is declared"
+    return JSONResponse(status_code=409, content={"status": "error", "message": message})
 
 
 def _declared_stream_ports(variables: Optional[Dict[str, Any]]) -> List[str]:
@@ -688,6 +697,9 @@ def delete_service(service: str) -> JSONResponse:
             return JSONResponse(status_code=code, content={"status": "error", "message": err})
         return JSONResponse(status_code=200, content={"status": "success", "changed_plugins": []})
 
+    if refusal := _foreign_owner_refusal(service, svc):
+        return refusal
+
     # Remove from server list
     conf["SERVER_NAME"] = " ".join([s for s in services_list if s != service])
     # Drop prefixed keys
@@ -741,6 +753,11 @@ def convert_service(
     services_list = (conf.get("SERVER_NAME", "") or "").split()
     if service not in services_list:
         return JSONResponse(status_code=400, content={"status": "error", "message": "No valid services to convert"})
+
+    if convert_to is not None and (convert_to == "draft") != (conf.get(f"{service}_IS_DRAFT") == "yes"):
+        row = next((item for item in get_db().get_services(with_drafts=True) if item.get("id") == service), None)
+        if refusal := _foreign_owner_refusal(service, row):
+            return refusal
 
     if mode == MODE_REDIRECT_ONLY:
         # Judged on the NON-DEFAULT snapshot, not on `conf`: `_full_config_snapshot` is already
