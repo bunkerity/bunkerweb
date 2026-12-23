@@ -20,7 +20,7 @@ IPV6_ONLY = 'LISTEN 0 4096 [::1]:443 [::]:* users:(("outbound-proxy",pid=1993,fd
 
 
 def _run(tmp_path, ss_output):
-    """Run the function with a fake `ss` (and a passthrough `sudo`) first on PATH."""
+    """Run the function with a fake `ss` and `docker` (and a passthrough `sudo`) first on PATH."""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     (tmp_path / "ss.out").write_text(ss_output, encoding="utf-8")
@@ -30,11 +30,17 @@ def _run(tmp_path, ss_output):
         encoding="utf-8",
     )
     (bin_dir / "sudo").write_text('#!/bin/sh\nshift\nexec "$@"\n', encoding="utf-8")
-    for name in ("ss", "sudo"):
+    (bin_dir / "docker").write_text(f'#!/bin/sh\necho "$@" >> "{tmp_path}/docker.args"\n', encoding="utf-8")
+    for name in ("ss", "sudo", "docker"):
         (bin_dir / name).chmod(0o755)
-    env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}"}
+    env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "TESTS_REDIS_PORT": "1"}
     return subprocess.run(
-        ["bash", "-c", "source tests/scripts/utils.sh; fail_if_port_443_held", "test", "linux", "core"], cwd=ROOT, env=env, capture_output=True, text=True
+        # `trap - EXIT`: utils.sh arms the stack teardown on source, which is not under test here
+        ["bash", "-c", "source tests/scripts/utils.sh; trap - EXIT; fail_if_port_443_held", "test", "linux", "core"],
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
     )
 
 
@@ -51,6 +57,13 @@ def test_free_port_our_own_docker_proxy_or_ipv6_only_listener_passes(tmp_path, o
     result = _run(tmp_path, output)
     assert result.returncode == 0
     assert result.stdout == ""
+
+
+def test_running_the_check_tears_no_stack_down(tmp_path):
+    """utils.sh arms a teardown when sourced, run on a non-zero exit: the held-port case ran `docker compose down -v` on the host."""
+    _run(tmp_path, OUTBOUND)
+    calls = tmp_path / "docker.args"
+    assert not calls.exists(), calls.read_text(encoding="utf-8")
 
 
 def test_wiring_in_start_and_wait():
