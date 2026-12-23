@@ -1,0 +1,45 @@
+CHANGELOG.md
+  s_9a8f2758796f40::t_85bb04de06ad03 96
+docs/advanced.md
+  s_9a8f2758796f40::t_99ae0b382e5be4 1590-1597
+docs/de/advanced.md
+  s_9a8f2758796f40::t_ab934d20aa0273 1589-1596
+docs/es/advanced.md
+  s_9a8f2758796f40::t_bd0c07b9ceb921 1589-1596
+docs/fr/advanced.md
+  s_9a8f2758796f40::t_2017b3aef102ef 1588-1595
+docs/zh/advanced.md
+  s_9a8f2758796f40::t_93fc59b9103b70 1587-1594
+src/deps/deps.json
+  s_e507c0ff256f75::t_0c70c195624341 256
+src/deps/misc/modsecurity-nginx-reload-memory.patch
+  s_e507c0ff256f75::t_a0d3cdcac2259c 1-49
+src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_module.c
+  s_e507c0ff256f75::t_fcc0dfc3936d84 28-30,1283-1293,1305-1316
+tests/unit/deps/test_modsecurity_bump.py
+  s_e507c0ff256f75::t_9c940bb1fff53b 65-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c41b46814f8287522a07d7d06ab673e929f7826a",
+  "prompts": {},
+  "sessions": {
+    "s_9a8f2758796f40": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e0034fcb-10c6-4835-a48c-ce8d7308b935",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e507c0ff256f75": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9ea1df6f-920d-45b7-be1c-e42370220d37",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
