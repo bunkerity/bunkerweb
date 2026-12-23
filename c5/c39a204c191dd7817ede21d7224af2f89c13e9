@@ -1,0 +1,18 @@
+CHANGELOG.md
+  h_a33a1e80933106 52-55
+src/common/db/Database.py
+  h_a33a1e80933106 298-304,326-329,2133-2150,3005-3135,3146,3174-3176,3233-3236,3256,3265,3287,3316-3332,3483-3505,4134,4231-4233,4299,4346-4347,4367-4369,4445,4447-4448,4451-4452,4481-4483,4498-4519,4573
+tests/unit/db/test_template_precedence.py
+  h_a33a1e80933106 1-604
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c5c39a204c191dd7817ede21d7224af2f89c13e9",
+  "prompts": {},
+  "humans": {
+    "h_a33a1e80933106": {
+      "author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
