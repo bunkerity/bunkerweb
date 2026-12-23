@@ -92,7 +92,7 @@ try:
 
     if not latest_release:
         # 2, not 1: in the job contract 1 means "changed, ship the cache and reload the fleet"
-        # (src/worker/tasks.py:426), and `success = ret in (0, 1)` (:398) would also record this
+        # (`CHANGED_CODES` in src/worker/tasks.py), and `SUCCESS_CODES` would also record this
         # failure as a success. A failure must do neither.
         status = 2
         LOGGER.error("Failed to fetch latest release information")

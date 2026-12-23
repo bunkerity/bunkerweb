@@ -629,12 +629,9 @@ class Job:
 
                     # Another job's in-flight atomic write lives here and is not in
                     # plugin_cache_files, so this sweep used to delete it out from under the writer.
-                    # This guard covers the sweep only. `_materialize_caches` in push-configs still
-                    # rmtree()s the directory of every `folder:`/`.tgz` row, and only the Let's
-                    # Encrypt tree takes a cross-process lock for it (letsencrypt_consistency.py),
-                    # so a job writing into another such tree can still lose its work. A marker
-                    # cannot defend against rmtree; closing that needs the same flock extended to
-                    # every folder row.
+                    # This guard covers the sweep only. `_materialize_caches` in push-configs swaps the whole directory of every
+                    # `folder:`/`.tgz` row, and only the Let's Encrypt tree takes a lock of its own for it (letsencrypt_consistency.py),
+                    # so a job writing into another such tree can still lose its work.
                     # `_write_atomic` retries three times, which is exactly how many times the
                     # temporary vanished, so the write failed and the instance silently lost the
                     # file -- seen live as "Failed to materialize cache 'asn.mmdb'" while geoip-asn

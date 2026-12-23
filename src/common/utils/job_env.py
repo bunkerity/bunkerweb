@@ -14,9 +14,9 @@ from typing import Any, Dict, Mapping, NamedTuple, Optional, Tuple, Union
 
 from common_utils import parse_duration_int  # type: ignore
 
-# The longest read budget a reload is given, whatever the setting or the fleet. The worker holds the reload lease (`RELOAD_LOCK_TTL`, 300 s)
-# for the push (5 + 120 + 5 s, `folder_push_timeout`'s own cap) and the reload that follows it: 130 + 120 = 250 s keeps the lease alive,
-# which `tests/unit/worker/test_cache_push_timeout.py` pins. It is also the cap `folder_push_timeout` puts on a value derived from the fleet.
+# The longest read budget a reload is given, whatever the setting or the fleet, and the cap `folder_push_timeout` puts on a value derived
+# from the fleet. A push (5 + 120 + 5 s) and its reload then stay under the reload lease (`RELOAD_LOCK_TTL`, 300 s, which `ReloadLease`
+# also renews), as `tests/unit/worker/test_cache_push_timeout.py` pins.
 MAX_RELOAD_READ_TIMEOUT = 120
 
 

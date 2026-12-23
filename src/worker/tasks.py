@@ -273,7 +273,7 @@ CACHE_DIR = "/var/cache/bunkerweb"
 RELOAD_LOCK_KEY = "bw:reload_pending"
 RELOAD_DIRTY_KEY = "bw:reload_dirty"
 # push-configs' own lease, held for its WHOLE run -- render, push, reload (its LOCK_KEY,
-# src/common/core/jobs/jobs/push-configs.py:70). Read here, never written: it is the only signal a
+# src/common/core/jobs/jobs/push-configs.py). Read here, never written: it is the only signal a
 # job's reload has that a push is rewriting the configuration tree underneath it. Kept pinned to
 # the job's literal by tests/unit/worker/test_reload_defers_to_push_in_flight.py, because a rename
 # on either side would disarm the guard below in silence.
@@ -297,7 +297,7 @@ RELOAD_OWED_KEY = "bw:reload_owed"
 # marks nobody down -- and `send_files` gzip-tars the WHOLE cache tree per attempt, so retrying at
 # full rate against one stuck instance (send_to_apis is all-or-nothing) pins the storm on the entire
 # fleet. Same shape, same numbers and same "this needs an operator" escalation as the scheduler's
-# LOADING_FAST_RETRIES / *_SLOW_RETRY_EVERY pair (scheduler/main.py:569-583, :639-646). The debt is
+# LOADING_FAST_RETRIES / *_SLOW_RETRY_EVERY pair (scheduler/main.py). The debt is
 # kept in the broker until a push settles it -- dropping it would be the silent loss this whole
 # change exists to close -- only retried slowly.
 #
@@ -333,15 +333,8 @@ SUCCESS_CODES = (0, 1)
 CHANGED_CODES = (1, 3)
 # The reason of a failed run for which nothing safe to show is known (the executor kept none): the details are in the worker log.
 JOB_FAILED_NO_REASON = "The job failed without a recorded reason; the worker log has the details"
-# Long enough to cover a push plus a reload with configuration testing on a slow instance. The
-# holder deletes the key when it is done, so this only matters when a worker dies mid-reload.
-# DEV-2b3 (port of dev 462c1e851): the push read budget is no longer flat -- `folder_push_timeout`
-# grants up to 120 s on a large fleet, so 60 s could expire while the holder was still uploading.
-# A second child would then take the lock and push concurrently, which is exactly the contention
-# this lock exists to prevent. 300 covers connect + 120 s push + connect + 30 s reload with room to
-# spare. It does NOT cover the worst case once dev `7a6bf2c70`/`32a2985ab` (rows 20/22) land and the
-# 503 retry becomes reachable (3 attempts x 125 s); closing that wants the holder to renew the key
-# each round rather than a larger constant -- see report-DEV-2b3.md, PO question 4.
+# Long enough to cover a push plus a reload with configuration testing on a slow instance. The holder renews it while it works
+# (`ReloadLease`) and releases it when it is done, so this only matters when a worker dies mid-reload.
 RELOAD_LOCK_TTL = 300
 # A job that finishes while the holder is pushing gets picked up by the next round. Bounded so a
 # steady stream of jobs cannot pin one worker child in here forever -- whatever is left dirty is
