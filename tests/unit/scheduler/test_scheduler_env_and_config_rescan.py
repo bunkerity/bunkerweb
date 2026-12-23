@@ -209,7 +209,9 @@ def rescan(scheduler_main, tmp_path, monkeypatch):
             return scheduler_main.generate_custom_configs(configs, original_path=original_path)
 
         namespace = dict(vars(scheduler_main))
-        namespace.update({"API_CLIENT": api, "LOGGER": Mock(), "CUSTOM_CONFIGS_PATH": configs_path, "generate_custom_configs": _generate})
+        namespace.update(
+            {"API_CLIENT": api, "LOGGER": Mock(), "CUSTOM_CONFIGS_PATH": configs_path, "generate_custom_configs": _generate, "scheduler_first_start": False}
+        )
         exec(compile(_check_configs_changes_source(), str(_MAIN_PATH), "exec"), namespace)  # noqa: S102
         changes = namespace["check_configs_changes"](generate=generate)
         return SimpleNamespace(changes=changes, api=api, generated=generated, edit=edit, logger=namespace["LOGGER"])

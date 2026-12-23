@@ -47,6 +47,10 @@ The manifest is advisory, never load-bearing: missing, unreadable or malformed m
 unknown, and an unknown history reports **no** drift at all -- a fresh install, an upgrade and a
 recreated container therefore behave exactly as they did before, and the first projection lays the
 manifest down.
+
+The manifest also lists, under ``from_database``, the files written from rows that are not ``manual``. The scheduler's
+scan needs it: an unchanged one that no longer has a row was deleted by the user, where a `manual` file without a row
+is one the database has lost. A manifest without the list says nothing about either.
 """
 
 from contextlib import suppress
@@ -239,6 +243,29 @@ def is_as_written(root: Union[Path, str], file: Path, projection: Optional[Dict[
     return written is not None and written == _short(file.read_bytes())
 
 
+def _read_manifest(path: Optional[Union[Path, str]]) -> Dict[str, Any]:
+    try:
+        data = json_loads(Path(path or PROJECTION_STATE_PATH).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def read_database_files(path: Optional[Union[Path, str]] = None) -> Set[str]:
+    """The files the manifest says were written from rows that are not `manual`."""
+    files = _read_manifest(path).get("from_database")
+    return {str(file) for file in files} if isinstance(files, list) else set()
+
+
+def forget_projection(path: Optional[Union[Path, str]] = None) -> None:
+    """Remove the manifest: the database it was written from is not the one in use, so it says nothing about the files."""
+    Path(path or PROJECTION_STATE_PATH).unlink(missing_ok=True)
+
+
+def _database_files(root: Path, configs: Iterable[Dict[str, Any]]) -> Set[str]:
+    return {custom_config_path(root, config).relative_to(root).as_posix() for config in configs if config.get("method") != "manual"}
+
+
 def read_projection(path: Optional[Union[Path, str]] = None) -> Optional[Dict[str, str]]:
     """The manifest of the last projection, or ``None`` when there is no usable history.
 
@@ -246,17 +273,15 @@ def read_projection(path: Optional[Union[Path, str]] = None) -> Optional[Dict[st
     "we do not know what we wrote", which must report no drift at all, while ``{}`` means "we
     wrote nothing", under which every file present IS an operator's.
     """
-    try:
-        data = json_loads(Path(path or PROJECTION_STATE_PATH).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    files = data.get("files") if isinstance(data, dict) else None
+    files = _read_manifest(path).get("files")
     if not isinstance(files, dict):
         return None
     return {str(key): str(value) for key, value in files.items()}
 
 
-def write_projection(root: Union[Path, str], path: Optional[Union[Path, str]] = None, *, skip: Iterable[Path] = ()) -> None:
+def write_projection(
+    root: Union[Path, str], path: Optional[Union[Path, str]] = None, *, skip: Iterable[Path] = (), configs: Iterable[Dict[str, Any]] = ()
+) -> None:
     """Record what is on disk now, so the next pass can tell an edit from a stale projection.
 
     Read back from the files rather than from the rows that were meant to be written, so the
@@ -267,6 +292,8 @@ def write_projection(root: Union[Path, str], path: Optional[Union[Path, str]] = 
     recorded as ours, so the next pass sees no drift where the pass before did. Reporting a drift
     that a failed write is about to erase anyway was judged the smaller half; the failure itself is
     logged by the projection.
+
+    ``configs`` are the rows the folder was just written from.
 
     Best effort -- an unwritable manifest costs the next pass its drift detection (it reads as
     "no history"), never the projection itself.
@@ -281,14 +308,17 @@ def write_projection(root: Union[Path, str], path: Optional[Union[Path, str]] = 
         except OSError:
             continue
 
-    _save_projection(root, files, path)
+    _save_projection(root, files, _database_files(root, configs), path)
 
 
-def record_held_files(root: Union[Path, str], files: Iterable[Path], path: Optional[Union[Path, str]] = None) -> None:
+def record_held_files(
+    root: Union[Path, str], files: Iterable[Path], path: Optional[Union[Path, str]] = None, *, configs: Iterable[Dict[str, Any]] = ()
+) -> None:
     """Add the files a scan read and saved to the manifest, and forget the ones that are gone.
 
     The manifest is what says this folder held a file, so that its absence withdraws the row. A projection
     rewrites it whole, but a scan that regenerates nothing (a reload, ``refuse``) would leave no trace.
+    ``configs`` are the rows as the scan found them.
     """
     previous = read_projection(path)
     if previous is None:
@@ -296,18 +326,24 @@ def record_held_files(root: Union[Path, str], files: Iterable[Path], path: Optio
         return
     root = Path(root)
     held = {name: digest for name, digest in previous.items() if root.joinpath(name).is_file()}
+    database = read_database_files(path)
+    from_rows = _database_files(root, configs)
     for file in files:
         with suppress(OSError):
-            held[file.relative_to(root).as_posix()] = _short(file.read_bytes())
-    _save_projection(root, held, path)
+            name = file.relative_to(root).as_posix()
+            held[name] = _short(file.read_bytes())
+            # Now the content of the row it was saved to, or of a new `manual` one.
+            database.discard(name)
+            database |= {name} & from_rows
+    _save_projection(root, held, database, path)
 
 
-def _save_projection(root: Path, files: Dict[str, str], path: Optional[Union[Path, str]]) -> None:
+def _save_projection(root: Path, files: Dict[str, str], database: Set[str], path: Optional[Union[Path, str]]) -> None:
     path = Path(path or PROJECTION_STATE_PATH)
     with suppress(OSError):
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_name(f"{path.name}.tmp")
-        tmp.write_text(json_dumps({"root": root.as_posix(), "files": files}), encoding="utf-8")
+        tmp.write_text(json_dumps({"root": root.as_posix(), "files": files, "from_database": sorted(database & files.keys())}), encoding="utf-8")
         tmp.replace(path)
 
 

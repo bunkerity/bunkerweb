@@ -9,6 +9,7 @@ after a write that failed (the scheduler side is ``generate_custom_configs``: sa
 import ast
 import sys
 from contextlib import nullcontext
+from json import loads
 from pathlib import Path
 from types import ModuleType
 from unittest.mock import Mock, patch
@@ -278,6 +279,16 @@ def test_a_folder_that_cannot_be_listed_refuses_the_round(push_configs, monkeypa
 
     assert stop.value.code == 2
     assert _refusal_row()
+
+
+def test_the_projection_records_which_files_come_from_the_database(push_configs):
+    """The scheduler shares this manifest on all-in-one and Linux: it must not import back a file whose row was deleted."""
+    import custom_configs_drift  # type: ignore
+
+    configs = [_config("mine", b"# m"), _config("theirs", b"# u", method="ui"), _config("templated", b"# t", method="default")]
+    assert push_configs._materialize_custom_configs(_db(configs)) is True
+
+    assert loads(custom_configs_drift.PROJECTION_STATE_PATH.read_text())["from_database"] == ["http/templated.conf", "http/theirs.conf"]
 
 
 @pytest.mark.parametrize("policy", ["overwrite", "refuse"])

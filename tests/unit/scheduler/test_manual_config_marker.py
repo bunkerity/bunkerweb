@@ -2,15 +2,18 @@
 
 import os
 from functools import partial
+from json import dumps, loads
 from unittest.mock import Mock
 
 import pytest
+from sqlalchemy import delete
 
 import cache_restore
 import custom_configs_drift
 from api_client import SchedulerApiClient
 from base_api_client import ApiClientError
-from fixtures.seed import add_custom_config_row, seed_minimal
+from fixtures.seed import add_custom_config_row, seed_minimal, session
+from model import Custom_configs  # type: ignore
 from test_scheduler_env_and_config_rescan import _MAIN_PATH, _check_configs_changes_source, scheduler_main  # noqa: F401
 
 
@@ -33,7 +36,7 @@ def scan(scheduler_main, db, tmp_path, monkeypatch):  # noqa: F811
     client._put = Mock(side_effect=put)
     generate = partial(scheduler_main.generate_custom_configs, original_path=root)
     namespace = vars(scheduler_main).copy()
-    namespace.update(API_CLIENT=client, CUSTOM_CONFIGS_PATH=root, generate_custom_configs=generate, LOGGER=Mock())
+    namespace.update(API_CLIENT=client, CUSTOM_CONFIGS_PATH=root, generate_custom_configs=generate, LOGGER=Mock(), scheduler_first_start=False)
     exec(compile(_check_configs_changes_source(), str(_MAIN_PATH), "exec"), namespace)  # noqa: S102
     run = namespace["check_configs_changes"]
     run.root = root
@@ -435,3 +438,155 @@ def test_only_stale_files_and_a_manual_row_without_its_file(scan, db):
         assert db.get_custom_config("http", "elsewhere")["data"] == b"# manual"
         assert (scan.root / "http/only.conf").read_bytes() == b"# changed"
         assert (scan.root / "http/elsewhere.conf").read_bytes() == b"# manual"
+
+
+def _delete(db, name="only"):
+    """The row goes while the folder still holds its file: deleted in the web UI or the API, and the scheduler restarts."""
+    with session(db) as s:
+        s.execute(delete(Custom_configs).filter_by(name=name))
+
+
+def _rows(db):
+    return [(row["name"], row["method"], row["data"]) for row in db.get_custom_configs()]
+
+
+def _project(scan):
+    scan.__globals__["generate_custom_configs"](scan.__globals__["API_CLIENT"].get_custom_configs())
+
+
+@pytest.mark.parametrize("generate", [False, True], ids=["reload", "boot"])
+@pytest.mark.parametrize("method", ["ui", "api", "scheduler", "autoconf"])
+def test_a_deleted_row_does_not_come_back_from_its_unchanged_file(scan, db, method, generate):
+    add_custom_config_row(db, name="only", method=method, data=b"# mine")
+    scan()
+    _delete(db)
+    file = scan.root / "http/only.conf"
+    for _ in range(1 if generate else 2):  # a reload projects nothing itself, and must not forget what it knows
+        assert scan(generate=generate) is True  # a reload asks the main loop for the projection that removes the file
+        assert _rows(db) == []
+    assert str(file) in str(scan.__globals__["LOGGER"].warning.call_args_list)
+    if not generate:
+        _project(scan)
+    assert not file.exists()
+    assert scan(generate=generate) is False
+    assert _rows(db) == []
+
+
+def test_a_deleted_row_stays_deleted_when_only_manual_drafts_are_left(scan, db):
+    """An empty `manual` save is refused over a draft row, and a refused scan projects nothing."""
+    assert db.upsert_custom_config("http", "draft", {"name": "draft", "type": "http", "method": "manual", "data": "# draft", "is_draft": True}) == ""
+    add_custom_config_row(db, name="only", method="ui", data=b"# mine")
+    scan()
+    _delete(db)
+    assert scan() is True
+    assert not (scan.root / "http/only.conf").exists()
+    assert [row["name"] for row in db.get_custom_configs(with_drafts=True)] == ["draft"]
+    scan.__globals__["LOGGER"].error.assert_not_called()
+
+
+def test_a_ui_file_edited_on_disk_then_deleted_stays_deleted(scan, db):
+    add_custom_config_row(db, name="only", method="ui", data=b"# mine")
+    scan()
+    (scan.root / "http/only.conf").write_bytes(b"# edited")
+    scan(generate=False)
+    assert _rows(db) == [("only", "ui", b"# edited")]
+    _delete(db)
+    scan()
+    assert _rows(db) == []
+
+
+def test_a_file_the_user_adds_edits_or_puts_back_is_still_read(scan, db):
+    add_custom_config_row(db, name="only", method="ui", data=b"# mine")
+    scan()
+    _delete(db)
+    scan()
+    file = scan.root / "http/only.conf"
+    for content in (b"# mine", b"# edited"):  # put back as it was, then edited
+        file.write_bytes(content)
+        scan()
+        assert _rows(db) == [("only", "manual", content)]
+
+
+def test_a_file_edited_since_it_was_written_outlives_its_deleted_row(scan, db):
+    add_custom_config_row(db, name="only", method="ui", data=b"# mine")
+    scan()
+    _delete(db)
+    (scan.root / "http/only.conf").write_bytes(b"# edited")
+    scan()
+    assert _rows(db) == [("only", "manual", b"# edited")]
+
+
+def test_a_restored_database_gets_its_manual_files_back(scan, db):
+    (scan.root / "http").mkdir()
+    (scan.root / "http/only.conf").write_bytes(b"# only")
+    scan()
+    _project(scan)  # any later push rewrites the folder from the `manual` row
+    _delete(db)  # an older database, without the row
+    scan()
+    assert _rows(db) == [("only", "manual", b"# only")]
+
+
+def test_a_new_database_behind_an_old_volume_imports_the_files(scan, db, monkeypatch):
+    """The database was lost, not the configuration: nobody deleted it, and the file is the last copy."""
+    add_custom_config_row(db, name="only", method="ui", data=b"# mine")
+    scan()
+    _delete(db)
+    monkeypatch.setitem(scan.__globals__, "scheduler_first_start", True)
+    scan()
+    assert (scan.root / "http/only.conf").read_bytes() == b"# mine"
+    assert _rows(db) == [("only", "manual", b"# mine")]
+
+
+def test_a_new_database_keeps_a_file_that_no_scan_imports(scan, db, monkeypatch):
+    """`my.rule` was a stored row of the lost database; the name rule refuses it for a new one, so the file is all that is left."""
+    add_custom_config_row(db, name="my.rule", method="ui", data=b"# mine")
+    scan()
+    _project(scan)
+    file = scan.root / "http/my.rule.conf"
+    assert file.read_bytes() == b"# mine"
+    _delete(db, "my.rule")
+    monkeypatch.setitem(scan.__globals__, "scheduler_first_start", True)
+    scan()
+    _project(scan)
+    assert file.read_bytes() == b"# mine"
+
+
+def test_a_history_that_cannot_be_forgotten_stops_the_scheduler_before_the_first_start_ends(scan, db, monkeypatch):
+    add_custom_config_row(db, name="only", method="ui", data=b"# mine")
+    scan()
+    _delete(db)
+    monkeypatch.setitem(scan.__globals__, "scheduler_first_start", True)
+    monkeypatch.setitem(scan.__globals__, "forget_projection", Mock(side_effect=PermissionError("read-only")))
+    monkeypatch.setitem(scan.__globals__, "stop", Mock(side_effect=SystemExit(1)))  # the real one ends the process
+    scan.put.reset_mock()
+    with pytest.raises(SystemExit):
+        scan()
+    scan.put.assert_not_called()
+    assert (scan.root / "http/only.conf").read_bytes() == b"# mine"
+
+
+def test_a_refused_first_scan_on_a_new_database_does_not_cost_the_files(scan, db, monkeypatch):
+    add_custom_config_row(db, name="only", method="ui", data=b"# mine")
+    scan()
+    _delete(db)
+    with monkeypatch.context() as first:
+        first.setitem(scan.__globals__, "scheduler_first_start", True)
+        first.setattr(scan.put, "side_effect", ApiClientError("not now", status_code=503))
+        scan()
+    assert _rows(db) == []
+    scan()  # `scheduler_first_start` was cleared at the end of the first loop all the same
+    assert _rows(db) == [("only", "manual", b"# mine")]
+
+
+def test_a_manifest_without_the_record_behaves_as_before(scan, db):
+    """Written by an earlier version: nothing says which row a file came from."""
+    add_custom_config_row(db, name="only", method="ui", data=b"# mine")
+    scan()
+    state = custom_configs_drift.PROJECTION_STATE_PATH
+    manifest = loads(state.read_text())
+    manifest.pop("from_database", None)
+    state.write_text(dumps(manifest))
+    _delete(db)
+    scan()
+    assert _rows(db) == [("only", "manual", b"# mine")]
+    scan.__globals__["LOGGER"].error.assert_not_called()

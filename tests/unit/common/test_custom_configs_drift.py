@@ -5,6 +5,7 @@ detector's own perimeter, which decides how noisy the log is in production: what
 projected file, what is deliberately ignored, and how a bad policy value is read.
 """
 
+from json import loads
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -399,3 +400,32 @@ def test_changed_file_without_a_projected_row_warns_about_deletion(tmp_path, dra
     message = logger.warning.call_args.args[0]
     assert "will be deleted" in message
     assert "will be overwritten" not in message
+
+
+class TestManifest:
+    def test_the_database_record_leaves_the_previous_format_alone(self, tmp_path):
+        """An earlier version reads ``files`` only: that key keeps its shape after a downgrade."""
+        root, state = tmp_path / "configs", tmp_path / "projection.json"
+        for name in ("manual", "ui", "gone"):
+            root.joinpath("http").mkdir(parents=True, exist_ok=True)
+            root.joinpath("http", f"{name}.conf").write_bytes(b"# x")
+        configs = [_config("manual", b"# x"), _config("ui", b"# x", method="ui"), _config("absent", b"# x", method="api")]
+
+        write_projection(root, state, configs=configs)
+
+        manifest = loads(state.read_text())
+        assert manifest["from_database"] == ["http/ui.conf"]
+        assert manifest["files"] == _manifest(root, "http/manual.conf", "http/ui.conf", "http/gone.conf")
+        assert read_projection(state) == manifest["files"]
+
+    def test_a_failed_write_leaves_the_previous_manifest(self, tmp_path, monkeypatch):
+        root, state = tmp_path / "configs", tmp_path / "projection.json"
+        root.joinpath("http").mkdir(parents=True)
+        root.joinpath("http", "s.conf").write_bytes(b"# x")
+        write_projection(root, state, configs=[_config("s", b"# x", method="ui")])
+        before = state.read_bytes()
+        monkeypatch.setattr(Path, "replace", Mock(side_effect=OSError("disk full")))
+
+        write_projection(root, state)
+
+        assert state.read_bytes() == before

@@ -378,7 +378,7 @@ def _materialize_custom_configs(db: Database) -> bool:
         )
 
     # After the write, never before: the manifest must describe what is actually on disk.
-    write_projection(CUSTOM_CONFIGS_PATH, skip=parked)
+    write_projection(CUSTOM_CONFIGS_PATH, skip=parked, configs=configs)
     return True
 
 

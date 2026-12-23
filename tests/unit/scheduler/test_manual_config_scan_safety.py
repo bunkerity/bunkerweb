@@ -60,6 +60,7 @@ def rescan(scheduler_main, tmp_path, monkeypatch):  # noqa: F811
                 "LOGGER": Mock(),
                 "CUSTOM_CONFIGS_PATH": root,
                 "generate_custom_configs": lambda *a, **k: None,
+                "scheduler_first_start": False,
             }
         )
         exec(compile(_check_configs_changes_source(), str(_MAIN_PATH), "exec"), namespace)  # noqa: S102

@@ -44,13 +44,16 @@ from common_utils import (  # type: ignore
 )
 from custom_configs_drift import (  # type: ignore
     DRIFT_SETTING,
+    PROJECTION_STATE_PATH,
     custom_config_path,
+    forget_projection,
     get_drift_policy,
     is_as_written,
     log_drift,
     log_refusal,
     move_dotted_copies,
     parked_files,
+    read_database_files,
     read_projection,
     record_held_files,
     write_projection,
@@ -576,7 +579,7 @@ def generate_custom_configs(
     # Record surviving on-disk bytes after the projection attempt, including files left behind
     # by a failed deletion or write.
     if not restore_only:
-        write_projection(original_path, skip=parked)
+        write_projection(original_path, skip=parked, configs=configs)
 
 
 PLUGIN_VALIDATOR: Any = None
@@ -1351,7 +1354,20 @@ if __name__ == "__main__":
             # unreadable file stops the scan too: nothing is saved, nothing is regenerated, rows and files stay as they are.
             try:
                 CUSTOM_CONFIGS_PATH.mkdir(parents=True, exist_ok=True)
+                # A new database never held the rows: the files are the last copy. They are imported, and one no scan imports (a dot in
+                # its name) stays. Forgotten for good, because this scan can be refused and the next one is no longer a first start.
+                if scheduler_first_start:
+                    try:
+                        forget_projection()
+                    except OSError as e:
+                        # Going on would end the first start: the next scan and push-configs would then trust it and remove the files.
+                        LOGGER.error(
+                            f"Couldn't remove {PROJECTION_STATE_PATH}, which describes the custom configs of another database: {e}. "
+                            "Remove it by hand, then start the scheduler again. No file was changed."
+                        )
+                        stop(1)
                 written = read_projection()
+                from_database = read_database_files()
                 move_dotted_copies(LOGGER, CUSTOM_CONFIGS_PATH, db_configs, written)
                 row_files = {custom_config_path(CUSTOM_CONFIGS_PATH, config) for config in db_configs if not config.get("is_draft")}
                 for root, _, names in walk(CUSTOM_CONFIGS_PATH, onerror=scan_error):
@@ -1406,6 +1422,18 @@ if __name__ == "__main__":
                                     f"Custom config file {file} has not changed since it was last written and the stored configuration has: "
                                     "it is not imported, the stored one is kept."
                                 )
+                        # Unchanged too, and its row is gone: it was deleted. A `manual` file is never in that list.
+                        elif (
+                            row is None
+                            and file.relative_to(CUSTOM_CONFIGS_PATH).as_posix() in from_database
+                            and is_as_written(CUSTOM_CONFIGS_PATH, file, written)
+                        ):
+                            saving = False
+                            changes = True  # the folder has to be written again, without it
+                            LOGGER.warning(
+                                f"Custom config file {file} has not changed since it was written from a configuration that is no longer stored: "
+                                "it is not imported, and the next write of the folder removes it."
+                            )
 
                         if saving:
                             custom_configs.append({"value": content, "exploded": (service_id, config_type, file.stem), "is_draft": False})
@@ -1470,7 +1498,8 @@ if __name__ == "__main__":
 
             changes = changes or {hash(dict_to_frozenset(d)) for d in custom_configs} != {hash(dict_to_frozenset(d)) for d in db_configs}
 
-            if changes:
+            # With nothing to submit and nothing to withdraw, the save could only be refused (over `manual` drafts).
+            if changes and (custom_configs or withdrawn):
                 try:
                     if not custom_configs and withdrawn:
                         err = API_CLIENT.save_custom_configs([], "manual", allow_empty_manual=True)
@@ -1512,7 +1541,7 @@ if __name__ == "__main__":
             if generate:
                 generate_custom_configs(API_CLIENT.get_custom_configs())
             if not refused:
-                record_held_files(CUSTOM_CONFIGS_PATH, held_files)
+                record_held_files(CUSTOM_CONFIGS_PATH, held_files, configs=db_configs)
 
             # Never over a kept row whose file could not be written: its absence must stay without proof.
             if not managed and all(file.is_file() for file in retained):
