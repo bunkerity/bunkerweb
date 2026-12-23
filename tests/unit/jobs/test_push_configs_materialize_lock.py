@@ -13,6 +13,7 @@ race from the reader's side ("Failover snapshot failed: ... .bw-tmp: No such fil
 
 import ast
 from json import dumps
+from os import getenv
 import threading
 from contextlib import nullcontext
 from datetime import datetime
@@ -38,6 +39,7 @@ LIFTED = (
     "_materialize_cache_row",
     "_materialize_caches",
     "_push_one_kind",
+    "_service_count",
     "_sent",
     "_host_of",
     "_captured_source",
@@ -71,6 +73,7 @@ def _lift(tmp_path, **overrides):
         "rmtree": rmtree,
         "nullcontext": nullcontext,
         "tar_open": tar_open,
+        "getenv": getenv,
         "checked_cache_path": cache_restore.checked_cache_path,
         "checked_folder_target": cache_restore.checked_folder_target,
         "recover_directory": cache_restore.recover_directory,

@@ -232,3 +232,20 @@ def test_promote_cache_keeps_its_meaning_for_a_caller_that_asks_for_no_cause(tmp
     import instance_state
 
     assert instance_state.promote_cache(tmp_path / "root", _instance("bw-1"), tmp_path) is False
+
+
+# ── a job that exits with text, or with nothing ───────────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("code, success", [("download failed: token=abc", False), (None, True)])
+def test_sys_exit_with_text_is_a_failure_and_a_bare_sys_exit_changes_nothing(stub_runtime, monkeypatch, code, success):  # noqa: F811
+    publish = Mock()
+    monkeypatch.setattr(RUN_TASKS, "_request_reload_debounced", publish)
+    monkeypatch.setattr(RUN_TASKS, "_get_apis", Mock(return_value=Mock()))  # there is a fleet to publish to
+    row = _crash(monkeypatch, stub_runtime, SystemExit(code))
+
+    assert row["success"] is success
+    publish.assert_not_called()
+    assert "token=abc" not in str(row["error"])
+    if code:
+        assert "token=abc" in _logged(RUN_LOGGER, "error"), "the worker log keeps the text"

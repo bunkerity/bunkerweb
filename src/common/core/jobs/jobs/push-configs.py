@@ -605,14 +605,14 @@ def _render_nginx_configs(output_path: Path = CONFIG_PATH) -> bool:
     cmd_env = {
         "PATH": getenv("PATH", ""),
         "PYTHONPATH": getenv("PYTHONPATH", ""),
-        "CUSTOM_LOG_LEVEL": getenv("CUSTOM_LOG_LEVEL", ""),
         "LOG_LEVEL": getenv("LOG_LEVEL", ""),
         "DATABASE_URI": getenv("DATABASE_URI", ""),
     }
     # The logging variables have to travel with it, same reason as `build_cmd_env` in the
     # scheduler: without them gen/main.py falls back to LOG_TYPES=stderr, so on Linux every
     # rendering error lands in journald while the log file only keeps the one-line summary.
-    for key in ("TZ", "LOG_TYPES", "LOG_FILE_PATH", "LOG_SYSLOG_ADDRESS", "LOG_SYSLOG_TAG", "DATABASE_LOG_LEVEL"):
+    # Forwarded only when set: an empty CUSTOM_LOG_LEVEL is an override that hides LOG_LEVEL, not "unset" (as `build_cmd_env` in the scheduler).
+    for key in ("TZ", "CUSTOM_LOG_LEVEL", "LOG_TYPES", "LOG_FILE_PATH", "LOG_SYSLOG_ADDRESS", "LOG_SYSLOG_TAG", "DATABASE_LOG_LEVEL"):
         value = getenv(key)
         if value:
             cmd_env[key] = value
@@ -694,6 +694,9 @@ def _push_one_kind(api_caller: ApiCaller, src: Path, endpoint: str, capture_to: 
     # and sent under the SAME hold of that lock: what was captured is what the instance receives and what it swapped in.
     # Whatever the database says is a whole set, made whole BEFORE the cache is copied, in this same hold: a process killed inside `Job.cache_files` or `Job.del_caches`
     # leaves part of a set on disk and the kernel released its lock, so no earlier step can be relied on (a job start is not enough, this push starts no job).
+    from ApiCaller import folder_push_timeout  # type: ignore  # noqa: PLC0415
+
+    timeout = folder_push_timeout(INSTANCE_PUSH_TIMEOUT[1], _service_count())  # the budget a worker round gives the same upload
     try:
         with cache_publication_lock(LOGGER):
             if db is not None:
@@ -706,7 +709,7 @@ def _push_one_kind(api_caller: ApiCaller, src: Path, endpoint: str, capture_to: 
                 api_caller.send_files(
                     source.as_posix(),
                     endpoint,
-                    timeout=INSTANCE_PUSH_TIMEOUT,
+                    timeout=timeout,
                     response=IGNORE_FAIL_SENDING_CONFIG,
                     skip=instance_state.is_internal_cache_name,
                     **instance_state.archive_kwargs(source),

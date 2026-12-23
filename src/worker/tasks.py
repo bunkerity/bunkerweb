@@ -2018,7 +2018,14 @@ def execute_job(self, job_data: dict) -> dict:
             ret = executor.run(job_data)
             success = ret in SUCCESS_CODES
     except SystemExit as exc:
-        ret = exc.code if isinstance(exc.code, int) else 1
+        # As Python: `sys.exit()` is a success without change, `sys.exit("text")` a failure. The text goes to the log only, never to the run row.
+        if exc.code is None:
+            ret = 0
+        elif isinstance(exc.code, int):
+            ret = exc.code
+        else:
+            logger.error(f"[{run_id}] Job {plugin}/{name} exited with: {exc.code}")
+            ret = 2
         success = ret in SUCCESS_CODES
         if not success:
             error = f"Job exited with code {ret}" + (" (changed material, run failed)" if ret in CHANGED_CODES else "")
