@@ -340,13 +340,14 @@ def _resolve_jobs(path_normalized: str, method_u: str) -> tuple[Optional[str], O
     - GET    /jobs           -> job_read
     - GET    /jobs/errors    -> job_read
     - POST   /jobs/run       -> job_run
+    - POST   /jobs/dispatch  -> job_run
     """
     rtype = "jobs"
     p = path_normalized
     if method_u in {"GET", "OPTIONS"}:
         if p in {"/jobs", "/jobs/errors"}:
             return rtype, "job_read"
-    if method_u == "POST" and p == "/jobs/run":
+    if method_u == "POST" and p in {"/jobs/run", "/jobs/dispatch"}:
         return rtype, "job_run"
 
     # Fallback by verb
@@ -562,7 +563,7 @@ def _extract_resource_id(path: str, rtype: Optional[str]) -> Optional[str]:
     if parts[0] in {"configs", "plugins"} and len(parts) >= 2 and parts[1] == "upload":
         return None
     # Skip jobs pseudo-action segments
-    if parts[0] == "jobs" and len(parts) >= 2 and parts[1] in {"run", "errors"}:
+    if parts[0] == "jobs" and len(parts) >= 2 and parts[1] in {"run", "dispatch", "errors"}:
         return None
     if parts[0] == "certificates" and len(parts) >= 2 and parts[1] in {"orphans", "upload", "renew", "renew-due"}:
         return None
