@@ -1,0 +1,29 @@
+src/worker/executor.py
+  s_7cb0d2977010bd::t_0908cd183eafc7 65,71,73
+tests/unit/worker/test_failed_row_text.py
+  s_a4669c82b7fb11::t_ebef087c5c2da2 146-147
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "551c1c1f5e536956c09f6ef53ef1deaffbf435e0",
+  "prompts": {},
+  "sessions": {
+    "s_7cb0d2977010bd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cc3-1049-7d20-bd4d-a5e9fd35d431",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_a4669c82b7fb11": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cc2-fc82-7db2-ab70-be9cde850965",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
