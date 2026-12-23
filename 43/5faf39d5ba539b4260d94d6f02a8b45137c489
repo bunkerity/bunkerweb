@@ -1,0 +1,21 @@
+src/ui/app/static/locales/es.json
+  s_7580304c5255fa::t_6199989a7d7254 1587,1707,2986-2987,3049,3081,3168,3176,3181,3208,3217,3365,3916,3974,4020,4040,4050,4274,4276,4292,4446,4521,5122,5127,5354
+src/ui/translations/es/LC_MESSAGES/messages.po
+  s_7580304c5255fa::t_dabfcaeb883f87 1232,1238,1307,4988,5234,7685,8162,8177,9311,10250,10352,10370,10409,10460,10472,10487,10490,10493,11048,12707,12866,13022,13070,13094,13649
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "435faf39d5ba539b4260d94d6f02a8b45137c489",
+  "prompts": {},
+  "sessions": {
+    "s_7580304c5255fa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8cff6dd0-4c03-4b09-a288-3f32a6000cd2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
