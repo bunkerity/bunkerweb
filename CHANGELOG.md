@@ -69,6 +69,7 @@
 - [BUGFIX] `modsecurity`: configuration checks and reloads run faster on Alpine with per-service CRS. (Fixes #4086)
 - [BUGFIX] `scheduler`: a manually installed plugin is kept until the startup scan has saved it.
 - [BUGFIX] `scheduler`: an instance keeps its HTTPS settings when the API HTTP port changes.
+- [BUGFIX] `scheduler`: from this version, restarts no longer save unused template files as `manual` configs (the upgrade from 1.6.20 still can). Delete any by hand.
 - [BUGFIX] `templates`: a template's custom configurations are applied when `MULTISITE` is `no`.
 - [BUGFIX] `ui`: the delete preview shows health badges for instances with dotted hostnames. (Fixes #4265)
 - [BUGFIX] `ui`: delete and conversion previews handle punctuation in config and service names. (Fixes #4265)

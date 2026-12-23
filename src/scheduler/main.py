@@ -7,7 +7,7 @@ from copy import deepcopy
 from datetime import datetime
 from gc import collect
 from io import BytesIO
-from json import load as json_load
+from json import dumps as json_dumps, load as json_load, loads as json_loads
 from logging import Logger
 from os import _exit, environ, getenv, getpid, sep, access, R_OK, walk
 from os.path import join
@@ -591,6 +591,19 @@ def custom_config_path(root: Path, config: Dict[str, Any]) -> Path:
     return root.joinpath(config["type"].replace("_", "-"), config.get("service_id") or "", f"{Path(config['name']).stem}.conf")
 
 
+def template_configs_record() -> Path:
+    # Path and checksum of each file written from a template: the only unclaimed files that are safe to delete.
+    return Path(sep, "var", "lib", "bunkerweb", "template_configs.json")
+
+
+def read_template_configs_record() -> Dict[str, str]:
+    try:
+        written = json_loads(template_configs_record().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return written if isinstance(written, dict) else {}
+
+
 def generate_custom_configs(configs: Optional[List[Dict[str, Any]]] = None, *, original_path: Union[Path, str] = CUSTOM_CONFIGS_PATH, send: bool = True):
     if not isinstance(original_path, Path):
         original_path = Path(original_path)
@@ -602,6 +615,12 @@ def generate_custom_configs(configs: Optional[List[Dict[str, Any]]] = None, *, o
 
     # Keep manual sources until atomic replacement succeeds; a write failure must not look like a deletion on the next scan.
     preserved = {custom_config_path(original_path, config) for config in configs if config.get("method") == "manual" and not config.get("is_draft")}
+
+    record = template_configs_record()
+    written = {}
+    # Dropped before any file changes: an interrupted generation must not leave a record that claims someone else's file.
+    with suppress(OSError):
+        record.unlink()
 
     # Remove old custom configs files
     LOGGER.info("Removing old custom configs files ...")
@@ -644,6 +663,8 @@ def generate_custom_configs(configs: Optional[List[Dict[str, Any]]] = None, *, o
                     desired_perms = S_IRUSR | S_IWUSR | S_IRGRP  # 0o640
                     if tmp_path.stat().st_mode & 0o777 != desired_perms:
                         tmp_path.chmod(desired_perms)
+                    if custom_config.get("template"):
+                        written[tmp_path.relative_to(original_path).as_posix()] = bytes_hash(tmp_path.read_bytes(), algorithm="sha256")
             except OSError as e:
                 LOGGER.debug(format_exc())
                 if custom_config["method"] != "manual":
@@ -655,6 +676,13 @@ def generate_custom_configs(configs: Optional[List[Dict[str, Any]]] = None, *, o
                 LOGGER.error(
                     f"Error while generating custom configs \"{custom_config['name']}\"{' for service ' + custom_config['service_id'] if custom_config['service_id'] else ''}: {e}"
                 )
+
+    try:
+        record.parent.mkdir(parents=True, exist_ok=True)
+        # Not _write_atomic: it refuses /var/lib/bunkerweb, a link to /data/lib in the images. A partial file reads as no record.
+        record.write_text(json_dumps(written), encoding="utf-8")
+    except OSError as e:
+        LOGGER.warning(f"Couldn't record the custom configs written from templates: {e}")
 
     if send and SCHEDULER and SCHEDULER.apis:
         send_file_to_bunkerweb(original_path, "/custom_configs")
@@ -1335,6 +1363,8 @@ def check_configs_changes(*, generate: bool = True) -> Optional[bool]:
     LOGGER.info("Checking if there are any changes in custom configs ...")
     custom_configs = []
     db_configs = cast(List[Dict[str, Any]], SCHEDULER.db.get_custom_configs())
+    # A template's file outlives the service's use of it: imported back, it would stay in force as a manual config.
+    written = read_template_configs_record()
     changes = False
 
     def scan_error(error: OSError) -> None:
@@ -1368,7 +1398,8 @@ def check_configs_changes(*, generate: bool = True) -> Optional[bool]:
                         if db_conf["template"]:
                             from_template = True
 
-                if from_template or (not in_db and content.startswith("# CREATED BY ENV")):
+                leftover = written.get(file.relative_to(CUSTOM_CONFIGS_PATH).as_posix()) == bytes_hash(file.read_bytes(), algorithm="sha256")
+                if from_template or (not in_db and (leftover or content.startswith("# CREATED BY ENV"))):
                     saving = False
                     changes = not from_template
 
