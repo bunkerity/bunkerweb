@@ -299,6 +299,10 @@ def write_projection(
     "no history"), never the projection itself.
     """
     root = Path(root)
+    _save_projection(root, _on_disk(root, skip), _database_files(root, configs), path)
+
+
+def _on_disk(root: Path, skip: Iterable[Path]) -> Dict[str, str]:
     files: Dict[str, str] = {}
     for file in _projected_files(root):
         if file in skip or file.is_symlink() or not file.is_file():
@@ -307,8 +311,7 @@ def write_projection(
             files[file.relative_to(root).as_posix()] = _short(file.read_bytes())
         except OSError:
             continue
-
-    _save_projection(root, files, _database_files(root, configs), path)
+    return files
 
 
 def record_held_files(
@@ -336,6 +339,19 @@ def record_held_files(
             database.discard(name)
             database |= {name} & from_rows
     _save_projection(root, held, database, path)
+
+
+def record_put_back(root: Union[Path, str], path: Optional[Union[Path, str]] = None) -> None:
+    """A put-back of the last accepted files replaced the folder: nobody edited or deleted anything.
+
+    What is there now counts as written from the database, so a scan does not import it over a changed or deleted row, except the files of
+    `manual` rows (their file is the source). What is gone leaves the manifest, so its absence withdraws no row.
+    """
+    root = Path(root)
+    previous = read_projection(path)
+    manual = set(previous or {}) - read_database_files(path)
+    files = _on_disk(root, parked_files(root, (), previous))
+    _save_projection(root, files, files.keys() - manual, path)
 
 
 def _save_projection(root: Path, files: Dict[str, str], database: Set[str], path: Optional[Union[Path, str]]) -> None:

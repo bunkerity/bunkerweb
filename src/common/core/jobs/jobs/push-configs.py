@@ -41,6 +41,7 @@ from custom_configs_drift import (  # type: ignore
     log_refusal,
     parked_files,
     read_projection,
+    record_put_back,
     write_projection,
 )
 from logger import setup_logger  # type: ignore
@@ -1385,6 +1386,10 @@ def _restore_accepted_files(snapshot: Path, instance) -> bool:
             elif kind in (instance_state.listed_kinds(manifest) or []):
                 LOGGER.error(f"The recovery copy of {instance.get('hostname')} lists {kind} but does not hold it")
                 ok = False
+        # On Linux and all-in-one that folder is the scheduler's source folder: the manifest must not let the next scan read the put-back as the operator
+        # deleting or editing files.
+        if sources["custom_configs"] is not None and CUSTOM_CONFIGS_PATH.joinpath(".bw-managed").is_file():
+            record_put_back(CUSTOM_CONFIGS_PATH)
         # Once per restore: a kind the manifest does not list, or any other entry of the state it does not name, is skipped and never sent.
         unlisted = instance_state.unlisted_entries(snapshot, manifest)
         if unlisted:
