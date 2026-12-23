@@ -1,0 +1,47 @@
+CHANGELOG.md
+  s_9a8f2758796f40::t_d3a0b8038ede85 86,89,101,275,290,295,376,499
+docs/advanced.md
+  s_9a8f2758796f40::t_d6db26efc7e732 1594
+docs/de/advanced.md
+  s_9a8f2758796f40::t_1602ace5c51aa8 1593
+docs/de/upgrading.md
+  s_7580304c5255fa::t_0ddafc7de6f522 134-135,270,378-379,384,418,462,466-468,470,487
+docs/es/advanced.md
+  s_9a8f2758796f40::t_b1a52637aba40e 1593
+docs/es/upgrading.md
+  s_7580304c5255fa::t_3c6d5eb6eb1137 131,264,391-392,397,429,473,477-479,481,498
+docs/fr/advanced.md
+  s_9a8f2758796f40::t_e22c524250eb57 1592
+docs/fr/upgrading.md
+  s_7580304c5255fa::t_9205a503bb5b39 116,217,325-326,331,351,386,390-392,394,411
+docs/upgrading.md
+  s_7580304c5255fa::t_84685e3069058f 137,273,382-383,388,424,459,463-465,467,483
+docs/zh/advanced.md
+  s_9a8f2758796f40::t_562ed948097ba9 1591
+docs/zh/upgrading.md
+  s_7580304c5255fa::t_2a508a4b8ceb05 90,184,292-293,298,318,344,348-350,352,368
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9bb38d238c170cd620e5df87160539689c87c859",
+  "prompts": {},
+  "sessions": {
+    "s_7580304c5255fa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8cff6dd0-4c03-4b09-a288-3f32a6000cd2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_9a8f2758796f40": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e0034fcb-10c6-4835-a48c-ce8d7308b935",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
