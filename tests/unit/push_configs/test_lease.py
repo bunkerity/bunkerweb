@@ -174,15 +174,16 @@ def test_acknowledgement_never_clears_the_certificate_flag():
     assert "plugins_config" in keys
 
 
-def test_only_enabled_plugins_are_materialized(tmp_path):
+def test_only_enabled_plugins_are_materialized(tmp_path, monkeypatch):
+    monkeypatch.setattr(PUSH, "CONFIRMED_SET_PATH", tmp_path / "state" / "confirmed.json")
     disabled = tmp_path / "disabled"
     disabled.mkdir()
     db = Mock()
-    db.get_plugins.return_value = []
+    db.get_plugins.return_value = [{"id": "disabled", "data": b"archive", "enabled": False}]
 
     PUSH._materialize_plugins(db, tmp_path, pro=True)
 
-    db.get_plugins.assert_called_once_with(_type="pro", with_data=True, only_enabled=True)
+    db.get_plugins.assert_called_once_with(_type="pro", with_data=True)
     assert not disabled.exists()
 
 

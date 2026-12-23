@@ -442,6 +442,7 @@
 - [BUGFIX] `worker`: a plugin or cache file that the worker could not write is named on the job run and the change stays pending, instead of being reported as applied.
 - [BUGFIX] `worker`: when the instances cannot be read from the database, or all of them are down, the worker no longer sends to the names in `BUNKERWEB_INSTANCES` without their port, credential and TLS pin. The push stays owed.
 - [BUGFIX] `worker`: a full push waits for the upload of the cache as long as a job does (up to 120 seconds with many services), the rendering follows `LOG_LEVEL` when `CUSTOM_LOG_LEVEL` is empty, and a job that ends with `sys.exit("text")` is recorded as failed (`sys.exit()` alone: success without change).
+- [BUGFIX] `worker`: a push no longer deletes a plugin folder that the scheduler kept (invalid, not saved or copied in by hand). A folder with changes that the stored plugin replaces is moved to `/var/lib/bunkerweb/replaced-plugins`, and an update leaves no file of the previous version. The folder of a plugin that was uninstalled before the upgrade can stay on a separate worker: the log names it, remove it by hand.
 - [BUGFIX] `scheduler`: a configuration render no longer truncates `variables.env` mid-write, so an instance cannot read a half-written file.
 - [BUGFIX] `api`: a failed plugin or export download carries the reason the API states, instead of the bare status with the body thrown away.
 - [BUGFIX] `installer`: a Docker upgrade is verified by image identity, health and stability, and .env is read last-wins as Compose reads it.

@@ -7,19 +7,22 @@
 # scheduler before the worker refactor.
 
 from contextlib import ExitStack, nullcontext, suppress
+from datetime import datetime
 from errno import EINVAL
 from hashlib import sha256
 from io import BytesIO
+from json import dumps, loads
 from os import close as os_close, environ, getenv, sep
 from os.path import join
 from pathlib import Path
-from shutil import copytree, rmtree
+from shutil import copytree, move, rmtree
 from stat import S_IRGRP, S_IRUSR, S_IWUSR, S_IXGRP, S_IXUSR
 from subprocess import DEVNULL, STDOUT, run as subprocess_run
 from sys import exit as sys_exit, path as sys_path
 from tarfile import open as tar_open
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, mkdtemp
 from traceback import format_exc
+from typing import Optional
 from uuid import uuid4
 
 for deps_path in [join(sep, "usr", "share", "bunkerweb", *paths) for paths in (("deps", "python"), ("utils",), ("api",), ("db",), ("gen",))]:
@@ -30,6 +33,7 @@ import redis  # type: ignore
 
 from API import API  # type: ignore
 from ApiCaller import ApiCaller  # type: ignore
+from common_utils import safe_tar_extractall  # type: ignore
 from cache_restore import checked_cache_path, checked_folder_target, recover_directory, restore_directory  # type: ignore
 from env_file import ENV_FORMAT_MARKER, format_env_line  # type: ignore
 from job_env import reload_timeout  # type: ignore
@@ -386,52 +390,172 @@ def _materialize_custom_configs(db: Database) -> bool:
     return True
 
 
+# Where a plugin is extracted before it takes its place, inside the plugin folder (same filesystem). One level too deep for the `*/plugin.json` scans.
+PLUGIN_STAGING_PREFIX = ".bw-staging-"
+
+
+def _plugin_digest(directory: Path) -> Optional[str]:
+    """What a plugin directory holds (names and contents, Python's own caches aside). None when it cannot be read."""
+    digest = sha256()
+    try:
+        for path in sorted(directory.rglob("*")):
+            if "__pycache__" not in path.relative_to(directory).parts and path.is_file():
+                digest.update(path.relative_to(directory).as_posix().encode() + b"\0" + sha256(path.read_bytes()).digest())
+    except OSError:
+        return None
+    return digest.hexdigest()
+
+
+def _plugin_root(plugin: dict) -> Optional[str]:
+    """The directory name inside the stored archive: the plugin id, or the name of the folder a manual plugin was added from. None when unreadable."""
+    try:
+        with tar_open(fileobj=BytesIO(plugin["data"]), mode="r:gz") as tar:
+            roots = {Path(name).parts[0] for name in tar.getnames() if Path(name).parts}
+    except BaseException:
+        return None
+    root = plugin["id"] if plugin["id"] in roots else next(iter(roots)) if len(roots) == 1 else ""
+    # One plain name: it is joined to the plugin folder.
+    return root if root != ".." and Path(root).name == root and root else None
+
+
+def _put_plugin_aside(directory: Path, label: str) -> Path:
+    """Move a directory that holds something this job did not write out of the plugin folder; the last five copies of each are kept."""
+    folder = CONFIRMED_SET_PATH.parent.joinpath("replaced-plugins", label, directory.name)
+    folder.mkdir(parents=True, exist_ok=True)
+    aside = folder.joinpath(datetime.now().strftime("%Y%m%dT%H%M%S%f"))
+    move(directory.as_posix(), aside.as_posix())
+    for old in sorted(folder.iterdir())[:-5]:
+        rmtree(old, ignore_errors=True)
+    return aside
+
+
+def _make_plugin_executable(plugin_dir: Path) -> None:
+    desired_exec = S_IRUSR | S_IWUSR | S_IXUSR | S_IRGRP | S_IXGRP  # 0o750
+    for subdir, pattern in (("jobs", "*"), ("bwcli", "*"), ("ui", "*.py")):
+        sub = plugin_dir.joinpath(subdir)
+        if not sub.is_dir():
+            continue
+        for executable in sub.rglob(pattern):
+            if executable.is_file() and executable.stat().st_mode & 0o777 != desired_exec:
+                executable.chmod(desired_exec)
+
+
 def _materialize_plugins(db: Database, target: Path, *, pro: bool) -> None:
+    """Write the plugins the database stores into `target`.
+
+    On all-in-one and Linux the scheduler shares this folder and keeps manual plugins the database does not hold (invalid, copied in
+    after its start, save failed). So a directory is removed only when this job wrote it (the manifest) or the database has a row
+    of that name, and one that is replaced or removed while holding something this job did not write is moved aside, never deleted.
+    """
     label = "pro" if pro else "external"
     LOGGER.info(f"Materializing {label} plugins from DB ...")
     target.mkdir(parents=True, exist_ok=True)
 
-    plugins = db.get_plugins(_type="pro" if pro else "external", with_data=True, only_enabled=True)
-    # A plugin without an archive is one whose uninstall is pending (its template is still named by a USE_TEMPLATE, or a
-    # PRO licence lapsed): its files are no longer shipped, so its directory goes like any other that is not kept. Keeping
-    # the id kept a warm worker's stale copy shipping while a fresh worker, with nothing to extract, shipped nothing.
-    keep_ids = {p["id"] for p in plugins if p.get("data")}
+    rows = db.get_plugins(_type="pro" if pro else "external", with_data=True)
+    # A row without an archive is a plugin whose uninstall is pending (its template is still named by a USE_TEMPLATE, or a
+    # PRO licence lapsed): its files are no longer shipped, so its directory goes, as that of a disabled one.
+    plugins = [p for p in rows if p.get("data") and p.get("enabled", True)]
+    roots = {p["id"]: _plugin_root(p) for p in rows if p.get("data")}
+    keep_names = {roots[p["id"]] or p["id"] for p in plugins}
+    known_names = {p["id"] for p in rows} | {root for root in roots.values() if root}
+    claims = {}
+    for p in plugins:
+        claims.setdefault(roots[p["id"]] or p["id"], []).append(p["id"])
+    # Still shipped, but not written this time (unreadable archive, or a directory name two plugins claim): the previous version stays.
+    held_back = {p["id"] for p in plugins if roots[p["id"]] is None or len(claims[roots[p["id"]]]) > 1}
 
-    for entry in target.iterdir():
-        if entry.name in keep_ids:
+    # What this job wrote, by directory name: the plugin it belongs to and the digest of what it left there.
+    state_path = CONFIRMED_SET_PATH.parent
+    manifest = state_path.joinpath(f"{label}-plugins-projection.json")
+    try:
+        written = {name: {"id": entry["id"], "digest": entry["digest"]} for name, entry in loads(manifest.read_bytes()).items()}
+    except (OSError, AttributeError, KeyError, TypeError, ValueError):
+        written = {}
+    record = {}
+
+    unknown = []
+    for entry in list(target.iterdir()):
+        if entry.name in keep_names:
             continue
-        if entry.is_dir():
-            rmtree(entry, ignore_errors=True)
-        else:
-            with suppress(OSError):
-                entry.unlink()
-
-    if not plugins:
-        return
-
-    desired_exec = S_IRUSR | S_IWUSR | S_IXUSR | S_IRGRP | S_IXGRP  # 0o750
-    for plugin in plugins:
-        data = plugin.get("data")
-        if not data:
+        staged = entry.name.startswith(PLUGIN_STAGING_PREFIX)
+        ours = written.get(entry.name)
+        if ours and ours["id"] in held_back:
+            record[entry.name] = ours
+            continue
+        if not staged and entry.is_dir() and entry.name not in known_names and not ours:
+            unknown.append(entry.name)
             continue
         try:
-            with tar_open(fileobj=BytesIO(data), mode="r:gz") as tar:
-                try:
-                    tar.extractall(target, filter="fully_trusted")
-                except TypeError:
-                    tar.extractall(target)
+            if not entry.is_dir() or entry.is_symlink():
+                entry.unlink(missing_ok=True)
+            elif staged or (ours and _plugin_digest(entry) == ours["digest"]):
+                rmtree(entry)
+            else:
+                LOGGER.warning(f"Removing {entry}, no longer an enabled {label} plugin; it held other files, moved to {_put_plugin_aside(entry, label)}")
+        except OSError as e:
+            LOGGER.error(f"Failed to remove {entry}, still sent to the instances: {e}")
+            _UNWRITTEN.append(f"{label} plugin {entry.name} (removal)")
+            if ours:
+                record[entry.name] = ours
+    if unknown:
+        LOGGER.warning(
+            f"Keeping {', '.join(sorted(unknown))} in {target}: the database holds no {label} plugin of that name and this worker did not write it. "
+            "It is still sent to the instances; remove it by hand if it is obsolete"
+        )
 
-            plugin_dir = target.joinpath(plugin["id"])
-            for subdir, pattern in (("jobs", "*"), ("bwcli", "*"), ("ui", "*.py")):
-                sub = plugin_dir.joinpath(subdir)
-                if not sub.is_dir():
-                    continue
-                for executable in sub.rglob(pattern):
-                    if executable.is_file() and executable.stat().st_mode & 0o777 != desired_exec:
-                        executable.chmod(desired_exec)
+    for plugin in plugins:
+        plugin_id = plugin["id"]
+        name = roots[plugin_id] or plugin_id
+        destination = target.joinpath(name)
+        staging = None
+        try:
+            if len(claims[name]) > 1:
+                # The directory stays as it is: writing one would silently drop the other.
+                raise ValueError(f"the plugins {', '.join(claims[name])} are all stored under the directory {name}, rename the directory of all but one")
+            staging = Path(mkdtemp(prefix=PLUGIN_STAGING_PREFIX, dir=target))
+            with tar_open(fileobj=BytesIO(plugin["data"]), mode="r:gz") as tar:
+                safe_tar_extractall(tar, staging, links="contained")
+            fresh = staging.joinpath(name)
+            if not fresh.is_dir():
+                raise ValueError("the archive does not hold one plugin directory")
+            _make_plugin_executable(fresh)
+            digest = _plugin_digest(fresh) or ""
+            present = destination.exists() or destination.is_symlink()
+            current = _plugin_digest(destination) if present and destination.is_dir() else None
+            if digest and current == digest:
+                _make_plugin_executable(destination)  # unchanged: the directory stays as it is
+            else:
+                previous = None
+                if present:
+                    if current is None or name not in written or current != written[name]["digest"]:
+                        previous = _put_plugin_aside(destination, label)
+                        LOGGER.warning(f"Replacing {destination} with the stored plugin; it held other files, moved to {previous}")
+                    else:
+                        previous = staging.joinpath(".previous")
+                        move(destination.as_posix(), previous.as_posix())
+                try:
+                    fresh.rename(destination)
+                except OSError:
+                    if previous is not None:
+                        move(previous.as_posix(), destination.as_posix())
+                    raise
+            record[name] = {"id": plugin_id, "digest": digest}
         except BaseException as e:
-            LOGGER.error(f"Failed to extract {label} plugin {plugin.get('id')!r}: {e}")
-            _UNWRITTEN.append(f"{label} plugin {plugin.get('id')}")
+            LOGGER.error(f"Failed to extract {label} plugin {plugin_id!r}: {e}")
+            _UNWRITTEN.append(f"{label} plugin {plugin_id}")
+            if name in written:
+                record[name] = written[name]
+        finally:
+            if staging is not None:
+                rmtree(staging, ignore_errors=True)
+
+    try:
+        state_path.mkdir(parents=True, exist_ok=True)
+        temporary = manifest.with_name(f"{manifest.name}.tmp")
+        temporary.write_text(dumps(record), encoding="utf-8")
+        temporary.replace(manifest)
+    except OSError as e:
+        LOGGER.warning(f"Could not record the {label} plugins written here, an uninstalled one may stay on disk: {e}")
 
 
 def _purge_retired_caches(db: Database) -> None:

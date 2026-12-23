@@ -390,14 +390,15 @@ def _plugins_db(plugins):
     return db
 
 
-def test_a_plugin_without_an_archive_loses_its_stale_directory_on_a_warm_worker(tmp_path):
+def test_a_plugin_without_an_archive_loses_its_stale_directory_on_a_warm_worker(tmp_path, monkeypatch):
+    monkeypatch.setattr(PUSH, "CONFIRMED_SET_PATH", tmp_path / "state" / "confirmed.json")
     stale = tmp_path / "pending"
     stale.mkdir()
     (stale / "plugin.json").write_text("{}")
     (tmp_path / "gone").mkdir()
     PUSH._materialize_plugins(_plugins_db([{"id": "pending", "data": None}]), tmp_path, pro=False)
     assert not stale.exists(), "its files must stop shipping, exactly as on a fresh worker that has nothing to extract"
-    assert not (tmp_path / "gone").exists()
+    assert (tmp_path / "gone").exists(), "no row and not written by this job: it can be the operator's only copy"
 
 
 def test_a_fresh_worker_ships_nothing_for_it_either(tmp_path):
