@@ -61,6 +61,16 @@
 {% set control_id = setting_id_prefix ~ setting_data['id'] ~ setting_id_suffix %}
 {% set render_value = setting_value if setting_value is not none else setting_default %}
 {% set separator = setting_data.get('separator', ' ') %}
+{# A stored `@group` token (a resource group, set in raw mode or through the API) has no declared option. It gets
+   one here: settings-widgets.js rebuilds the value from the checkboxes, so a token without one is lost on save. #}
+{% set option_ids = setting_data.multiselect | map(attribute='id') | list %}
+{% set group_options = [] %}
+{% if separator != '' and render_value %}
+    {% for token in render_value.split(separator) | unique(case_sensitive=true) if token.startswith('@') and token not in option_ids %}
+        {% if group_options.append({"id": token, "label": token}) %}{% endif %}
+    {% endfor %}
+{% endif %}
+{% set options = setting_data.multiselect + group_options %}
 {% if separator == '' %}
     {% set selected_values = render_value if render_value else [] %}
 {% else %}
@@ -69,7 +79,7 @@
 {# Fallback: if space-split produced no matching option IDs, try character-by-character.
    This handles the case where DB separator is NULL but plugin.json intended "". #}
 {% if selected_values and separator != '' %}
-    {% set option_ids = setting_data.multiselect | map(attribute='id') | list %}
+    {% set option_ids = options | map(attribute='id') | list %}
     {% set has_match = [] %}
     {% for val in selected_values %}
         {% if val in option_ids %}
@@ -118,7 +128,7 @@
         {% endif %}
         <div class="dropdown-menu multiselect-menu"
              aria-labelledby="{{ control_id }}_toggle">
-            <div class="p-2 border-bottom position-sticky top-0 bg-body-tertiary multiselect-search-container{% if setting_data.multiselect | length <= 10 %} d-none{% endif %}">
+            <div class="p-2 border-bottom position-sticky top-0 bg-body-tertiary multiselect-search-container{% if options | length <= 10 %} d-none{% endif %}">
                 <div class="d-flex align-items-center gap-2">
                     <div class="input-group input-group-sm flex-grow-1">
                         <span class="input-group-text border-0 bg-transparent"><i class="bx bx-search bx-sm"></i></span>
@@ -139,7 +149,7 @@
                 </div>
             </div>
             <div class="multiselect-options">
-                {% for option in setting_data.multiselect %}
+                {% for option in options %}
                     <label class="dropdown-item d-flex align-items-center gap-2 py-2 px-3 cursor-pointer multiselect-option"
                            role="menuitemcheckbox"
                            data-option-id="{{ option.id }}"
@@ -168,7 +178,7 @@
         {% if multiselect_chips %}
         <div class="multiselect-chips d-flex flex-wrap gap-2 mt-2{% if not selected_values %} d-none{% endif %}"
              data-multiselect-chips>
-            {% for option in setting_data.multiselect if option.id in selected_values %}
+            {% for option in options if option.id in selected_values %}
                 <span class="badge rounded-pill bg-label-secondary d-inline-flex align-items-center gap-1 multiselect-chip"
                       data-chip-value="{{ option.id }}">
                     <span class="multiselect-chip-label">{{ option.label }}</span>
@@ -191,7 +201,7 @@
             <div class="modal-body" data-multiselect-target="#{{ control_id }}_ms">
                 <p class="text-muted small mb-3">{{ setting_text(setting, 'label', setting_data.get('label', setting)) }}</p>
                 <div class="d-flex flex-wrap gap-2" data-multiselect-selected-list>
-                    {% for option in setting_data.multiselect if option.id in selected_values %}
+                    {% for option in options if option.id in selected_values %}
                         <span class="badge rounded-pill bg-label-secondary d-inline-flex align-items-center gap-1 multiselect-chip"
                               data-chip-value="{{ option.id }}">
                             <span class="multiselect-chip-label">{{ option.label }}</span>
