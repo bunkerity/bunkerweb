@@ -2,12 +2,13 @@
 from datetime import datetime
 from typing import Any, Dict, List
 
-from model import Global_values, Metadata, Plugins, Services, Services_settings, Settings  # type: ignore
+from model import Global_values, Metadata, Plugins, Services, Services_settings, Settings, Template_settings  # type: ignore
 
-from sqlalchemy import select, update
+from sqlalchemy import literal, select, union_all, update
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import aliased
 
+from common_utils import split_templates  # type: ignore
 from default_server import DEFAULT_SERVER_ID, DEFAULT_SERVER_METHOD, DEFAULT_SERVER_SEEDED_SETTINGS  # type: ignore
 from ports import HTTPS_PORT_SETTING  # type: ignore
 
@@ -102,13 +103,23 @@ class DatabaseServicesMixin(DatabaseMixinBase):
             # `{service}_USE_TEMPLATE` for every service). Reporting the missing row as "no template"
             # -- or as SECURITY_MODE "block" while the fleet default is "detect" -- told the operator
             # the opposite of what the generator does. One query for the whole call, not per service.
-            inherited = dict(
-                session.execute(
-                    select(Global_values.setting_id, Global_values.value).filter(
-                        Global_values.setting_id.in_(("USE_TEMPLATE", "SECURITY_MODE")), Global_values.is_draft == False  # noqa: E712
-                    )
-                ).all()
-            )
+            # The same query brings what each template says of SERVER_TYPE, under its id in the first column.
+            inherited: Dict[str, str] = {}
+            template_server_types: Dict[str, str] = {}
+            for template_id, setting_id, value in session.execute(
+                union_all(
+                    select(literal("").label("template_id"), Global_values.setting_id, Global_values.value).filter(
+                        Global_values.setting_id.in_(("USE_TEMPLATE", "SECURITY_MODE", "SERVER_TYPE")), Global_values.is_draft == False  # noqa: E712
+                    ),
+                    select(Template_settings.template_id, Template_settings.setting_id, Template_settings.default).filter(
+                        Template_settings.setting_id == "SERVER_TYPE"
+                    ),
+                )
+            ):
+                if template_id:
+                    template_server_types[template_id] = value
+                else:
+                    inherited[setting_id] = value
 
         for service in db_services:
             # The port an absolute link to this service must carry, or "" to carry none. Empty for
@@ -117,6 +128,10 @@ class DatabaseServicesMixin(DatabaseMixinBase):
             # the published one there (the images publish 80:8080 / 443:8443).
             own_ports = service_ports.get(service.id, [])
             link_port = own_ports[0] if own_ports and own_ports != global_ports else ""
+            template = service.template or inherited.get("USE_TEMPLATE") or ""
+            # As rendered: the service's own row, then its template layers (the last one wins), then the global value.
+            layers = [template_server_types[layer] for layer in split_templates(template) if layer in template_server_types]
+            server_type = service.server_type or (layers[-1] if layers else inherited.get("SERVER_TYPE")) or "http"
             services.append(
                 {
                     "id": service.id,
@@ -124,9 +139,9 @@ class DatabaseServicesMixin(DatabaseMixinBase):
                     "is_draft": service.is_draft,
                     "creation_date": service.creation_date,
                     "last_update": service.last_update,
-                    "template": service.template or inherited.get("USE_TEMPLATE") or "",
+                    "template": template,
                     "security_mode": service.security_mode or inherited.get("SECURITY_MODE") or "block",
-                    "server_type": service.server_type or "http",
+                    "server_type": server_type,
                     "link_port": link_port,
                 }
             )

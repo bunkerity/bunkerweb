@@ -643,6 +643,7 @@
 - [BUGFIX] `api`: a configuration save that is refused to prevent a loss of data, or that fails for one service, answers an error and stores nothing. It answered success.
 - [BUGFIX] `api`: an invalid setting, a path already used by an attached resource or an unknown resource group on a service is answered 400 instead of 500, and a redirect, upstream or certificate that could not be stored is answered 500 instead of 400.
 - [BUGFIX] `api`: saving the configuration refuses a change that breaks the `http-01` challenge also when another component owns the Let's Encrypt setting.
+- [BUGFIX] `api`: the list of services shows the `stream` server type that a service inherits from the global value or from a template, so its stream pools can be attached.
 - [BUGFIX] `ui`: a failed service operation or custom-config save is no longer reported as applied, and creating a service says "Creating".
 - [SECURITY] `reverseproxy`/`grpc`: services served only by an attached upstream pool now get their upstream CA, CRL and client certificate cached, so upstream verification and mutual TLS are no longer silently off for them.
 - [BUGFIX] `grpc`: gRPC sends `X-Forwarded-Protocol` like the reverse proxy.
