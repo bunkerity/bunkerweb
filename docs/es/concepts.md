@@ -105,7 +105,7 @@ Ten en cuenta que el modo multisitio es implícito cuando se utiliza la interfaz
 
 !!! info "Para saber más"
 
-    Encontrarás ejemplos concretos del modo multisitio en los [usos avanzados](advanced.md) de la documentación y en el directorio de [ejemplos](https://github.com/bunkerity/bunkerweb/tree/v1.6.19/examples) del repositorio.
+    Encontrarás ejemplos concretos del modo multisitio en los [usos avanzados](advanced.md) de la documentación y en el directorio de [ejemplos](https://github.com/bunkerity/bunkerweb/tree/v1.6.21-rc1/examples) del repositorio.
 
 ## Configuraciones personalizadas {#custom-configurations}
 
@@ -126,7 +126,7 @@ La gestión de configuraciones personalizadas desde la interfaz de usuario web s
 
 !!! info "Para saber más"
 
-    Encontrarás ejemplos concretos de configuraciones personalizadas en los [usos avanzados](advanced.md#custom-configurations) de la documentación y en el directorio de [ejemplos](https://github.com/bunkerity/bunkerweb/tree/v1.6.19/examples) del repositorio.
+    Encontrarás ejemplos concretos de configuraciones personalizadas en los [usos avanzados](advanced.md#custom-configurations) de la documentación y en el directorio de [ejemplos](https://github.com/bunkerity/bunkerweb/tree/v1.6.21-rc1/examples) del repositorio.
 
 ## Base de datos
 
@@ -266,6 +266,14 @@ Crear una plantilla personalizada es un proceso sencillo que implica definir las
     * seleccionada en el servicio (`www.example.com_USE_TEMPLATE=medium`): el valor de la plantilla prevalece sobre el de la configuración global;
     * seleccionada globalmente (`USE_TEMPLATE=medium`): el valor de la configuración global prevalece sobre el de la plantilla;
     * un valor definido en el propio servicio prevalece siempre sobre ambos.
+
+    Un valor global cuenta lo defina donde lo defina: variables de entorno, API o interfaz web.
+
+    Una plantilla nunca añade un segundo location para una URL que usted ya sirve: si declara un slot de proxy inverso con otro número (por ejemplo `REVERSE_PROXY_URL_1=/`), o un location gRPC con la misma URL, el slot de proxy inverso propio de la plantilla para esa URL se ignora, y lo mismo ocurre con el slot gRPC de una plantilla. Un slot de plantilla con una URL distinta se conserva.
+
+    En un servicio al que se aplica una plantilla, un valor que usted declara en el entorno o como etiqueta o anotación de autoconf se conserva aunque sea igual al que el servicio heredaría, por lo que sigue vigente cuando más tarde cambia una plantilla o un valor global. Nombrar una plantilla en un servicio en el entorno, en una etiqueta o mediante la API la selecciona en él, aunque sea también la global. La interfaz web solo lo hace cuando usted cambia un servicio a la plantilla global desde otra elección hecha en ese servicio.
+
+    Un valor definido mediante la API o la interfaz web que sea igual al que el servicio ya recibe de una plantilla no se almacena, por lo que sigue un cambio posterior de esa plantilla o del valor global. Para fijarlo, decláralo en el entorno o como etiqueta.
 
     Esto importa porque las plantillas `low`, `medium` y `api` establecen `CONTENT_SECURITY_POLICY` en un valor vacío, y `low` hace lo mismo con `PERMISSIONS_POLICY`: un servicio que seleccione una de ellas no envía esa cabecera aunque su configuración global contenga una política. Defina el valor en el servicio, `www.example.com_CONTENT_SECURITY_POLICY=...`, para conservarlo.
 

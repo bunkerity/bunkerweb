@@ -30,6 +30,12 @@ package.loaded['resty.string'].to_hex = function(s)
     return (s:gsub('.', function(c) return string.format('%02x', c:byte()) end))
 end
 package.loaded.bit32 = {bor = function(a,b) return a | b end, band = function(a,b) return a & b end}
+-- LuaJIT bit: int32 results, so iputils' unsigned normalisation runs under Lua 5.4 too
+local function s32(x) x = math.tointeger(math.floor(tonumber(x))) & 0xffffffff; if x >= 0x80000000 then x = x - 0x100000000 end; return x end
+package.loaded.bit = {
+    band = function(a, b) return s32(s32(a) & s32(b)) end,
+    bswap = function(x) x = s32(x) & 0xffffffff; return s32((x << 24) | ((x & 0xff00) << 8) | ((x >> 8) & 0xff00) | (x >> 24)) end,
+}
 local clock, logs, requests, timers = 1700000000, {}, {}, {}
 local function dict()
     local d = {data = {}, flags = {}, expiry = {}}
@@ -62,7 +68,7 @@ ngx.sleep = function(t) clock = clock + t end
 ngx.DEBUG, ngx.ALERT, ngx.HTTP_FORBIDDEN, ngx.HTTP_GET = 'DEBUG','ALERT',403,2
 ngx.log = function(level, ...) local s = {}; for _,v in ipairs({...}) do s[#s+1] = tostring(v) end
     logs[#logs+1] = {level,table.concat(s)} end
-ngx.worker = {id = function() return 0 end}
+ngx.worker = {id = function() return 0 end, exiting = function() return WORKER_EXITING == true end}
 ngx.ctx, ngx.header = {bw = {}}, {}
 ngx.var = {uri = '/private', request_uri = '/private?q=1', request_method = 'GET',
     http_host = 'app.example', http_user_agent = 'browser'}
@@ -89,6 +95,7 @@ ngx.timer = {at = function(delay, fn)
     if delay == 0 then fn(false) else timers[#timers+1] = {delay=delay,fn=fn} end
     return true
 end}
+TIMERS = timers
 package.loaded['ngx.semaphore'] = {new = function() return {
     post = function() end, wait = function() if WAIT_ERROR then return nil,WAIT_ERROR end return true end} end}
 local U = package.loaded['bunkerweb.utils']
@@ -124,6 +131,11 @@ package.loaded['resty.http'] = {new = function() return {
     set_timeouts = function(_,a,b,c) TIMEOUTS = {a,b,c} end,
     close = function() CLOSED = (CLOSED or 0)+1 end,
     request_uri = function(_,uri,opts)
+        if type(opts.body) == 'function' then
+            -- a streamed body is pumped chunk by chunk: record what was sent, and how
+            local chunks = {}; for chunk in opts.body do chunks[#chunks+1] = chunk end
+            opts.body, opts.streamed_chunks = table.concat(chunks), #chunks
+        end
         requests[#requests+1] = {uri=uri,opts=opts}
         if BEFORE_RESPONSE then BEFORE_RESPONSE(uri) end
         if uri:find('siteverify',1,true) then
@@ -137,7 +149,7 @@ package.loaded['resty.http'] = {new = function() return {
         if LAPI_DOWN then return nil,'down' end
         return {status=LAPI_STATUS or 200,body=LAPI_BODY or '[]'}
     end} end}
-local b = require('crowdsec.lib.bouncer')
+local b = require('crowdsec.lib.crowdsec')
 local lease = require('bunkerweb.banlease')
 local partition = require('crowdsec.cache_partition')
 local function init() assert(b.init(CONF_PATH,'unit-agent','live|','fingerprint')) end
@@ -180,6 +192,13 @@ def test_live_ban_denies_with_provenance_and_cached_ttl(tmp_path):
     assert evidence["remediation"] == "ban" and evidence["decisions"][0]["id"] == 7
     assert evidence["decisions"][0]["expires_at"] == 1700000600
     assert out["c"]["3"] is True and len(out["requests"]) == 1
+
+
+def test_live_ip_scope_with_cidr_value_denies(tmp_path):
+    out = run(tmp_path, "result({a=allow(),info=b.ConnectionInfo()})", setup=f"LAPI_BODY={to_lua(decision(scope='Ip', value='192.0.2.6/31'))}")
+    assert out["a"]["2"] == "denied" and out["a"]["3"] is True
+    assert out["a"]["4"]["matched_target"] == "192.0.2.6/31"
+    assert "last_sync_error" not in out["info"]
 
 
 def test_live_allow_cache_expires_and_revalidates(tmp_path):
@@ -249,7 +268,9 @@ def test_appsec_reads_file_body(tmp_path):
     body = tmp_path / "body"
     body.write_text("file payload")
     out = run(tmp_path, "result({a=allow()})", conf={"APPSEC_URL": "http://appsec:7422"}, setup=f"BODY_FILE={to_lua(str(body))}")
-    assert out["requests"][-1]["opts"]["body"] == "file payload"
+    request = out["requests"][-1]["opts"]
+    assert request["body"] == "file payload" and request["streamed_chunks"] == 1
+    assert request["headers"]["content-length"] == str(len("file payload"))
 
 
 @pytest.mark.parametrize(
@@ -362,10 +383,50 @@ result({first=first,second=second,state=state,flags=flags,after=after,after_flag
     assert out["flags"] == source | 4 and out["state"] == "/private"
     assert out["second"] == {"1": True, "2": "/private", "n": 2} and out["method"] == 2
     assert out["key"] == "g-recaptcha-response" and out["template"] == "challenge site"
-    if appsec:
-        assert "after" not in out
-    else:
-        assert out["after_flags"] == 9
+    # upstream lua-cs-bouncer #153: a solved captcha is remembered whichever source asked for it (validated state
+    # with the source flag), an AppSec one included: its state is no longer deleted, which made the rule that asked
+    # for the captcha serve it again after the redirect
+    assert out["after"] == "/private"
+    assert out["after_flags"] == (10 if appsec else 9)
+
+
+def test_captcha_page_is_served_with_captcha_ret_code(tmp_path):
+    """Upstream lua-cs-bouncer #99."""
+    body = "result({a=allow(),status=ngx.status})"
+    setup = f"LAPI_BODY={to_lua(decision(type='captcha'))}"
+    out = run(tmp_path, body, conf={**captcha_conf(tmp_path), "CAPTCHA_RET_CODE": "403"}, setup=setup)
+    assert out["output"] == "challenge site" and out["status"] == 403
+    out = run(tmp_path, body, conf=captcha_conf(tmp_path), setup=setup)
+    assert out["output"] == "challenge site" and "status" not in out
+
+
+def test_a_solved_appsec_captcha_is_not_asked_again_and_a_pending_one_survives_other_requests(tmp_path):
+    """Upstream lua-cs-bouncer #153: the validated state counts for its own source, an AppSec state is not dropped when the IP is allowed."""
+    conf = {**captcha_conf(tmp_path), "APPSEC_URL": "http://appsec:7422", "ALWAYS_SEND_TO_APPSEC": "true"}
+    setup = "BODY='solution'; POST_ARGS={['g-recaptcha-response']='token'}; APPSEC_STATUS=403; APPSEC_BODY='{" + '"action":"captcha"' + "}'"
+    out = run(
+        tmp_path,
+        """
+local first = allow()
+local pending = ngx.shared.crowdsec_cache:get('challenge|captcha_192.0.2.7')
+-- another request from the IP, which AppSec lets through: the pending state must stay
+APPSEC_STATUS = 200; POST_ARGS = {}
+allow()
+local kept = ngx.shared.crowdsec_cache:get('challenge|captcha_192.0.2.7')
+APPSEC_STATUS = 403; POST_ARGS = {['g-recaptcha-response']='token'}
+local solved = allow()
+OUTPUT = nil
+-- the rule fires again on the redirected request: the validated grace period lets it through
+POST_ARGS = {}
+local again = allow()
+result({first = first, pending = pending, kept = kept, solved = solved, again = again, page = OUTPUT})
+""",
+        conf=conf,
+        setup=setup,
+    )
+    assert out["first"] == {"n": 0} and out["pending"] == "/private" and out["kept"] == "/private"
+    assert out["solved"]["2"] == "/private"  # redirected
+    assert out["again"]["2"] == "allow" and "page" not in out
 
 
 def test_allowed_request_does_not_read_the_body_when_a_captcha_is_configured(tmp_path):

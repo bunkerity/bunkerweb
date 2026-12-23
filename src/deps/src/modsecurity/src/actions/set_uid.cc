@@ -32,6 +32,7 @@ bool SetUID::evaluate(RuleWithActions *rule, Transaction *t) {
         + colNameExpanded + "\'.");
 
     t->m_collections.m_user_collection_key = colNameExpanded;
+    t->m_variableUserID.unset();
     t->m_variableUserID.set(colNameExpanded, t->m_variableOffset);
 
     return true;

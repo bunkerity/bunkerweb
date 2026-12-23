@@ -21,7 +21,6 @@ local is_ipv6 = utils.is_ipv6
 local ip_is_global = utils.ip_is_global
 local has_variable = utils.has_variable
 local is_whitelisted = utils.is_whitelisted
-local is_ip_in_networks = utils.is_ip_in_networks
 local get_reason = utils.get_reason
 local get_variable = utils.get_variable
 local tostring = tostring
@@ -225,32 +224,30 @@ function bunkernet:init()
 	if not ok then
 		return self:ret(false, "can't save instance ID to the internalstore : " .. err)
 	end
-	-- Load databases
-	local ret = true
-	local i = 0
-	local db = {
-		ip = {},
-	}
 	local f, err = open("/var/cache/bunkerweb/bunkernet/ip.list", "r")
 	if not f then
-		ret = false
-	else
-		for line in f:lines() do
-			if (is_ipv4(line) or is_ipv6(line)) and ip_is_global(line) then
-				table.insert(db.ip, line)
-				i = i + 1
-			end
-		end
-	end
-	if not ret then
 		return self:ret(false, "error while reading database : " .. err)
 	end
+	local ips = {}
+	for line in f:lines() do
+		if (is_ipv4(line) or is_ipv6(line)) and ip_is_global(line) then
+			table_insert(ips, line)
+		end
+	end
 	f:close()
-	local ok, err = self.internalstore:set("plugin_bunkernet_db", db, nil, true)
+	-- The feed changes only on reload. Keep its matcher in the worker store instead of rebuilding it per request.
+	local db = {}
+	if #ips > 0 then
+		db.matcher, err = require("resty.ipmatcher").new(ips)
+		if not db.matcher then
+			return self:ret(false, "can't instantiate ipmatcher : " .. err)
+		end
+	end
+	ok, err = self.internalstore:set("plugin_bunkernet_db", db, nil, true)
 	if not ok then
 		return self:ret(false, "can't store bunkernet database into internalstore : " .. err)
 	end
-	return self:ret(true, "successfully loaded " .. tostring(i) .. " bad IPs using instance ID " .. id)
+	return self:ret(true, "successfully loaded " .. tostring(#ips) .. " bad IPs using instance ID " .. id)
 end
 
 function bunkernet:access()
@@ -271,22 +268,18 @@ function bunkernet:access()
 		self.logger:log(WARN, "missing instance ID")
 		return self:ret(true, "missing instance ID")
 	end
-	-- Extract DB
 	local db, err = self.internalstore:get("plugin_bunkernet_db", true)
-	if db then
-		-- Check if is IP is present
-		if #db.ip > 0 then
-			-- luacheck: ignore 421
-			local present, err = is_ip_in_networks(self.ctx.bw.remote_addr, db.ip)
-			if present == nil then
-				return self:ret(false, "can't check if ip is in db : " .. err)
-			end
-			if present then
-				return self:ret(true, "ip is in db", get_deny_status())
-			end
-		end
-	else
+	if not db then
 		return self:ret(false, "can't get bunkernet db " .. err)
+	end
+	if db.matcher then
+		local present, match_err = db.matcher:match(self.ctx.bw.remote_addr)
+		if match_err then
+			return self:ret(false, "can't check if ip is in db : can't check ip : " .. match_err)
+		end
+		if present then
+			return self:ret(true, "ip is in db", get_deny_status())
+		end
 	end
 	return self:ret(true, "not in db")
 end

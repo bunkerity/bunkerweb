@@ -105,7 +105,7 @@ app3.example.com_USE_BAD_BEHAVIOR=no
 
 !!! info "更进一步"
 
-    您将在文档的[高级用法](advanced.md)和仓库的 [examples](https://github.com/bunkerity/bunkerweb/tree/v1.6.19/examples) 目录中找到多站点模式的具体示例。
+    您将在文档的[高级用法](advanced.md)和仓库的 [examples](https://github.com/bunkerity/bunkerweb/tree/v1.6.21-rc1/examples) 目录中找到多站点模式的具体示例。
 
 ## 自定义配置 {#custom-configurations}
 
@@ -126,7 +126,7 @@ BunkerWeb 的另一个不可或缺的组件是 ModSecurity Web 应用程序防�
 
 !!! info "更进一步"
 
-    您将在文档的[高级用法](advanced.md#custom-configurations)和仓库的 [examples](https://github.com/bunkerity/bunkerweb/tree/v1.6.19/examples) 目录中找到自定义配置的具体示例。
+    您将在文档的[高级用法](advanced.md#custom-configurations)和仓库的 [examples](https://github.com/bunkerity/bunkerweb/tree/v1.6.21-rc1/examples) 目录中找到自定义配置的具体示例。
 
 ## 数据库
 
@@ -266,6 +266,14 @@ BunkerWeb 利用模板的强大功能来简化配置过程并增强灵活性。�
     * 在服务上选择（`www.example.com_USE_TEMPLATE=medium`）：模板的值优先于您在全局设置中的值；
     * 全局选择（`USE_TEMPLATE=medium`）：您在全局设置中的值优先于模板的值；
     * 在服务本身设置的值始终优先于以上两者。
+
+    无论您在哪里设置全局值（环境变量、API 或 Web UI），它都算数。
+
+    模板永远不会为您已经提供服务的 URL 添加第二个 location：如果您用另一个编号声明了反向代理槽位（例如 `REVERSE_PROXY_URL_1=/`），或声明了同一 URL 的 gRPC location，模板自带的该 URL 反向代理槽位会被忽略，模板的 gRPC 槽位也是如此。URL 不同的模板槽位会保留。
+
+    对于应用了模板的服务，您在环境中声明或以 autoconf 标签或注解声明的值，即使与该服务本应继承的值相同也会保留，因此之后模板或全局值发生变化时它仍然有效。在环境、标签或 API 中为服务指定模板，即为该服务选择了它，即使它同时也是全局模板。Web UI 仅在您将服务从该服务上做出的另一项选择切换到全局模板时才会这样做。
+
+    通过 API 或 Web UI 设置的值，如果与服务已经从模板获得的值相同，则不会被存储，因此会随该模板或全局值之后的更改而变化。要固定该值，请在环境中或以标签声明它。
 
     这一点很重要，因为 `low`、`medium` 和 `api` 模板会把 `CONTENT_SECURITY_POLICY` 设为空值，`low` 对 `PERMISSIONS_POLICY` 也是如此：即使您的全局设置中配置了策略，选择这些模板的服务也不会发送该响应头。若要保留您的值，请在服务上设置 `www.example.com_CONTENT_SECURITY_POLICY=...`。
 

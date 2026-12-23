@@ -62,7 +62,8 @@ _SENSITIVE_CORE_JOB_CACHE_RX = {
     # `__file__.replace("new", "renew")`), so both names share one pattern and cannot drift apart.
     ("letsencrypt", "certbot-new"): _SENSITIVE_LETSENCRYPT_JOB_CACHE_RX,
     ("letsencrypt", "certbot-renew"): _SENSITIVE_LETSENCRYPT_JOB_CACHE_RX,
-    ("crowdsec", "crowdsec-conf"): re_compile(r"crowdsec\.conf"),
+    # The configuration holds the API key and management password, client.key the Local API client key. client.crt is public.
+    ("crowdsec", "crowdsec-conf"): re_compile(r"crowdsec\.conf|client\.key"),
     # Archive of config, custom configs and the whole job cache (every key above included). Every name of the job, not only
     # today's `folder:/var/tmp/bunkerweb/failover.tgz`, so a changed FAILOVER_PATH cannot reopen it.
     ("jobs", "failover-backup"): re_compile(r"(?s).*"),

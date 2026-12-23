@@ -1,0 +1,90 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "version_max": 0,
+    "title": "pm operator matched phrase 1/2: TX:0 and offset are those of the listed phrase",
+    "client": {
+      "ip": "10.20.30.40",
+      "port": 2313
+    },
+    "server": {
+      "ip": "1.2.3.4",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "foobar.com",
+        "User-Agent": "curl/8.0",
+        "Content-Length": "0"
+      },
+      "uri": "/test.php?x=aab",
+      "method": "GET",
+      "http_version": 1.1,
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html; charset=utf-8\n\r",
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "error_log": "\\[data \"tx0=b\"\\].*\\[ref \"o2,1v"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS:x \"@pm aabx b\" \"phase:1,id:999,deny,capture,logdata:'tx0=%{TX.0}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "version_max": 0,
+    "title": "pm operator matched phrase 2/2: TX:0 and offset are those of the listed phrase",
+    "client": {
+      "ip": "10.20.30.40",
+      "port": 2313
+    },
+    "server": {
+      "ip": "1.2.3.4",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "foobar.com",
+        "User-Agent": "curl/8.0",
+        "Content-Length": "0"
+      },
+      "uri": "/test.php?x=bin/rm",
+      "method": "GET",
+      "http_version": 1.1,
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html; charset=utf-8\n\r",
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "error_log": "\\[data \"tx0=bin/rm\"\\].*\\[ref \"o0,6v"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS:x \"@pm BIN/RMT bin/rm\" \"phase:1,id:999,deny,capture,logdata:'tx0=%{TX.0}'\""
+    ]
+  }
+]

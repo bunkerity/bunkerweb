@@ -13,7 +13,6 @@ package.loaded["cjson"] = json
 NOW, HEADERS, REPORTS, RECENT = 1000000, {accept="text/html", cookie="secret", authorization="secret"}, {}, {}
 VARIABLES = {USE_BUNKERNET="yes", BUNKERNET_FILTER_HEADERS="yes", BUNKERNET_SERVER="https://feed.example"}
 STORE.plugin_bunkernet_id = "instance-id"
-STORE.plugin_bunkernet_db = {ip={"203.0.113.1"}}
 REASON, REASON_DATA = "blacklist", {kind="ip"}
 PHASE = "log"
 ngx.time = function() return NOW end
@@ -25,7 +24,22 @@ u.is_ipv4 = function(ip) return ip:match("^%d+%.%d+%.%d+%.%d+$") ~= nil end
 u.is_ipv6 = function(ip) return ip:find(":") ~= nil end
 u.ip_is_global = function(ip) return ip ~= "127.0.0.1" end
 u.is_whitelisted = function() return WHITELISTED end
-u.is_ip_in_networks = function() return PRESENT, MATCH_ERROR end
+BUILDS = {}
+package.loaded["resty.ipmatcher"].new = function(ips)
+    if BUILD_ERROR then return nil, BUILD_ERROR end
+    table.insert(BUILDS, ips)
+    local entries = {}
+    for _, ip in ipairs(ips) do entries[ip] = true end
+    return {match=function(_, ip)
+        if MATCH_ERROR then return false, MATCH_ERROR end
+        return entries[ip] or false
+    end}
+end
+u.is_ip_in_networks = function(ip, ips)
+    local present, err = package.loaded["resty.ipmatcher"].new(ips):match(ip)
+    if err then return nil, err end
+    return present
+end
 u.get_reason = function() return REASON, REASON_DATA end
 u.get_variable = function(k) if k=="MAX_HEADERS" then return "12" end return DISABLE_DEFAULT, "lookup failed" end
 HTTP_RESULT = {status=200, body='{"accepted":true}'}
@@ -161,11 +175,34 @@ def test_report_filters_and_storage_errors(setup, message, ok):
 
 
 def test_init_filters_database_and_stores_id():
-    out = run(NEW + "local result=p:init()\nemit({result=result,store=STORE})")
+    out = run(NEW + "local result=p:init()\nemit({result=result,id=STORE.plugin_bunkernet_id,builds=BUILDS})")
     assert out["result"]["ret"] is True
     assert "2 bad IPs" in out["result"]["msg"]
-    assert out["store"]["plugin_bunkernet_id"] == "instance-id"
-    assert out["store"]["plugin_bunkernet_db"]["ip"] == ["203.0.113.1", "2001:db8::1"]
+    assert out["id"] == "instance-id"
+    assert out["builds"] == [["203.0.113.1", "2001:db8::1"]]
+
+
+def test_matcher_built_once_per_feed_and_replaced_on_reload():
+    out = run(NEW + """
+local function check(ip)
+    local request = new_plugin(plugin, {remote_addr=ip, ip_is_global=true})
+    local result = request:access()
+    assert(result.ret, result.msg)
+    return result.status or 200
+end
+assert(p:init().ret)
+local first = {check("203.0.113.1"), check("2001:db8::1"), check("203.0.113.2")}
+FILES["/var/cache/bunkerweb/bunkernet/ip.list"] = "203.0.113.2"
+assert(p:init().ret)
+local second = {check("203.0.113.1"), check("203.0.113.2")}
+FILES["/var/cache/bunkerweb/bunkernet/ip.list"] = ""
+assert(p:init().ret)
+emit({first=first, second=second, empty=check("203.0.113.2"), builds=#BUILDS})
+""")
+    assert out["first"] == [403, 403, 200]
+    assert out["second"] == [200, 403]
+    assert out["empty"] == 200
+    assert out["builds"] == 2
 
 
 @pytest.mark.parametrize(
@@ -175,6 +212,7 @@ def test_init_filters_database_and_stores_id():
         ('FILES["/var/cache/bunkerweb/bunkernet/instance.id"]="\\r\\n"', "instance ID not found", True),
         ('STORE_SET_ERROR="full"', "can't save instance ID", False),
         ('FILES["/var/cache/bunkerweb/bunkernet/ip.list"]=nil', "error while reading database", False),
+        ('BUILD_ERROR="bad feed"', "can't instantiate ipmatcher : bad feed", False),
         (
             'p.internalstore.set=function(_,key,value) if key=="plugin_bunkernet_db" then return false,"full" end return true end',
             "can't store bunkernet database",
@@ -191,11 +229,11 @@ def test_init_failure_paths(setup, message, ok):
 @pytest.mark.parametrize(
     ("setup", "message", "status", "ok"),
     [
-        ("PRESENT=true", "ip is in db", 403, True),
-        ("PRESENT=false", "not in db", None, True),
-        ('PRESENT=nil; MATCH_ERROR="invalid"', "can't check if ip", None, False),
+        ('p.ctx.bw.remote_addr="203.0.113.1"', "ip is in db", 403, True),
+        ("", "not in db", None, True),
+        ('MATCH_ERROR="invalid"', "can't check if ip", None, False),
         ("STORE.plugin_bunkernet_db=nil", "can't get bunkernet db", None, False),
-        ("STORE.plugin_bunkernet_db={ip={}}", "not in db", None, True),
+        ('FILES["/var/cache/bunkerweb/bunkernet/ip.list"]=""; assert(p:init().ret)', "not in db", None, True),
         ("WHITELISTED=true", "client is whitelisted", None, True),
         ("p.bunkernet_id=nil", "missing instance ID", None, True),
         ("p.ctx.bw.ip_is_global=false", "IP is not global", None, True),
@@ -203,7 +241,7 @@ def test_init_failure_paths(setup, message, ok):
     ],
 )
 def test_access_decisions(setup, message, status, ok):
-    out = run(NEW + setup + "\nemit(p:access())")
+    out = run(NEW + "assert(p:init().ret)\n" + setup + "\nemit(p:access())")
     assert out["ret"] is ok and message in out["msg"] and out.get("status") == status
 
 

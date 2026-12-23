@@ -295,6 +295,13 @@ def mask_db_uri(db_string: str) -> str:
     return DB_URI_QUERY_SECRET_RX.sub(r"\1***", masked)
 
 
+class _InheritedValue(str):
+    """A global value shown under a service: not a value of that service, should a caller save the view back."""
+
+    def __reduce__(self):  # copies and pickles as a plain string
+        return str, (str(self),)
+
+
 class Database:
     DB_STRING_RX = re_compile(r"^(?P<database>(mariadb|mysql)(\+pymysql)?|sqlite(\+pysqlite)?|postgresql(\+psycopg)?|oracle(\+oracledb)?):/+(?P<path>/[^\s]+)")
     READONLY_ERROR = ("readonly", "read-only", "command denied", "Access denied")
@@ -316,6 +323,10 @@ class Database:
         "Create a global modsec-crs config and scope it with a Host rule instead."
     )
     SUFFIX_RX = re_compile(r"(?P<setting>.+)_(?P<suffix>\d+)$")
+    # The multiple groups whose slots render one NGINX location each, side by side in the same server.
+    LOCATION_GROUPS = ("REVERSE_PROXY", "GRPC")
+    LOCATION_SETTINGS = ("USE_REVERSE_PROXY", "REVERSE_PROXY_HOST", "REVERSE_PROXY_URL", "USE_GRPC", "GRPC_HOST", "GRPC_URL")
+    LOCATION_HOST_RX = re_compile(r"^(?P<prefix>(?:.+_)?)(?P<group>REVERSE_PROXY|GRPC)_HOST(?P<suffix>_\d+)?$")
 
     def __init__(
         self,
@@ -1028,7 +1039,7 @@ class Database:
                 metadata = session.query(Metadata).with_entities(Metadata.version).filter_by(id=1).first()
                 if metadata:
                     return metadata.version
-                return "1.6.19"
+                return "1.6.21~rc1"
             except BaseException as e:
                 return f"Error: {e}"
 
@@ -1062,7 +1073,7 @@ class Database:
             "last_instances_change": None,
             "reload_ui_plugins": False,
             "integration": "unknown",
-            "version": "1.6.19",
+            "version": "1.6.21~rc1",
             "database_version": "Unknown",  # ? Extracted from the database
             "default": True,  # ? Extra field to know if the returned data is the default one
         }
@@ -2119,6 +2130,24 @@ class Database:
             return False, ""
         return True, ""
 
+    @staticmethod
+    def _duplicate_template_slots(slots: Dict[Any, Tuple[str, bool]]) -> set:
+        """Return the slots a template adds at the location of a slot the operator declared, which NGINX would refuse.
+
+        ``slots`` maps each slot that has a host to ``(url, from_template)``.
+        """
+
+        def location(url: str) -> Tuple[str, str]:  # as the location templates write it and NGINX compares it
+            modifier, _, operand = url.partition(" ")
+            if modifier not in ("~", "~*", "=", "^~"):
+                modifier, operand = ("~" if url.startswith("^") or url.endswith("$") else ""), url
+            if len(operand) >= 2 and operand[0] in "'\"" and operand[-1] == operand[0]:
+                operand = operand[1:-1]
+            return ("" if modifier == "^~" else modifier), operand
+
+        declared = {location(url) for url, from_template in slots.values() if not from_template}
+        return {slot for slot, (url, from_template) in slots.items() if from_template and location(url) in declared}
+
     def _warn_shared_server_names(self, config: Dict[str, Any]) -> None:
         """Warn when two services of the incoming config declare the same server name (nginx serves only the first)."""
         services = config.get("SERVER_NAME", "")
@@ -2323,12 +2352,14 @@ class Database:
                      at any point returns the retryable "modified by another change" message.
             explicit_keys: Raw environment/variables keys explicitly declared by the
                            caller (e.g. Configurator.explicit_keys), service-prefixed
-                           and suffixed forms included. Only consulted when
-                           method == "scheduler": a scheduler pass may overwrite or
-                           delete-to-default a ui/api-owned row only for keys in this
-                           set. None or empty means the scheduler never touches
-                           ui/api-owned rows (the incoming config is treated as
-                           default-filled, not user-declared).
+                           and suffixed forms included. For method "scheduler", a pass
+                           may overwrite or delete-to-default a ui/api-owned row only
+                           for keys in this set, and on a templated service every one
+                           of them is stored. None or empty means the scheduler never
+                           touches ui/api-owned rows (the incoming config is treated as
+                           default-filled, not user-declared). For method "api", the
+                           keys the client posted: a template named on a service is
+                           selected on it, even when it equals the global one.
             draft_settings: Explicit raw-editor state changes keyed by the unprefixed
                              global setting id or the full ``<service>_<setting>`` key.
                              ``True``/``False`` updates the row state; ``None`` explicitly
@@ -2494,6 +2525,30 @@ class Database:
                     return changed_plugins
                 posted_keys = frozenset(config)
                 config = self._layer_over_stored_global_values(session, config)
+
+            # ``X`` and ``X_0`` of a multiple setting name one row: collapsed here, ``_0`` wins and the rest of the save sees ``X`` alone.
+            zeros = {key for mapping in (config, draft_settings, normalized_file_names) for key in mapping if key.endswith("_0")}
+            if zeros:
+                multiple = [setting.id for setting in session.query(Settings.id).filter(Settings.multiple.isnot(None))]
+                zeros = {zero for zero in zeros if any(zero[:-2] == setting_id or zero[:-2].endswith(f"_{setting_id}") for setting_id in multiple)}
+            for zero in zeros:
+                base = zero[:-2]
+                for mapping in (draft_settings, normalized_file_names):
+                    if zero in mapping:
+                        mapping[base] = mapping.pop(zero)
+                if zero not in config:
+                    continue
+                inherited = config.get(base)
+                config[base] = config.pop(zero)
+                explicit_env_keys = explicit_env_keys | {base} if zero in explicit_env_keys else explicit_env_keys - {base}
+                if posted_keys is not None and zero in posted_keys:
+                    posted_keys = posted_keys - {zero} | {base}
+                if method == "autoconf":
+                    continue  # autoconf sends declarations only, never copies
+                # The Configurator copied the global ``X`` to each service that declares none: those copies follow.
+                for copy in (f"{server}_{base}" for server in config.get("SERVER_NAME", "").split()):
+                    if inherited is not None and config.get(copy) == inherited and copy not in explicit_env_keys and f"{copy}_0" not in zeros:
+                        config[copy] = config[base]
 
             if rename:
                 try:
@@ -2973,6 +3028,141 @@ class Database:
                         alive = (group, suffix) in alive_slots
                         return (value == slot_default and alive), (not alive)
 
+                    service_rows = defaultdict(dict)
+                    for (service_id, setting_id, row_suffix), row in existing_service_settings_dict.items():
+                        if not row["is_draft"]:
+                            service_rows[service_id][(setting_id, row_suffix)] = row
+                    # A scheduler save declares the operator's keys: every other key is a copy Configurator expanded.
+                    explicit_only = method == "scheduler" and explicit_keys is not None
+                    removed_rows = {(row.service_id, row.setting_id, row.suffix or 0) for row in service_settings_to_delete}
+                    globals_before: Dict[Tuple[str, int], str] = {}
+                    globals_after: Dict[Tuple[str, int], str] = {}
+
+                    def split_suffix(full_setting: str) -> Tuple[str, int]:
+                        if not self.SUFFIX_RX.search(full_setting):
+                            return full_setting, 0
+                        base, suffix = full_setting.rsplit("_", 1)
+                        return base, int(suffix)
+
+                    def resolve(own: Optional[str], stored: Dict[Tuple[str, int], str], key: str, suffix: int) -> Tuple[str, bool]:
+                        # What a service without a value of its own gets, by the precedence get_config reads with, and
+                        # whether a template provides it. ``own`` is the template selected on the service, if any.
+                        if own is not None and (key, suffix) in templates.get(own, {}):
+                            return self._empty_if_none(templates[own][(key, suffix)]), True
+                        if (key, suffix) in stored:
+                            return stored[(key, suffix)], False
+                        inherited_template = templates.get(stored.get(("USE_TEMPLATE", 0), ""), {}) if own is None else {}
+                        if (key, suffix) in inherited_template:
+                            return self._empty_if_none(inherited_template[(key, suffix)]), True
+                        return settings_dict.get(key, {}).get("default", ""), False
+
+                    def inherited_values(own: Optional[str], stored: Dict[Tuple[str, int], str], rows: Dict[Tuple[str, int], str]):
+                        template_id = own if own is not None else stored.get(("USE_TEMPLATE", 0), "")
+
+                        def value_of(key: str, suffix: int) -> str:
+                            return rows[(key, suffix)] if (key, suffix) in rows else resolve(own, stored, key, suffix)[0]
+
+                        slots = {}
+                        for group in self.LOCATION_GROUPS:
+                            host, url = f"{group}_HOST", f"{group}_URL"
+                            served = value_of(f"USE_{group}", 0) == "yes"
+                            for slot in {s for source in (rows, stored, templates.get(template_id, {})) for (k, s) in source if k == host}:
+                                value, from_template = (rows[(host, slot)], False) if rows.get((host, slot)) else resolve(own, stored, host, slot)
+                                if value and (from_template or served):
+                                    slots[(group, slot)] = (value_of(url, slot), from_template)
+                        dropped = {(f"{group}_HOST", slot) for group, slot in self._duplicate_template_slots(slots)}
+                        return lambda key, suffix: "" if (key, suffix) in dropped else resolve(own, stored, key, suffix)[0]
+
+                    def template_contract(server_name: str, service_config: Dict[str, str]):
+                        """Return ``(inherited_value, is_default)`` for a service a template applies to, else None."""
+                        stored = service_rows.get(server_name, {})
+
+                        def locked(row: dict, full_key: str, value: str) -> bool:
+                            return not self._methods_are_compatible(method, row["method"], allow_scheduler_override=scheduler_can_override(full_key, value))
+
+                        # The template selected on the service, before and after this save (None: it inherits the global one).
+                        full_key = f"{server_name}_USE_TEMPLATE"
+                        row = stored.get(("USE_TEMPLATE", 0))
+                        posted = service_config.get("USE_TEMPLATE")
+                        own_before = row["value"] if row else None
+                        if row and locked(row, full_key, posted):
+                            own_after = own_before
+                        elif posted is None:
+                            own_after = None if (server_name, "USE_TEMPLATE", 0) in removed_rows else own_before
+                        elif explicit_only:
+                            own_after = posted if full_key in explicit_env_keys else None
+                        # A template named by an API client, or picked in the UI over the service's stored choice, is selected on it.
+                        elif posted == own_before or posted and (method == "autoconf" or full_key in explicit_env_keys or method == "ui" and row is not None):
+                            own_after = posted
+                        else:
+                            inherited = [globals_after.get(("USE_TEMPLATE", 0), "")]
+                            if method in EDITABLE_METHODS and row is None:
+                                inherited.append(globals_before.get(("USE_TEMPLATE", 0), ""))
+                            own_after = None if posted in inherited else posted
+
+                        if not (own_before or own_after or globals_before.get(("USE_TEMPLATE", 0)) or globals_after.get(("USE_TEMPLATE", 0))):
+                            return None
+
+                        rows_before = {setting: row["value"] for setting, row in stored.items()}
+                        rows_after = {
+                            (key, suffix): row["value"]
+                            for (key, suffix), row in stored.items()
+                            if (server_name, key, suffix) not in removed_rows
+                            and not (
+                                explicit_only
+                                and row["method"] == "scheduler"
+                                and f"{server_name}_{key}" + (f"_{suffix}" if suffix else "") not in explicit_env_keys
+                            )
+                        }
+                        for original_key, value in service_config.items():
+                            key, suffix = split_suffix(original_key)
+                            if key not in self.LOCATION_SETTINGS:
+                                continue
+                            full_key = f"{server_name}_{original_key}"
+                            row = stored.get((key, suffix))
+                            if row and locked(row, full_key, value):
+                                continue
+                            if explicit_only:
+                                declared = full_key in explicit_env_keys
+                            else:
+                                declared = value != resolve(own_after, globals_after, key, suffix)[0] and not (
+                                    method in ("ui", "wizard")
+                                    and row is None
+                                    and own_before == own_after
+                                    and value == resolve(own_before, globals_before, key, suffix)[0]
+                                )
+                            if declared:
+                                rows_after[(key, suffix)] = value
+                            elif row and value != row["value"]:
+                                rows_after.pop((key, suffix), None)
+
+                        before = inherited_values(own_before, globals_before, rows_before)
+                        after = inherited_values(own_after, globals_after, rows_after)
+
+                        def is_default(full_key: str, key: str, suffix: int, value: str) -> bool:
+                            if key == "SERVER_NAME":
+                                return False
+                            if isinstance(value, _InheritedValue):
+                                return True
+                            # What the operator declared (environment variable, autoconf label) stays, whatever it equals today.
+                            if explicit_only:
+                                return full_key not in explicit_env_keys
+                            # Naming the global template on a service selects it there, where it beats the global values.
+                            if method == "autoconf" or key == "USE_TEMPLATE" and value and value == own_after:
+                                return False
+                            if value == after(key, suffix):
+                                return True
+                            # The Web UI posts every service's current values: one it already had without a row is not new.
+                            # On a template change its form still carries the inherited global values, but no template value.
+                            return (
+                                method in ("ui", "wizard")
+                                and (server_name, key, suffix) not in existing_service_settings_dict
+                                and value == before(key, suffix)
+                                and (own_before == own_after or (key, suffix) in globals_before and not resolve(own_before, globals_before, key, suffix)[1])
+                            )
+
+                        return after, is_default
+
                     def process_service(server_name: str, service_config: Dict[str, str], db_ids: Dict[str, dict]):
                         local_to_put = []
                         local_to_update = []
@@ -2983,6 +3173,7 @@ class Database:
 
                         service_template = service_config.get("USE_TEMPLATE", template)
                         alive_slots = compute_anchored_slots(service_config, service_template) | compute_template_slots(service_template)
+                        contract = template_contract(server_name, service_config)
 
                         for original_key, value in service_config.items():
                             suffix = 0
@@ -3066,8 +3257,13 @@ class Database:
                                 local_service_template_change = True
 
                             is_spurious_default_sibling, is_anchorless_multiple_member = slot_flags(
-                                setting, suffix, value, template_setting_default, alive_slots
+                                setting, suffix, value, contract[0](key, suffix) if contract else template_setting_default, alive_slots
                             )
+                            is_default = (
+                                contract[1](full_key, key, suffix, value) if contract else check_value(key, value, setting, template_setting_default, suffix)
+                            )
+                            if contract and (method == "autoconf" or explicit_only and full_key in explicit_env_keys):
+                                is_spurious_default_sibling = False  # declared, not round-trip material
                             # A default sibling of a kept-alive slot (anchor row or template) is spurious round-trip
                             # material: drop it (and clean any stale row) so the field stays editable; the slot survives.
                             if is_spurious_default_sibling and not desired_is_draft:
@@ -3086,11 +3282,7 @@ class Database:
                             if not service_setting:
                                 # A member of an ANCHORLESS slot must be persisted even at its default value, otherwise
                                 # the entire user-declared all-default slot would never materialise (vanish).
-                                if (
-                                    check_value(key, value, setting, template_setting_default, suffix)
-                                    and not is_anchorless_multiple_member
-                                    and not desired_is_draft
-                                ):
+                                if is_default and not is_anchorless_multiple_member and not desired_is_draft:
                                     continue
 
                                 self.logger.debug(f"Adding setting {key} for service {server_name}")
@@ -3099,7 +3291,7 @@ class Database:
                                     Services_settings(
                                         service_id=server_name,
                                         setting_id=key,
-                                        value=value,
+                                        value=str(value) if isinstance(value, _InheritedValue) else value,  # noqa: FURB123
                                         file_name=target_file_name if setting["type"] == "file" else None,
                                         suffix=suffix,
                                         method=method,
@@ -3121,12 +3313,7 @@ class Database:
                                 # Editing a value down to its default removes the row (defaults are implicit) —
                                 # EXCEPT for a member of an anchorless slot, where dropping the last rows would vanish
                                 # the whole user-declared slot; there we persist the default value instead.
-                                if (
-                                    (should_update_value or state_changed)
-                                    and check_value(key, value, setting, template_setting_default, suffix)
-                                    and not is_anchorless_multiple_member
-                                    and not desired_is_draft
-                                ):
+                                if (should_update_value or state_changed) and is_default and not is_anchorless_multiple_member and not desired_is_draft:
                                     self.logger.debug(f"Removing setting {key} for service {server_name}")
                                     local_to_delete.append(
                                         {"model": Services_settings, "filter": {"service_id": server_name, "setting_id": key, "suffix": suffix}}
@@ -3155,6 +3342,23 @@ class Database:
                                 )
                                 if key == "SERVER_NAME":
                                     local_changed_services = True
+                            elif (
+                                contract
+                                and explicit_only
+                                and full_key not in explicit_env_keys
+                                and key != "SERVER_NAME"
+                                and not suffix
+                                and service_setting["method"] == "scheduler"
+                                and not desired_is_draft
+                            ):
+                                # A copy an earlier release stored, or a value the operator no longer declares: left in
+                                # place it shadows what the service inherits and locks the field for the API and the UI.
+                                self.logger.debug(f"Removing inherited setting {key} for service {server_name}")
+                                local_changed_plugins.add(setting["plugin_id"])
+                                local_to_delete.append({"model": Services_settings, "filter": {"service_id": server_name, "setting_id": key, "suffix": suffix}})
+                                local_to_update.append(
+                                    {"model": Services, "filter": {"id": server_name}, "values": {"last_update": datetime.now().astimezone()}}
+                                )
 
                         return local_to_put, local_to_update, local_to_delete, local_changed_plugins, local_changed_services, local_service_template_change
 
@@ -3305,15 +3509,34 @@ class Database:
 
                         return local_to_put, local_to_update, local_to_delete, local_changed_plugins, False, local_service_template_change
 
+                    # Global settings stay on this thread: the scoped-session registry hands a pool thread
+                    # its own Session that nothing removes, left idle in transaction on bw_global_values.
+                    # They go first: what a service inherits depends on what this save leaves in them.
+                    results = [process_global_settings(global_config)]
+
+                    stored_globals = {
+                        (row.setting_id, row.suffix or 0): (self._empty_if_none(row.value), bool(row.is_draft))
+                        for row in session.query(Global_values.setting_id, Global_values.suffix, Global_values.value, Global_values.is_draft)
+                    }
+                    globals_before.update({setting: value for setting, (value, is_draft) in stored_globals.items() if not is_draft})
+                    global_puts, global_updates, global_deletes = results[0][:3]
+                    for row in global_settings_to_delete:
+                        stored_globals.pop((row.setting_id, row.suffix or 0), None)
+                    for item in global_deletes:
+                        stored_globals.pop((item["filter"]["setting_id"], item["filter"]["suffix"]), None)
+                    for row in global_puts:
+                        stored_globals[(row.setting_id, row.suffix or 0)] = (row.value, row.is_draft)
+                    for item in global_updates:
+                        setting_key = (item["filter"]["setting_id"], item["filter"]["suffix"])
+                        value, is_draft = stored_globals[setting_key]
+                        stored_globals[setting_key] = (item["values"].get("value", value), item["values"].get("is_draft", is_draft))
+                    globals_after.update({setting: value for setting, (value, is_draft) in stored_globals.items() if not is_draft})
+
                     # Use ThreadPoolExecutor to process services in parallel
                     with ThreadPoolExecutor() as executor:
                         futures = [
                             executor.submit(process_service, service_name, service_config, db_ids) for service_name, service_config in service_configs.items()
                         ]
-
-                        # Global settings stay on this thread: the scoped-session registry hands a pool thread
-                        # its own Session that nothing removes, left idle in transaction on bw_global_values.
-                        results = [process_global_settings(global_config)]
 
                         # Collect results from threads
                         for future in as_completed(futures):
@@ -3937,6 +4160,7 @@ class Database:
         with self._db_session() as session:
             config = original_config or {}
             multisite = original_multisite or set()
+            global_copies = {}
             # Keep a separate effective global map while optionally exposing draft rows in
             # ``config``. Service fallback values must never inherit a global setting draft.
             effective_global_config = {key: value for key, value in config.items() if isinstance(value, dict) and value.get("global", True)}
@@ -4033,7 +4257,9 @@ class Database:
                 for service_id, _ in service_list:
                     for key, value in multisite_defaults.items():
                         # Keep already-materialized service values (notably *_IS_DRAFT from bw_services).
-                        config.setdefault(f"{service_id}_{key}", value)
+                        copy = config.setdefault(f"{service_id}_{key}", value)
+                        if original_config is None:
+                            global_copies[f"{service_id}_{key}"] = copy
                     # A service without its own SERVER_NAME row is named by its id. Inheriting the global
                     # list instead renders "server_name ;" when that list is empty (the Linux variables.env
                     # ships "SERVER_NAME="), and nginx then rejects the whole configuration.
@@ -4099,6 +4325,7 @@ class Database:
                         "template": None,
                         "is_draft": bool(result.is_draft),
                     }
+
             else:
                 servers = " ".join(db_service.id for db_service in services)
                 if servers:
@@ -4145,7 +4372,8 @@ class Database:
             if not methods:
                 # Avoid full dictionary copy - iterate over keys and update in place
                 for key in list(config.keys()):
-                    config[key] = config[key]["value"]
+                    entry = config[key]
+                    config[key] = _InheritedValue(entry["value"]) if global_copies.get(key) is entry else entry["value"]
 
             return config
 
@@ -4165,6 +4393,9 @@ class Database:
 
         if filtered_settings and not global_only:
             filtered_settings.update(("SERVER_NAME", "MULTISITE", "USE_TEMPLATE"))
+        # Whether a template's slot is served depends on the locations of both groups.
+        if any(f"{group}_HOST" in filtered_settings for group in self.LOCATION_GROUPS):
+            filtered_settings.update(self.LOCATION_SETTINGS)
 
         config = {}
         multisite = set()
@@ -4240,11 +4471,14 @@ class Database:
 
                 # Collect all unique templates used by services
                 service_templates = {}
+                selected_on_service = set()
                 for service_id in server_names:
-                    service_template_used = config.get(f"{service_id}_USE_TEMPLATE", {"value": self._empty_if_none(template_used)})["value"]
+                    entry = config.get(f"{service_id}_USE_TEMPLATE", {"value": self._empty_if_none(template_used), "global": True})
+                    service_template_used = templates[service_id] = entry["value"]
                     if service_template_used:
-                        templates[service_id] = service_template_used
                         service_templates.setdefault(service_template_used, []).append(service_id)
+                        if not entry["global"]:
+                            selected_on_service.add(service_id)
 
                 # Batch query: fetch all template settings for all used templates at once
                 if service_templates:
@@ -4273,7 +4507,9 @@ class Database:
                                 if setting.setting_id == "SERVER_NAME":
                                     continue
                                 key = f"{service_id}_{setting.setting_id}" + (f"_{setting.suffix}" if setting.suffix > 0 else "")
-                                if key in config and config[key]["method"] != "default" and not config[key]["global"]:
+                                # The service's own value wins. An explicit global value does too, unless the template is
+                                # selected on the service rather than inherited from the global settings.
+                                if key in config and config[key]["method"] != "default" and not (config[key]["global"] and service_id in selected_on_service):
                                     continue
 
                                 config[key] = {
@@ -4287,6 +4523,28 @@ class Database:
         multiple = {}
         services = config["SERVER_NAME"]["value"].split()
         services_set = set(services)  # O(1) lookup for service prefix matching
+
+        # A template must not add a location an operator's slot already serves. The service key is emptied
+        # explicitly: the un-prefixed template value is still there for the renderer to fall back on.
+        if any(templates.values()):
+            is_multisite = config.get("MULTISITE", {"value": "no"})["value"] == "yes"
+            prefixes = {f"{name}_" for name in services} if is_multisite else {""}
+            hosts = {}
+            for key, data in config.items():
+                match = self.LOCATION_HOST_RX.match(key) if data["value"] else None
+                if match and match.group("prefix") in prefixes:
+                    hosts.setdefault(match.group("prefix"), {})[(match.group("group"), match.group("suffix") or "")] = data
+            for prefix, slots in hosts.items():
+                served = {group for group in self.LOCATION_GROUPS if config.get(f"{prefix}USE_{group}", {"value": "no"})["value"] == "yes"}
+                dropped = self._duplicate_template_slots(
+                    {
+                        (group, suffix): (config.get(f"{prefix}{group}_URL{suffix}", {"value": "/"})["value"], data["method"] == "default")
+                        for (group, suffix), data in slots.items()
+                        if data["method"] == "default" or group in served
+                    }
+                )
+                for group, suffix in dropped:
+                    config[f"{prefix}{group}_HOST{suffix}"] = {"value": "", "global": not prefix, "method": "default", "default": "", "template": None}
 
         if service:
             # Strip the prefix in one pass. Stripping inside the loop below popped every key and
@@ -4306,7 +4564,8 @@ class Database:
             if not methods:
                 new_value = data["value"]
 
-            match = self.SUFFIX_RX.search(key)
+            # The setting starts at offset zero. Searching retries every offset on ordinary unsuffixed keys.
+            match = self.SUFFIX_RX.match(key)
             if match:
                 window = "global"
                 matched_group = multiple_groups.get(match.group("setting"), None)
@@ -4340,7 +4599,7 @@ class Database:
                         continue
 
                     for window, suffixes in multiple[group_key].items():
-                        template = templates.get(window, "") or templates.get("global", "")
+                        template = templates.get(window, templates.get("global", ""))
                         for suffix in map(int, suffixes):
                             if window == "global" or service:
                                 key = f"{setting.id}_{suffix}"
@@ -4424,37 +4683,42 @@ class Database:
             if with_data:
                 template_entities.append(Template_custom_configs.data)
 
-            for service_id in allowed_services:
-                for key, value in db_config.items():
-                    if key == f"{service_id}_USE_TEMPLATE":
-                        for template_config in (
-                            session.query(Template_custom_configs)
-                            .with_entities(*template_entities)
-                            .filter_by(template_id=value)
-                            .order_by(Template_custom_configs.order)
+            # Single-site has no per-service key and renders no service folder, so the template's configs are global there.
+            template_keys = (
+                {service_id: f"{service_id}_USE_TEMPLATE" for service_id in allowed_services} if db_config.get("MULTISITE") == "yes" else {None: "USE_TEMPLATE"}
+            )
+
+            for service_id, key in template_keys.items():
+                value = db_config.get(key)
+                if value:
+                    for template_config in (
+                        session.query(Template_custom_configs)
+                        .with_entities(*template_entities)
+                        .filter_by(template_id=value)
+                        .order_by(Template_custom_configs.order)
+                    ):
+                        config_type = template_config.type.replace("_", "-").replace(".conf", "").strip()
+                        # Real custom_configs rows use the underscore enum form while config_type is hyphenated here;
+                        # normalize both sides so an overriding row correctly suppresses the template-provided config.
+                        normalized_config_type = config_type.replace("-", "_")
+                        if not any(
+                            custom_config["service_id"] == service_id
+                            and custom_config["type"].replace("-", "_") == normalized_config_type
+                            and custom_config["name"] == template_config.name
+                            for custom_config in custom_configs
                         ):
-                            config_type = template_config.type.replace("_", "-").replace(".conf", "").strip()
-                            # Real custom_configs rows use the underscore enum form while config_type is hyphenated here;
-                            # normalize both sides so an overriding row correctly suppresses the template-provided config.
-                            normalized_config_type = config_type.replace("-", "_")
-                            if not any(
-                                custom_config["service_id"] == service_id
-                                and custom_config["type"].replace("-", "_") == normalized_config_type
-                                and custom_config["name"] == template_config.name
-                                for custom_config in custom_configs
-                            ):
-                                custom_config = {
-                                    "service_id": service_id,
-                                    "type": config_type,
-                                    "name": template_config.name,
-                                    "checksum": template_config.checksum,
-                                    "method": "default",
-                                    "template": value,
-                                    "is_draft": False,
-                                }
-                                if with_data:
-                                    custom_config["data"] = template_config.data
-                                custom_configs.append(custom_config)
+                            custom_config = {
+                                "service_id": service_id,
+                                "type": config_type,
+                                "name": template_config.name,
+                                "checksum": template_config.checksum,
+                                "method": "default",
+                                "template": value,
+                                "is_draft": False,
+                            }
+                            if with_data:
+                                custom_config["data"] = template_config.data
+                            custom_configs.append(custom_config)
 
             if as_dict:
                 dict_custom_configs = {}
@@ -4483,15 +4747,13 @@ class Database:
             db_config = session.query(Custom_configs).with_entities(*entities).filter_by(service_id=service_id, type=config_type, name=name).first()
 
         if not db_config:
-            if service_id:
-                service_config = self.get_non_default_settings(with_drafts=True, filtered_settings=("USE_TEMPLATE",))
-                if service_config.get(f"{service_id}_USE_TEMPLATE"):
+            service_config = self.get_non_default_settings(with_drafts=True, filtered_settings=("USE_TEMPLATE",))
+            # As in get_custom_configs: template configs sit on the services in multisite, and are global in single-site.
+            if bool(service_id) == (service_config.get("MULTISITE") == "yes"):
+                template_id = service_config.get(f"{service_id}_USE_TEMPLATE" if service_id else "USE_TEMPLATE")
+                if template_id:
                     with self._db_session() as session:
-                        template_config = (
-                            session.query(Template_custom_configs)
-                            .filter_by(template_id=service_config.get(f"{service_id}_USE_TEMPLATE"), type=config_type, name=name)
-                            .first()
-                        )
+                        template_config = session.query(Template_custom_configs).filter_by(template_id=template_id, type=config_type, name=name).first()
                         if template_config:
                             custom_config = {
                                 "service_id": service_id,
@@ -4499,7 +4761,7 @@ class Database:
                                 "name": name,
                                 "checksum": template_config.checksum,
                                 "method": "default",
-                                "template": service_config.get(f"{service_id}_USE_TEMPLATE"),
+                                "template": template_id,
                                 "is_draft": False,
                             }
                             if with_data:
@@ -4591,35 +4853,48 @@ class Database:
 
     def get_services_settings(self, methods: bool = False, with_drafts: bool = False) -> List[Dict[str, Any]]:
         """Get the services' configs from the database"""
-        services = []
         config = self.get_config(methods=methods, with_drafts=with_drafts)
         service_names = config["SERVER_NAME"]["value"].split() if methods else config["SERVER_NAME"].split()
-        for service in service_names:
-            service_settings = []
-            tmp_config = config.copy()
+        by_service: Dict[str, Dict[str, Any]] = {name: {} for name in service_names}
+        global_settings = {}
+        pending: Dict[str, List[str]] = {}
+        for key, value in config.items():
+            # Service IDs can contain underscores. Preserve every matching prefix in older configurations.
+            scoped = False
+            pos = key.find("_")
+            while pos != -1:
+                name = key[:pos]
+                if name in by_service:
+                    setting = key.replace(f"{name}_", "")
+                    by_service[name][setting] = value
+                    if setting in config and setting not in global_settings:
+                        pending.setdefault(setting, []).append(name)
+                    scoped = True
+                pos = key.find("_", pos + 1)
+            if scoped:
+                # The old in-place rename discarded an override if a later service key occupied its new name.
+                for owner in pending.pop(key, ()):
+                    by_service[owner].pop(key, None)
+            else:
+                global_settings[key] = value
 
-            for key, value in tmp_config.copy().items():
-                if key.startswith(f"{service}_"):
-                    setting = key.replace(f"{service}_", "")
-                    service_settings.append(setting)
-                    tmp_config[setting] = tmp_config.pop(key)
-                elif any(key.startswith(f"{s}_") for s in service_names):
-                    tmp_config.pop(key)
-                elif key not in service_settings:
-                    tmp_config[key] = (
-                        {
-                            "value": self._empty_if_none(value["value"]),
-                            "global": value["global"],
-                            "method": value["method"],
-                            "default": self._empty_if_none(value["default"]),
-                            "template": value["template"],
-                        }
-                        if methods
-                        else value
-                    )
+        if not methods:
+            return [global_settings | by_service[name] for name in service_names]
 
-            services.append(tmp_config)
-
+        services = []
+        for name in service_names:
+            settings = {
+                key: {
+                    "value": self._empty_if_none(value["value"]),
+                    "global": value["global"],
+                    "method": value["method"],
+                    "default": self._empty_if_none(value["default"]),
+                    "template": value["template"],
+                }
+                for key, value in global_settings.items()
+            }
+            settings.update(by_service[name])
+            services.append(settings)
         return services
 
     @retry_on_transient_db_errors

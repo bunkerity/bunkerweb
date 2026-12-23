@@ -30,7 +30,7 @@ std::string RuleMessage::_details(const RuleMessage &rm) {
     msg.append(" [line \"" + std::to_string(rm.m_rule.getLineNumber()) + "\"]");
     msg.append(" [id \"" + std::to_string(rm.m_rule.m_ruleId) + "\"]");
     msg.append(" [rev \"" + utils::string::toHexIfNeeded(rm.m_rule.m_rev, true) + "\"]");
-    msg.append(" [msg \"" + rm.m_message + "\"]");
+    msg.append(" [msg \"" + utils::string::escapeQuotes(rm.m_message) + "\"]");
     msg.append(" [data \"" + utils::string::toHexIfNeeded(utils::string::limitTo(200, rm.m_data), true) + "\"]");
     msg.append(" [severity \"" +
         std::to_string(rm.m_severity) + "\"]");
@@ -42,10 +42,11 @@ std::string RuleMessage::_details(const RuleMessage &rm) {
         msg.append(" [tag \"" + utils::string::toHexIfNeeded(a, true) + "\"]");
     }
 
-    msg.append(" [hostname \"" + rm.m_transaction.m_requestHostName \
+    msg.append(" [hostname \"" + utils::string::escapeQuotes(rm.m_transaction.m_requestHostName) \
         + "\"]");
-    msg.append(" [uri \"" + utils::string::limitTo(200, rm.m_transaction.m_uri_no_query_string_decoded) + "\"]");
-    msg.append(" [unique_id \"" + rm.m_transaction.m_id + "\"]");
+    msg.append(" [uri \"" + utils::string::escapeQuotes(utils::string::limitTo(200,
+        rm.m_transaction.m_uri_no_query_string_decoded)) + "\"]");
+    msg.append(" [unique_id \"" + utils::string::escapeQuotes(rm.m_transaction.m_id) + "\"]");
     msg.append(" [ref \"" + utils::string::limitTo(200, rm.m_reference) + "\"]");
 
     return msg;
@@ -55,9 +56,10 @@ std::string RuleMessage::_details(const RuleMessage &rm) {
 std::string RuleMessage::_errorLogTail(const RuleMessage &rm) {
     std::string msg;
 
-    msg.append("[hostname \"" + rm.m_transaction.m_serverIpAddress + "\"]");
-    msg.append(" [uri \"" + utils::string::limitTo(200, rm.m_transaction.m_uri_no_query_string_decoded) + "\"]");
-    msg.append(" [unique_id \"" + rm.m_transaction.m_id + "\"]");
+    msg.append("[hostname \"" + utils::string::escapeQuotes(rm.m_transaction.m_serverIpAddress) + "\"]");
+    msg.append(" [uri \"" + utils::string::escapeQuotes(utils::string::limitTo(200,
+        rm.m_transaction.m_uri_no_query_string_decoded)) + "\"]");
+    msg.append(" [unique_id \"" + utils::string::escapeQuotes(rm.m_transaction.m_id) + "\"]");
 
     return msg;
 }

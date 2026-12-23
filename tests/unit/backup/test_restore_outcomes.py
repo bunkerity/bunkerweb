@@ -1,6 +1,9 @@
 """bwcli restore preserves the live schema on failure and publishes a successful restore."""
 
+import os
 import runpy
+import shlex
+import shutil
 import sys
 import tempfile
 from datetime import datetime
@@ -70,7 +73,63 @@ def test_restore_replaces_alembic_version_and_marks_changes(restore, db, tmp_pat
     db.checked_changes.assert_called_once_with(plugins_changes="all", value=True)
 
 
-def test_sqlite_restore_keeps_nondefault_wal_page_size(tmp_path):
+@pytest.fixture
+def sqlite_without_stdin_after_cmd(tmp_path, monkeypatch):
+    """A `sqlite3` that, like 3.53.x, reads no stdin when -bail and -cmd are both given, and exits 0."""
+    real = shutil.which("sqlite3")
+    if not real:
+        pytest.skip("sqlite3 CLI not installed")
+    shim = tmp_path / "bin/sqlite3"
+    shim.parent.mkdir()
+    shim.write_text(f"""#!/bin/sh
+case " $* " in
+    *" -bail "*) case " $* " in *" -cmd "*) exit 0 ;; esac ;;
+esac
+exec {shlex.quote(real)} "$@"
+""")
+    shim.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{shim.parent}:{os.environ['PATH']}")
+
+
+def test_sqlite_restore_of_a_full_dump_reads_it_from_stdin(restore, db, db_engine, tmp_path, sqlite_without_stdin_after_cmd):
+    if db_engine != "sqlite":
+        pytest.skip("SQLite restore path")
+    assert db.add_instance("backed-up", 5001, "bwapi", "manual") == ""
+    saved = backup.backup_database(datetime.now().astimezone(), db, tmp_path)
+    assert isinstance(saved, tuple)
+    _, archive = saved
+    assert db.delete_instance("backed-up") == ""
+
+    assert restore(archive) == 0
+
+    assert db.get_instance("backed-up")["port"] == 5001
+
+
+@pytest.mark.parametrize(
+    "sql, error",
+    [
+        ("PRAGMA foreign_keys=OFF;\nBEGIN TRANSACTION;\nCOMMIT;\n", "Refusing to restore an empty SQLite dump"),
+        ("CREATE TABLE partial (id INTEGER);\nSELECT * FROM missing_table;\n", "missing_table"),
+    ],
+    ids=["no-tables", "invalid-sql"],
+)
+def test_sqlite_restore_rejects_empty_or_invalid_dumps(restore, db, db_engine, tmp_path, sqlite_without_stdin_after_cmd, caplog, sql, error):
+    if db_engine != "sqlite":
+        pytest.skip("SQLite restore path")
+    assert db.add_instance("sentinel", 5001, "bwapi", "manual") == ""
+    before = db.get_instances()
+    archive = tmp_path / f"backup-{db_engine}-2000-01-01_00-00-00.zip"
+    with ZipFile(archive, "w") as zipped:
+        zipped.writestr(archive.with_suffix(".sql").name, sql)
+
+    assert restore(archive) == 1
+
+    assert error in caplog.text
+    assert db.get_instances() == before
+    db.checked_changes.assert_not_called()
+
+
+def test_sqlite_restore_keeps_nondefault_wal_page_size(tmp_path, sqlite_without_stdin_after_cmd):
     from sqlite3 import connect
     from types import SimpleNamespace
     from contextlib import closing
@@ -89,6 +148,7 @@ def test_sqlite_restore_keeps_nondefault_wal_page_size(tmp_path):
 
         assert reader.execute("SELECT value FROM restored").fetchall() == [("backup",)]
         assert reader.execute("PRAGMA page_size").fetchone() == (8192,)
+        assert reader.execute("PRAGMA journal_mode").fetchone() == ("wal",)
 
 
 @pytest.mark.parametrize("engine", ["mysql", "mariadb"])

@@ -3,6 +3,7 @@
 import io
 import json
 import zipfile
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
@@ -66,6 +67,13 @@ def test_convert_to_online_sets_the_flag_back(h, services):
     h.client().post("/services/convert", data={"services": "draft.example.com", "convert_to": "online"})
 
     assert h.db.save_config.call_args.args[0] == {"draft.example.com_IS_DRAFT": "no"}
+
+
+def test_convert_to_online_rejects_incomplete_provider(h, services):
+    h.db.get_config.return_value = {"draft.example.com_USE_ANTIBOT": "altcha"}
+    h.client().post("/services/convert", data={"services": "draft.example.com", "convert_to": "online"})
+    h.db.save_config.assert_not_called()
+    assert any("ANTIBOT_ALTCHA_SECRET" in message for message, category in _queued(h) if category == "error")
 
 
 def test_convert_with_nothing_convertible_changes_nothing(h, services):
@@ -278,6 +286,27 @@ def test_import_creates_new_services_and_skips_existing_ones(h, importing):
     assert h.data["CONFIG_CHANGED"] is True and h.data["RELOADING"] is False
 
 
+def test_import_rejects_incomplete_provider(h, importing):
+    _import(h, "services.env", b"new.example.com_SERVER_NAME=new.example.com\nnew.example.com_USE_ANTIBOT=altcha\n")
+    h.config.new_service.assert_not_called()
+    assert any("ANTIBOT_ALTCHA_SITEKEY" in message for message, category in _queued(h) if category == "error")
+
+
+def test_import_must_not_silently_drop_a_rejected_verifier(h, importing):
+    def reject_backend(variables, *args, **kwargs):
+        variables.pop("ANTIBOT_ALTCHA_BACKEND_URL")
+        return variables
+
+    h.config.check_variables.side_effect = reject_backend
+    _import(
+        h,
+        "services.env",
+        b"new_SERVER_NAME=new\nnew_USE_ANTIBOT=altcha\nnew_ANTIBOT_ALTCHA_SITEKEY=key\nnew_ANTIBOT_ALTCHA_SECRET=example\n"
+        b"new_ANTIBOT_ALTCHA_FRONTEND_URL=https://widget.example\nnew_ANTIBOT_ALTCHA_BACKEND_URL=http://backend/path\n",
+    )
+    h.config.new_service.assert_not_called()
+
+
 def test_import_reports_a_creation_error(h, importing):
     h.config.new_service.return_value = ("Can't create", True)
 
@@ -467,6 +496,86 @@ def editing(h, services):
 def _save(h, service="ui.example.com", query="", **form):
     data = {"csrf_token": "t", "SERVER_NAME": "ui.example.com", "OLD_SERVER_NAME": "ui.example.com", "USE_X": "no"} | form
     return h.client().post(f"/services/{service}{query}", data=data)
+
+
+@pytest.mark.parametrize(
+    "mode,extra,missing",
+    [
+        ("altcha", {}, "ALTCHA_FRONTEND_URL"),
+        ("altcha", {"ANTIBOT_ALTCHA_SECRET": "hidden-value"}, "ALTCHA_SITEKEY"),
+        ("recaptcha", {}, "RECAPTCHA_SECRET"),
+        ("recaptcha", {"ANTIBOT_RECAPTCHA_CLASSIC": "no"}, "RECAPTCHA_API_KEY"),
+        ("hcaptcha", {}, "HCAPTCHA_SITEKEY"),
+        ("turnstile", {}, "TURNSTILE_SECRET"),
+        ("mcaptcha", {"ANTIBOT_MCAPTCHA_URL": ""}, "MCAPTCHA_URL"),
+        ("capjs", {}, "CAPJS_FRONTEND_URL"),
+    ],
+)
+def test_service_rejects_incomplete_provider(editing, mode, extra, missing):
+    h = editing
+    _save(h, USE_ANTIBOT=mode, **extra)
+    h.config.edit_service.assert_not_called()
+    assert any("ANTIBOT_" + missing in message for message, category in _queued(h) if category == "error")
+    assert "hidden-value" not in str(_queued(h))
+    assert h.data["CONFIG_CHANGED"] is False and h.data["RELOADING"] is False
+
+
+def test_new_service_inherits_altcha_credentials_and_backend_is_optional(editing):
+    h = editing
+    h.state["global"]["ANTIBOT_ALTCHA_SECRET"] = {"value": "stored", "global": True, "method": "ui"}
+    _save(h, "new", SERVER_NAME="new.example.com", USE_ANTIBOT="altcha", ANTIBOT_ALTCHA_SITEKEY="site", ANTIBOT_ALTCHA_FRONTEND_URL="https://widget.example")
+    h.config.new_service.assert_called_once()
+
+
+def test_new_service_checks_template_provider(editing):
+    h = editing
+    h.db.get_template_settings.return_value = {"USE_ANTIBOT": "altcha"}
+    _save(h, "new", SERVER_NAME="new.example.com", USE_TEMPLATE="widgets")
+    h.config.new_service.assert_not_called()
+    assert any("ANTIBOT_ALTCHA_SECRET" in message for message, category in _queued(h) if category == "error")
+
+
+def test_draft_secret_cannot_complete_active_provider(editing):
+    h = editing
+    h.routes.services.parse_raw_draft_settings = lambda *a, **kw: {"ui.example.com_ANTIBOT_ALTCHA_SECRET": True}
+    _save(
+        h,
+        query="?mode=raw",
+        RAW_PRESENT_SETTINGS="[]",
+        USE_ANTIBOT="altcha",
+        ANTIBOT_ALTCHA_SITEKEY="site",
+        ANTIBOT_ALTCHA_FRONTEND_URL="https://widget.example",
+        ANTIBOT_ALTCHA_SECRET="draft",
+    )
+    h.config.edit_service.assert_not_called()
+    assert any("ANTIBOT_ALTCHA_SECRET" in message for message, category in _queued(h) if category == "error")
+
+
+def test_altcha_validation_preserves_last_good_service(h, db, monkeypatch):
+    from app.models.config import Config
+    from fixtures.seed import make_general_settings
+
+    plugin = json.loads((Path(__file__).resolve().parents[4] / "src/common/core/antibot/plugin.json").read_text())
+    catalog = make_general_settings() | plugin["settings"] | {"IS_DRAFT": {"context": "multisite"}}
+    db.init_tables([make_general_settings(), plugin])
+    db.initialize_db("1.6.21", "Docker")
+    assert isinstance(db.save_config({"MULTISITE": "yes", "SERVER_NAME": "app.example", "app.example_USE_ANTIBOT": "cookie"}, "ui"), set)
+    config = Config.__new__(Config)
+    config._Config__db = db
+    config._Config__data = h.data
+    config._Config__ignore_regex_check = False
+    config.get_plugins_settings = MagicMock(return_value=catalog)
+    monkeypatch.setattr(h.routes.services, "DB", db)
+    monkeypatch.setattr(h.routes.services, "BW_CONFIG", config)
+    monkeypatch.setattr(h.routes.services, "wait_applying", lambda: None)
+    form = {"csrf_token": "t", "SERVER_NAME": "app.example", "USE_ANTIBOT": "altcha"}
+    client = h.client()
+    client.post("/services/app.example", data=form)
+    assert db.get_config(service="app.example")["USE_ANTIBOT"] == "cookie"
+    assert any("ANTIBOT_ALTCHA_SECRET" in message for message, category in _queued(h) if category == "error")
+    form.update(ANTIBOT_ALTCHA_SITEKEY="site", ANTIBOT_ALTCHA_SECRET="example", ANTIBOT_ALTCHA_FRONTEND_URL="https://widget.example")
+    client.post("/services/app.example", data=form)
+    assert db.get_config(service="app.example")["USE_ANTIBOT"] == "altcha", _queued(h)
 
 
 def test_a_changed_setting_is_saved_on_the_service(editing):

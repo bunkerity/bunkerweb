@@ -1,6 +1,6 @@
 local class = require "middleclass"
-local ipmatcher = require "resty.ipmatcher"
 local plugin = require "bunkerweb.plugin"
+local request_lists = require "bunkerweb.requestlists"
 local utils = require "bunkerweb.utils"
 
 local greylist = class("greylist", plugin)
@@ -20,7 +20,6 @@ local match_header_rules = utils.match_header_rules
 local pick_header_rules = utils.pick_header_rules
 local get_variable = utils.get_variable
 local deduplicate_list = utils.deduplicate_list
-local ipmatcher_new = ipmatcher.new
 local tostring = tostring
 local open = io.open
 
@@ -33,35 +32,8 @@ function greylist:initialize(ctx)
 			self.internalstore:get("plugin_greylist_lists_" .. self.ctx.bw.server_name, true)
 		if not internalstore_lists then
 			self.logger:log(ERR, err)
-			self.lists = {}
-		else
-			-- Create a deep copy to avoid modifying the shared internalstore reference
-			self.lists = {}
-			for kind, list in pairs(internalstore_lists) do
-				self.lists[kind] = {}
-				for _, item in ipairs(list) do
-					table.insert(self.lists[kind], item)
-				end
-			end
 		end
-		local kinds = {
-			["IP"] = {},
-			["RDNS"] = {},
-			["ASN"] = {},
-			["USER_AGENT"] = {},
-			["URI"] = {},
-		}
-		for kind, _ in pairs(kinds) do
-			if not self.lists[kind] then
-				self.lists[kind] = {}
-			end
-			for data in (self.variables["GREYLIST_" .. kind] or ""):gmatch("%S+") do
-				if data ~= "" then
-					table.insert(self.lists[kind], data)
-				end
-			end
-			self.lists[kind] = deduplicate_list(self.lists[kind])
-		end
+		self.lists, self.get_ip_matcher = request_lists(internalstore_lists, self.variables, "GREYLIST_", "IP")
 		local header_rules = self.internalstore:get("plugin_greylist_header_rules", true)
 		self.header_rules = pick_header_rules(header_rules, self.ctx.bw.server_name)
 	end
@@ -249,7 +221,7 @@ end
 
 function greylist:is_greylisted_ip()
 	-- Check if IP is in greylist
-	local ipm, err = ipmatcher_new(self.lists["IP"])
+	local ipm, err = self.get_ip_matcher()
 	if not ipm then
 		return nil, err
 	end

@@ -1,5 +1,6 @@
 local cjson = require "cjson"
 local class = require "middleclass"
+local lrucache = require "resty.lrucache"
 local plugin = require "bunkerweb.plugin"
 local rediskeys = require "bunkerweb.rediskeys"
 local utils = require "bunkerweb.utils"
@@ -30,18 +31,7 @@ local date = os.date
 local encode = cjson.encode
 local decode = cjson.decode
 
-local function limit_global_delay(rate_time)
-	if rate_time == "s" then
-		return 1
-	elseif rate_time == "m" then
-		return 60
-	elseif rate_time == "h" then
-		return 3600
-	elseif rate_time == "d" then
-		return 86400
-	end
-	return 1
-end
+local window_seconds = { s = 1, m = 60, h = 3600, d = 86400 }
 
 -- The local counters are a read, a change and a write on a shared dict, and workers run in parallel:
 -- without a lock two workers read the same value and one write is lost, so more requests pass than the
@@ -67,35 +57,39 @@ local function get_resty_lock()
 	return resty_lock
 end
 
-local limit_req_timestamps = function(rate_max, rate_time, timestamps)
-	-- Compute new timestamps
-	local updated = false
-	local new_timestamps = {}
-	local current_timestamp = time(date("!*t"))
-	local delay = 0
-	if rate_time == "s" then
-		delay = 1
-	elseif rate_time == "m" then
-		delay = 60
-	elseif rate_time == "h" then
-		delay = 3600
-	elseif rate_time == "d" then
-		delay = 86400
+-- At most 4 MiB of timestamp JSON per worker. The shared dict remains authoritative.
+local busy_windows = lrucache.new(8)
+local MAX_WINDOW_BYTES = 512 * 1024
+
+local function limit_req_timestamps(key, rate_max, delay, raw)
+	local now = time(date("!*t"))
+	local cached = rate_max > LOCK_MAX_RATE and busy_windows:get(key)
+	if cached and cached.raw == raw and now - cached.oldest <= delay then
+		if cached.count > rate_max then
+			return cached.count, cached.oldest
+		end
+		-- Append to the same JSON array so other workers and Redis fallback retain the full history.
+		return cached.count + 1, math.min(now, cached.oldest), raw:sub(1, -2) .. "," .. now .. "]"
 	end
-	-- Keep only timestamp within the delay
-	for _, timestamp in ipairs(timestamps) do
-		if current_timestamp - timestamp <= delay then
-			table.insert(new_timestamps, timestamp)
+
+	local updated = false
+	local retained = {}
+	local oldest = now
+	for _, timestamp in ipairs(decode(raw)) do
+		if now - timestamp <= delay then
+			retained[#retained + 1] = timestamp
+			-- A clock adjustment can leave the timestamps out of order.
+			oldest = math.min(oldest, timestamp)
 		else
 			updated = true
 		end
 	end
-	-- Only insert the new timestamp if client is not limited already to avoid infinite insert
-	if #new_timestamps <= rate_max then
-		table.insert(new_timestamps, current_timestamp)
+	-- Keep the first denied request, then stop appending until the window slides.
+	if #retained <= rate_max then
+		retained[#retained + 1] = now
 		updated = true
 	end
-	return updated, new_timestamps, delay
+	return #retained, oldest, updated and encode(retained) or nil
 end
 
 function limit:initialize(ctx)
@@ -385,35 +379,31 @@ function limit:with_counter_lock(key, method, a, b)
 end
 
 function limit:limit_req(rate_max, rate_time)
-	local timestamps = nil
-	-- Redis case
+	local count
 	if self.use_redis then
-		local redis_timestamps, err = self:limit_req_redis(rate_max, rate_time)
-		if redis_timestamps == nil then
+		local timestamps, err = self:limit_req_redis(rate_max, rate_time)
+		if timestamps == nil then
 			self.logger:log(ERR, "limit_req_redis failed, falling back to local : " .. err)
 		else
-			timestamps = redis_timestamps
-			-- Save the new timestamps
-			-- luacheck: ignore 421
-			local ok, err =
-				self.datastore:set_with_retries(self:counter_key(), encode(timestamps), limit_global_delay(rate_time))
+			local ok, write_err =
+				self.datastore:set_with_retries(self:counter_key(), encode(timestamps), window_seconds[rate_time] or 1)
 			if not ok then
-				return nil, "can't update timestamps : " .. err
+				return nil, "can't update timestamps : " .. write_err
 			end
+			count = #timestamps
 		end
 	end
-	-- Local case (or fallback)
-	if timestamps == nil then
-		local local_timestamps, err = self:limit_req_local(rate_max, rate_time)
-		if local_timestamps == nil then
+	if count == nil then
+		local err
+		count, err = self:limit_req_local(rate_max, rate_time)
+		if count == nil then
 			return nil, "limit_req_local failed : " .. err
 		end
-		timestamps = local_timestamps
 	end
-	if #timestamps > rate_max then
-		return true, "success - limited", #timestamps
+	if count > rate_max then
+		return true, "success - limited", count
 	end
-	return false, "success - not limited", #timestamps
+	return false, "success - not limited", count
 end
 
 function limit:limit_req_local(rate_max, rate_time)
@@ -425,25 +415,23 @@ function limit:limit_req_local(rate_max, rate_time)
 end
 
 function limit:count_local(key, rate_max, rate_time)
-	-- Get timestamps
-	local timestamps, err = self.datastore:get(key)
-	if not timestamps and err ~= "not found" then
+	local raw, err = self.datastore:get(key)
+	if not raw and err ~= "not found" then
 		return nil, err
-	elseif err == "not found" then
-		timestamps = "{}"
 	end
-	timestamps = decode(timestamps)
-	-- Compute new timestamps
-	local updated, new_timestamps, delay = limit_req_timestamps(rate_max, rate_time, timestamps)
-	-- Save new timestamps if needed
+	local delay = window_seconds[rate_time] or 0
+	local count, oldest, updated = limit_req_timestamps(key, rate_max, delay, raw or "{}")
 	if updated then
-		-- luacheck: ignore 421
-		local ok, err = self.datastore:set_with_retries(key, encode(new_timestamps), delay)
+		local ok, write_err = self.datastore:set_with_retries(key, updated, delay)
 		if not ok then
-			return nil, err
+			return nil, write_err
 		end
+		raw = updated
 	end
-	return new_timestamps, "success"
+	if rate_max > LOCK_MAX_RATE and count > LOCK_MAX_RATE and #raw <= MAX_WINDOW_BYTES and raw:sub(-1) == "]" then
+		busy_windows:set(key, { raw = raw, count = count, oldest = oldest })
+	end
+	return count, "success"
 end
 
 function limit:limit_req_redis(rate_max, rate_time)
@@ -550,7 +538,7 @@ function limit:limit_req_global(rate_max, rate_time)
 end
 
 function limit:limit_req_global_local(rate_max, rate_time)
-	local delay = limit_global_delay(rate_time)
+	local delay = window_seconds[rate_time] or 1
 	local window = math.floor(time(date("!*t")) / delay)
 	local key = "plugin_limit_global_" .. self.ctx.bw.server_name .. "_" .. tostring(window)
 	if rate_max > LOCK_MAX_RATE then
@@ -598,7 +586,7 @@ function limit:limit_req_global_redis(rate_time)
 	if not ok then
 		return nil, err
 	end
-	local delay = limit_global_delay(rate_time)
+	local delay = window_seconds[rate_time] or 1
 	local window = math.floor(time(date("!*t")) / delay)
 	local key = redis_limit_key("plugin_limit_global_" .. self.ctx.bw.server_name .. "_" .. tostring(window))
 	-- Execute script

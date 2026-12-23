@@ -1,7 +1,7 @@
 from contextlib import suppress
 from functools import wraps
 from time import sleep
-from typing import Any, Callable, Dict, Optional, Tuple
+from typing import Any, Callable, Dict, Optional, Set, Tuple
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
@@ -149,8 +149,10 @@ def _full_config_snapshot() -> Tuple[str, Dict[str, Any]]:
     return db.get_config_token(), db.get_non_default_settings(methods=False, with_drafts=True)
 
 
-def _persist_config(config: Dict[str, Any], token: str, rename: Optional[tuple[str, str]] = None) -> JSONResponse:
+def _persist_config(config: Dict[str, Any], token: str, rename: Optional[tuple[str, str]] = None, posted: Optional[Set[str]] = None) -> JSONResponse:
     kwargs = {"changed": True, "config_token": token}
+    if posted:
+        kwargs["explicit_keys"] = posted
     if rename is not None:
         kwargs["rename"] = rename
     ret = get_db().save_config(config, "api", **kwargs)
@@ -229,7 +231,7 @@ def create_service(req: ServiceCreateRequest) -> JSONResponse:
 
     conf["SERVER_NAME"] = " ".join(sorted(existing | {name}))
 
-    return _persist_config(conf, token)
+    return _persist_config(conf, token, posted={f"{name}_{k}" for k in req.variables or {}})
 
 
 @router.patch("/{service}", dependencies=[Depends(guard)])
@@ -316,7 +318,7 @@ def update_service(service: str, req: ServiceUpdateRequest) -> JSONResponse:
             continue
         conf[f"{target}_{k}"] = "" if v is None else v
 
-    return _persist_config(conf, token, rename=rename)
+    return _persist_config(conf, token, rename=rename, posted={f"{target}_{k}" for k in req.variables or {}})
 
 
 @router.delete("/{service}", dependencies=[Depends(guard)])

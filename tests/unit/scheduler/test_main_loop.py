@@ -255,6 +255,36 @@ def test_manual_plugins_found_at_startup_are_saved_and_trigger_a_config_saver_ru
     assert drive.sched.updated_jobs >= 1
 
 
+def _capture_saver_envs(drive, monkeypatch):
+    envs = []
+    monkeypatch.setattr(drive.main, "subprocess_run", lambda cmd, **kw: envs.append(kw["env"]) or SimpleNamespace(returncode=0))
+    plugin = drive.sandbox.EXTERNAL_PLUGINS_PATH / "mine"
+    plugin.mkdir()
+    (plugin / "plugin.json").write_text('{"id": "mine", "name": "mine"}')
+    return envs
+
+
+def test_the_replayed_snapshot_tells_the_saver_what_the_environment_really_declares(drive, monkeypatch):
+    envs = _capture_saver_envs(drive, monkeypatch)
+    monkeypatch.setattr(drive.main, "handle_docker_secrets", lambda: {"API_TOKEN": "from-a-secret"})
+    drive.main.environ["app1.example.com_USE_GZIP"] = "yes"
+    drive.run()
+    first, replay = envs
+    assert "SAVE_CONFIG_DECLARED_KEYS" not in first  # the file holds the environment itself
+    declared = replay["SAVE_CONFIG_DECLARED_KEYS"].split()
+    assert set(declared) == set(drive.main.environ)
+    assert {"API_TOKEN", "app1.example.com_USE_GZIP"} <= set(declared)
+
+
+def test_a_variables_file_is_the_declaration_itself(drive, tmp_path, monkeypatch):
+    envs = _capture_saver_envs(drive, monkeypatch)
+    variables = tmp_path / "vars.env"
+    variables.write_text("SERVER_NAME=a.example\n")
+    monkeypatch.setattr(sys, "argv", ["main.py", "--variables", str(variables)])
+    drive.run()
+    assert len(envs) == 2 and not any("SAVE_CONFIG_DECLARED_KEYS" in env for env in envs)
+
+
 def test_failed_manual_plugin_ingestion_preserves_the_original_for_retry(drive, caplog):
     plugin = drive.sandbox.EXTERNAL_PLUGINS_PATH / "mine"
     plugin.mkdir()

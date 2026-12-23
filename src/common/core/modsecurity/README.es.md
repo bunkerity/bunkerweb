@@ -72,6 +72,11 @@ Siga estos pasos para configurar y usar ModSecurity:
 
     Compruebe que el upstream devuelve realmente una respuesta sin comprimir; si sigue comprimiendo, desactive la compresión de esa ruta en el upstream. Esto aumenta el uso de ancho de banda entre el upstream y BunkerWeb. BunkerWeb puede seguir comprimiendo la respuesta para el cliente después de la inspección; siguen aplicándose los tipos MIME y los límites de tamaño configurados para inspeccionar el cuerpo de respuesta.
 
+!!! warning "Solicitudes Range"
+    Mientras ModSecurity está activado, el conector ignora las cabeceras de solicitud `Range` e `If-Range` en las respuestas que BunkerWeb genera por sí mismo, archivos estáticos y respuestas en caché, y elimina `Accept-Ranges`. Estas se devuelven completas (200 en lugar de 206), de modo que un cliente no pueda elegir qué bytes de ellas se inspeccionan. Una solicitud de proxy inverso sin caché sigue llegando al backend con su cabecera `Range`, así que el backend puede responder 206 y solo esa parte puede inspeccionarse.
+
+    Mantenga ModSecurity activado para el servicio. Si una ruta realmente necesita rangos de bytes (vídeo, descargas reanudables), desactive ModSecurity solo para esa ruta: establezca `REVERSE_PROXY_MODSECURITY_N=no` en una URL de proxy inverso dedicada a esos archivos, o añada una configuración personalizada `server-http` con una `location` para esa ruta que contenga `modsecurity off;`. Todo lo que queda fuera de esa ruta sigue inspeccionado.
+
 ### Versiones de CRS Disponibles
 
 Seleccione una versión de CRS que se ajuste mejor a sus necesidades de seguridad:

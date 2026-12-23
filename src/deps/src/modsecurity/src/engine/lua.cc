@@ -25,6 +25,7 @@
 #include <sstream>
 #include <iterator>
 #include <iostream>
+#include <stdexcept>
 
 #include "modsecurity/variable_value.h"
 #include "modsecurity/modsecurity.h"
@@ -266,7 +267,15 @@ int Lua::getvar(lua_State *L) {
     z = const_cast<void *>(lua_topointer(L, -1));
     t = reinterpret_cast<Transaction *>(z);
 
-    std::string var = variables::Variable::stringMatchResolve(t, varname);
+    std::string var;
+    try {
+        var = variables::Variable::stringMatchResolve(t, varname);
+    } catch (const std::invalid_argument &) {
+        ms_dbg_a(t, 2, "Lua: m.getvar(): unknown variable: "
+            + utils::string::toHexIfNeeded(varname) + ".");
+        lua_pushnil(L);
+        return 1;
+    }
     applyTransformations(L, t, 2, var);
 
     if (var.size() == 0) {
@@ -294,7 +303,14 @@ int Lua::getvars(lua_State *L) {
     z = const_cast<void *>(lua_topointer(L, -1));
     t = reinterpret_cast<Transaction *>(z);
 
-    variables::Variable::stringMatchResolveMulti(t, varname, &l);
+    try {
+        variables::Variable::stringMatchResolveMulti(t, varname, &l);
+    } catch (const std::invalid_argument &) {
+        ms_dbg_a(t, 2, "Lua: m.getvars(): unknown variable: "
+            + utils::string::toHexIfNeeded(varname) + ".");
+        lua_newtable(L);
+        return 1;
+    }
 
     lua_newtable(L);
     for (auto i : l) {
@@ -325,9 +341,6 @@ int Lua::setvar(lua_State *L) {
     Transaction *t(NULL);
     const char *var_value(NULL);
     const char *var_name(NULL);
-    std::string vname;
-    std::string collection;
-    std::string variableName;
     int nargs = lua_gettop(L);
     size_t pos;
     void *z(NULL);
@@ -337,21 +350,28 @@ int Lua::setvar(lua_State *L) {
     t = reinterpret_cast<Transaction *>(z);
 
 
+    /* A lua_CFunction returns the number of values it pushed, so the
+     * error paths return 0 (the script gets nil), never a negative value.
+     */
     if (nargs != 2) {
         ms_dbg_a(t, 8,
-            "m.setvar: Failed m.setvar funtion must has 2 arguments");
-        return -1;
+            "m.setvar: Failed m.setvar function must have 2 arguments");
+        return 0;
     }
-    var_value = luaL_checkstring(L, 2);
-    var_name = luaL_checkstring(L, 1);
-
-    lua_pop(L, 2);
-
+    /* lua_tostring() rather than luaL_checkstring(): a Lua error would
+     * longjmp out of this C++ frame, which crashes the MSVC build.
+     */
+    var_value = lua_tostring(L, 2);
+    var_name = lua_tostring(L, 1);
     if (var_value == NULL || var_name == NULL) {
-        return -1;
+        ms_dbg_a(t, 8,
+            "m.setvar: Failed m.setvar arguments must be strings");
+        return 0;
     }
 
-    vname.assign(var_name);
+    std::string vname(var_name);
+    std::string collection;
+    std::string variableName;
     pos = vname.find(".");
     if (pos != std::string::npos) {
         collection = std::string(vname, 0, pos);
@@ -363,7 +383,7 @@ int Lua::setvar(lua_State *L) {
         ms_dbg_a(t, 8,
             "m.setvar: Must specify a collection using dot character" \
             " - ie m.setvar(tx.myvar,mydata)");
-        return -1;
+        return 0;
     }
 
     if (collection == "TX") {
@@ -402,6 +422,10 @@ int Lua::setvar(lua_State *L) {
                     t->m_rules->m_secWebAppId.m_value,
             var_value);
 
+    }
+    else {
+        ms_dbg_a(t, 8, "m.setvar: Unknown collection: "
+            + utils::string::toHexIfNeeded(collection) + ".");
     }
     return 0;
 }

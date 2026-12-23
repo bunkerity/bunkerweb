@@ -284,20 +284,24 @@ def _race(tmp_path, lifted, tail, swap_to):
 
 @needs_unprivileged_runner
 def test_the_tmp_env_write_cannot_be_redirected_into_a_root_owned_directory(tmp_path):
-    """The directory is swapped for a link to a root-owned one between the check and the write.
-
-    The staging and the rename run as nginx, so the swap can only reach what nginx could write anyway: the runner stands
-    for nginx here and cannot write /usr/share, so the write fails and /usr/share stays as it was."""
+    """The runner stands in for nginx, so a read-only directory models a root-owned target nginx cannot write to."""
     text = (SCRIPTS / "start.sh").read_text(encoding="utf-8")
-    before = sorted(os.listdir(ROOT_OWNED_DIR))
+    target = _victim_dir(tmp_path)
+    (target / "sentinel").touch()
+    before = sorted(os.listdir(target))
+    target.chmod(0o555)
+    try:
+        assert not os.access(target, os.W_OK), "runner can write to the swap target despite mode 0555"
+        result, log = _race(
+            tmp_path, function(text, "write_tmp_env_file"), f'\nwrite_tmp_env_file "{tmp_path}/var/tmp/bunkerweb/tmp.env" "IS_LOADING=yes"', target
+        )
 
-    result, log = _race(
-        tmp_path, function(text, "write_tmp_env_file"), f'\nwrite_tmp_env_file "{tmp_path}/var/tmp/bunkerweb/tmp.env" "IS_LOADING=yes"', ROOT_OWNED_DIR
-    )
+        assert (tmp_path / "swapped").exists(), "the swap never ran: the shim saw no mktemp"
+        assert sorted(os.listdir(target)) == before
+        assert not (target / "tmp.env").exists()
+    finally:
+        target.chmod(0o755)
 
-    assert (tmp_path / "swapped").exists(), "the swap never ran: the shim saw no mktemp"
-    assert sorted(os.listdir(ROOT_OWNED_DIR)) == before
-    assert not Path(ROOT_OWNED_DIR, "tmp.env").exists()
     assert log, "anti-vacuity: nothing was staged"
     assert all(line.startswith("nginx ") for line in log), f"root staged or renamed after the swap: {log}"
     assert [line.split()[1] for line in log] == ["mktemp"], "nothing may be renamed once the staging failed"

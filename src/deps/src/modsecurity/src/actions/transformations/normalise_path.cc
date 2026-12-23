@@ -15,6 +15,8 @@
 
 #include "normalise_path.h"
 
+#include <cstring>
+
 
 namespace modsecurity::actions::transformations {
 
@@ -25,164 +27,107 @@ bool NormalisePath::transform(std::string &value, const Transaction *trans) cons
 
 
 /**
+ * Normalise a path in place (t:normalisePath, t:normalisePathWin).
  *
- * IMP1 Assumes NUL-terminated
+ * The value is split into segments at "/" (and at "\" when win is set):
+ * - empty segments (repeated separators) and "." segments are removed;
+ * - a ".." segment removes the segment before it; in an absolute path
+ *   it cannot go above the root and is dropped, in a relative path a
+ *   ".." with nothing left to remove is kept (so "../a/../../b" keeps
+ *   both: "../../b"). Only a segment that is exactly ".." counts: a
+ *   name that merely ends in two dots ("win.ini..") is a regular name.
+ *
+ * The result has "/" as its only separator, starts with "/" when the
+ * input did (an absolute path that resolves to the root is "/", never
+ * empty), and ends with "/" when the input ended with a separator and
+ * at least one segment is left.
+ *
+ * The output is never longer than the input, and each byte is written
+ * at or before the position it was read from, so the work is done in
+ * place.
+ *
+ * Returns true exactly when the result differs from the input.
+ *
+ * ENH: Deal with UNC and drive letters?
  */
 bool NormalisePath::normalize_path_inplace(std::string &val, const bool win) {
-    int hitroot = 0;
-    int done = 0;
-    int relative;
-    int trailing;
-
-    bool changed = false;
-
-    /* Need at least one byte to normalize */
-    if(val.empty()) return false;
-
-    auto input = reinterpret_cast<unsigned char*>(val.data());
     const auto input_len = val.length();
 
-    /*
-     * ENH: Deal with UNC and drive letters?
-     */
+    /* Need at least one byte to normalize */
+    if (input_len == 0) return false;
 
-    auto src = input;
-    auto dst = input;
-    const auto *end = input + (input_len - 1);
+    const auto is_sep = [win](char c) {
+        return (c == '/') || (win && (c == '\\'));
+    };
 
-    relative = ((*input == '/') || (win && (*input == '\\'))) ? 0 : 1;
-    trailing = ((*end == '/') || (win && (*end == '\\'))) ? 1 : 0;
+    std::string::size_type r = 0;     /* read position */
+    std::string::size_type w = 0;     /* write position (w <= r) */
+    std::string::size_type nseg = 0;  /* segments in the output */
+    std::string::size_type nup = 0;   /* leading ".." kept in a relative path */
+    bool converted = false;  /* a backslash separator was written as "/" */
 
-    while (!done && (src <= end) && (dst <= end)) {
-        /* Convert backslash to forward slash on Windows only. */
-        if (win) {
-            if (*src == '\\') {
-                *src = '/';
-                changed = true;
-            }
-            if ((src < end) && (*(src + 1) == '\\')) {
-                *(src + 1) = '/';
-                changed = true;
-            }
-        }
+    const bool absolute = is_sep(val[0]);
+    const bool trailing = is_sep(val[input_len - 1]);
 
-        /* Always normalize at the end of the input. */
-        if (src == end) {
-            done = 1;
-        } else if (*(src + 1) != '/') {
-        /* Skip normalization if this is NOT the
-         *end of the path segment. */
-            goto copy; /* Skip normalization. */
-        }
-
-        /*** Normalize the path segment. ***/
-
-        /* Could it be an empty path segment? */
-        if ((src != end) && *src == '/') {
-            /* Ignore */
-            changed = true;
-            goto copy; /* Copy will take care of this. */
-        } else if (*src == '.') {
-        /* Could it be a back or self reference? */
-            /* Back-reference? */
-            if ((dst > input) && (*(dst - 1) == '.')) {
-                /* If a relative path and either our normalization has
-                 * already hit the rootdir, or this is a backref with no
-                 * previous path segment, then mark that the rootdir was hit
-                 * and just copy the backref as no normilization is possible.
-                 */
-                if (relative && (hitroot || ((dst - 2) <= input))) {
-                    hitroot = 1;
-
-                    goto copy; /* Skip normalization. */
-                }
-
-                /* Remove backreference and the previous path segment. */
-                dst -= 3;
-                while ((dst > input) && (*dst != '/')) {
-                    dst--;
-                }
-
-                /* But do not allow going above rootdir. */
-                if (dst <= input) {
-                    hitroot = 1;
-                    dst = input;
-
-                    /* Need to leave the root slash if this
-                     * is not a relative path and the end was reached
-                     * on a backreference.
-                     */
-                    if (!relative && (src == end)) {
-                        dst++;
-                    }
-                }
-
-                if (done) goto skip_copy; /* Skip the copy. */
-                src++;
-
-                changed = true;
-            } else if (dst == input) {
-                /* Relative Self-reference? */
-                changed = true;
-
-                /* Ignore. */
-
-                if (done) goto skip_copy; /* Skip the copy. */
-                src++;
-            } else if (*(dst - 1) == '/') {
-            /* Self-reference? */
-                changed = true;
-
-                /* Ignore. */
-
-                if (done) goto skip_copy; /* Skip the copy. */
-                dst--;
-                src++;
-            }
-        } else if (dst > input) {
-        /* Found a regular path segment. */
-            hitroot = 0;
-        }
-
-copy:
-        /*** Copy the byte if required. ***/
-
-        /* Skip to the last forward slash when multiple are used. */
-        if (*src == '/') {
-            const unsigned char *oldsrc = src;
-
-            while ((src < end)
-                && ((*(src + 1) == '/') || (win && (*(src + 1) == '\\'))) ) {
-                src++;
-            }
-            if (oldsrc != src) changed = true;
-
-            /* Do not copy the forward slash to the root
-             * if it is not a relative path.  Instead
-             * move over the slash to the next segment.
-             */
-            if (relative && (dst == input)) {
-                src++;
-                goto skip_copy; /* Skip the copy */
-            }
-        }
-
-        *(dst++) = *(src++);
-
-skip_copy:
-        ;   // nop for the goto label to work
+    if (absolute) {
+        if (val[0] != '/') converted = true;
+        val[w++] = '/';
     }
-    /* Make sure that there is not a trailing slash in the
-     * normalized form if there was not one in the original form.
-     */
-    if (!trailing && (dst > input) && *(dst - 1) == '/') {
-        dst--;
+    const auto base = w;  /* first output position after the root slash */
+
+    while (r < input_len) {
+        /* Skip separators. */
+        while ((r < input_len) && is_sep(val[r])) r++;
+        if (r >= input_len) break;
+
+        /* One segment: val[start .. start + len - 1]. */
+        const auto start = r;
+        while ((r < input_len) && !is_sep(val[r])) r++;
+        const auto len = r - start;
+
+        /* Self-reference: drop. */
+        if ((len == 1) && (val[start] == '.')) {
+            continue;
+        }
+
+        /* Back-reference. */
+        if ((len == 2) && (val[start] == '.') && (val[start + 1] == '.')) {
+            if (nseg > nup) {
+                /* Remove the last segment and the separator before it. */
+                nseg--;
+                w--;
+                while ((w > base) && (val[w] != '/')) w--;
+                continue;
+            }
+            if (absolute) {
+                /* Never go above the root. */
+                continue;
+            }
+            /* Relative path with nothing left to remove: keep "..". */
+            nup++;
+        }
+
+        /* Copy the segment (memmove: source and target may overlap). */
+        if (nseg > 0) {
+            if (val[start - 1] != '/') converted = true;
+            val[w++] = '/';
+        }
+        if (w != start) std::memmove(&val[w], &val[start], len);
+        w += len;
+        nseg++;
     }
 
-    /* Always NUL terminate */
-    *dst = '\0';
+    if (trailing && (nseg > 0)) {
+        if (val[input_len - 1] != '/') converted = true;
+        val[w++] = '/';
+    }
 
-    val.resize(dst - input);
+    /* Nothing was removed exactly when the length is unchanged; then the
+     * only possible difference is a backslash written as "/".
+     */
+    const bool changed = (w != input_len) || converted;
+
+    val.resize(w);
     return changed;
 }
 

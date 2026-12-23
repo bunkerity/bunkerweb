@@ -23,20 +23,15 @@ Runs the real plugin files under plain Lua with OpenResty stubbed, the way
 """
 
 import re
-import shutil
-import subprocess
 from pathlib import Path
 
 import pytest
+from _lua_state_helpers import BW_LUA_PATH, CORE, LUA, run_lua
 
-ROOT = Path(__file__).resolve().parents[3]
-CORE = ROOT / "src" / "common" / "core"
-
-LUA = shutil.which("lua") or shutil.which("lua5.4") or shutil.which("luajit")
 pytestmark = pytest.mark.skipif(LUA is None, reason="no lua interpreter on PATH")
 
 # ------------------------------------------------------------------ shared Lua harness
-HARNESS = r"""
+HARNESS = BW_LUA_PATH + r"""
 ngx = {
     ERR = "ERR", INFO = "INFO", WARN = "WARN", OK = "OK",
     var = {},
@@ -156,9 +151,7 @@ STORE = {}
 def run(plugin: str, body: str, *, module: Path | None = None) -> str:
     path = module or (CORE / plugin / f"{plugin}.lua")
     script = HARNESS.replace("__MODULE__", str(path)) + "\n" + body
-    result = subprocess.run([LUA, "-"], input=script, capture_output=True, text=True, check=False)
-    assert result.returncode == 0, result.stdout + result.stderr
-    return result.stdout
+    return run_lua(script)
 
 
 BLACKLIST_VARS = """

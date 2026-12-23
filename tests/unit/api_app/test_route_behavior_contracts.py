@@ -415,7 +415,11 @@ def test_create_service_draft_and_variables_preserve_existing_config(api_routes)
         },
         "api",
     )
-    assert api_routes.database.save_config.call_args.kwargs == {"changed": True, "config_token": api_routes.database.get_config_token.return_value}
+    assert api_routes.database.save_config.call_args.kwargs == {
+        "changed": True,
+        "config_token": api_routes.database.get_config_token.return_value,
+        "explicit_keys": {"new.example_SERVER_NAME", "new.example_USE_GZIP"},
+    }
 
 
 @pytest.mark.parametrize("error,code", [("read-only", 400), ("already exists", 400), ("doesn't exist", 400), ("DB failed", 500)])
@@ -443,7 +447,12 @@ def test_service_rename_rewrites_prefixes_and_passes_transaction_pair(api_routes
         },
         "api",
     )
-    assert saved.kwargs == {"changed": True, "config_token": api_routes.database.get_config_token.return_value, "rename": ("example", "renamed")}
+    assert saved.kwargs == {
+        "changed": True,
+        "config_token": api_routes.database.get_config_token.return_value,
+        "explicit_keys": {"renamed_SERVER_NAME", "renamed_USE_GZIP"},
+        "rename": ("example", "renamed"),
+    }
 
 
 @pytest.mark.parametrize("mode,code", [("empty", 422), ("duplicate", 400), ("external", 403), ("invalid-name", 422), ("invalid-variable", 422)])

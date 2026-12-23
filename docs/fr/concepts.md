@@ -105,7 +105,7 @@ Veuillez noter que le mode multisite est implicite lors de l'utilisation de l'in
 
 !!! info "Aller plus loin"
 
-    Vous trouverez des exemples concrets du mode multisite dans la section [Utilisations avancées](advanced.md) de la documentation et dans le répertoire [examples](https://github.com/bunkerity/bunkerweb/tree/v1.6.19/examples) du dépôt.
+    Vous trouverez des exemples concrets du mode multisite dans la section [Utilisations avancées](advanced.md) de la documentation et dans le répertoire [examples](https://github.com/bunkerity/bunkerweb/tree/v1.6.21-rc1/examples) du dépôt.
 
 ## Configurations personnalisées {#custom-configurations}
 
@@ -126,7 +126,7 @@ La gestion des configurations personnalisées à partir de l'interface utilisate
 
 !!! info "Aller plus loin"
 
-    Vous trouverez des exemples concrets de configurations personnalisées dans la section [Utilisations avancées](advanced.md#custom-configurations) de la documentation et dans le répertoire [examples](https://github.com/bunkerity/bunkerweb/tree/v1.6.19/examples) du dépôt.
+    Vous trouverez des exemples concrets de configurations personnalisées dans la section [Utilisations avancées](advanced.md#custom-configurations) de la documentation et dans le répertoire [examples](https://github.com/bunkerity/bunkerweb/tree/v1.6.21-rc1/examples) du dépôt.
 
 ## Base de données
 
@@ -266,6 +266,14 @@ La création d'un modèle personnalisé est un processus simple qui implique la 
     * sélectionné sur le service (`www.example.com_USE_TEMPLATE=medium`) : la valeur du modèle l'emporte sur celle des paramètres globaux ;
     * sélectionné globalement (`USE_TEMPLATE=medium`) : la valeur des paramètres globaux l'emporte sur celle du modèle ;
     * une valeur définie sur le service lui-même l'emporte toujours sur les deux.
+
+    Une valeur globale compte quel que soit l'endroit où vous la définissez : variables d'environnement, API ou interface web.
+
+    Un modèle n'ajoute jamais un second location pour une URL que vous servez déjà : si vous déclarez un emplacement de reverse proxy sous un autre numéro (par exemple `REVERSE_PROXY_URL_1=/`), ou un location gRPC avec la même URL, l'emplacement de reverse proxy du modèle pour cette URL est ignoré, et il en va de même pour l'emplacement gRPC d'un modèle. Un emplacement de modèle avec une URL différente est conservé.
+
+    Sur un service auquel un modèle s'applique, une valeur que vous déclarez dans l'environnement ou comme label ou annotation autoconf est conservée même si elle est égale à celle dont le service hériterait : elle reste donc en vigueur quand un modèle ou une valeur globale change ensuite. Nommer un modèle sur un service dans l'environnement, un label ou l'API le sélectionne sur ce service, même s'il est aussi le modèle global. L'interface web ne le fait que lorsque vous faites passer un service au modèle global depuis un autre choix effectué sur ce service.
+
+    Une valeur définie via l'API ou l'interface web et égale à celle que le service reçoit déjà d'un modèle n'est pas enregistrée : elle suit donc un changement ultérieur de ce modèle ou de la valeur globale. Pour la figer, déclarez-la dans l'environnement ou comme label.
 
     C'est important parce que les modèles `low`, `medium` et `api` fixent `CONTENT_SECURITY_POLICY` à une valeur vide, et `low` fait de même pour `PERMISSIONS_POLICY` : un service qui sélectionne l'un d'eux n'envoie pas cet en-tête, même si vos paramètres globaux contiennent une politique. Définissez la valeur sur le service, `www.example.com_CONTENT_SECURITY_POLICY=...`, pour la conserver.
 

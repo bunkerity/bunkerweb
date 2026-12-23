@@ -172,7 +172,7 @@ CrowdSec 是一种现代的开源安全引擎，它基于行为分析和社区�
     services:
       bunkerweb:
         # 这是将用于在调度器中识别实例的名称
-        image: bunkerity/bunkerweb:1.6.19
+        image: bunkerity/bunkerweb:1.6.21-rc1
         ports:
           - "80:8080/tcp"
           - "443:8443/tcp"
@@ -189,7 +189,7 @@ CrowdSec 是一种现代的开源安全引擎，它基于行为分析和社区�
             syslog-address: "udp://10.20.30.254:514" # syslog 服务的 IP 地址
 
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.19
+        image: bunkerity/bunkerweb-scheduler:1.6.21-rc1
         environment:
           <<: *bw-env
           BUNKERWEB_INSTANCES: "bunkerweb" # 确保设置正确的实例名称
@@ -364,38 +364,56 @@ CrowdSec 是一种现代的开源安全引擎，它基于行为分析和社区�
 
 连接设置为 `multisite`：无前缀的值适用于所有服务，带服务器名前缀的值仅覆盖该服务。`CROWDSEC_CACHE_SIZE` 和 `CROWDSEC_METADATA_CACHE_SIZE` 为 `global`，请勿添加服务器名前缀。
 
-| 设置                           | 默认值                 | 上下文    | 多个 | 描述                                                                                                                                                                                                                                                                                     |
-| ------------------------------ | ---------------------- | --------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `USE_CROWDSEC`                 | `no`                   | multisite | 否   | **启用 CrowdSec：** 设置为 `yes` 以启用 CrowdSec 拦截器。                                                                                                                                                                                                                                |
-| `CROWDSEC_API`                 | `http://crowdsec:8080` | multisite | 否   | **CrowdSec API URL：** CrowdSec 本地 API 服务的地址。                                                                                                                                                                                                                                    |
-| `CROWDSEC_API_KEY`             |                        | multisite | 否   | **CrowdSec API 密钥：** 用于向 CrowdSec API 进行身份验证的 API 密钥，使用 `cscli bouncers add` 获取。                                                                                                                                                                                    |
-| `CROWDSEC_MANAGEMENT_LOGIN`    |                        | multisite | 否   | 用于调查告警和移除决策的 CrowdSec 专用机器账户名。                                                                                                                                                                                                                                       |
-| `CROWDSEC_MANAGEMENT_PASSWORD` |                        | multisite | 否   | 该机器账户的密码。将这两个凭据字段留空即可使用 bouncer 的只读访问权限。                                                                                                                                                                                                                  |
-| `CROWDSEC_MODE`                | `live`                 | multisite | 否   | **操作模式：** `live`（为每个请求查询 API）或 `stream`（定期缓存所有决策）。                                                                                                                                                                                                             |
-| `CROWDSEC_ENABLE_INTERNAL`     | `no`                   | multisite | 否   | **内部流量：** 设置为 `yes` 以根据 CrowdSec 决策检查内部流量。                                                                                                                                                                                                                           |
-| `CROWDSEC_REQUEST_TIMEOUT`     | `1s`                   | multisite | 否   | **请求超时：** 在实时模式下向 CrowdSec 本地 API 发出 HTTP 请求的超时时间（以毫秒为单位）。 支持时间后缀（ms、s、m、h、d、w、M、y）；无后缀的数字单位为毫秒。                                                                                                                             |
-| `CROWDSEC_EXCLUDE_LOCATION`    |                        | multisite | 否   | **排除的位置：** 从 CrowdSec 检查中排除的位置（URI）列表，以逗号分隔。                                                                                                                                                                                                                   |
-| `CROWDSEC_CACHE_SIZE`          | `100m`                 | global    | 否   | **决策缓存大小：** 所有服务共享的内存；流模式需要两个快照。使用正整数兆字节（`m`/`M`），最小 `1m`。调整大小会清空缓存区；已知决策从磁盘恢复并执行至完成校准。未知 IP 查询 LAPI，故障时放行未知 IP。                                                                                      |
-| `CROWDSEC_METADATA_CACHE_SIZE` | `24m`                  | global    | 否   | **元数据缓存大小：** 所有服务的可选报告元数据使用的独立共享内存。使用正整数兆字节（`m`/`M`），最小值为 `1m`；重载时调整大小会清空此内存区。                                                                                                                                              |
-| `CROWDSEC_CACHE_EXPIRATION`    | `1s`                   | multisite | 否   | **缓存过期时间：** 在实时模式下，IP 决策的缓存过期时间（以秒为单位）。 支持时间后缀（ms、s、m、h、d、w、M、y）；无后缀的数字单位为秒。                                                                                                                                                   |
-| `CROWDSEC_UPDATE_FREQUENCY`    | `10s`                  | multisite | 否   | **更新频率：** 在流模式下，从 CrowdSec API 拉取新的/过期的决策的频率（以秒为单位）。 支持时间后缀（ms、s、m、h、d、w、M、y）；无后缀的数字单位为秒。                                                                                                                                     |
-| `CROWDSEC_BAN_REFRESH`         | `0`                    | multisite | 否   | **封禁刷新：** 将 CrowdSec 拦截转换为短时的 BunkerWeb 封禁，只要 CrowdSec 决策有效就会续期。该值是封禁在再次询问 CrowdSec 之前最长持续的时间。`0` 表示禁用。设置了 `CROWDSEC_EXCLUDE_LOCATION` 的服务永远不会产生 CrowdSec 封禁。支持时间后缀（ms、s、m、h、d、w、M、y）；纯数字表示秒。 |
+| 设置                                | 默认值                 | 上下文    | 多个 | 描述                                                                                                                                                                                                                                                                                     |
+| ----------------------------------- | ---------------------- | --------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `USE_CROWDSEC`                      | `no`                   | multisite | 否   | **启用 CrowdSec：** 设置为 `yes` 以启用 CrowdSec 拦截器。                                                                                                                                                                                                                                |
+| `CROWDSEC_API`                      | `http://crowdsec:8080` | multisite | 否   | **CrowdSec API URL：** CrowdSec 本地 API 服务的地址。                                                                                                                                                                                                                                    |
+| `CROWDSEC_API_KEY`                  |                        | multisite | 否   | **CrowdSec API 密钥：** 用于向 CrowdSec API 进行身份验证的 API 密钥，使用 `cscli bouncers add` 获取。                                                                                                                                                                                    |
+| `CROWDSEC_API_SSL_VERIFY`           |                        | multisite | 否   | **CrowdSec API SSL 验证：** 当 `CROWDSEC_API` 为 `https` URL 时，验证 CrowdSec 本地 API 的 TLS 证书（`yes` 或 `no`）。留空则遵循 `CROWDSEC_APPSEC_SSL_VERIFY`。此时管理请求（决策、告警、允许列表、解封）仍会验证，只有 `no` 才会关闭验证。证书必须由 BunkerWeb 信任的 CA 签发。         |
+| `CROWDSEC_API_TLS_AUTH`             | `no`                   | multisite | 否   | **TLS 客户端认证：** 使用 TLS 客户端证书（双向 TLS）而非 API 密钥向本地 API 认证。需要 `https` 的 `CROWDSEC_API` 以及下面的证书和密钥。AppSec 仍使用 API 密钥。                                                                                                                          |
+| `CROWDSEC_API_TLS_CERT_PRIORITY`    | `file`                 | multisite | 否   | **客户端证书优先级：** 客户端证书和密钥的来源：`file`（路径）或 `data`（base64/PEM）。                                                                                                                                                                                                   |
+| `CROWDSEC_API_TLS_CERT`             |                        | multisite | 否   | **客户端证书路径：** 提供给本地 API 的 PEM 客户端证书（优先级 `file`，scheduler 可读，由其缓存并分发）。                                                                                                                                                                                 |
+| `CROWDSEC_API_TLS_CERT_DATA`        |                        | multisite | 否   | **客户端证书数据：** base64 或明文 PEM 格式的客户端证书（优先级 `data`）。                                                                                                                                                                                                               |
+| `CROWDSEC_API_TLS_KEY`              |                        | multisite | 否   | **客户端密钥路径：** 与证书匹配的 PEM 私钥（优先级 `file`，scheduler 可读）。密钥不得加密。                                                                                                                                                                                              |
+| `CROWDSEC_API_TLS_KEY_DATA`         |                        | multisite | 否   | **客户端密钥数据：** base64 或明文 PEM 格式的客户端私钥（优先级 `data`）。                                                                                                                                                                                                               |
+| `CROWDSEC_MANAGEMENT_LOGIN`         |                        | multisite | 否   | 用于调查告警和移除决策的 CrowdSec 专用机器账户名。                                                                                                                                                                                                                                       |
+| `CROWDSEC_MANAGEMENT_PASSWORD`      |                        | multisite | 否   | 该机器账户的密码。将这两个凭据字段留空即可使用 bouncer 的只读访问权限。                                                                                                                                                                                                                  |
+| `CROWDSEC_MODE`                     | `live`                 | multisite | 否   | **操作模式：** `live`（为每个请求查询 API）或 `stream`（定期缓存所有决策）。                                                                                                                                                                                                             |
+| `CROWDSEC_ENABLE_INTERNAL`          | `no`                   | multisite | 否   | **内部流量：** 设置为 `yes` 以根据 CrowdSec 决策检查内部流量。                                                                                                                                                                                                                           |
+| `CROWDSEC_REQUEST_TIMEOUT`          | `1s`                   | multisite | 否   | **请求超时：** 在实时模式下向 CrowdSec 本地 API 发出 HTTP 请求的超时时间（以毫秒为单位）。 支持时间后缀（ms、s、m、h、d、w、M、y）；无后缀的数字单位为毫秒。                                                                                                                             |
+| `CROWDSEC_STREAM_REQUEST_TIMEOUT`   | `15s`                  | multisite | 否   | **Stream 请求超时：** stream 模式下从本地 API 拉取决策的请求超时时间。支持时间后缀（ms、s、m、h、d、w、M、y）；无后缀的数字单位为毫秒。                                                                                                                                                  |
+| `CROWDSEC_EXCLUDE_LOCATION`         |                        | multisite | 否   | **排除的位置：** 从 CrowdSec 检查中排除的位置（URI）列表，以逗号分隔。                                                                                                                                                                                                                   |
+| `CROWDSEC_SCENARIOS_CONTAINING`     |                        | multisite | 否   | **包含的场景：** 仅执行场景包含以下任一逗号分隔子串的决策（例如 `http-,wordpress`）。由本地 API 完成匹配。留空则执行所有决策。                                                                                                                                                           |
+| `CROWDSEC_SCENARIOS_NOT_CONTAINING` |                        | multisite | 否   | **不包含的场景：** 忽略场景包含以下任一逗号分隔子串的决策（例如 `ssh-bf`）。留空则不忽略任何决策。                                                                                                                                                                                       |
+| `CROWDSEC_CACHE_SIZE`               | `100m`                 | global    | 否   | **决策缓存大小：** 所有服务共享的内存；流模式需要两个快照。使用正整数兆字节（`m`/`M`），最小 `1m`。调整大小会清空缓存区；已知决策从磁盘恢复并执行至完成校准。未知 IP 查询 LAPI，故障时放行未知 IP。                                                                                      |
+| `CROWDSEC_METADATA_CACHE_SIZE`      | `24m`                  | global    | 否   | **元数据缓存大小：** 所有服务的可选报告元数据使用的独立共享内存。使用正整数兆字节（`m`/`M`），最小值为 `1m`；重载时调整大小会清空此内存区。                                                                                                                                              |
+| `CROWDSEC_CACHE_EXPIRATION`         | `1s`                   | multisite | 否   | **缓存过期时间：** 在实时模式下，IP 决策的缓存过期时间（以秒为单位）。 支持时间后缀（ms、s、m、h、d、w、M、y）；无后缀的数字单位为秒。                                                                                                                                                   |
+| `CROWDSEC_UPDATE_FREQUENCY`         | `10s`                  | multisite | 否   | **更新频率：** 在流模式下，从 CrowdSec API 拉取新的/过期的决策的频率（以秒为单位）。 支持时间后缀（ms、s、m、h、d、w、M、y）；无后缀的数字单位为秒。                                                                                                                                     |
+| `CROWDSEC_BAN_REFRESH`              | `0`                    | multisite | 否   | **封禁刷新：** 将 CrowdSec 拦截转换为短时的 BunkerWeb 封禁，只要 CrowdSec 决策有效就会续期。该值是封禁在再次询问 CrowdSec 之前最长持续的时间。`0` 表示禁用。设置了 `CROWDSEC_EXCLUDE_LOCATION` 的服务永远不会产生 CrowdSec 封禁。支持时间后缀（ms、s、m、h、d、w、M、y）；纯数字表示秒。 |
+| `CROWDSEC_USAGE_METRICS`            | `yes`                  | multisite | 否   | **使用指标：** 每 15 分钟向 CrowdSec API 发送使用指标（已检查和已拦截的请求、活动决策、bouncer 版本和操作系统），使其显示在 `cscli metrics` 中。设为 `no` 则不发送任何内容。                                                                                                             |
 
 #### 应用程序安全组件设置
 
-| 设置                              | 默认值        | 上下文 | 多个 | 描述                                                                              |
-| --------------------------------- | ------------- | ------ | ---- | --------------------------------------------------------------------------------- |
-| `CROWDSEC_APPSEC_URL`             |               | multisite | 否   | **AppSec URL：** CrowdSec 应用程序安全组件的 URL。留空以禁用 AppSec。             |
-| `CROWDSEC_APPSEC_FAILURE_ACTION`  | `passthrough` | multisite | 否   | **失败操作：** 当 AppSec 返回错误时要采取的操作。可以是 `passthrough` 或 `deny`。 |
-| `CROWDSEC_APPSEC_CONNECT_TIMEOUT` | `100ms`       | multisite | 否   | **连接超时：** 连接到 AppSec 组件的超时时间（以毫秒为单位）。 支持时间后缀（ms、s、m、h、d、w、M、y）；无后缀的数字单位为毫秒。 |
-| `CROWDSEC_APPSEC_SEND_TIMEOUT`    | `100ms`       | multisite | 否   | **发送超时：** 向 AppSec 组件发送数据的超时时间（以毫秒为单位）。 支持时间后缀（ms、s、m、h、d、w、M、y）；无后缀的数字单位为毫秒。 |
-| `CROWDSEC_APPSEC_PROCESS_TIMEOUT` | `500ms`       | multisite | 否   | **处理超时：** 在 AppSec 组件中处理请求的超时时间（以毫秒为单位）。 支持时间后缀（ms、s、m、h、d、w、M、y）；无后缀的数字单位为毫秒。 |
-| `CROWDSEC_ALWAYS_SEND_TO_APPSEC`  | `no`          | multisite | 否   | **始终发送：** 设置为 `yes` 以始终将请求发送到 AppSec，即使存在 IP 级别的决策。   |
-| `CROWDSEC_APPSEC_SSL_VERIFY`      | `no`          | multisite | 否   | **SSL 验证：** 设置为 `yes` 以验证 AppSec 组件的 SSL 证书。                       |
+| 设置                                   | 默认值        | 上下文    | 多个 | 描述                                                                                                                                                                            |
+| -------------------------------------- | ------------- | --------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CROWDSEC_APPSEC_URL`                  |               | multisite | 否   | **AppSec URL：** CrowdSec 应用程序安全组件的 URL。留空以禁用 AppSec。                                                                                                           |
+| `CROWDSEC_APPSEC_FAILURE_ACTION`       | `passthrough` | multisite | 否   | **失败操作：** 当 AppSec 返回错误时要采取的操作。可以是 `passthrough` 或 `deny`。                                                                                               |
+| `CROWDSEC_APPSEC_CONNECT_TIMEOUT`      | `100ms`       | multisite | 否   | **连接超时：** 连接到 AppSec 组件的超时时间（以毫秒为单位）。 支持时间后缀（ms、s、m、h、d、w、M、y）；无后缀的数字单位为毫秒。                                                 |
+| `CROWDSEC_APPSEC_SEND_TIMEOUT`         | `100ms`       | multisite | 否   | **发送超时：** 向 AppSec 组件发送数据的超时时间（以毫秒为单位）。 支持时间后缀（ms、s、m、h、d、w、M、y）；无后缀的数字单位为毫秒。                                             |
+| `CROWDSEC_APPSEC_PROCESS_TIMEOUT`      | `500ms`       | multisite | 否   | **处理超时：** 在 AppSec 组件中处理请求的超时时间（以毫秒为单位）。 支持时间后缀（ms、s、m、h、d、w、M、y）；无后缀的数字单位为毫秒。                                           |
+| `CROWDSEC_ALWAYS_SEND_TO_APPSEC`       | `no`          | multisite | 否   | **始终发送：** 设置为 `yes` 以始终将请求发送到 AppSec，即使存在 IP 级别的决策。                                                                                                 |
+| `CROWDSEC_APPSEC_DROP_UNREADABLE_BODY` | `no`          | multisite | 否   | **丢弃无法读取的请求体：** 设置为 `yes` 时，拒绝请求体无法读取的请求（gRPC，或在 lua-nginx-module 0.10.26 上不带 `Content-Length` 的 HTTP/2+），而不是不带请求体发送给 AppSec。 |
+| `CROWDSEC_APPSEC_SSL_VERIFY`           | `no`          | multisite | 否   | **SSL 验证：** 设置为 `yes` 以验证 AppSec 组件的 SSL 证书。                                                                                                                     |
 
 !!! info "关于操作模式"
     - **实时模式**会为每个传入的请求查询 CrowdSec API，提供实时的保护，但会增加延迟。
     - **流模式**先下载初始快照，再轮询新增和删除的决策以更新本地缓存，从而减少延迟，但应用新决策会略有延迟。
+
+#### 双向 TLS 与决策过滤
+
+- **到本地 API 的 TLS：** `CROWDSEC_API_SSL_VERIFY` 会依据 BunkerWeb 信任的 CA 验证 `https` 的 `CROWDSEC_API` 的证书。默认留空，此时遵循 `CROWDSEC_APPSEC_SSL_VERIFY`（默认 `no`）。设置为 `yes` 或 `no` 则仅对本地 API 生效；`no` 适用于使用自签名证书的本地 API。Web UI 和 API 的管理请求（决策、告警、允许列表、解封）都会验证证书，除非此设置为 `no`，与 `CROWDSEC_APPSEC_SSL_VERIFY` 的值无关。
+- **客户端证书：** 设置 `CROWDSEC_API_TLS_AUTH=yes` 后，bouncer 向本地 API 出示客户端证书而不是 API 密钥。以 scheduler 可读的文件（`CROWDSEC_API_TLS_CERT`、`CROWDSEC_API_TLS_KEY`）或 base64/PEM 数据（`CROWDSEC_API_TLS_CERT_DATA`、`CROWDSEC_API_TLS_KEY_DATA`）提供证书及未加密的密钥；`CROWDSEC_API_TLS_CERT_PRIORITY` 选择使用哪一组。scheduler 会检查两者是否匹配，并为各实例缓存。若证书对缺失或无效，会记录错误，该服务对本地 API 的请求会像本地 API 不可达时一样失败，而 AppSec 仍会继续检查：绝不会回退到 API 密钥。修改任一 CrowdSec 设置会重新生成缓存副本。AppSec 组件仍使用 API 密钥。
+- **场景过滤：** `CROWDSEC_SCENARIOS_CONTAINING` 和 `CROWDSEC_SCENARIOS_NOT_CONTAINING` 将 bouncer 拉取（stream 模式）或查询（live 模式）的决策限制为场景包含或不包含任一逗号分隔子串的决策。两者默认为空：执行所有决策。
 
 #### 按服务的端点
 

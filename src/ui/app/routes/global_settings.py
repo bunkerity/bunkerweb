@@ -16,7 +16,7 @@ from app.raw_drafts import (
 )
 from app.utils import get_blacklisted_settings, is_editable_method
 
-from app.routes.utils import extract_file_setting_names, handle_error, mask_secrets, submit_config_task, wait_applying
+from app.routes.utils import ANTIBOT_SETTINGS, extract_file_setting_names, handle_error, mask_secrets, submit_config_task, validate_antibot, wait_applying
 
 global_settings = Blueprint("global_settings", __name__)
 
@@ -199,9 +199,6 @@ def global_settings_page():
                 DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
                 return
 
-            if "PRO_LICENSE_KEY" in variables:
-                DATA["PRO_LOADING"] = True
-
             for variable, value in changed_variables.items():
                 for service in services:
                     setting = config.get(f"{service}_{variable}", None)
@@ -211,6 +208,41 @@ def global_settings_page():
                         and (setting["value"] != value or setting["value"] == config.get(variable, {"value": None})["value"])
                     ):
                         variables[f"{service}_{variable}"] = value
+
+            catalog = _settings_catalog()
+            template = variables.get("USE_TEMPLATE", "")
+            defaults = DB.get_template_settings(template) if template else {}
+            effective = {}
+            for key in ANTIBOT_SETTINGS:
+                entry = config.get(key, {})
+                if key in variables and (draft_settings or {}).get(key, _is_draft(draft_config, key)) is False:
+                    effective[key] = variables[key]
+                elif entry and not is_editable_method(entry.get("method"), allow_default=True):
+                    effective[key] = entry["value"]
+                else:
+                    effective[key] = defaults.get(key, catalog.get(key, {}).get("default", ""))
+
+            if not validate_antibot(effective, catalog, "Global configuration"):
+                DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
+                return
+            for service in services:
+                if _entry_value(config, f"{service}_IS_DRAFT") == "yes":
+                    continue
+                service_values = effective.copy()
+                for key in ANTIBOT_SETTINGS:
+                    full_key = f"{service}_{key}"
+                    entry = config.get(full_key, {})
+                    if full_key in variables:
+                        service_values[key] = variables[full_key]
+                    elif entry and not entry["global"]:
+                        service_values[key] = entry["value"]
+                changed = any(value != config.get(f"{service}_{key}", config.get(key, {})).get("value", "") for key, value in service_values.items())
+                if changed and not validate_antibot(service_values, catalog, service):
+                    DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
+                    return
+
+            if "PRO_LICENSE_KEY" in variables:
+                DATA["PRO_LOADING"] = True
 
             with suppress(BaseException):
                 if config["PRO_LICENSE_KEY"]["value"] != variables["PRO_LICENSE_KEY"]:

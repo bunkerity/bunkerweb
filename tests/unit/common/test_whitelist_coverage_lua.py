@@ -199,6 +199,51 @@ emit({{ access = summary(a), extra_matches = IPM_CALLS - calls }})
     assert out["extra_matches"] == 0
 
 
+def test_cached_decision_does_not_rebuild_lists():
+    out = run(
+        """
+STORE["plugin_whitelist_lists_www.example.com"] = { IP = { "1.2.3.4" } }
+CACHE["plugin_whitelist:www.example.com/ip/1.2.3.4"] = "ip"
+local result = new_plugin(PLUGIN):access()
+emit({ status = result.status, rebuilds = rebuilds })
+""",
+        preamble="""
+local deduplicate = utils.deduplicate_list
+local rebuilds = 0
+utils.deduplicate_list = function(list)
+    rebuilds = rebuilds + 1
+    return deduplicate(list)
+end
+""",
+    )
+    assert out == {"status": "OK", "rebuilds": 0}
+
+
+def test_ip_matcher_is_reused_across_requests_and_replaced_with_the_service_list():
+    out = run("""
+local function load_list(ip)
+    PHASE, IS_REQUEST = "init", false
+    GETVAR = { SERVER_NAME = "www.example.com", WHITELIST_IP = ip }
+    VARIABLES.WHITELIST_IP = ip
+    assert(new_plugin(PLUGIN):init().ret)
+    PHASE, IS_REQUEST = "access", true
+end
+load_list("1.2.3.0/24")
+local first = new_plugin(PLUGIN)
+first:set()
+table.insert(first.lists.IP, "9.9.9.9")
+local second = new_plugin(PLUGIN, { remote_addr = "9.9.9.9" }):access()
+local builds = IPM_CALLS
+load_list("9.9.9.0/24")
+local old = new_plugin(PLUGIN, { remote_addr = "1.2.3.5" }):access()
+local current = new_plugin(PLUGIN, { remote_addr = "9.9.9.8" }):preread()
+emit({ first = first.ctx.bw.is_whitelisted, second = second.msg, old = old.msg, current = current.status,
+       builds = builds, total = IPM_CALLS })
+""")
+    assert out["first"] == "yes" and out["second"] == out["old"] == "not whitelisted" and out["current"] == "OK"
+    assert (out["builds"], out["total"]) == (1, 2)
+
+
 @pytest.mark.parametrize("cached", ["ip", "ok"])
 def test_set_on_warm_cache_does_no_list_matching(cached):
     out = access(

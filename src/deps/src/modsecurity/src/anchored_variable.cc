@@ -39,6 +39,7 @@ AnchoredVariable::AnchoredVariable(Transaction *t,
 
 void AnchoredVariable::unset() {
     m_value.clear();
+    m_var.clearOrigin();
 }
 
 

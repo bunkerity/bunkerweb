@@ -80,8 +80,7 @@ AC_MSG_ERROR([\
    ])
 fi
 # Libinjection version
-AC_DEFUN([LIBINJECTION_VERSION], m4_esyscmd_s(cd "others/libinjection" && git describe && cd ../..))
-AC_SUBST([LIBINJECTION_VERSION])
+AC_DEFUN([LIBINJECTION_VERSION], m4_esyscmd_s(cd "others/libinjection" && git describe --tags --match 'v[[0-9]]*' && cd ../..))
 
 # Check for Mbed TLS
 if ! test -f "${srcdir}/others/mbedtls/tf-psa-crypto/utilities/base64.c"; then
@@ -285,6 +284,11 @@ MSC_ARG_ENABLE_BOOL([afl-fuzz], [Turn on the afl fuzzer compilation utilities], 
 MSC_ARG_ENABLE_BOOL([examples], [Turn on the examples compilation (default option)], [true], [buildExamples])
 MSC_ARG_ENABLE_BOOL([parser-generation], [Enables parser generation during the build], [false], [buildParser])
 MSC_ARG_ENABLE_BOOL([mutex-on-pm], [Treat pm operations as critical section], [false], [mutexPm])
+MSC_ARG_ENABLE_BOOL([regex-dollar-endonly], [Compile @rx/@rxGlobal patterns with PCRE(2)_DOLLAR_ENDONLY instead of PCRE(2)_MULTILINE, matching ModSecurity v2 behavior (see issue #3295)], [false], [regexDollarEndonly])
+if test "$regexDollarEndonly" = "true"; then
+    MODSEC_REGEX_DOLLAR_ENDONLY_CPPFLAGS="-DMODSEC_REGEX_DOLLAR_ENDONLY=1"
+    GLOBAL_CPPFLAGS="$GLOBAL_CPPFLAGS $MODSEC_REGEX_DOLLAR_ENDONLY_CPPFLAGS"
+fi
 
 
 if test $buildParser = true; then
@@ -306,15 +310,7 @@ fi
 
 
 # Decide if we want to build the tests or not.
-# buildTestUtilities=false
-# if test "x$YAJL_FOUND" = "x1"; then
-    # Regression tests will not be able to run without the logging support.
-    # But we still have the unit tests.
-    # if test "$debugLogs" = "true"; then
-#         buildTestUtilities=true
-    # fi
-# fi
-
+buildTestUtilities=false
 
 AM_CONDITIONAL([TEST_UTILITIES], [test $buildTestUtilities = true])
 if test $buildTestUtilities = true; then

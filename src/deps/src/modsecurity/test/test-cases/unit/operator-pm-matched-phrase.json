@@ -1,0 +1,83 @@
+[
+   {
+      "type": "op",
+      "name": "pm",
+      "param": "abc",
+      "input": "xabcx",
+      "capture": 1,
+      "output": "abc",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pm",
+      "param": "aabx b",
+      "input": "aab",
+      "capture": 1,
+      "output": "b",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pm",
+      "param": "aabx b",
+      "input": "AAB",
+      "capture": 1,
+      "output": "b",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pm",
+      "param": "abcdex bcdy cdz de",
+      "input": "abcde",
+      "capture": 1,
+      "output": "de",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pm",
+      "param": "bbac a",
+      "input": "cbba",
+      "capture": 1,
+      "output": "a",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pm",
+      "param": "bin/rm sbin/rmt",
+      "input": "/sbin/rm",
+      "capture": 1,
+      "output": "bin/rm",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pm",
+      "param": "BIN/RMT bin/rm",
+      "input": "bin/rm",
+      "capture": 1,
+      "output": "bin/rm",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pm",
+      "param": "abcd bcx c",
+      "input": "abcy",
+      "capture": 1,
+      "output": "c",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pm",
+      "param": "abcde bcdx cdy d",
+      "input": "abcdz",
+      "capture": 1,
+      "output": "d",
+      "ret": 1
+   }
+]

@@ -103,6 +103,7 @@
     "rules": [
       "SecRuleEngine On",
       "SecRequestBodyLimit 2",
+      "SecRequestBodyLimitAction ProcessPartial",
       "SecRule INBOUND_DATA_ERROR \"@eq 1\" \"id:1,phase:3,pass,t:trim\""
     ]
   }

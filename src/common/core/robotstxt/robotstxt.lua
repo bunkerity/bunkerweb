@@ -17,6 +17,18 @@ local decode_base64 = ngx.decode_base64
 
 local robotstxt = class("robotstxt", plugin)
 
+-- Only init needs to scan every setting of every site. Requests read one scope without modifying it.
+local settings
+local function read_settings()
+	return get_multiple_variables({
+		"ROBOTSTXT_RULE",
+		"ROBOTSTXT_HEADER",
+		"ROBOTSTXT_FOOTER",
+		"ROBOTSTXT_SITEMAP",
+		"ROBOTSTXT_IGNORE_RULE",
+	})
+end
+
 local function is_ignored(rule, ignore_rules)
 	for _, ignore_pattern in ipairs(ignore_rules) do
 		if regex_match(rule, ignore_pattern, nil, "ROBOTSTXT_IGNORE_RULE") then
@@ -46,17 +58,13 @@ function robotstxt:initialize(ctx)
 			end
 		end
 
-		-- Get all rules and sitemaps from environment variables
-		local variables, err = get_multiple_variables({
-			"ROBOTSTXT_RULE",
-			"ROBOTSTXT_HEADER",
-			"ROBOTSTXT_FOOTER",
-			"ROBOTSTXT_SITEMAP",
-			"ROBOTSTXT_IGNORE_RULE",
-		})
-		if variables == nil then
-			self.logger:log(ERR, err)
-			return
+		-- Retry a failed init read without losing the rules loaded from files.
+		if not settings then
+			settings, err = read_settings()
+			if not settings then
+				self.logger:log(ERR, err)
+				return
+			end
 		end
 
 		local multisite, err = get_variable("MULTISITE", false)
@@ -70,7 +78,8 @@ function robotstxt:initialize(ctx)
 
 		-- Add rules and sitemaps from environment variables
 		local sorted_vars = {}
-		for var, _ in pairs(variables[server_name] or {}) do
+		local variables = settings[server_name] or {}
+		for var in pairs(variables) do
 			if var:match("^ROBOTSTXT_") then
 				table.insert(sorted_vars, var)
 			end
@@ -98,7 +107,7 @@ function robotstxt:initialize(ctx)
 
 		local ignore_rules = {}
 		for _, var in ipairs(sorted_vars) do
-			local value = variables[server_name][var]
+			local value = variables[var]
 			if value ~= "" then
 				local policy_key = string.lower(string.gsub(string.gsub(var, "^ROBOTSTXT_", ""), "_%d+$", ""))
 				if policy_key == "rule" then
@@ -158,6 +167,7 @@ function robotstxt:is_needed()
 end
 
 function robotstxt:init()
+	settings = nil
 	-- Check if init is needed
 	if not self:is_needed() then
 		return self:ret(true, "init not needed")
@@ -166,6 +176,11 @@ function robotstxt:init()
 	local server_name, err = get_variable("SERVER_NAME", false)
 	if not server_name then
 		return self:ret(false, "can't get SERVER_NAME variable : " .. err)
+	end
+
+	settings, err = read_settings()
+	if not settings then
+		self.logger:log(ERR, err)
 	end
 
 	-- Iterate over each kind and server

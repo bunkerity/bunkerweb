@@ -1,6 +1,6 @@
 local class = require "middleclass"
-local ipmatcher = require "resty.ipmatcher"
 local plugin = require "bunkerweb.plugin"
+local request_lists = require "bunkerweb.requestlists"
 local utils = require "bunkerweb.utils"
 
 local blacklist = class("blacklist", plugin)
@@ -20,7 +20,6 @@ local match_header_rules = utils.match_header_rules
 local pick_header_rules = utils.pick_header_rules
 local get_variable = utils.get_variable
 local deduplicate_list = utils.deduplicate_list
-local ipmatcher_new = ipmatcher.new
 local tostring = tostring
 local open = io.open
 
@@ -33,48 +32,8 @@ function blacklist:initialize(ctx)
 			self.internalstore:get("plugin_blacklist_lists_" .. self.ctx.bw.server_name, true)
 		if not internalstore_lists then
 			self.logger:log(ERR, err)
-			self.lists = {}
-		else
-			-- Outer table is per object; the stored arrays are shared and already deduplicated, so they are only ever read.
-			self.lists = {}
-			for kind, list in pairs(internalstore_lists) do
-				self.lists[kind] = list
-			end
 		end
-		local kinds = {
-			["IP"] = {},
-			["RDNS"] = {},
-			["ASN"] = {},
-			["USER_AGENT"] = {},
-			["URI"] = {},
-			["IGNORE_IP"] = {},
-			["IGNORE_RDNS"] = {},
-			["IGNORE_ASN"] = {},
-			["IGNORE_USER_AGENT"] = {},
-			["IGNORE_URI"] = {},
-		}
-		for kind, _ in pairs(kinds) do
-			local stored = self.lists[kind] or {}
-			local inline = {}
-			for data in (self.variables["BLACKLIST_" .. kind] or ""):gmatch("%S+") do
-				if data ~= "" then
-					table.insert(inline, data)
-				end
-			end
-			if #inline == 0 then
-				self.lists[kind] = stored
-			else
-				-- Copy before merging: never mutate the shared stored array.
-				local merged = {}
-				for _, item in ipairs(stored) do
-					table.insert(merged, item)
-				end
-				for _, item in ipairs(inline) do
-					table.insert(merged, item)
-				end
-				self.lists[kind] = deduplicate_list(merged)
-			end
-		end
+		self.lists, self.get_ip_matcher = request_lists(internalstore_lists, self.variables, "BLACKLIST_", "IP", true)
 		local header_rules = self.internalstore:get("plugin_blacklist_header_rules", true)
 		self.header_rules = pick_header_rules(header_rules, self.ctx.bw.server_name)
 		local ignore_header_rules = self.internalstore:get("plugin_blacklist_ignore_header_rules", true)
@@ -321,7 +280,7 @@ end
 
 function blacklist:is_blacklisted_ip()
 	-- Check if IP is in ignore list
-	local ipm, err = ipmatcher_new(self.lists["IGNORE_IP"])
+	local ipm, err = self.get_ip_matcher("IGNORE_IP")
 	if not ipm then
 		return nil, err
 	end
@@ -331,7 +290,7 @@ function blacklist:is_blacklisted_ip()
 	end
 	if not match then
 		-- Check if IP is in blacklist
-		ipm, err = ipmatcher.new(self.lists["IP"])
+		ipm, err = self.get_ip_matcher()
 		if not ipm then
 			return nil, err
 		end

@@ -103,6 +103,22 @@ inline std::string limitTo(int amount, const std::string &str) {
 }
 
 
+// Escape field delimiters without changing backslashes or control characters.
+// Callers retain their existing control escaping and truncation order.
+inline std::string escapeQuotes(const std::string &str) {
+    std::string res;
+    res.reserve(str.size());
+    for (const auto ch : str) {
+        if (ch == '"') {
+            res.append("\\x22");
+        } else {
+            res.push_back(ch);
+        }
+    }
+    return res;
+}
+
+
 inline std::string toHexIfNeeded(const std::string &str, bool escape_spec = false) {
     // escape_spec: escape special chars or not
     // spec chars: '"' (quotation mark, ascii 34), '\' (backslash, ascii 92)

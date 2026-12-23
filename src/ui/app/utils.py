@@ -16,7 +16,7 @@ from bcrypt import checkpw, gensalt, hashpw
 from defusedcsv.csv import _escape as _defusedcsv_escape, writer as _defusedcsv_writer
 from flask import current_app, flash as flask_flash, session
 from markupsafe import Markup, escape
-from regex import compile as re_compile, match
+from regex import compile as re_compile
 from requests import get
 
 from common_utils import fetch_bunkerweb_releases, get_version, pick_latest_line_release  # type: ignore
@@ -237,54 +237,38 @@ def handle_stop(signum, frame):
 
 
 def get_multiples(settings: dict, config: dict) -> Dict[str, Dict[str, Dict[str, dict]]]:
-    plugin_multiples = {}
+    if not any(data.get("multiple") for data in settings.values()):
+        return {}
 
+    # Each editor pane passes the whole config once per plugin. Index numbered keys once per call.
+    numbered = {}
+    for key, value in config.items():
+        name, _, suffix = key.rpartition("_")
+        if suffix.isdecimal() and name in settings:
+            numbered.setdefault(name, {})[suffix] = value
+
+    plugin_multiples = {}
     for setting, data in settings.items():
         multiple = data.get("multiple")
-        if multiple:
-            # Add the setting without suffix for reference
-            data = data | {"setting_no_suffix": setting}
+        if not multiple:
+            continue
+        groups = plugin_multiples.setdefault(multiple, {"0": {}})
+        base = data | {"setting_no_suffix": setting}
+        groups["0"][setting] = base
+        for suffix, value in numbered.get(setting, {}).items():
+            groups.setdefault(suffix, {})[f"{setting}_{suffix}"] = base | {"value": value}
 
-            if multiple not in plugin_multiples:
-                plugin_multiples[multiple] = {}
-            if "0" not in plugin_multiples[multiple]:
-                plugin_multiples[multiple]["0"] = {}
-
-            # Add the base (suffix "0") setting
-            plugin_multiples[multiple]["0"].update({setting: data})
-
-            # Process config settings with suffixes
-            for config_setting, value in config.items():
-                setting_match = match(setting + r"_(?P<suffix>\d+)$", config_setting)
-                if setting_match:
-                    suffix = setting_match.group("suffix")
-                    if suffix not in plugin_multiples[multiple]:
-                        plugin_multiples[multiple][suffix] = {}
-                    plugin_multiples[multiple][suffix][config_setting] = {
-                        **data,
-                        "value": value,  # Include the value from the config
-                    }
-
-            # Ensure every suffix group has all settings in the same order as "0"
-            base_settings = plugin_multiples[multiple]["0"]
-            for suffix, settings_dict in plugin_multiples[multiple].items():
-                if suffix == "0":
-                    continue
-                for default_setting, default_data in base_settings.items():
-                    if f"{default_setting}_{suffix}" not in settings_dict:
-                        settings_dict[f"{default_setting}_{suffix}"] = {
-                            **default_data,
-                            "value": default_data.get("value"),  # Default value if not in config
-                        }
-
-                # Preserve the order of settings based on suffix "0"
-                plugin_multiples[multiple][suffix] = {
-                    f"{default_setting}_{suffix}": settings_dict[f"{default_setting}_{suffix}"] for default_setting in base_settings
-                }
-
-    # Sort the multiples and their settings
-    for multiple, multiples in plugin_multiples.items():
-        plugin_multiples[multiple] = dict(sorted(multiples.items(), key=lambda x: int(x[0])))
+    # Fill sparse groups in declaration order only after all base settings are known.
+    for multiple, groups in plugin_multiples.items():
+        for suffix, members in groups.items():
+            if suffix == "0":
+                continue
+            ordered = {}
+            for setting, base in groups["0"].items():
+                key = f"{setting}_{suffix}"
+                ordered[key] = members[key] if key in members else base | {"value": base.get("value")}
+            groups[suffix] = ordered
+        plugin_multiples[multiple] = dict(sorted(groups.items(), key=lambda item: int(item[0])))
 
     return plugin_multiples
 

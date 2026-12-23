@@ -1,4 +1,4 @@
-"""1.6.20~rc1 installer fixes (W3-INST): BW-2935, BW-2791 and S17 of BW-2779.
+"""1.6.21~rc1 installer fixes (W3-INST): BW-2935, BW-2791 and S17 of BW-2779.
 
 Every test lifts the real function out of the joined installer and runs it in bash with stubbed collaborators:
 no daemon, no host mutation, no sudo. BW_TEST_INSTALLER_DIR points the suite at another copy of misc/installer

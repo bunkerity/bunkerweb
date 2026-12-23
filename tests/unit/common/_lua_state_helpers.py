@@ -37,8 +37,10 @@ def last_json(output: str):
     return json.loads(output.strip().splitlines()[-1])
 
 
+BW_LUA_PATH = f'package.path = {json.dumps(str(ROOT / "src/bw/lua/?.lua"))} .. ";" .. package.path\n'
+
 # Pure Lua 5.4: JSON codec (cjson stand-in), SHA-256 (resty.sha256 stand-in), ``emit``.
-BASE_LUA = r"""
+BASE_LUA = BW_LUA_PATH + r"""
 local json = {}
 json.array_mt = {}
 json.null = setmetatable({}, { __tostring = function() return "null" end })

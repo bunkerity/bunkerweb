@@ -481,7 +481,7 @@ _upgrade_resolve_rpm_target() {
 # Epoch, version and release all count: the same version with another epoch or release is not the target.
 _upgrade_package_state() {
     local _now
-    _now=$(_upgrade_installed_state) || { echo unknown; return; }
+    _now=$(_upgrade_installed_state) || { echo unknown; return 0; }
     if [ "$_now" = "$_BW_UPGRADE_OLD_STATE" ]; then
         echo old
     elif [ -n "$_BW_UPGRADE_NEW_BW" ] && [ "$_now" = "$_BW_UPGRADE_NEW_BW $_BW_UPGRADE_NEW_NGINX" ]; then

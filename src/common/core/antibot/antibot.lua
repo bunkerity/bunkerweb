@@ -50,6 +50,8 @@ if subsystem == "http" then
 end
 
 local antibot = class("antibot", plugin)
+-- One matcher per distinct configured list in this worker, never per client.
+local ip_matchers = {}
 local CACHE_PREFIX = "plugin_antibot:"
 local ALTCHA_FORM_MAX = 16 * 1024
 local ALTCHA_PROOF_MAX = 8 * 1024
@@ -265,7 +267,10 @@ local function altcha_tls_name(host)
 end
 
 local function parse_altcha_origin(origin, https_only)
-	local scheme, authority = (origin or ""):match("^(https?)://(.+)$")
+	if type(origin) ~= "string" then
+		return nil
+	end
+	local scheme, authority = origin:match("^(https?)://(.+)$")
 	if not scheme or (https_only and scheme ~= "https") then
 		return nil
 	end
@@ -294,20 +299,80 @@ local function parse_altcha_origin(origin, https_only)
 end
 
 local function altcha_endpoint(variables)
-	local sitekey = variables["ANTIBOT_ALTCHA_SITEKEY"] or ""
-	local secret = variables["ANTIBOT_ALTCHA_SECRET"] or ""
-	if #sitekey > 256 or #secret > 1024 or not sitekey:match("^[A-Za-z0-9._%-]+$") or not secret:match("^[!-~]+$") then
-		return nil
+	local invalid = {}
+	local sitekey = variables["ANTIBOT_ALTCHA_SITEKEY"]
+	local secret = variables["ANTIBOT_ALTCHA_SECRET"]
+	if type(sitekey) ~= "string" or #sitekey > 256 or not sitekey:match("^[A-Za-z0-9._%-]+$") then
+		table.insert(invalid, "ANTIBOT_ALTCHA_SITEKEY")
 	end
-	local frontend = parse_altcha_origin(variables["ANTIBOT_ALTCHA_FRONTEND_URL"], true)
-	if not frontend then
-		return nil
+	if type(secret) ~= "string" or #secret > 1024 or not secret:match("^[!-~]+$") then
+		table.insert(invalid, "ANTIBOT_ALTCHA_SECRET")
+	end
+	local endpoint = parse_altcha_origin(variables["ANTIBOT_ALTCHA_FRONTEND_URL"], true)
+	if not endpoint then
+		table.insert(invalid, "ANTIBOT_ALTCHA_FRONTEND_URL")
 	end
 	local backend = variables["ANTIBOT_ALTCHA_BACKEND_URL"]
-	if backend and backend ~= "" then
-		return parse_altcha_origin(backend)
+	if backend ~= nil and backend ~= "" then
+		endpoint = parse_altcha_origin(backend)
+		if not endpoint then
+			table.insert(invalid, "ANTIBOT_ALTCHA_BACKEND_URL")
+		end
 	end
-	return frontend
+	if #invalid > 0 then
+		return nil, table.concat(invalid, ", ")
+	end
+	return endpoint
+end
+
+local function provider_configured(mode, variables)
+	if mode == "altcha" then
+		return altcha_endpoint(variables)
+	end
+	if
+		mode ~= "recaptcha"
+		and mode ~= "hcaptcha"
+		and mode ~= "turnstile"
+		and mode ~= "mcaptcha"
+		and mode ~= "capjs"
+	then
+		return true
+	end
+
+	local invalid = {}
+	local prefix = "ANTIBOT_" .. upper(mode) .. "_"
+	local function required(name)
+		local value = variables[name]
+		if type(value) ~= "string" or not value:find("%S") then
+			table.insert(invalid, name)
+		end
+	end
+
+	required(prefix .. "SITEKEY")
+	if mode == "recaptcha" then
+		if not tonumber(variables.ANTIBOT_RECAPTCHA_SCORE) then
+			table.insert(invalid, "ANTIBOT_RECAPTCHA_SCORE")
+		end
+		if variables.ANTIBOT_RECAPTCHA_CLASSIC == "yes" then
+			required(prefix .. "SECRET")
+		elseif variables.ANTIBOT_RECAPTCHA_CLASSIC == "no" then
+			required("ANTIBOT_RECAPTCHA_PROJECT_ID")
+			required("ANTIBOT_RECAPTCHA_API_KEY")
+		else
+			table.insert(invalid, "ANTIBOT_RECAPTCHA_CLASSIC")
+		end
+	else
+		required(prefix .. "SECRET")
+		if mode == "mcaptcha" then
+			required("ANTIBOT_MCAPTCHA_URL")
+		elseif mode == "capjs" then
+			required("ANTIBOT_CAPJS_FRONTEND_URL")
+		end
+	end
+	if #invalid > 0 then
+		return false, table.concat(invalid, ", ")
+	end
+	return true
 end
 
 local function is_altcha_frame(ctx)
@@ -394,6 +459,14 @@ local function verify_altcha(endpoint, payload, secret, sitekey)
 	return true
 end
 
+local function split_list(value)
+	local entries = {}
+	for item in (value or ""):gmatch("%S+") do
+		entries[#entries + 1] = item
+	end
+	return entries
+end
+
 function antibot:initialize(ctx)
 	-- Call parent initialize
 	plugin.initialize(self, "antibot", ctx)
@@ -403,26 +476,16 @@ function antibot:initialize(ctx)
 	self.country_ignore_active = false
 	self.country_only_active = false
 	self.country_filter_enabled = false
-	-- Decode lists only once
 	if get_phase() ~= "init" and self.use_antibot ~= "no" then
 		self.lists = {}
 		for _, list in ipairs({
 			"IGNORE_URI",
 			"INCLUDE_URI",
-			"IGNORE_IP",
 			"IGNORE_RDNS",
 			"IGNORE_ASN",
 			"IGNORE_USER_AGENT",
 		}) do
-			self.lists[list] = {}
-			local list_var = self.variables["ANTIBOT_" .. list]
-			if list_var then
-				for data in list_var:gmatch("%S+") do
-					if data ~= "" then
-						table.insert(self.lists[list], data)
-					end
-				end
-			end
+			self.lists[list] = split_list(self.variables["ANTIBOT_" .. list])
 		end
 		local ignore_country = self.variables["ANTIBOT_IGNORE_COUNTRY"]
 		if ignore_country and ignore_country ~= "" then
@@ -445,6 +508,7 @@ function antibot:initialize(ctx)
 end
 
 function antibot:init()
+	ip_matchers = {}
 	-- ANTIBOT_IGNORE_HEADER_NAME/_VALUE are numbered pairs : resolve them once here instead of
 	-- walking every scoped variable on every request.
 	local rules, err = get_header_rules("ANTIBOT_IGNORE_HEADER")
@@ -675,9 +739,12 @@ function antibot:access()
 		end
 	end
 
-	if self.use_antibot == "altcha" and not altcha_endpoint(self.variables) then
+	local configured, invalid = provider_configured(self.use_antibot, self.variables)
+	if not configured then
+		local message = "invalid or missing " .. upper(self.use_antibot) .. " settings"
+		self.logger:log(ERR, message .. ": " .. invalid)
 		ngx.header["Cache-Control"] = "no-store"
-		return self:ret(false, "invalid or missing ALTCHA settings", HTTP_INTERNAL_SERVER_ERROR)
+		return self:ret(true, message, get_deny_status())
 	end
 
 	-- Get session data
@@ -1000,9 +1067,9 @@ function antibot:check_challenge()
 		if type(proof) ~= "string" or proof == "" or #proof > ALTCHA_PROOF_MAX then
 			return false, "missing or invalid ALTCHA payload"
 		end
-		local endpoint = altcha_endpoint(self.variables)
+		local endpoint, invalid = altcha_endpoint(self.variables)
 		if not endpoint then
-			return false, "invalid or missing ALTCHA settings"
+			return false, "invalid or missing ALTCHA settings: " .. invalid
 		end
 		local ok, err = verify_altcha(
 			endpoint,
@@ -1538,17 +1605,20 @@ function antibot:is_ignored_country()
 end
 
 function antibot:is_ignored_ip()
-	-- Use a pre-compiled IP matcher during initialization
-	if not self.ip_matcher then
-		local ipm, err = ipmatcher_new(self.lists["IGNORE_IP"])
-		if not ipm then
+	local configured = self.variables["ANTIBOT_IGNORE_IP"] or ""
+	local matcher = ip_matchers[configured]
+	if not matcher then
+		self.lists.IGNORE_IP = split_list(configured)
+		local err
+		matcher, err = ipmatcher_new(self.lists.IGNORE_IP)
+		if not matcher then
 			return nil, err
 		end
-		self.ip_matcher = ipm
+		ip_matchers[configured] = matcher
 	end
 
 	-- Fast path check
-	local match, err = self.ip_matcher:match(self.ctx.bw.remote_addr)
+	local match, err = matcher:match(self.ctx.bw.remote_addr)
 	if err then
 		return nil, err
 	end

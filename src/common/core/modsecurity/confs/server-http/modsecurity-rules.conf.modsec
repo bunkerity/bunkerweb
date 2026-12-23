@@ -217,6 +217,11 @@ SecAction \
 SecRule ENV:is_whitelisted "yes" "id:9800000,phase:1,pass,nolog,ctl:ruleEngine=Off,skipAfter:BW_WHITELIST_END"
     {% endif -%}
 
+# Note which CRS values a configuration already set: a level template only replaces the others
+SecRule &TX:inbound_anomaly_score_threshold "!@eq 0" "id:9800020,phase:1,pass,t:none,nolog,setvar:tx.bw_set_inbound_threshold=1"
+SecRule &TX:outbound_anomaly_score_threshold "!@eq 0" "id:9800021,phase:1,pass,t:none,nolog,setvar:tx.bw_set_outbound_threshold=1"
+SecRule &TX:detection_paranoia_level "!@eq 0" "id:9800022,phase:1,pass,t:none,nolog,setvar:tx.bw_set_detection_paranoia_level=1"
+
 # include OWASP CRS rules
     {% if effective_crs_version == "3" %}
 include /usr/share/bunkerweb/core/modsecurity/files/coreruleset-v3/rules/*.conf

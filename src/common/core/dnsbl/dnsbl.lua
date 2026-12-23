@@ -1,6 +1,6 @@
 local class = require "middleclass"
-local ipmatcher = require "resty.ipmatcher"
 local plugin = require "bunkerweb.plugin"
+local request_lists = require "bunkerweb.requestlists"
 local resolver = require "resty.dns.resolver"
 local utils = require "bunkerweb.utils"
 
@@ -20,7 +20,6 @@ local get_deny_status = utils.get_deny_status
 local kill_all_threads = utils.kill_all_threads
 local deduplicate_list = utils.deduplicate_list
 local get_variable = utils.get_variable
-local ipmatcher_new = ipmatcher.new
 local get_header_rules = utils.get_header_rules
 local match_header_rules = utils.match_header_rules
 local pick_header_rules = utils.pick_header_rules
@@ -49,29 +48,12 @@ function dnsbl:initialize(ctx)
 		local internalstore_lists, err = self.internalstore:get("plugin_dnsbl_lists_" .. self.ctx.bw.server_name, true)
 		if not internalstore_lists then
 			self.logger:log(ERR, err)
-			self.lists = {}
-		else
-			-- Create a deep copy to avoid modifying the shared internalstore reference
-			self.lists = {}
-			for kind, list in pairs(internalstore_lists) do
-				self.lists[kind] = {}
-				for _, item in ipairs(list) do
-					table.insert(self.lists[kind], item)
-				end
-			end
 		end
-		-- Ensure kinds and merge with variable values
-		local kinds = { ["IGNORE_IP"] = {} }
-		for kind, _ in pairs(kinds) do
-			if not self.lists[kind] then
-				self.lists[kind] = {}
-			end
-			for data in (self.variables["DNSBL_" .. kind] or ""):gmatch("%S+") do
-				if data ~= "" then
-					table.insert(self.lists[kind], data)
-				end
-			end
-			self.lists[kind] = deduplicate_list(self.lists[kind])
+		local ips = internalstore_lists and internalstore_lists.IGNORE_IP
+		if (ips and #ips > 0) or (self.variables.DNSBL_IGNORE_IP or ""):find("%S") then
+			self.lists, self.get_ip_matcher = request_lists(internalstore_lists, self.variables, "DNSBL_", "IGNORE_IP")
+		else
+			self.lists = { IGNORE_IP = {} }
 		end
 		local header_rules = self.internalstore:get("plugin_dnsbl_header_rules", true)
 		self.header_rules = pick_header_rules(header_rules, self.ctx.bw.server_name)
@@ -208,8 +190,8 @@ function dnsbl:access()
 	end
 
 	-- Ignore specific IPs/networks if configured
-	if self.lists and self.lists["IGNORE_IP"] and #self.lists["IGNORE_IP"] > 0 then
-		local ipm, err = ipmatcher_new(self.lists["IGNORE_IP"])
+	if self.get_ip_matcher then
+		local ipm, err = self.get_ip_matcher()
 		if not ipm then
 			self.logger:log(ERR, "error while building DNSBL ignore matcher: " .. err)
 		else

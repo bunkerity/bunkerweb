@@ -1,23 +1,32 @@
 #!/bin/sh
 
-cd objs/lib
+set -eu
 
-echo Downloading PCRE2
-wget -q -O - https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.39/pcre2-10.39.tar.gz | tar -xzf -
+# PCRE2, zlib and OpenSSL: the CI scripts of ModSecurity-nginx pick the
+# versions the Windows CI jobs build with (OpenSSL 4 or 3.5 LTS, by nginx
+# version), download them from their GitHub releases and check their SHA-256.
+# resolve-nginx-ref.sh writes the versions to $GITHUB_ENV.
+SCRIPTS=objs/lib/ModSecurity-nginx/.github/scripts
 
-echo Downloading zlib
-wget -q -O - https://www.zlib.net/fossils/zlib-1.3.tar.gz | tar -xzf -
+NGINX_VERSION=release-$(sed -n 's/^#define NGINX_VERSION *"\([0-9.]*\)".*/\1/p' src/core/nginx.h)
+GITHUB_OUTPUT=/dev/null
+GITHUB_ENV=$(mktemp)
+export NGINX_VERSION GITHUB_OUTPUT GITHUB_ENV
 
-echo Downloading OpenSSL
-wget -q -O - https://www.openssl.org/source/openssl-3.0.13.tar.gz | tar -xzf -
+bash "$SCRIPTS/resolve-nginx-ref.sh"
+set -a
+# shellcheck source=/dev/null
+. "$GITHUB_ENV"
+set +a
+rm -f "$GITHUB_ENV"
 
-cd ../..
+bash "$SCRIPTS/fetch-nginx-libs.sh" objs/lib
 
 # remove /usr/bin/link conflicting with MSVC link.exe
-rm /usr/bin/link
+rm -f /usr/bin/link
 
 # nginx build on windows requires a native perl build
-export PATH=/c/Strawberry/perl/bin:$PATH
+export PATH="/c/Strawberry/perl/bin:$PATH"
 # avoid perl 'Setting locale failed.' warnings
 export LC_ALL=C
 
@@ -39,9 +48,9 @@ auto/configure \
     --http-scgi-temp-path=temp/scgi_temp \
     --http-uwsgi-temp-path=temp/uwsgi_temp \
     --with-cc-opt=-DFD_SETSIZE=1024 \
-    --with-pcre=objs/lib/pcre2-10.39 \
-    --with-zlib=objs/lib/zlib-1.3 \
-    --with-openssl=objs/lib/openssl-3.0.13 \
+    "--with-pcre=objs/lib/pcre2-${PCRE2_VERSION}" \
+    "--with-zlib=objs/lib/zlib-${ZLIB_VERSION}" \
+    "--with-openssl=objs/lib/openssl-${OPENSSL_VERSION}" \
     --with-openssl-opt=no-asm \
     --with-http_ssl_module \
     --with-http_v2_module \
@@ -49,3 +58,10 @@ auto/configure \
     --add-module=objs/lib/ModSecurity-nginx
 
 nmake
+
+# nginx.exe starts only with libModSecurity.dll next to it, which the
+# Dockerfile copied to objs before
+if ! objs/nginx.exe -V 2>&1 | grep -F "built with OpenSSL ${OPENSSL_VERSION} "; then
+    echo "nginx was not built with OpenSSL ${OPENSSL_VERSION}" >&2
+    exit 1
+fi

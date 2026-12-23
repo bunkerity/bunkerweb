@@ -26,12 +26,15 @@ from app.raw_drafts import (
 
 from app.routes.configs import EXPORT_FORMAT_VERSION, apply_imported_configs, flash_import_results, parse_configs_export
 from app.routes.utils import (
+    ANTIBOT_PROVIDERS,
+    ANTIBOT_SETTINGS,
     CUSTOM_CONF_RX,
     extract_file_setting_names,
     handle_error,
     mask_secrets,
     reset_cleared_settings,
     submit_config_task,
+    validate_antibot,
     verify_data_in_form,
     wait_applying,
 )
@@ -58,6 +61,19 @@ def _first_service_id(value: object) -> str:
 def _settings_catalog() -> dict:
     settings = BW_CONFIG.get_plugins_settings()
     return settings if isinstance(settings, dict) else {}
+
+
+def _validate_service_antibot(variables: dict, global_config: Optional[dict], drafts: set[str]) -> bool:
+    if "USE_ANTIBOT" in variables and "USE_ANTIBOT" not in drafts and variables["USE_ANTIBOT"] not in ANTIBOT_PROVIDERS:
+        return True
+    if global_config is None:
+        global_config = DB.get_config(global_only=True, methods=True, filtered_settings=ANTIBOT_SETTINGS | {"USE_TEMPLATE"})
+    effective = {key: global_config[key]["value"] for key in ANTIBOT_SETTINGS if key in global_config}
+    template = variables.get("USE_TEMPLATE", global_config.get("USE_TEMPLATE", {}).get("value", ""))
+    if template:
+        effective.update(DB.get_template_settings(template))
+    effective.update({key: variables[key] for key in ANTIBOT_SETTINGS - drafts if key in variables})
+    return validate_antibot(effective, _settings_catalog(), _first_service_id(variables["SERVER_NAME"]))
 
 
 def _numbered_base(key: str, catalog: dict) -> str:
@@ -198,6 +214,13 @@ def services_convert():
             return
 
         db_config = DB.get_config(with_drafts=True)
+        if convert_to == "online":
+            catalog = _settings_catalog()
+            for service in services_to_convert:
+                effective = {key: db_config.get(f"{service}_{key}", db_config.get(key, "")) for key in ANTIBOT_SETTINGS}
+                if not validate_antibot(effective, catalog, service):
+                    DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
+                    return
         for service in services_to_convert:
             db_config[f"{service}_IS_DRAFT"] = "yes" if convert_to == "draft" else "no"
 
@@ -807,6 +830,15 @@ def services_service_page(service: str):
                     DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
                     return
 
+            if not is_draft:
+                # The form also carries retained drafts. Only their template/global fallback is active.
+                drafts = {
+                    key for key in ANTIBOT_SETTINGS if (draft_settings or {}).get(f"{new_server_name}_{key}", _is_draft(source_draft_config, key)) is not False
+                }
+                if not _validate_service_antibot(variables, db_config if service == "new" else None, drafts):
+                    DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
+                    return
+
             if service == "new":
                 old_server_name = variables["SERVER_NAME"]
                 operation, error = BW_CONFIG.new_service(
@@ -1148,9 +1180,16 @@ def services_service_import():
                 continue
 
             service_variables = BW_CONFIG.check_variables(service_variables, base_config, service_variables.copy(), new=True, threaded=True)
+            if (variables.keys() - service_variables.keys()) & ANTIBOT_SETTINGS:
+                failed.append(f"{service_id} (invalid antibot settings)")
+                continue
             server_name = service_variables.get("SERVER_NAME", "").strip()
             if not server_name:
                 failed.append(f"{service_id} (invalid SERVER_NAME)")
+                continue
+
+            if not is_draft and not _validate_service_antibot(service_variables, base_config, set()):
+                failed.append(service_id)
                 continue
 
             operation, error = BW_CONFIG.new_service(service_variables, is_draft=is_draft, override_method="ui", check_changes=not is_draft)
