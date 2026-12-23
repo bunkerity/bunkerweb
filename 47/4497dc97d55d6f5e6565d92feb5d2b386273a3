@@ -1,0 +1,69 @@
+src/common/core/modsecurity/README.zh.md
+  s_fdf0aebec1e97a::t_2d749922cd6777 160-161
+src/common/core/modsecurity/README.md
+  s_fdf0aebec1e97a::t_2d749922cd6777 160-161
+tests/unit/modsecurity/test_crs_publication_transaction.py
+  s_470eaacafa4605::t_7c942076f32c20 20,31-34,58
+tests/unit/modsecurity/test_crs_single_site_aliases.py
+  s_470eaacafa4605::t_7c942076f32c20 14,30-33,52,54
+src/common/core/modsecurity/jobs/download-crs-plugins.py
+  s_fdf0aebec1e97a::t_ca100b2c0de6f0 167-168,171-173,176-180,184,195-197,253-254
+  s_39b10dd19ebfc4::t_eeaf8c33a0b291 153-154,188-193,199-201,334,337,447
+  s_470eaacafa4605::t_a2857794382f5c 169-170,174-175,181-183,185-187,194,249-250,267,335,343-345,381
+  s_470eaacafa4605::t_055c1de7f79268 10,17,37,40,131-132,152,159-161,198,202-218,223,247-248,251-252,255-266,268-276,336,340-341,346-349,351,365,368,371,462,469,473,507,529,643,664,671-672,677,680-691,696,700-703
+  s_fdf0aebec1e97a::t_90391abde8f87e 339
+tests/unit/jobs/test_render_time_reflag.py
+  s_470eaacafa4605::t_a2857794382f5c 27,88-89
+  s_470eaacafa4605::t_7c942076f32c20 15,29-30,33,40,73-87,90,93-94,97,99
+tests/unit/modsecurity/test_download_crs_plugins_retry.py
+  s_470eaacafa4605::t_7c942076f32c20 180,192-195,213,225-228
+tests/unit/modsecurity/test_crs_staging_purge.py
+  s_470eaacafa4605::t_7c942076f32c20 58-61,68
+src/common/core/modsecurity/README.fr.md
+  s_fdf0aebec1e97a::t_2d749922cd6777 159-160
+tests/unit/modsecurity/test_crs_manifest_no_url.py
+  s_fdf0aebec1e97a::t_cdce924363e4d5 70
+  s_470eaacafa4605::t_654e9194ee4076 73,76,104,208,263-264,278-308
+  s_fdf0aebec1e97a::t_3f87f34f998c01 265-277
+  s_39b10dd19ebfc4::t_c5e94ca3cdbe81 152-153
+  s_39b10dd19ebfc4::t_550e852e3e49ba 2-4,6,9-12,15-21,26-27,29-30,34-38,78,80-81,127,129,131-145,147-150,155-163,165-166,168,259
+  s_470eaacafa4605::t_1a1c3ff3095403 1,5,7-8,13-14,22-25,28,31-33,39-44,47-64,68,72,79,82-85,99-103,105-114,116-126,128,130,146,151,154,164,167,169-207,209-218,237-238,260
+  s_470eaacafa4605::t_a2857794382f5c 45-46,65-67,71,74-75,77
+  s_fdf0aebec1e97a::t_7661fee22785cc 69,86-98,115,219-236,239-258,261-262
+src/common/core/modsecurity/README.de.md
+  s_fdf0aebec1e97a::t_2d749922cd6777 160-161
+src/common/core/modsecurity/README.es.md
+  s_fdf0aebec1e97a::t_2d749922cd6777 160-161
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "474497dc97d55d6f5e6565d92feb5d2b386273a3",
+  "prompts": {},
+  "sessions": {
+    "s_39b10dd19ebfc4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27339e28-4594-455d-8fc5-98e8de36b6df",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_470eaacafa4605": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29d0a-565f-7d82-b408-35a3d4367267",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_fdf0aebec1e97a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1f7027dc-3f0e-47ed-aaf8-30aaf5bbca42",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
