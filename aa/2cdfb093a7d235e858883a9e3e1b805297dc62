@@ -1,0 +1,83 @@
+docs/de/api.md
+  s_7580304c5255fa::t_b379e289918df9 583,585,588
+docs/de/features.md
+  s_5b998c9c30e78a::t_b8dc2f266efa2d 5330,5338,5362,5364,5377,5391,5425
+docs/de/quickstart-guide.md
+  s_7580304c5255fa::t_9e127df91e5eef 292,606
+docs/de/upgrading.md
+  s_7580304c5255fa::t_dc5fa3cf7cafd5 296,315
+docs/de/web-ui.md
+  s_7580304c5255fa::t_2576286f938aff 503,508,603,641,687,743
+docs/es/advanced.md
+  s_9a8f2758796f40::t_6eac4c050b3bc0 1212,1214-1215,1218,1591,1595,2872
+docs/es/api.md
+  s_7580304c5255fa::t_74c12457619a1f 598,600,603,607
+docs/es/features.md
+  s_5b998c9c30e78a::t_a9d61aa8584d9e 5341,5366,5374,5417-5418,5421,5439,5450,5461,5464,5519
+docs/es/quickstart-guide.md
+  s_7580304c5255fa::t_aff15092a0a6c5 288,290,292,620
+docs/es/upgrading.md
+  s_7580304c5255fa::t_7f0738acce2ded 244,258,263-265,269,271,278,280,284-285,290,309-310
+docs/es/web-ui.md
+  s_7580304c5255fa::t_ab0f01954e15b4 463,495,552,605,680
+docs/fr/advanced.md
+  s_9a8f2758796f40::t_c34b6aabe2ea6d 1218
+docs/fr/api.md
+  s_7580304c5255fa::t_ab890daec74533 577,579,582,584
+docs/fr/features.md
+  s_5b998c9c30e78a::t_0ec06fcd3339be 5212-5213,5245-5246,5259,5262
+docs/fr/upgrading.md
+  s_7580304c5255fa::t_661f112fa6658b 243,263
+docs/fr/web-ui.md
+  s_7580304c5255fa::t_6a56c8fd52e96a 474,532,542,578,626,640
+docs/zh/advanced.md
+  s_9a8f2758796f40::t_eadf68ae9d138a 1214-1215
+docs/zh/features.md
+  s_5b998c9c30e78a::t_cf17a8247e5502 5228,5253,5270,5274,5298,5302,5308,5348,5351
+docs/zh/quickstart-guide.md
+  s_7580304c5255fa::t_c91ced1c28a9f2 620
+docs/zh/upgrading.md
+  s_7580304c5255fa::t_3bdc32700e4580 205
+docs/zh/web-ui.md
+  s_7580304c5255fa::t_aa540e0c056d37 472,604,610,647
+src/common/core/mtls/README.de.md
+  s_5b998c9c30e78a::t_0a90b2e52f6cce 34,42,66,68,81,95,129
+src/common/core/mtls/README.es.md
+  s_5b998c9c30e78a::t_b0f4eb0523538f 9,34,42,85-86,89,107,118,129,132,187
+src/common/core/mtls/README.fr.md
+  s_5b998c9c30e78a::t_0c34ab63f02551 42-43,75-76,89,92
+src/common/core/mtls/README.zh.md
+  s_5b998c9c30e78a::t_1bd7fb53e76d36 9,34,51,55,79,83,89,129,132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "aa2cdfb093a7d235e858883a9e3e1b805297dc62",
+  "prompts": {},
+  "sessions": {
+    "s_5b998c9c30e78a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1d7b3e53-9b69-42b5-b56c-15de10428bca",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_7580304c5255fa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8cff6dd0-4c03-4b09-a288-3f32a6000cd2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_9a8f2758796f40": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e0034fcb-10c6-4835-a48c-ce8d7308b935",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
