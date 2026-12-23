@@ -614,6 +614,7 @@ def _after_reload(responses, *, instances, states, restore_answers=None, push=No
         status=0,
         unreached_instances=[],
         unusable_instances=[],
+        _UNWRITTEN=[],
         _tolerated_push_failures=lambda instances: [],
         sys_exit=lambda code: (_ for _ in ()).throw(SystemExit(code)),
     )
@@ -841,6 +842,7 @@ def _push_phase(push_ok, mixed):
         rendered_path=Path("."),
         unreached_instances=[],
         unusable_instances=[],
+        _UNWRITTEN=[],
         _tolerated_push_failures=lambda instances: [],
         sys_exit=lambda code: (_ for _ in ()).throw(SystemExit(code)),
     )

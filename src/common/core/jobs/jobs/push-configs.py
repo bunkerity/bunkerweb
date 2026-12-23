@@ -81,6 +81,8 @@ LEGACY_STATE_PATHS = tuple(Path(sep, "var", "tmp", "bunkerweb", name) for name i
 SET_MANIFEST = instance_state.SET_MANIFEST
 # The instances whose recovery copy held links that a restore refused to send, filled by `_restore_accepted_files` for the reload summary (`_restore_from_snapshots`).
 _LINKED_COPIES = set()
+# What of the database this run could not write to disk, by name (never an exception text, this reaches the run row). Nothing is acknowledged while it is not empty.
+_UNWRITTEN = []
 
 CUSTOM_CONFIGS_DIRS = (
     "http",
@@ -429,6 +431,7 @@ def _materialize_plugins(db: Database, target: Path, *, pro: bool) -> None:
                         executable.chmod(desired_exec)
         except BaseException as e:
             LOGGER.error(f"Failed to extract {label} plugin {plugin.get('id')!r}: {e}")
+            _UNWRITTEN.append(f"{label} plugin {plugin.get('id')}")
 
 
 def _purge_retired_caches(db: Database) -> None:
@@ -535,6 +538,7 @@ def _materialize_cache_row(cache: dict, manifest: bytes = None) -> None:
             cache_path.chmod(desired_perms)
     except BaseException as e:
         LOGGER.error(f"Failed to materialize cache {file_name!r}: {e}")
+        _UNWRITTEN.append(f"cache file {'/'.join(filter(None, (plugin_id, service_id, file_name)))}")
 
 
 def _materialize_caches(db: Database) -> bool:
@@ -575,6 +579,7 @@ def _materialize_caches(db: Database) -> bool:
                         raise ValueError("Incomplete CRS plugin cache pair; keeping the existing directory and manifest")
                 except BaseException as e:
                     LOGGER.error(f"Failed to materialize the CRS plugins: {e}")
+                    _UNWRITTEN.append("the CRS plugins")
                     rows = [row for row in rows if row not in crs.values()]
                     crs = {}
             for cache in rows:
@@ -1852,6 +1857,10 @@ try:
             note_deferral(reason)
         elif unusable_instances:
             reason = f"{unusable_names} did not receive the push (unusable API port); a re-push is still owed"
+            LOGGER.warning(f"Not acknowledging the changes: {reason}")
+            note_deferral(reason)
+        elif _UNWRITTEN:
+            reason = f"could not write {', '.join(_UNWRITTEN)} (see the log above), the previous files were kept; a re-push is still owed"
             LOGGER.warning(f"Not acknowledging the changes: {reason}")
             note_deferral(reason)
         elif not custom_configs_materialized:

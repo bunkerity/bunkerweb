@@ -113,6 +113,7 @@ class Run:
             unrestored=False,
             unreached_instances=[],  # a fresh process per run, in the job
             unusable_instances=[],
+            _UNWRITTEN=[],
         )
         with pytest.raises(SystemExit) as raised:
             exec(compile(_main_body_from_publication(), str(JOB_PATH), "exec"), push.__dict__)  # noqa: S102

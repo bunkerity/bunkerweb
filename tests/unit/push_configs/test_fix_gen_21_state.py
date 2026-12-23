@@ -149,6 +149,7 @@ def test_the_finally_block_of_the_main_flow_says_the_unsettled_hosts_before_it_l
         instances=[instance],
         unreached_instances=[],
         unusable_instances=[],
+        _UNWRITTEN=[],
         _PUBLICATION_OWNER=owner,
         _say_unsettled=push._say_unsettled,
     )

@@ -30,7 +30,7 @@ def _row(hostname, port=5000):
 
 
 class Run:
-    def __init__(self, tmp_path, rows, answers=None, *, db=None):
+    def __init__(self, tmp_path, rows, answers=None, *, db=None, plugins=None):
         self.push = push = _load(tmp_path)
         self.received, self.reloaded = {}, []
         run = self
@@ -62,7 +62,10 @@ class Run:
         push.db = db or Mock(get_instances=Mock(return_value=rows))
         push._materialize_custom_configs = lambda db: True
         push._materialize_caches = lambda db: True
-        push._materialize_plugins = lambda *a, **k: None
+        if plugins is None:
+            push._materialize_plugins = lambda *a, **k: None
+        else:  # the real writer, over these rows
+            push.db.get_plugins.return_value = plugins
         push._purge_retired_caches = lambda db: None
         push._forget_legacy_state = lambda: None
         push._render_nginx_configs = render
@@ -132,3 +135,19 @@ def test_when_no_row_is_usable_nothing_is_sent_and_nothing_is_acknowledged(tmp_p
     run.acknowledge.assert_not_called()
     run.defer.assert_called_once()
     assert "bw-bad" in run.defer.call_args.args[0]
+
+
+def test_a_plugin_that_cannot_be_written_is_named_and_the_change_stays_owed(tmp_path):
+    run = Run(tmp_path, [_row("bw-1")], plugins=[{"id": "broken", "data": b"not an archive", "method": "ui"}])
+
+    assert run.code == 0 and run.reloaded == [["bw-1"]], "one broken plugin does not hold the others back"
+    run.acknowledge.assert_not_called()
+    run.defer.assert_called_once()
+    assert "plugin broken" in run.defer.call_args.args[0]
+
+
+def test_a_cache_row_that_cannot_be_written_is_named(tmp_path):
+    push = _load(tmp_path)
+    push._materialize_cache_row({"plugin_id": "plug", "service_id": None, "file_name": "tree.tgz", "data": b"not an archive"})
+
+    assert push._UNWRITTEN == ["cache file plug/tree.tgz"]

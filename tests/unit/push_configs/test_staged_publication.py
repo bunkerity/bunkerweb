@@ -107,6 +107,7 @@ def test_failed_apply_never_replaces_accepted_output(tmp_path):
         status=0,
         unreached_instances=[],
         unusable_instances=[],
+        _UNWRITTEN=[],
         _tolerated_push_failures=lambda instances: [],
         sys_exit=lambda code: (_ for _ in ()).throw(SystemExit(code)),
     )
@@ -170,6 +171,7 @@ def test_failed_artifact_install_never_reloads_partial_tree():
         rendered_path=Path("/private/render"),
         unreached_instances=[],
         unusable_instances=[],
+        _UNWRITTEN=[],
         _tolerated_push_failures=lambda instances: [],
         sys_exit=lambda code: (_ for _ in ()).throw(SystemExit(code)),
     )
