@@ -1214,19 +1214,12 @@ function helpers.load_variables(all_variables, plugins)
 	-- Initialize variables structure
 	local variables = { ["global"] = {} }
 	local multisite = all_variables["MULTISITE"] == "yes"
+	-- A set of the service names, not `variables` itself: "global" is a key there without being a service
 	local server_names = {}
 	if multisite then
 		for server_name in all_variables["SERVER_NAME"]:gmatch("%S+") do
 			variables[server_name] = {}
-			table.insert(server_names, server_name)
-		end
-	end
-
-	-- Pre-compile patterns for better performance
-	local escaped_server_names = {}
-	if multisite then
-		for _, server_name in ipairs(server_names) do
-			escaped_server_names[server_name] = server_name:gsub("([^%w])", "%%%1")
+			server_names[server_name] = true
 		end
 	end
 
@@ -1239,11 +1232,13 @@ function helpers.load_variables(all_variables, plugins)
 
 		-- Handle multisite and multiple settings in one pass
 		if multisite then
-			-- Try to match server-specific variables
-			for _, server_name in ipairs(server_names) do
-				local escaped_server_name = escaped_server_names[server_name]
-				local setting = variable:match("^" .. escaped_server_name .. "_(.+)$")
-				if setting then
+			-- A variable belongs to every service whose name ends before one of its underscores. Look each such
+			-- prefix up : trying every service name instead costs variables x services at each start and reload.
+			local pos = variable:find("_", 1, true)
+			while pos do
+				local server_name = variable:sub(1, pos - 1)
+				if server_names[server_name] and pos < #variable then
+					local setting = variable:sub(pos + 1)
 					-- Check if it's a direct setting
 					if all_settings[setting] then
 						variables[server_name][setting] = value
@@ -1255,6 +1250,7 @@ function helpers.load_variables(all_variables, plugins)
 						end
 					end
 				end
+				pos = variable:find("_", pos + 1, true)
 			end
 		end
 

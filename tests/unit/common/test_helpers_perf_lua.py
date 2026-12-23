@@ -118,3 +118,85 @@ print(table.concat(lines, ","))
     source = MODULE.read_text(encoding="utf-8").splitlines()
     # The line hook covers the real dispatch body, excluding constructors in the plugin and harness.
     assert not [source[n - 1] for n in lines if "{" in source[n - 1]]
+
+
+LOAD_VARIABLES = """
+package.loaded["cjson"].decode = function() return { MULTISITE = {}, SERVER_NAME = {}, USE_GZIP = {} } end
+local real_open = io.open
+io.open = function(path, ...)
+    if path == "/usr/share/bunkerweb/settings.json" then
+        return { read = function() return "{}" end, close = function() end }
+    end
+    return real_open(path, ...)
+end
+local helpers = dofile("%s")
+local plugins = { { settings = { USE_ANTIBOT = {}, HOST = { multiple = "reverse-proxy" } } } }
+local function load(vars)
+    local ok, variables = helpers.load_variables(vars, plugins)
+    assert(ok, variables)
+    return variables
+end
+local function dump(t)
+    local keys, out = {}, {}
+    for k in pairs(t) do keys[#keys + 1] = k end
+    table.sort(keys)
+    for _, k in ipairs(keys) do
+        out[#out + 1] = k .. "=" .. (type(t[k]) == "table" and "{" .. dump(t[k]) .. "}" or t[k])
+    end
+    return table.concat(out, ";")
+end
+""" % MODULE.as_posix()
+
+
+@pytest.mark.parametrize(
+    ("variables", "expected"),
+    [
+        # "_" in a service name
+        ('SERVER_NAME = "my_app", my_app_USE_ANTIBOT = "a"', "global={SERVER_NAME=my_app};my_app={USE_ANTIBOT=a}"),
+        # one name plus "_" starts the variables of the other
+        (
+            'SERVER_NAME = "a a_b", a_b_USE_ANTIBOT = "1", a_USE_ANTIBOT = "2", a_b_HOST_1 = "3"',
+            "a={USE_ANTIBOT=2};a_b={HOST_1=3;USE_ANTIBOT=1};global={SERVER_NAME=a a_b}",
+        ),
+        # a service named like a setting
+        ('SERVER_NAME = "USE_GZIP", USE_GZIP = "g", USE_GZIP_USE_ANTIBOT = "a"', "USE_GZIP={USE_ANTIBOT=a};global={SERVER_NAME=USE_GZIP;USE_GZIP=g}"),
+        # suffixes: multiple, not multiple, unknown setting, nothing after the name
+        (
+            'SERVER_NAME = "s", s_HOST_2 = "h", s_USE_ANTIBOT_2 = "n", s_NOPE = "u", s_ = "e", HOST_1 = "g", USE_ANTIBOT_1 = "x"',
+            "global={HOST_1=g;SERVER_NAME=s};s={HOST_2=h}",
+        ),
+        # the same service twice
+        ('SERVER_NAME = "s s", s_USE_ANTIBOT = "a"', "global={SERVER_NAME=s s};s={USE_ANTIBOT=a}"),
+        # "global" is a key of the result, not a service unless SERVER_NAME lists it
+        ('SERVER_NAME = "s", global_USE_ANTIBOT = "a"', "global={SERVER_NAME=s};s={}"),
+        ('SERVER_NAME = "global", global_USE_ANTIBOT = "a"', "global={SERVER_NAME=global;USE_ANTIBOT=a}"),
+    ],
+)
+def test_load_variables_maps_each_service_variable(variables, expected):
+    out = run(LOAD_VARIABLES + f'local v = load({{ MULTISITE = "yes", {variables} }})\nv.global.MULTISITE = nil\nprint(dump(v))')
+    assert out == expected
+
+
+def test_load_variables_ignores_service_prefixes_without_multisite():
+    out = run(LOAD_VARIABLES + 'print(dump(load({ MULTISITE = "no", SERVER_NAME = "s", s_USE_ANTIBOT = "a", HOST_1 = "h" })))')
+    assert out == "global={HOST_1=h;MULTISITE=no;SERVER_NAME=s}"
+
+
+def test_load_variables_matching_does_not_grow_with_the_number_of_services():
+    out = run(LOAD_VARIABLES + """
+local real_match, calls = string.match, 0
+string.match = function(...)
+    calls = calls + 1
+    return real_match(...)
+end
+local function matches(services)
+    local names = {}
+    for i = 1, services do names[i] = "s" .. i end
+    calls = 0
+    load({ MULTISITE = "yes", SERVER_NAME = table.concat(names, " "), s1_USE_ANTIBOT = "a", s1_HOST_1 = "h" })
+    return calls
+end
+print(matches(1), matches(100))
+""")
+    one, hundred = out.split("\t")
+    assert one == hundred

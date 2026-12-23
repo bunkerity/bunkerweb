@@ -696,6 +696,7 @@
 - [BUGFIX] `linux`: the BunkerWeb API service is enabled on upgrade from 1.6.x when the scheduler runs on the host.
 - [BUGFIX] `all-in-one`: a reload is reported successful only when every enabled service is running again; a service that is stopped, failed or never started makes it fail (a declared one-shot worker that exits with an expected status is accepted).
 - [BUGFIX] `mtls`: a request refused for a missing or invalid client certificate no longer makes NGINX log `using uninitialized variable` warnings (`ctx_ref`, `is_whitelisted`, `reason`, and any `$bw_*` variable used in `LOG_FORMAT`).
+- [PERF] `bunkerweb`: NGINX starts and reloads faster with many services: sorting the settings by service takes about 0.07 s instead of 1 s at 200 services.
 
 
 ## v1.6.13 - 2026/07/16
