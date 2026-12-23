@@ -168,7 +168,7 @@ def update_global_config(
     # so it let this through, and the save ended on "Global settings saved, but 1 value(s) were
     # refused." plus "The Scheduler will attempt to apply the changes." for a save that stored
     # nothing (QA-UI M15). `check_variables` has already said which value was refused and why.
-    if refused_count and not changed_variables and no_removed_settings and not has_file_name_changes:
+    if refused_count and not changed_variables and no_removed_settings and not draft_state_changed and not has_file_name_changes:
         flash_from_task(
             DATA,
             {

@@ -2032,6 +2032,7 @@ def update_service(
         and no_removed_settings
         and service != "new"
         and was_draft == is_draft
+        and not draft_state_changed
         and not configs_changed
         and not has_file_name_changes
     ):

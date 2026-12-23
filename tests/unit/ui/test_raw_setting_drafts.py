@@ -393,3 +393,69 @@ class TestRawPageFailsClosed:
 
         assert not render.called
         assert getattr(response, "status_code", None) == 302
+
+
+# ------------------------------------------- a draft change that travels with a refused value
+
+
+def _refusing_config(data, get_config=None):
+    """The real `check_variables`, so that `USE_CORS=maybe` is refused by the setting's own regex."""
+    config = Config.__new__(Config)  # skip __init__ (avoids the image-only settings.json read)
+    config._Config__data = data
+    config._Config__ignore_regex_check = False
+    config._Config__api_client = Mock()
+    config.get_plugins_settings = lambda: SETTINGS
+    if get_config:
+        config.get_config = get_config
+    return config
+
+
+def test_a_service_draft_deletion_is_saved_when_another_value_is_refused():
+    effective = {
+        "SERVER_NAME": {"value": "app.example.com", "method": "ui", "global": False},
+        "USE_CORS": {"value": "no", "method": "default", "global": True},
+        "USE_GZIP": {"value": "no", "method": "default", "global": True},
+    }
+    raw = effective | {"USE_GZIP": {"value": "yes", "method": "ui", "global": False, "is_draft": True}}
+    api = Mock()
+    api.get_configs.return_value = []
+    api.get_templates.return_value = {}
+    api.get_service.side_effect = lambda *_args, **kwargs: deepcopy(raw if kwargs.get("with_setting_drafts") else effective)
+    data = _FakeData(TO_FLASH=[])
+    config = _refusing_config(data)
+    config.edit_service = Mock(return_value=("saved", 0))
+
+    with patch.object(SERVICES, "API_CLIENT", api), patch.object(SERVICES, "BW_CONFIG", config), patch.object(SERVICES, "DATA", data), patch.object(
+        SERVICES, "wait_applying", Mock()
+    ):
+        SERVICES.update_service(
+            "app.example.com",
+            {"SERVER_NAME": "app.example.com", "OLD_SERVER_NAME": "app.example.com", "USE_CORS": "maybe"},
+            False,
+            "raw",
+            "",
+            {},
+            draft_settings={"app.example.com_USE_GZIP": None},
+        )
+
+    assert config.edit_service.called, data["TO_FLASH"]
+    assert config.edit_service.call_args.kwargs["draft_settings"] == {"app.example.com_USE_GZIP": None}
+    kinds = [flash["type"] for flash in data["TO_FLASH"]]
+    assert "error" in kinds and "warning" in kinds, data["TO_FLASH"]  # the refusal is still reported
+
+
+def test_a_global_draft_deletion_is_saved_when_another_value_is_refused():
+    effective, raw = _global_stored(drafted=True)
+    for stored in (effective, raw):
+        stored["USE_CORS"] = {"value": "no", "global": True, "method": "default", "default": "no", "template": None}
+    data = _FakeData(TO_FLASH=[])
+    config = _refusing_config(data, lambda **kwargs: deepcopy(raw if kwargs.get("with_setting_drafts") else effective))
+    config.edit_global_conf = Mock(return_value=("saved", 0))
+
+    with patch.object(GLOBAL, "BW_CONFIG", config), patch.object(GLOBAL, "DATA", data), patch.object(GLOBAL, "wait_applying", Mock()):
+        GLOBAL.update_global_config({"USE_CORS": "maybe"}, False, {}, scope=None, draft_settings={"USE_GZIP": None})
+
+    assert config.edit_global_conf.called, data["TO_FLASH"]
+    assert config.edit_global_conf.call_args.kwargs["draft_settings"] == {"USE_GZIP": None}
+    kinds = [flash["type"] for flash in data["TO_FLASH"]]
+    assert "error" in kinds and "warning" in kinds, data["TO_FLASH"]
