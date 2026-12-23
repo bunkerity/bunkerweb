@@ -4425,37 +4425,42 @@ class Database:
             if with_data:
                 template_entities.append(Template_custom_configs.data)
 
-            for service_id in allowed_services:
-                for key, value in db_config.items():
-                    if key == f"{service_id}_USE_TEMPLATE":
-                        for template_config in (
-                            session.query(Template_custom_configs)
-                            .with_entities(*template_entities)
-                            .filter_by(template_id=value)
-                            .order_by(Template_custom_configs.order)
+            # Single-site has no per-service key and renders no service folder, so the template's configs are global there.
+            template_keys = (
+                {service_id: f"{service_id}_USE_TEMPLATE" for service_id in allowed_services} if db_config.get("MULTISITE") == "yes" else {None: "USE_TEMPLATE"}
+            )
+
+            for service_id, key in template_keys.items():
+                value = db_config.get(key)
+                if value:
+                    for template_config in (
+                        session.query(Template_custom_configs)
+                        .with_entities(*template_entities)
+                        .filter_by(template_id=value)
+                        .order_by(Template_custom_configs.order)
+                    ):
+                        config_type = template_config.type.replace("_", "-").replace(".conf", "").strip()
+                        # Real custom_configs rows use the underscore enum form while config_type is hyphenated here;
+                        # normalize both sides so an overriding row correctly suppresses the template-provided config.
+                        normalized_config_type = config_type.replace("-", "_")
+                        if not any(
+                            custom_config["service_id"] == service_id
+                            and custom_config["type"].replace("-", "_") == normalized_config_type
+                            and custom_config["name"] == template_config.name
+                            for custom_config in custom_configs
                         ):
-                            config_type = template_config.type.replace("_", "-").replace(".conf", "").strip()
-                            # Real custom_configs rows use the underscore enum form while config_type is hyphenated here;
-                            # normalize both sides so an overriding row correctly suppresses the template-provided config.
-                            normalized_config_type = config_type.replace("-", "_")
-                            if not any(
-                                custom_config["service_id"] == service_id
-                                and custom_config["type"].replace("-", "_") == normalized_config_type
-                                and custom_config["name"] == template_config.name
-                                for custom_config in custom_configs
-                            ):
-                                custom_config = {
-                                    "service_id": service_id,
-                                    "type": config_type,
-                                    "name": template_config.name,
-                                    "checksum": template_config.checksum,
-                                    "method": "default",
-                                    "template": value,
-                                    "is_draft": False,
-                                }
-                                if with_data:
-                                    custom_config["data"] = template_config.data
-                                custom_configs.append(custom_config)
+                            custom_config = {
+                                "service_id": service_id,
+                                "type": config_type,
+                                "name": template_config.name,
+                                "checksum": template_config.checksum,
+                                "method": "default",
+                                "template": value,
+                                "is_draft": False,
+                            }
+                            if with_data:
+                                custom_config["data"] = template_config.data
+                            custom_configs.append(custom_config)
 
             if as_dict:
                 dict_custom_configs = {}
@@ -4484,15 +4489,13 @@ class Database:
             db_config = session.query(Custom_configs).with_entities(*entities).filter_by(service_id=service_id, type=config_type, name=name).first()
 
         if not db_config:
-            if service_id:
-                service_config = self.get_non_default_settings(with_drafts=True, filtered_settings=("USE_TEMPLATE",))
-                if service_config.get(f"{service_id}_USE_TEMPLATE"):
+            service_config = self.get_non_default_settings(with_drafts=True, filtered_settings=("USE_TEMPLATE",))
+            # As in get_custom_configs: template configs sit on the services in multisite, and are global in single-site.
+            if bool(service_id) == (service_config.get("MULTISITE") == "yes"):
+                template_id = service_config.get(f"{service_id}_USE_TEMPLATE" if service_id else "USE_TEMPLATE")
+                if template_id:
                     with self._db_session() as session:
-                        template_config = (
-                            session.query(Template_custom_configs)
-                            .filter_by(template_id=service_config.get(f"{service_id}_USE_TEMPLATE"), type=config_type, name=name)
-                            .first()
-                        )
+                        template_config = session.query(Template_custom_configs).filter_by(template_id=template_id, type=config_type, name=name).first()
                         if template_config:
                             custom_config = {
                                 "service_id": service_id,
@@ -4500,7 +4503,7 @@ class Database:
                                 "name": name,
                                 "checksum": template_config.checksum,
                                 "method": "default",
-                                "template": service_config.get(f"{service_id}_USE_TEMPLATE"),
+                                "template": template_id,
                                 "is_draft": False,
                             }
                             if with_data:
