@@ -68,6 +68,7 @@
 - [BUGFIX] `installer`: the installer warns that `.env.bak` keeps the previous `DATABASE_URI` and passwords.
 - [BUGFIX] `installer`: a failed local MariaDB bootstrap is no longer reported as installed.
 - [BUGFIX] `installer`: a local PostgreSQL on the RHEL family accepts the BunkerWeb login.
+- [BUGFIX] `installer`: a Linux upgrade that stops with half-installed packages prints its recovery steps on bash 5.2 and older too.
 - [BUGFIX] `letsencrypt`: a forced renewal keeps the current certificate until the new one is installed.
 - [BUGFIX] `letsencrypt`: the renewal job exits with an error status when saving the renewed certificates to the database fails.
 - [BUGFIX] `letsencrypt`: renewals of certificates issued with an older Python path use the scheduler's Python again.
