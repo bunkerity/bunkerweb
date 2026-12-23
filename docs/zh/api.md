@@ -259,7 +259,7 @@ TLS 信任也按实例存储：
 - `tls_mode: "pinned"` 会把叶证书与 `tls_fingerprint` 中的 SHA-256 摘要进行比对。允许冒号和大写十六进制，保存时会进行规范化。缺少指纹或指纹不匹配都会让调用失败，BunkerWeb 也绝不会把该实例降级到 HTTP。
 
 !!! warning "指纹固定是唯一会验证的 TLS 模式"
-    当前没有按实例 CA 验证模式。即使端点使用 HTTPS，`off` 也不会验证证书。HTTP 端点在 `pinned` 模式下没有证书可供检查，因此必须同时设置 `listen_https: true`。实例证书轮换时请更新已保存的指纹，否则控制平面对该实例的调用会失败。
+    当前没有按实例 CA 验证模式。即使端点使用 HTTPS，`off` 也不会验证证书。HTTP 端点在 `pinned` 模式下没有证书可供检查，因此必须同时设置 `listen_https: true`。实例证书轮换时请更新已保存的指纹，否则控制平面对该实例的调用会失败。`POST` 和 `PATCH /instances` 对缺少 `listen_https: true` 的 `tls_mode: "pinned"` 返回 `422`。在环境变量中以这种组合声明的实例会以 HTTPS 保存，并在日志中记录该冲突。
 
 ### 注册：手动设置 `credential` 的替代方式 {#enrollment-an-alternative-to-setting-credential-by-hand}
 
@@ -430,7 +430,7 @@ TLS 信任也按实例存储：
   - `POST /instances`: 注册实例（hostname/port/server_name/method）。 名称和 server_name 最长 256 个字符，端口范围为 1–65535；其他值会在写入前被拒绝。
   - `GET/PATCH/DELETE /instances/{hostname}`: 查看、更新可变字段或删除 API 管理的实例。
   - `DELETE /instances`: 批量删除 API 管理的实例；非 API 条目会被跳过。
-  - 健康/操作：`GET /instances/ping`, `GET /instances/{hostname}/ping`, `GET /instances/{hostname}/health`, `POST /instances/reload?test=yes|no`, `POST /instances/{hostname}/reload`, `POST /instances/stop`, `POST /instances/{hostname}/stop`。
+  - 健康/操作：`GET /instances/ping`, `GET /instances/{hostname}/ping`, `GET /instances/{hostname}/health`, `POST /instances/reload?test=yes|no`, `POST /instances/{hostname}/reload`, `POST /instances/stop`, `POST /instances/{hostname}/stop`。针对单个实例的调用（ping、health、reload、stop、凭据轮换），如果其保存的 API 端口不可用，会返回 `409` 并指出该实例。
   - `GET /instances/{hostname}/health` 转发实例报告的状态：`ok`、`loading` 或 `reloading`；`ping` 只表示是否可达。实例重启后会保持 `loading`，直到收到配置；其定时插件在此状态下不会运行。Scheduler 据此决定是否重新推送。两个路由都需要 `instances_read`。
   - 对繁忙实例的 reload 会被重试而不是直接报告失败，因此 `POST /instances/{hostname}/reload`（以及面向整个集群的 `POST /instances/reload`）的最坏情况延迟约为 54 秒，而不是固定锁读取所暗示的约 35 秒——超时时间较短的调用方可能会看到某次 reload 被报告为失败，而它实际上只是较慢。
   - reload 路由根据服务数量确定对实例的等待时间（最多 10 个服务时为 30 秒，之后每个服务 3 秒，最长 120 秒），并将其告知实例（`read_timeout`）；实例在该时间减去 5 秒内作出响应，因此大型配置不会因 `nginx -t` 较慢而被拒绝。每次尝试最多等待这么长时间。
@@ -492,7 +492,7 @@ TLS 信任也按实例存储：
   - `POST /jobs/run`: 将插件标记为已变更以触发关联作业。
 
   - `GET /jobs/{name}/last-run`：任务最新的持久运行记录。
-  - `POST /jobs/dispatch`：直接派发到 Celery Worker，绕过调度器触发路径；未配置代理时返回 `503`。每个任务的 `run_id` 是日志关联标记，作为此次运行每行 Worker 日志的前缀，不是可轮询句柄。应用没有 Celery 结果后端，因此没有查询此派发结果的端点。 每个任务对象可带可选的 `env` 映射（最多 16 项），Worker 会在该次运行中将其覆盖在自身环境之上。只保留 `DISABLE_CONFIGURATION_TESTING` 和 `IGNORE_FAIL_SENDING_CONFIG`（`yes` 或 `no`）以及 `RELOAD_MIN_TIMEOUT`（1 到 120 秒的时长；更长的值会被限制为 120）：其他任何名称和任何无效值都会被忽略并记入日志。由于 Worker 运行在独立的容器中，调度器会根据自身设置填充该字段。该端点所需的认证与其他 `/jobs` 端点相同。
+  - `POST /jobs/dispatch`：直接派发到 Celery Worker，绕过调度器触发路径；未配置代理时返回 `503`。每个任务的 `run_id` 是日志关联标记，作为此次运行每行 Worker 日志的前缀，不是可轮询句柄。应用没有 Celery 结果后端，因此没有查询此派发结果的端点。 每个任务对象可带可选的 `env` 映射（最多 16 项），Worker 会在该次运行中将其覆盖在自身环境之上。只保留 `DISABLE_CONFIGURATION_TESTING` 和 `IGNORE_FAIL_SENDING_CONFIG`（`yes` 或 `no`）以及 `RELOAD_MIN_TIMEOUT`（1 到 120 秒的时长；更长的值会被限制为 120）：其他任何名称和任何无效值都会被忽略并记入日志。由于 Worker 运行在独立的容器中，调度器会根据自身设置填充该字段。该端点所需的认证与其他 `/jobs` 端点相同。没有管理员角色的用户需要在 `*` 上拥有 `job_run` 权限。
   - `GET /jobs/queue`：Celery Worker 队列当前状态；未配置代理返回 `503`。
 - **Web 缓存**
   - `GET /web-cache/status`、`GET /web-cache/metrics`：按服务查询反向代理缓存状态和指标。
@@ -568,6 +568,19 @@ TLS 信任也按实例存储：
 **结果。** 全部成功时返回 `200`，内容为 `{"status": "success", "results": [{"kind": "crowdsec_lease", "ip": …, "status": "success", "deleted": […], "already_absent": […], "refreshed": […], "lease_removed": ["bw-1"], …}]}`。返回 `502` 时带有相同的 `results`，且 `status` 为 `"partial"`（某一步失败：先删除决策，然后从每个实例移除该封禁，最后撤销其数据库记录）或 `"changed"`（请求执行期间，该封禁被续期或被显式封禁替换：未移除任何内容，请重试）。只会移除 CrowdSec 封禁：同一 IP 上任何范围的显式封禁都保持不变。每次调用都会连同调用方一起写入 API 日志。
 
 **相关变更。** 当决策已不存在时，`DELETE /crowdsec/{connection}/decisions/{id}` 返回 `200`，并带有 `"already_absent": true` 和 `"removed": false`（此前返回 `409`）。`/crowdsec/{connection}/decisions` 列出的决策带有 `remediation`（`ban`、`captcha`，或在 bouncer 忽略该决策时缺省）。
+
+## 向实例广播 {#broadcasts-to-the-instances}
+
+以下路由会向每个已注册的实例发送请求。当某个实例未能送达时，响应会额外包含 `unreachable`（主机名）和 `message`。请求失败，或实例保存的 API 端口不可用时，即视为未送达。
+
+| 路由 | 有实例未送达时的响应 |
+| --- | --- |
+| `GET /instances/ping`, `GET /bans/instances` | `502`。响应仍是按主机名组织的映射，未送达的主机显示 `{"status": "error", "msg": "Instance not reached"}`。 |
+| `POST /instances/reload`, `POST /instances/stop`, `POST /bans` (`/bans/ban`), `POST /bans/unban`, `DELETE /bans` | `502`，`status: "error"`。 |
+| `GET /web-cache/status`, `GET /web-cache/metrics`, `GET /metrics/timings` | 部分实例有响应时为 `207`，全部无响应时为 `503`。 |
+| `POST /web-cache/purge` | 部分实例成功时为 `207`，全部失败时为 `503`。未送达的主机计为 `skipped`。 |
+
+实例列表为空时，任何实例都未送达：前两行返回 `502`，其余返回 `503`。封禁或解封会先写入数据库再发送，之后由封禁同步任务应用到未收到的实例。
 
 ## 运行行为
 

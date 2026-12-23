@@ -196,6 +196,8 @@ Vous trouverez plus de paramètres sur l'IP réelle dans la [section des fonctio
 
       N'utilisez le protocole `PROXY protocol` que si vous êtes certain que votre équilibreur de charge ou proxy inverse l'envoie. **Si vous l'activez et qu'il n'est pas utilisé, vous obtiendrez des erreurs**.
 
+    L'interface web demande une confirmation avant d'activer `USE_PROXY_PROTOCOL` depuis les **paramètres globaux** : un navigateur qui ne passe pas par un équilibreur de charge ou un proxy envoyant le PROXY protocol perd aussitôt l'accès à l'interface.
+
     Nous supposerons ce qui suit concernant les équilibreurs de charge ou les proxies inverses (vous devrez adapter les paramètres en fonction de votre configuration) :
 
     - Ils utilisent le `PROXY protocol` v1 ou v2 pour définir l'adresse IP réelle
@@ -1205,6 +1207,14 @@ Les configurations personnalisées peuvent être appliquées globalement ou spé
 La méthode d'application des configurations personnalisées dépend de l'intégration utilisée. Cependant, le processus sous-jacent implique l'ajout de fichiers avec le `.conf` suffixe à des dossiers spécifiques. Pour appliquer une configuration personnalisée à un serveur spécifique, le fichier doit être placé dans un sous-dossier nommé d'après le nom du serveur principal.
 
 Certaines intégrations offrent des moyens plus pratiques d'appliquer des configurations, par exemple à l'aide de [Configs](https://docs.docker.com/engine/swarm/configs/) dans Docker Swarm ou de [ConfigMap](https://kubernetes.io/docs/concepts/configuration/configmap/) dans Kubernetes. Ces options offrent des approches plus simples pour la gestion et l'application des configurations.
+
+!!! info "Fichiers de configuration manuels et marqueur `.bw-managed`"
+    Le scheduler enregistre dans la base de données les fichiers `.conf` que vous écrivez sous `/etc/bunkerweb/configs` (`/data/configs` sur le volume des conteneurs). Conservez le fichier caché `.bw-managed` qu'il y crée, et gardez-le avec le dossier quand vous le déplacez ou le restaurez.
+
+    - Pour supprimer la dernière configuration manuelle, effacez son fichier `.conf`, puis rechargez ou redémarrez le scheduler : la configuration enregistrée est supprimée.
+    - Une configuration enregistrée n'est supprimée que si le scheduler sait que ce dossier contenait son fichier (le marqueur, et sa trace sous `/var/lib/bunkerweb`). Sur un volume neuf, après une restauration de la base de données ou sans cette trace, la configuration est conservée et son fichier est réécrit. Effacez à nouveau le fichier, puis rechargez pour la supprimer.
+    - Une analyse qui ne peut pas lire un dossier ne supprime rien.
+    - Un fichier de zéro octet reste une configuration.
 
 === "Interface utilisateur Web"
 
@@ -2841,13 +2851,15 @@ Ces paramètres acceptent des valeurs NGINX standard, y compris des chemins de f
 ```conf
 ACCESS_LOG=/var/log/bunkerweb/access.log
 ACCESS_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb
-LOG_FORMAT=$host $remote_addr - $request_id $remote_user [$time_local] "$request" $status $body_bytes_sent "$http_referer" "$http_user_agent"
-LOG_FORMAT_1=$remote_addr - $remote_user [$time_local] "$request" $status $body_bytes_sent
+LOG_FORMAT=$host $remote_addr - $request_id $bw_log_user [$time_local] "$request" $status $body_bytes_sent "$http_referer" "$http_user_agent"
+LOG_FORMAT_1=$remote_addr - $bw_log_user [$time_local] "$request" $status $body_bytes_sent
 ERROR_LOG=/var/log/bunkerweb/error.log
 ERROR_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb
 LOG_LEVEL=notice
 LOG_LEVEL_1=error
 ```
+
+**Champ utilisateur du journal d'accès par défaut :** le `LOG_FORMAT` par défaut affiche `$bw_log_user`, le nom qu'un plugin de connexion a accepté (authentication basic, et les plugins de connexion PRO comme LDAP, OpenID Connect ou SAML). Il vaut `-` quand rien n'a authentifié la requête, quand le nom contient autre chose que des lettres, des chiffres et `. @ + _ % -`, ou quand il dépasse 256 caractères. Ce nom est une donnée personnelle : appliquez aux journaux d'accès vos règles de conservation et de confidentialité. Utilisez `$bw_log_user` dans un `LOG_FORMAT` personnalisé pour afficher la même valeur, et écrivez `$$bw_log_user` dans un fichier Docker Compose. `$remote_user` est le texte brut envoyé par le client, que n'importe qui peut choisir.
 
 ### Rétention des fichiers journaux {#log-file-retention}
 

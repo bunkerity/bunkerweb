@@ -259,7 +259,7 @@ TLS trust is also stored per instance:
 - `tls_mode: "pinned"` checks the leaf certificate against the SHA-256 digest in `tls_fingerprint`. Colons and uppercase hex are accepted and normalized. A missing or mismatched fingerprint fails the call, and BunkerWeb never downgrades that instance to HTTP.
 
 !!! warning "Pinning is the only verified TLS mode"
-    There is no per-instance CA-validation mode. `off` does not verify the certificate, even when the endpoint uses HTTPS. `pinned` on an HTTP endpoint has no certificate to check, so pair it with `listen_https: true`. Update the stored fingerprint when the instance certificate rotates or control-plane calls to that instance will fail.
+    There is no per-instance CA-validation mode. `off` does not verify the certificate, even when the endpoint uses HTTPS. `pinned` on an HTTP endpoint has no certificate to check, so pair it with `listen_https: true`. Update the stored fingerprint when the instance certificate rotates or control-plane calls to that instance will fail. `POST` and `PATCH /instances` answer `422` to `tls_mode: "pinned"` without `listen_https: true`. An instance declared in the environment with that pair is stored with HTTPS, and the conflict is logged.
 
 ### Enrollment: an alternative to setting `credential` by hand
 
@@ -431,7 +431,7 @@ When set, a request whose `Host` header is not in the list is answered `400 Inva
   - `PUT /instances/bulk`: bulk-reconcile instances by `method` (used by autoconf). Refuses `method="ui"` or `method="manual"` — either would delete-and-recreate every enrolled row of that kind, wiping its minted credential.
   - Enrollment: `POST /instances/{hostname}/enroll` (needs `instances_enroll`) issues a single-use, time-limited enrollment code shown once, with an optional `ttl_seconds` override. `POST /instances/enroll` — body `{hostname, code}` — is the one route in this router with no `Depends(guard)`: the booting instance calls it itself to redeem the code and receive its credential; its protection is the code's own single use, TTL and hash, plus the shared rate limiter and the IP whitelist. From then on the instance refuses the global `API_TOKEN` and answers only to its own stored credential. `POST /instances/{hostname}/rotate` and `POST /instances/{hostname}/revoke` (need `instances_rotate`) rotate or revoke a live credential — rotation is two-phase and answers `502` rather than force through an instance it cannot reach, and a revoked instance is refused at every dial from then on.
   - `PATCH /instances/{hostname}/status`: set an instance's `up`/`down`/`failover` status directly (used by the scheduler's own healthcheck loop).
-  - Health/actions: `GET /instances/ping`, `GET /instances/{hostname}/ping`, `GET /instances/{hostname}/health`, `POST /instances/reload?test=yes|no`, `POST /instances/{hostname}/reload`, `POST /instances/stop`, `POST /instances/{hostname}/stop`.
+  - Health/actions: `GET /instances/ping`, `GET /instances/{hostname}/ping`, `GET /instances/{hostname}/health`, `POST /instances/reload?test=yes|no`, `POST /instances/{hostname}/reload`, `POST /instances/stop`, `POST /instances/{hostname}/stop`. A call for one instance (ping, health, reload, stop, credential rotation) whose stored API port is unusable answers `409` and names the instance.
   - `GET /instances/{hostname}/health` forwards what the instance says about itself — `ok`, `loading` or `reloading` — where `ping` only answers "reachable". An instance that restarted stays in `loading` until it receives a configuration, and in that state its timer-driven plugins are disabled, so the scheduler uses this to decide whether to re-push. Both routes need the `instances_read` permission.
   - A reload against a busy instance is retried rather than reported failed, so the worst-case latency of `POST /instances/{hostname}/reload` (and the fleet-wide `POST /instances/reload`) is ~54s, not the ~35s a fixed-lock read would suggest — a caller with a shorter timeout may see one reported as failed while it is only slow.
   - The reload routes size the wait for the instance from the number of services (30 seconds up to 10 services, then 3 seconds per service, at most 120 seconds) and declare it to the instance (`read_timeout`), which answers within it minus 5 seconds, so a large configuration is not refused for a slow `nginx -t`. Each attempt waits at most that long.
@@ -489,7 +489,7 @@ When set, a request whose `Host` header is not in the list is answered `400 Inva
   - `GET /jobs`: list jobs, schedules, and cache summaries.
   - `GET /jobs/{name}/last-run`: the newest persisted run for one job.
   - `POST /jobs/run`: mark plugins as changed to trigger associated jobs.
-  - `POST /jobs/dispatch`: dispatch jobs straight to the Celery workers, bypassing the scheduler's own trigger path; answers `503` if no broker is configured. The response's `run_id` per job is a log-correlation token (it prefixes every worker log line for that run) and not a pollable handle — there is deliberately no endpoint to fetch a dispatched job's result, since the app runs with no Celery result backend. Each job object accepts an optional `env` mapping (at most 16 entries) that the worker applies over its own environment for that run. Only `DISABLE_CONFIGURATION_TESTING` and `IGNORE_FAIL_SENDING_CONFIG` (`yes` or `no`) and `RELOAD_MIN_TIMEOUT` (a duration from 1 to 120 seconds; a longer one is capped to 120) are kept: any other name, and any invalid value, is ignored and logged. The scheduler fills it from its own settings, because the worker runs in a separate container. The endpoint needs the same authentication as the other `/jobs` endpoints.
+  - `POST /jobs/dispatch`: dispatch jobs straight to the Celery workers, bypassing the scheduler's own trigger path; answers `503` if no broker is configured. The response's `run_id` per job is a log-correlation token (it prefixes every worker log line for that run) and not a pollable handle — there is deliberately no endpoint to fetch a dispatched job's result, since the app runs with no Celery result backend. Each job object accepts an optional `env` mapping (at most 16 entries) that the worker applies over its own environment for that run. Only `DISABLE_CONFIGURATION_TESTING` and `IGNORE_FAIL_SENDING_CONFIG` (`yes` or `no`) and `RELOAD_MIN_TIMEOUT` (a duration from 1 to 120 seconds; a longer one is capped to 120) are kept: any other name, and any invalid value, is ignored and logged. The scheduler fills it from its own settings, because the worker runs in a separate container. The endpoint needs the same authentication as the other `/jobs` endpoints. A user without the admin role needs the `job_run` permission on `*`.
   - `GET /jobs/queue`: current state of the Celery worker queues (`503` with no broker configured).
 - **Web cache**
   - `GET /web-cache/status`, `GET /web-cache/metrics`: per-service reverse-proxy cache status and metrics.
@@ -565,6 +565,19 @@ Send the request again with `remove_crowdsec_decisions: true`, `confirmed: true`
 **Result.** `200` with `{"status": "success", "results": [{"kind": "crowdsec_lease", "ip": …, "status": "success", "deleted": […], "already_absent": […], "refreshed": […], "lease_removed": ["bw-1"], …}]}` when everything succeeded. `502` with the same `results` and `status: "partial"` (a step failed: the decisions are deleted first, the ban is removed from each instance after that, and its database record is revoked last) or `"changed"` (the ban was renewed, or replaced by an explicit ban, while the request ran: nothing was removed, retry). Only the CrowdSec ban is removed: an explicit ban on the same IP, in any scope, is left untouched. Each call is written to the API log with the caller.
 
 **Related changes.** `DELETE /crowdsec/{connection}/decisions/{id}` answers `200` with `"already_absent": true` and `"removed": false` when the decision no longer exists (it used to answer `409`). The decisions listed by `/crowdsec/{connection}/decisions` carry `remediation` (`ban`, `captcha`, or absent when the bouncer ignores the decision).
+
+## Broadcasts to the instances {#broadcasts-to-the-instances}
+
+These routes send a request to every registered instance. When an instance is not reached, the answer adds `unreachable` (the host names) and `message`. An instance is not reached when the request fails, or when its stored API port is unusable.
+
+| Routes | Answer when an instance is missed |
+| --- | --- |
+| `GET /instances/ping`, `GET /bans/instances` | `502`. The answer stays a map by host name, and a missed host reads `{"status": "error", "msg": "Instance not reached"}`. |
+| `POST /instances/reload`, `POST /instances/stop`, `POST /bans` (`/bans/ban`), `POST /bans/unban`, `DELETE /bans` | `502` with `status: "error"`. |
+| `GET /web-cache/status`, `GET /web-cache/metrics`, `GET /metrics/timings` | `207` when some instances answered, `503` when none did. |
+| `POST /web-cache/purge` | `207` when some instances succeeded, `503` when none did. A missed host is counted as `skipped`. |
+
+With an empty instance list no instance is reached: the first two rows answer `502`, the others `503`. A ban or an unban is recorded in the database before it is sent, and the ban synchronization later applies it to the instances that missed it.
 
 ## Operational behaviour
 

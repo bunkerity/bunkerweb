@@ -196,6 +196,8 @@ Weitere Einstellungen zur echten IP finden Sie im [Features-Abschnitt](features.
 
         Verwenden Sie das PROXY-Protokoll nur, wenn Sie sicher sind, dass Ihr Load Balancer oder Reverse Proxy es sendet. **Wenn Sie es aktivieren und es nicht verwendet wird, erhalten Sie Fehler**.
 
+    Die Web-UI fragt nach einer Bestätigung, bevor `USE_PROXY_PROTOCOL` in den **globalen Einstellungen** eingeschaltet wird: Ein Browser, der nicht über einen Load Balancer oder Proxy kommt, der das PROXY-Protokoll sendet, verliert sofort den Zugriff auf die UI.
+
     Wir gehen von Folgendem bezüglich der Load Balancer oder Reverse Proxys aus (Sie müssen die Einstellungen entsprechend Ihrer Konfiguration anpassen):
 
     - Sie verwenden das `PROXY-Protokoll` v1 oder v2, um die echte IP festzulegen
@@ -1205,6 +1207,14 @@ Benutzerdefinierte Konfigurationen können global oder spezifisch für einen bes
 Die Methode zum Anwenden benutzerdefinierter Konfigurationen hängt von der verwendeten Integration ab. Der zugrunde liegende Prozess besteht jedoch darin, Dateien mit der `.conf`-Endung zu bestimmten Ordnern hinzuzufügen. Um eine benutzerdefinierte Konfiguration für einen bestimmten Server anzuwenden, sollte die Datei in einem Unterordner platziert werden, der nach dem primären Servernamen benannt ist.
 
 Einige Integrationen bieten bequemere Möglichkeiten zum Anwenden von Konfigurationen, wie z. B. die Verwendung von [Configs](https://docs.docker.com/engine/swarm/configs/) in Docker Swarm oder [ConfigMap](https://kubernetes.io/docs/concepts/configuration/configmap/) in Kubernetes. Diese Optionen bieten einfachere Ansätze zur Verwaltung und Anwendung von Konfigurationen.
+
+!!! info "Manuelle Konfigurationsdateien und der Marker `.bw-managed`"
+    Der Scheduler speichert die `.conf`-Dateien, die Sie unter `/etc/bunkerweb/configs` ablegen (`/data/configs` auf dem Volume der Container), in der Datenbank. Behalten Sie die versteckte Datei `.bw-managed`, die er dort anlegt, und bewahren Sie sie beim Verschieben oder Wiederherstellen zusammen mit dem Ordner auf.
+
+    - Um die letzte manuelle Konfiguration zu entfernen, löschen Sie ihre `.conf`-Datei und laden oder starten Sie den Scheduler neu: Die gespeicherte Konfiguration wird entfernt.
+    - Eine gespeicherte Konfiguration wird nur entfernt, wenn der Scheduler weiß, dass dieser Ordner ihre Datei enthielt (der Marker und sein Vermerk unter `/var/lib/bunkerweb`). Auf einem neuen Volume, nach einer Wiederherstellung der Datenbank oder ohne diesen Vermerk bleibt die Konfiguration erhalten und ihre Datei wird neu geschrieben. Löschen Sie die Datei erneut und laden Sie neu, um sie zu entfernen.
+    - Ein Durchlauf, der einen Ordner nicht lesen kann, entfernt nichts.
+    - Eine Datei mit null Byte bleibt eine Konfiguration.
 
 === "Web-UI"
 
@@ -2842,13 +2852,15 @@ Diese Einstellungen akzeptieren die üblichen NGINX-Werte (Dateipfade, `stderr`,
 ```conf
 ACCESS_LOG=/var/log/bunkerweb/access.log
 ACCESS_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb
-LOG_FORMAT=$host $remote_addr - $request_id $remote_user [$time_local] "$request" $status $body_bytes_sent "$http_referer" "$http_user_agent"
-LOG_FORMAT_1=$remote_addr - $remote_user [$time_local] "$request" $status $body_bytes_sent
+LOG_FORMAT=$host $remote_addr - $request_id $bw_log_user [$time_local] "$request" $status $body_bytes_sent "$http_referer" "$http_user_agent"
+LOG_FORMAT_1=$remote_addr - $bw_log_user [$time_local] "$request" $status $body_bytes_sent
 ERROR_LOG=/var/log/bunkerweb/error.log
 ERROR_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb
 LOG_LEVEL=notice
 LOG_LEVEL_1=error
 ```
+
+**Benutzerfeld des Standard-Zugriffslogs:** Das Standard-`LOG_FORMAT` gibt `$bw_log_user` aus, den Namen, den ein Anmelde-Plugin akzeptiert hat (Auth Basic und PRO-Anmelde-Plugins wie LDAP, OpenID Connect oder SAML). Der Wert ist `-`, wenn nichts die Anfrage authentifiziert hat, wenn der Name etwas anderes als Buchstaben, Ziffern und `. @ + _ % -` enthält oder wenn er länger als 256 Zeichen ist. Der Name ist ein personenbezogenes Datum: Wenden Sie Ihre Aufbewahrungs- und Datenschutzregeln auf die Zugriffslogs an. Verwenden Sie `$bw_log_user` in einem eigenen `LOG_FORMAT`, um denselben Wert auszugeben, und schreiben Sie in einer Docker-Compose-Datei `$$bw_log_user`. `$remote_user` ist der vom Client gesendete Rohtext, den jeder frei wählen kann.
 
 ### Aufbewahrung der Protokolldateien {#log-file-retention}
 

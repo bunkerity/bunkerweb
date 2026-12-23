@@ -169,6 +169,31 @@
     - 带有格式错误或重复的部分头的 multipart 上传会被拒绝并返回 400（`REQBODY_ERROR`，规则 200002），这类请求体的任何部分都不会进入 `ARGS`、`ARGS_POST` 或 `FILES`。
     - 在自定义规则中，正则排除（`!ARGS:/re/`）只移除它所指集合的目标，并且即使设置了 `SecRequestBodyAccess Off`，阶段 2 的规则也会运行：此前关闭了请求体访问的服务会第一次看到 CRS 异常评分拦截（规则 949110）。
 
+!!! warning "双向 TLS：由 Worker 读取客户端 CA 证书包和 CRL"
+
+    现在由 Worker 读取 `MTLS_CA_CERTIFICATE` 和 `MTLS_CRL`。它会验证这些文件并分发到每个实例。具体变化取决于您从哪个版本升级：
+
+    | 升级前版本         | 原先读取文件的组件    | 对您而言的新变化                 |
+    | ------------------ | --------------------- | -------------------------------- |
+    | 1.6.19 或 1.6.20   | Scheduler             | 含有私钥的文件会被拒绝。         |
+    | 1.6.14 至 1.6.18   | Scheduler             | 同上，另有下列新默认值。         |
+    | 1.6.13 或更早      | 每个 BunkerWeb 实例   | 同上，另有下列新默认值。         |
+    | 1.7 alpha 镜像     | 每个 BunkerWeb 实例   | 同上，另有下列新默认值。         |
+
+    升级前，请将这些文件挂载到 Worker 中，或通过 `MTLS_CA_CERTIFICATE_DATA` 和 `MTLS_CRL_DATA` 传入其内容。当路径和数据同时设置时，由 `MTLS_CA_CERTIFICATE_PRIORITY` 和 `MTLS_CRL_PRIORITY` 决定（默认 `file`）。使用 all-in-one 镜像和 Linux 软件包时，请确认 `nginx` 用户可以读取这些文件。
+
+    在有效的证书包分发完成之前，设置了 `MTLS_VERIFY_CLIENT=on` 的服务会拒绝所有客户端。`client-cert` 任务的日志会指出它无法读取的文件。含有私钥的证书包或 CRL 会被拒绝：这些文件中只应保留证书和 CRL。
+
+    新默认值：
+
+    - 对 mTLS 保护的服务或路径发起的明文 HTTP 请求会被重定向到 HTTPS（`MTLS_HTTP_POLICY=redirect`）。如果前面的代理终止 TLS 并转发明文 HTTP，该重定向会形成循环：请在该服务上设置 `MTLS_HTTP_POLICY=allow`。此后 BunkerWeb 会在没有客户端证书的情况下处理这些请求，因此必须由代理校验证书。`MTLS_URL` 路径在明文 HTTP 下仍被拒绝。
+    - `mtls` 在 `whitelist` 之前运行：在 mTLS 要求证书的地方，白名单客户端也需要证书。如果您自行设置了 `PLUGINS_ORDER_ACCESS`，请将 `mtls` 放在 `ssl` 之后。
+    - 缺少或无效的客户端证书不再计入 Bad Behavior 封禁（`MTLS_COUNT_BAD_BEHAVIOR=no`）。
+
+!!! warning "默认访问日志记录已通过的登录名，而不是客户端发送的名称"
+
+    默认 `LOG_FORMAT` 原先输出 `$remote_user`，现在输出 `$bw_log_user`。日志行的字段保持不变。该值是 BunkerWeb 登录插件（auth basic、PRO 登录插件）接受的用户名，否则为 `-`。登录失败、未启用认证的服务，以及由您的应用、自定义 `auth_basic` 或外部 `auth_request` 完成的认证现在都显示 `-`。PRO 登录的用户名现在会进入您的访问日志、syslog 目标和 SIEM 管道。自定义 `LOG_FORMAT` 不受影响：如果需要客户端发送的原始文本，请在其中保留 `$remote_user`。从 1.6.19 和 1.6.20 升级不会看到任何变化。
+
 !!! info "1.7 系列的其他行为变化"
 
     - 当 `USE_LIMIT_REQ_GLOBAL=yes` 时，`USE_LIMIT_REQ=no` 也会生效：全局默认 URL 规则不再限制已关闭它的服务。仍然适用的只有 `USE_LIMIT_REQ_GLOBAL` 的总量上限。
@@ -185,6 +210,8 @@
     - `CROWDSEC_USAGE_METRICS` 默认为 `yes`：每个带有 Local API 的服务每 15 分钟向 CrowdSec API 发送一次使用指标。设为 `no` 则不发送任何内容。
     - `limit` 计数器以及 `blacklist`、`greylist` 和 `country` 的判定缓存使用新的键：升级后计数器从零开始，每个客户端会再次与列表进行匹配。
     - 启动时，scheduler 在保存配置之前最多等待 60 秒，让 API 说明数据库是否只读。若始终没有回答，它会带着错误退出，因此重启策略会再次启动它，而不是跳过保存。
+    - `POST /jobs/dispatch` 需要在 `*` 上拥有 `job_run` 权限。没有管理员角色且没有该授权的 API 用户会收到 `403`。
+    - 发送到所有实例的 API 调用（ping、reload、stop、ban、unban）在实例列表为空或某个实例被跳过时，现在返回错误，而以前返回成功。请检查在注册任何实例之前就调用这些路由的脚本。参见 [API](api.md#broadcasts-to-the-instances)。
 
 !!! info "`BISCUIT_PUBLIC_KEY` 和 `BISCUIT_PRIVATE_KEY` 在 Web UI 中同样具有权威性"
 
@@ -544,7 +571,7 @@ Encrypt 状态以及备份归档在两个版本之间保持不变。需要 1.7 �
             ```bash
             docker exec bunkerweb-aio cat /usr/share/bunkerweb/VERSION
             ```
-            也可以在 Web UI 的 *Support* 中检查版本。
+            也可以在 Web UI 的 *支持* 中检查版本。
         -   在 Web UI 中确认服务、设置和自定义配置保持完整，并且站点仍通过 HTTP/HTTPS 提供服务。
 
 === "Linux"

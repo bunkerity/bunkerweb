@@ -258,6 +258,31 @@
     - A multipart upload with a malformed or duplicated part header is rejected with 400 (`REQBODY_ERROR`, rule 200002), and no part of such a body reaches `ARGS`, `ARGS_POST` or `FILES`.
     - In custom rules, a regex exclusion (`!ARGS:/re/`) removes only targets of the collection it names, and phase 2 rules run even when `SecRequestBodyAccess` is `Off`: a service that turned body access off sees CRS anomaly blocking (rule 949110) for the first time.
 
+!!! warning "Mutual TLS: the Worker reads the client CA bundle and CRL"
+
+    The Worker now reads `MTLS_CA_CERTIFICATE` and `MTLS_CRL`. It validates the files and delivers them to every instance. What changes depends on the release that you upgrade from:
+
+    | You upgrade from        | The files were read by   | What is new for you                         |
+    | ----------------------- | ------------------------ | ------------------------------------------- |
+    | 1.6.19 or 1.6.20        | the Scheduler            | A file that holds a private key is refused. |
+    | 1.6.14 to 1.6.18        | the Scheduler            | The same, and the new defaults below.       |
+    | 1.6.13 or older         | each BunkerWeb instance  | The same, and the new defaults below.       |
+    | A 1.7 alpha image       | each BunkerWeb instance  | The same, and the new defaults below.       |
+
+    Before you upgrade, mount the files into the Worker, or pass their content with `MTLS_CA_CERTIFICATE_DATA` and `MTLS_CRL_DATA`. When both a path and data are set, `MTLS_CA_CERTIFICATE_PRIORITY` and `MTLS_CRL_PRIORITY` decide (`file` by default). With the all-in-one image and the Linux packages, check that the `nginx` user can read the files.
+
+    Until a valid bundle has been delivered, a service with `MTLS_VERIFY_CLIENT=on` refuses every client. The log of the `client-cert` job names a file that it could not read. A bundle or CRL that holds a private key is refused: keep only certificates and CRLs in those files.
+
+    New defaults:
+
+    - A plain HTTP request to a service or path that mTLS protects is redirected to HTTPS (`MTLS_HTTP_POLICY=redirect`). Behind a proxy that terminates TLS and forwards plain HTTP, this redirect loops: set `MTLS_HTTP_POLICY=allow` on that service. BunkerWeb then serves those requests without a client certificate, so the proxy must check the certificates. The `MTLS_URL` paths stay denied over plain HTTP.
+    - `mtls` runs before `whitelist`: a whitelisted client needs a certificate where mTLS requires one. If you set `PLUGINS_ORDER_ACCESS` yourself, put `mtls` right after `ssl`.
+    - A missing or invalid client certificate no longer counts toward Bad Behavior bans (`MTLS_COUNT_BAD_BEHAVIOR=no`).
+
+!!! warning "The default access log prints the accepted login name, not the name a client sends"
+
+    The default `LOG_FORMAT` prints `$bw_log_user` where it printed `$remote_user`. The line keeps the same fields. The value is the name accepted by a BunkerWeb login plugin (authentication basic, PRO login plugins), or `-`. A failed login, a service without authentication, and authentication done by your application, by a custom `auth_basic` or by an external `auth_request` now show `-`. The names of PRO logins now reach your access logs, syslog destinations and SIEM pipelines. A custom `LOG_FORMAT` is unchanged: keep `$remote_user` there if you want the text that the client sent. Upgrades from 1.6.19 and 1.6.20 see no change.
+
 !!! info "Other behaviour changes of the 1.7 line"
 
     - `USE_LIMIT_REQ=no` is honoured when `USE_LIMIT_REQ_GLOBAL=yes`: the global default URL rules no longer limit a service that turned them off. Only the aggregate cap of `USE_LIMIT_REQ_GLOBAL` still applies.
@@ -274,6 +299,8 @@
     - `CROWDSEC_USAGE_METRICS` defaults to `yes`: each service with a Local API sends usage metrics to the CrowdSec API every 15 minutes. Set it to `no` to send nothing.
     - The `limit` counters and the `blacklist`, `greylist` and `country` verdict caches use new keys: the counters restart at zero and each client is matched against the lists once more after the upgrade.
     - At startup the scheduler waits up to 60 seconds for the API to say whether the database is read-only before it saves the configuration. If no answer comes, it stops with an error, so a restart policy starts it again, instead of skipping the save.
+    - `POST /jobs/dispatch` needs the `job_run` permission on `*`. An API user without the admin role and without that grant gets `403`.
+    - An API call that is sent to every instance (ping, reload, stop, ban, unban) now answers an error when the instance list is empty or an instance is skipped, where it answered success. Check the scripts that call these routes before any instance is registered. See [API](api.md#broadcasts-to-the-instances).
 
 !!! info "`BISCUIT_PUBLIC_KEY` and `BISCUIT_PRIVATE_KEY` are authoritative in the web UI too"
 

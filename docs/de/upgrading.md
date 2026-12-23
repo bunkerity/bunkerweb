@@ -233,7 +233,7 @@
 
 !!! warning "Eine Anmeldung ohne \"Remember me\" endet mit dem Browser"
 
-    Das Session-Cookie der Web-UI trägt bei einer Anmeldung mit nicht angehaktem „Remember me“ (und `ALWAYS_REMEMBER` auf `no`) kein Ablaufdatum mehr: Der Browser verwirft es beim Schließen, und der Benutzer meldet sich erneut an. Die serverseitige Lebensdauer (`SESSION_LIFETIME_HOURS`, `SESSION_ABSOLUTE_HOURS`) bleibt unverändert. Vor dem Upgrade gespeicherte Sessions und PRO-SSO-Anmeldungen behalten ihr Cookie. Die Session-ID wird außerdem erneuert, sobald der TOTP-Code oder der Sicherheitsschlüssel akzeptiert wurde.
+    Das Session-Cookie der Web-UI trägt bei einer Anmeldung mit nicht angehaktem „Angemeldet bleiben“ (und `ALWAYS_REMEMBER` auf `no`) kein Ablaufdatum mehr: Der Browser verwirft es beim Schließen, und der Benutzer meldet sich erneut an. Die serverseitige Lebensdauer (`SESSION_LIFETIME_HOURS`, `SESSION_ABSOLUTE_HOURS`) bleibt unverändert. Vor dem Upgrade gespeicherte Sessions und PRO-SSO-Anmeldungen behalten ihr Cookie. Die Session-ID wird außerdem erneuert, sobald der TOTP-Code oder der Sicherheitsschlüssel akzeptiert wurde.
 
 !!! warning "Gelöste Antibot-Challenges werden erneut verlangt, Whitelist-Urteile neu aufgebaut"
 
@@ -255,6 +255,31 @@
     - Ein Multipart-Upload mit fehlerhaftem oder doppeltem Part-Header wird mit 400 abgelehnt (`REQBODY_ERROR`, Regel 200002); kein Teil eines solchen Bodys gelangt in `ARGS`, `ARGS_POST` oder `FILES`.
     - In eigenen Regeln entfernt eine Regex-Ausnahme (`!ARGS:/re/`) nur Ziele der Collection, die sie nennt, und Phase-2-Regeln laufen auch bei `SecRequestBodyAccess Off`: Ein Dienst, der den Body-Zugriff abgeschaltet hatte, sieht erstmals das Anomaly-Blocking des CRS (Regel 949110).
 
+!!! warning "Mutual TLS: Der Worker liest das Client-CA-Bundle und die CRL"
+
+    Der Worker liest jetzt `MTLS_CA_CERTIFICATE` und `MTLS_CRL`. Er validiert die Dateien und verteilt sie an jede Instanz. Was sich ändert, hängt von der Version ab, von der Sie aktualisieren:
+
+    | Sie aktualisieren von | Die Dateien wurden gelesen von | Das ist für Sie neu                                                |
+    | --------------------- | ------------------------------ | ------------------------------------------------------------------ |
+    | 1.6.19 oder 1.6.20    | dem Scheduler                  | Eine Datei, die einen privaten Schlüssel enthält, wird abgelehnt.  |
+    | 1.6.14 bis 1.6.18     | dem Scheduler                  | Dasselbe und die neuen Standardwerte unten.                        |
+    | 1.6.13 oder älter     | jeder BunkerWeb-Instanz        | Dasselbe und die neuen Standardwerte unten.                        |
+    | Ein 1.7-Alpha-Image   | jeder BunkerWeb-Instanz        | Dasselbe und die neuen Standardwerte unten.                        |
+
+    Binden Sie die Dateien vor dem Upgrade in den Worker ein, oder übergeben Sie ihren Inhalt mit `MTLS_CA_CERTIFICATE_DATA` und `MTLS_CRL_DATA`. Sind ein Pfad und Daten gesetzt, entscheiden `MTLS_CA_CERTIFICATE_PRIORITY` und `MTLS_CRL_PRIORITY` (Standard `file`). Beim All-in-one-Image und bei den Linux-Paketen prüfen Sie, dass der Benutzer `nginx` die Dateien lesen kann.
+
+    Solange kein gültiges Bundle verteilt wurde, lehnt ein Dienst mit `MTLS_VERIFY_CLIENT=on` jeden Client ab. Das Log des Jobs `client-cert` nennt eine Datei, die er nicht lesen konnte. Ein Bundle oder eine CRL mit einem privaten Schlüssel wird abgelehnt: Belassen Sie in diesen Dateien nur Zertifikate und CRLs.
+
+    Neue Standardwerte:
+
+    - Eine unverschlüsselte HTTP-Anfrage an einen Dienst oder Pfad, den mTLS schützt, wird auf HTTPS umgeleitet (`MTLS_HTTP_POLICY=redirect`). Hinter einem Proxy, der TLS terminiert und HTTP weiterleitet, entsteht so eine Umleitungsschleife: Setzen Sie `MTLS_HTTP_POLICY=allow` für diesen Dienst. BunkerWeb liefert diese Anfragen dann ohne Client-Zertifikat aus, der Proxy muss also die Zertifikate prüfen. Die `MTLS_URL`-Pfade bleiben über HTTP gesperrt.
+    - `mtls` läuft vor `whitelist`: Ein Client auf der Whitelist braucht dort ein Zertifikat, wo mTLS eines verlangt. Wenn Sie `PLUGINS_ORDER_ACCESS` selbst setzen, stellen Sie `mtls` direkt hinter `ssl`.
+    - Ein fehlendes oder ungültiges Client-Zertifikat zählt nicht mehr für Bad-Behavior-Sperren (`MTLS_COUNT_BAD_BEHAVIOR=no`).
+
+!!! warning "Das Standard-Zugriffslog zeigt den akzeptierten Anmeldenamen, nicht den vom Client gesendeten"
+
+    Das Standard-`LOG_FORMAT` gibt jetzt `$bw_log_user` aus, wo es `$remote_user` ausgab. Die Zeile behält dieselben Felder. Der Wert ist der Name, den ein Anmelde-Plugin von BunkerWeb akzeptiert hat (Auth Basic, PRO-Anmelde-Plugins), oder `-`. Eine fehlgeschlagene Anmeldung, ein Dienst ohne Authentifizierung sowie eine Authentifizierung durch Ihre Anwendung, durch ein eigenes `auth_basic` oder durch ein externes `auth_request` zeigen jetzt `-`. Die Namen von PRO-Anmeldungen landen nun in Ihren Zugriffslogs, Syslog-Zielen und SIEM-Pipelines. Ein eigenes `LOG_FORMAT` bleibt unverändert: Behalten Sie dort `$remote_user`, wenn Sie den vom Client gesendeten Text wollen. Upgrades von 1.6.19 und 1.6.20 bemerken keine Änderung.
+
 !!! info "Weitere Verhaltensänderungen der 1.7-Linie"
 
     - `USE_LIMIT_REQ=no` wird auch bei `USE_LIMIT_REQ_GLOBAL=yes` beachtet: Die globalen Standard-URL-Regeln begrenzen einen Dienst, der sie deaktiviert hat, nicht mehr. Nur die Gesamtobergrenze von `USE_LIMIT_REQ_GLOBAL` gilt weiterhin.
@@ -271,6 +296,8 @@
     - `CROWDSEC_USAGE_METRICS` ist standardmäßig `yes`: Jeder Dienst mit einer Local API sendet alle 15 Minuten Nutzungsmetriken an die CrowdSec-API. Setzen Sie `no`, um nichts zu senden.
     - Die `limit`-Zähler und die Urteils-Caches von `blacklist`, `greylist` und `country` verwenden neue Schlüssel: Nach dem Upgrade starten die Zähler bei null, und jeder Client wird erneut gegen die Listen abgeglichen.
     - Beim Start wartet der Scheduler bis zu 60 Sekunden darauf, dass die API sagt, ob die Datenbank schreibgeschützt ist, bevor er die Konfiguration speichert. Kommt keine Antwort, beendet er sich mit einem Fehler, sodass eine Neustart-Richtlinie ihn wieder startet, statt das Speichern zu überspringen.
+    - `POST /jobs/dispatch` benötigt die Berechtigung `job_run` auf `*`. Ein API-Benutzer ohne Admin-Rolle und ohne diese Berechtigung erhält `403`.
+    - Ein API-Aufruf, der an alle Instanzen geht (ping, reload, stop, ban, unban), antwortet jetzt mit einem Fehler, wenn die Instanzliste leer ist oder eine Instanz übersprungen wird, wo er bisher Erfolg meldete. Prüfen Sie Skripte, die diese Routen aufrufen, bevor eine Instanz registriert ist. Siehe [API](api.md#broadcasts-to-the-instances).
 
 !!! info "`BISCUIT_PUBLIC_KEY` und `BISCUIT_PRIVATE_KEY` gelten auch in der Web-UI"
 

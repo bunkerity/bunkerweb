@@ -196,6 +196,8 @@ BunkerWeb 实际上支持两种方法来检索客户端的真实 IP 地址：
 
         只有在您确定您的负载均衡器或反向代理正在发送 PROXY 协议时才使用它。**如果您启用它而未使用，将会出现错误**。
 
+    在**全局设置**中开启 `USE_PROXY_PROTOCOL` 之前，Web UI 会要求确认：如果浏览器不是经由发送 PROXY 协议的负载均衡器或代理访问，会立即失去对 UI 的访问。
+
     我们将对负载均衡器或反向代理做出以下假设（您需要根据您的配置更新设置）：
 
     - 它们使用 `PROXY 协议` v1 或 v2 来设置真实 IP
@@ -1205,6 +1207,14 @@ systemctl status systemd-resolved
 应用自定义配置的方法取决于所使用的集成。然而，其底层过程涉及将带有 `.conf` 后缀的文件添加到特定文件夹中。要为特定服务器应用自定义配置，该文件应放置在以主服务器名称命名的子文件夹中。
 
 某些集成提供了更方便的应用配置方式，例如在 Docker Swarm 中使用 [Configs](https://docs.docker.com/engine/swarm/configs/) 或在 Kubernetes 中使用 [ConfigMap](https://kubernetes.io/docs/concepts/configuration/configmap/)。这些选项为管理和应用配置提供了更简单的方法。
+
+!!! info "手动配置文件与 `.bw-managed` 标记"
+    scheduler 会把您写入 `/etc/bunkerweb/configs`（容器卷上的 `/data/configs`）的 `.conf` 文件保存到数据库中。请保留它在该目录中创建的隐藏文件 `.bw-managed`，移动或恢复目录时也要一并保留。
+
+    - 要删除最后一个手动配置，请删除其 `.conf` 文件，然后重载或重启 scheduler：已保存的配置会被删除。
+    - 仅当 scheduler 确知该目录曾保存过某个配置的文件（依据该标记以及 `/var/lib/bunkerweb` 下的记录）时，才会删除已保存的配置。如果是新卷、数据库刚恢复，或没有该记录，则保留配置并重新写入其文件。再次删除该文件并重载即可删除配置。
+    - 无法读取某个目录的扫描不会删除任何内容。
+    - 零字节的文件仍然是一个配置。
 
 === "Web UI"
 
@@ -2840,13 +2850,15 @@ BunkerWeb 提供灵活的日志配置，允许您同时将日志发送到多个�
 ```conf
 ACCESS_LOG=/var/log/bunkerweb/access.log
 ACCESS_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb
-LOG_FORMAT=$host $remote_addr - $request_id $remote_user [$time_local] "$request" $status $body_bytes_sent "$http_referer" "$http_user_agent"
-LOG_FORMAT_1=$remote_addr - $remote_user [$time_local] "$request" $status $body_bytes_sent
+LOG_FORMAT=$host $remote_addr - $request_id $bw_log_user [$time_local] "$request" $status $body_bytes_sent "$http_referer" "$http_user_agent"
+LOG_FORMAT_1=$remote_addr - $bw_log_user [$time_local] "$request" $status $body_bytes_sent
 ERROR_LOG=/var/log/bunkerweb/error.log
 ERROR_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb
 LOG_LEVEL=notice
 LOG_LEVEL_1=error
 ```
+
+**默认访问日志的用户字段：** 默认 `LOG_FORMAT` 输出 `$bw_log_user`，即登录插件接受的用户名（auth basic，以及 LDAP、OpenID Connect、SAML 等 PRO 登录插件）。当没有任何机制对请求进行认证、用户名包含字母、数字和 `. @ + _ % -` 以外的字符，或长度超过 256 个字符时，该值为 `-`。用户名属于个人数据：请对访问日志应用您的保留和隐私规则。在自定义 `LOG_FORMAT` 中使用 `$bw_log_user` 可输出相同的值，在 Docker Compose 文件中请写作 `$$bw_log_user`。`$remote_user` 是客户端发送的原始文本，任何人都可以随意设置。
 
 ### 日志文件保留策略 {#log-file-retention}
 

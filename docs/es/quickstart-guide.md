@@ -285,6 +285,10 @@ Ayúdame a configurar BunkerWeb <versión> con <integración> para proteger mi a
 
         **Qué hacer.** No reinicie todavía esa instancia. Guarde de nuevo y espere a `Push and reload completed successfully` en el registro del worker: el disco de la instancia contiene entonces exactamente lo que aceptó, y solo entonces es seguro reiniciar. El worker construye su copia de recuperación en un paso aparte que se ejecuta después de esa línea, y ese paso puede fallar. Si el registro del worker muestra `Could not keep the confirmed state` justo después, el guardado tuvo éxito y reiniciar sigue siendo seguro, pero el worker no tiene copia de recuperación de esa instancia: la próxima recarga rechazada no tendrá nada que restituir (el primer caso de arriba) hasta que un guardado posterior termine sin esa advertencia.
 
+        **BunkerWeb restaura por sí mismo las copias que faltan.** Una entrega fallida o no confirmada puede dejar instancias sin una copia de recuperación utilizable. El worker pide entonces un envío completo: 1 minuto después, y luego tras 5 y tras 15 minutos más, hasta que las copias vuelvan a ser utilizables. Si tres intentos no las restauran, registra `stays without a recovery copy`, y una recarga rechazada no tiene nada que restituir en esas instancias hasta que un envío tenga éxito. No recargue instancias a mano mientras haya un envío en curso.
+
+        **Copia de seguridad conservada en la instancia.** Cuando el error de un envío dice `swap failed and the restore failed too`, la instancia conserva como máximo dos copias por destino: `/var/tmp/bunkerweb/backup_<name>.first` (la más antigua) y `/var/tmp/bunkerweb/backup_<name>.last` (la última). Copie lo que necesite y después bórrelas: pueden contener claves privadas. Si el error dice `pre-swap backup left at`, copie esa carpeta antes del próximo envío, que la elimina.
+
 === "Docker autoconf"
 
     Aquí está el archivo docker compose completo que puedes usar; ten en cuenta que más adelante conectaremos el servicio web a la red `bw-services`:
@@ -544,7 +548,7 @@ Una vez en la página de configuración, puedes introducir el **nombre de usuari
 
     También puedes optar por habilitar [Let's Encrypt](features.md#lets-encrypt).
 
-    Si expandes la sección `Ajustes avanzados`, también puedes configurar las siguientes opciones:
+    Si expandes la sección **Avanzado**, también puedes configurar las siguientes opciones:
 
     * **Proxy Inverso**: Ajusta la configuración del Proxy Inverso para tu interfaz de administrador (p. ej., si quieres usar una ruta).
     * [**IP Real**](features.md#real-ip): Configura los ajustes de IP Real para identificar correctamente la dirección IP del cliente (p. ej., si estás detrás de un balanceador de carga o un CDN).
@@ -557,7 +561,7 @@ Una vez en la página de configuración, puedes introducir el **nombre de usuari
 
 ### Activación PRO
 
-Si tienes una licencia PRO, puedes activarla introduciendo tu clave de licencia en la sección `Actualizar a PRO`. Esto habilitará las características PRO de BunkerWeb.
+Si tienes una licencia PRO, puedes activarla introduciendo tu clave de licencia en el paso **Actualizar a PRO**. Esto habilitará las características PRO de BunkerWeb.
 
 <figure markdown>
   ![Paso PRO del Asistente de configuración](assets/img/ui-wizard-step3.png){ align=center }
@@ -566,7 +570,7 @@ Si tienes una licencia PRO, puedes activarla introduciendo tu clave de licencia 
 
 ### Resumen de tu configuración
 
-El último paso te dará un resumen de la configuración que has introducido. Puedes hacer clic en el botón "Configurar" para completar la configuración.
+El último paso te dará un resumen de la configuración que has introducido. Puedes hacer clic en el botón **Completar configuración** para completar la configuración.
 
 <figure markdown>
   ![Paso final del Asistente de configuración](assets/img/ui-wizard-step4.png){ align=center }
@@ -594,66 +598,69 @@ Ahora puedes iniciar sesión con la cuenta de administrador que creaste durante 
 
 === "Interfaz de usuario web"
 
-    Puedes crear un nuevo servicio navegando a la sección `Servicios` de la interfaz web y haciendo clic en el botón `➕ Crear nuevo servicio`.
+    Puedes crear un nuevo servicio navegando a la sección **Servicios** de la interfaz web y haciendo clic en el botón **Nuevo servicio**.
 
-    Hay múltiples formas de crear un servicio usando la interfaz web:
+    El botón abre una página de cuatro pasos:
 
-    * El **Modo fácil** te guiará a través del proceso de creación de un nuevo servicio.
-    * El **Modo avanzado** te permitirá configurar el servicio con más opciones.
-    * El **Modo sin formato** te permitirá introducir la configuración directamente como si editaras el archivo `variables.env`.
+    1. **Servicio**: introduce el **Nombre del Servidor** (uno o varios dominios separados por espacios; el primero da nombre al servicio). También puedes elegir un **Upstream** existente, al que se reenvían las peticiones en `/` (créalo antes en **Configurar → Servidores de origen**), y **Redirecciones**.
+    2. **Plantillas**: haz clic en **Añadir una capa** por cada plantilla que quieras aplicar, o deja la lista vacía.
+    3. **Certificado**: elige **Existente**, **Automático** (Let's Encrypt o ZeroSSL), **Subir** o **Ninguno**.
+    4. **Revisión**: revisa el servicio y haz clic en **Crear borrador**.
+
+    El nuevo borrador se abre en su página de servicio. Si no elegiste un upstream, indica a dónde van las peticiones en uno de los modos siguientes. Después haz clic en **Poner en línea** y confirma.
 
     !!! tip "Servicio en borrador"
 
-        Puedes crear un servicio en borrador para guardar tu progreso y volver a él más tarde. Simplemente haz clic en el botón `🌐 En línea` para cambiar el servicio al modo borrador.
+        Un servicio nuevo siempre se crea como borrador: no recibe tráfico hasta que lo pones en línea, así que puedes volver a él más tarde. **Pasar a borrador**, en la página del servicio, lo vuelve a dejar fuera de línea.
 
-    !!! info "La entrada fija `Default server`"
+    !!! info "La entrada fija `Servidor por defecto`"
 
-        Con `MULTISITE=yes`, la primera fila de la lista no es uno de tus servicios: es el reservado **Default server**, que responde a las solicitudes que no coinciden con ningún servicio configurado. Ábrelo para establecer el certificado, TLS, cabeceras y páginas de error que utiliza. No ofrece eliminar, clonar ni borrador — consulta [Configurar el Default Server](features.md#miscellaneous). Con `MULTISITE=no` esta fila no existe, y la lista comienza con tus propios servicios.
+        Con `MULTISITE=yes`, la primera fila de la lista no es uno de tus servicios: es el reservado **Servidor por defecto**, que responde a las solicitudes que no coinciden con ningún servicio configurado. Ábrelo para establecer el certificado, TLS, cabeceras y páginas de error que utiliza. No ofrece eliminar, clonar ni borrador — consulta [Configurar el servidor por defecto](features.md#miscellaneous). Con `MULTISITE=no` esta fila no existe, y la lista comienza con tus propios servicios.
 
     === "Modo fácil"
 
-        En este modo, puedes elegir entre las plantillas disponibles y rellenar los campos obligatorios.
+        Este modo muestra los pasos de las plantillas del servicio de uno en uno. Está disponible cuando una plantilla del servicio tiene pasos.
 
         <figure markdown>
           ![Creación de servicio en modo fácil en la interfaz web](assets/img/ui-create-service-easy.png){ align=center }
           <figcaption>Creación de servicio en modo fácil en la interfaz web</figcaption>
         </figure>
 
-        * Una vez que hayas seleccionado la plantilla, puedes rellenar los campos obligatorios y seguir las instrucciones para crear el servicio.
-        * Una vez que hayas terminado de configurar el servicio, puedes hacer clic en el botón `💾 Guardar` para guardar la configuración.
+        * Rellena los campos y muévete entre los pasos con los botones **Siguiente** y **Anterior**.
+        * Cuando termines, haz clic en el botón **Guardar y recargar** para guardar la configuración.
 
-    === "Modo avanzado"
+    === "Modo Componer"
 
-        En este modo, puedes configurar el servicio con más opciones mientras ves todas las configuraciones disponibles de todos los diferentes plugins.
+        Este modo, el predeterminado, lista los plugins para que puedas activarlos o desactivarlos.
 
         <figure markdown>
-          ![Creación de servicio en modo avanzado en la interfaz web](assets/img/ui-create-service-advanced.png){ align=center }
-          <figcaption>Creación de servicio en modo avanzado en la interfaz web</figcaption>
+          ![Creación de servicio en modo Componer en la interfaz web](assets/img/ui-create-service-advanced.png){ align=center }
+          <figcaption>Creación de servicio en modo Componer en la interfaz web</figcaption>
         </figure>
 
-        * Para navegar entre los diferentes plugins, puedes usar el menú de navegación en el lado izquierdo de la página.
+        * Para abrir los ajustes de un plugin, haz clic en la flecha al final de su fila. Por ejemplo, el plugin **Proxy inverso** define el backend de tu aplicación.
         * Cada configuración tiene una pequeña pieza de información que te ayudará a entender lo que hace.
-        * Una vez que hayas terminado de configurar el servicio, puedes hacer clic en el botón `💾 Guardar` para guardar la configuración.
+        * Cuando termines, haz clic en el botón **Guardar y recargar** para guardar la configuración.
 
-    === "Modo sin formato"
+    === "Modo sin procesar"
 
         En este modo, puedes introducir la configuración directamente como si editaras el archivo `variables.env`.
 
         <figure markdown>
-          ![Creación de servicio en modo SIN FORMATO en la interfaz web](assets/img/ui-create-service-raw.png){ align=center }
-          <figcaption>Creación de servicio en modo SIN FORMATO en la interfaz web</figcaption>
+          ![Creación de servicio en modo Sin procesar en la interfaz web](assets/img/ui-create-service-raw.png){ align=center }
+          <figcaption>Creación de servicio en modo Sin procesar en la interfaz web</figcaption>
         </figure>
 
-        * Una vez que hayas terminado de configurar el servicio, puedes hacer clic en el botón `💾 Guardar` para guardar la configuración.
+        * Una vez que hayas terminado de configurar el servicio, haz clic en el botón **Guardar** para guardar la configuración.
 
-    🚀 Una vez que hayas guardado la configuración, deberías ver tu nuevo servicio en la lista de servicios.
+    🚀 Cuando el servicio esté en línea y la configuración aplicada, BunkerWeb lo sirve.
 
     <figure markdown>
       ![Página de servicios de la interfaz web](assets/img/ui-services.png){ align=center }
       <figcaption>Página de servicios de la interfaz web</figcaption>
     </figure>
 
-    Si deseas editar el servicio, puedes hacer clic en el nombre del servicio o en el botón `📝 Editar`.
+    Si deseas editar el servicio, puedes hacer clic en el nombre del servicio o en el botón **Configurar el servicio** de su fila.
 
 === "Todo en uno"
 

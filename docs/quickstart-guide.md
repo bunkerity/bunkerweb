@@ -285,6 +285,10 @@ Help me configure BunkerWeb <version> with <integration> to protect my applicati
 
         **What to do.** Do not restart that instance yet. Save again and wait for `Push and reload completed successfully` in the worker log: the instance's disk then holds exactly what it accepted, and only then is a restart safe. The worker builds its recovery copy in a separate step that runs after that line, and the step can fail. If the worker log shows `Could not keep the confirmed state` right after it, the save succeeded and a restart is still safe, but the worker holds no recovery copy for that instance: the next refused reload has nothing to put back (the first case above) until a later save ends without that warning.
 
+        **BunkerWeb restores missing copies itself.** A delivery that failed or was not confirmed can leave instances without a usable recovery copy. The worker then asks for a full push: 1 minute later, then after 5 and after 15 more minutes, until the copies are usable again. If three attempts do not restore them, it logs `stays without a recovery copy`, and a refused reload has nothing to put back on those instances until a push succeeds. Do not reload instances by hand while a push is running.
+
+        **Backup kept on the instance.** When the error of a push says `swap failed and the restore failed too`, the instance keeps at most two copies per destination: `/var/tmp/bunkerweb/backup_<name>.first` (the oldest) and `/var/tmp/bunkerweb/backup_<name>.last` (the latest). Copy what you need, then delete them: they can hold private keys. If the error says `pre-swap backup left at`, copy that folder before the next push, which removes it.
+
 === "Docker autoconf"
 
     Here is the full docker compose file that you can use; please note that we will later connect the web service to the `bw-services` network:
@@ -544,7 +548,7 @@ Once you're on the setup page, you can enter the **administrator username, email
 
     You can also choose to enable [Let's Encrypt](features.md#lets-encrypt).
 
-    If you expand the `Advanced settings` section, you can also configure the following options:
+    If you expand the **Advanced** section, you can also configure the following options:
 
     * **Reverse Proxy**: Tweak the Reverse Proxy settings for your administrator interface (e.g., if you want to use a path).
     * [**Real IP**](features.md#real-ip): Configure the Real IP settings to properly identify the client's IP address (e.g., if you are behind a load balancer or a CDN).
@@ -557,7 +561,7 @@ Once you're on the setup page, you can enter the **administrator username, email
 
 ### PRO activation
 
-If you have a PRO license, you can activate it by entering your license key in the `Upgrade to PRO` section. This will enable the PRO features of BunkerWeb.
+If you have a PRO license, you can activate it by entering your license key in the **Upgrade to PRO** step. This will enable the PRO features of BunkerWeb.
 
 <figure markdown>
   ![Setup Wizard PRO step](assets/img/ui-wizard-step3.png){ align=center }
@@ -566,7 +570,7 @@ If you have a PRO license, you can activate it by entering your license key in t
 
 ### Overview of your settings
 
-The last step will give you an overview of the settings you've entered. You can click on the "Setup" button to complete the setup.
+The last step will give you an overview of the settings you've entered. You can click on the **Complete setup** button to complete the setup.
 
 <figure markdown>
   ![Setup Wizard final step](assets/img/ui-wizard-step4.png){ align=center }
@@ -594,17 +598,20 @@ You can now log in with the administrator account you created during the setup w
 
 === "Web UI"
 
-    You can create a new service by navigating to the `Services` section of the web interface and clicking on the `➕ Create new service` button.
+    You can create a new service by navigating to the **Services** section of the web interface and clicking on the **New service** button.
 
-    There are multiple ways of creating a service using the web interface:
+    The button opens a page with four steps:
 
-    * The **Easy mode** will guide you through the process of creating a new service.
-    * The **Advanced mode** will allow you to configure the service with more options.
-    * The **Raw mode** will allow you to enter the configuration directly like editing the `variables.env` file.
+    1. **Service**: enter the **Server Name** (one or more domains separated by spaces; the first one names the service). You can also pick an existing **Upstream**, which requests are proxied to on `/` (create it first in **Configure → Upstreams**), and **Redirects**.
+    2. **Templates**: click **Add a layer** for each template you want to apply, or leave the list empty.
+    3. **Certificate**: choose **Existing**, **Automatic** (Let's Encrypt or ZeroSSL), **Upload** or **None**.
+    4. **Review**: check the service, then click **Create draft**.
+
+    The new draft opens on its service page. If you did not pick an upstream, set where requests go in one of the modes below. Then click **Put online** and confirm.
 
     !!! tip "Draft service"
 
-        You can create a draft service to save your progress and come back to it later. Just click on the `🌐 Online` button to toggle the service to draft mode.
+        A new service is always created as a draft: it receives no traffic until you put it online, so you can come back to it later. **Move to draft** on the service page takes it offline again.
 
     !!! info "The pinned `Default server` entry"
 
@@ -612,28 +619,28 @@ You can now log in with the administrator account you created during the setup w
 
     === "Easy mode"
 
-        In this mode, you can choose among the available templates and fill in the required fields.
+        This mode shows the steps of the service's templates one at a time. It is available when a template of the service has steps.
 
         <figure markdown>
           ![Web interface create service easy](assets/img/ui-create-service-easy.png){ align=center }
           <figcaption>Web interface create service easy</figcaption>
         </figure>
 
-        * Once you've selected the template, you can fill in the required fields and follow the instructions to create the service.
-        * Once you're done configuring the service, you can click on the `💾 Save` button to save the configuration.
+        * Fill in the fields, and move between the steps with the **Next** and **Previous** buttons.
+        * Once you're done, click on the **Save & reload** button to save the configuration.
 
-    === "Advanced mode"
+    === "Compose mode"
 
-        In this mode, you can configure the service with more options while seeing all the available settings from all the different plugins.
+        This mode, the default one, lists the plugins so that you can turn them on or off.
 
         <figure markdown>
-          ![Web interface create service advanced](assets/img/ui-create-service-advanced.png){ align=center }
-          <figcaption>Web interface create service advanced</figcaption>
+          ![Web interface create service compose](assets/img/ui-create-service-advanced.png){ align=center }
+          <figcaption>Web interface create service compose</figcaption>
         </figure>
 
-        * To navigate between the different plugins, you can use the navigation menu on the left side of the page.
+        * To open the settings of a plugin, click on the arrow at the end of its row. For example, the **Reverse proxy** plugin sets the backend of your application.
         * Each setting has a small piece of information that will help you understand what it does.
-        * Once you're done configuring the service, you can click on the `💾 Save` button to save the configuration.
+        * Once you're done, click on the **Save & reload** button to save the configuration.
 
     === "Raw mode"
 
@@ -644,16 +651,16 @@ You can now log in with the administrator account you created during the setup w
           <figcaption>Web interface create service RAW</figcaption>
         </figure>
 
-        * Once you're done configuring the service, you can click on the `💾 Save` button to save the configuration.
+        * Once you're done configuring the service, click on the **Save** button to save the configuration.
 
-    🚀 Once you've saved the configuration, you should see your new service in the list of services.
+    🚀 Once the service is online and the configuration is applied, BunkerWeb serves it.
 
     <figure markdown>
       ![Web interface services page](assets/img/ui-services.png){ align=center }
       <figcaption>Web interface services page</figcaption>
     </figure>
 
-    If you wish to edit the service, you can click on the service name or the `📝 Edit` button.
+    If you wish to edit the service, you can click on the service name or on the **Configure service** button of its row.
 
 === "All-in-one"
 

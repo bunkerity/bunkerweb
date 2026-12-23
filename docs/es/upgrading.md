@@ -249,6 +249,31 @@
     - Una subida multipart con una cabecera de parte mal formada o duplicada se rechaza con 400 (`REQBODY_ERROR`, regla 200002), y ninguna parte de ese cuerpo llega a `ARGS`, `ARGS_POST` ni `FILES`.
     - En reglas personalizadas, una exclusión por regex (`!ARGS:/re/`) elimina solo los objetivos de la colección que nombra, y las reglas de la fase 2 se ejecutan incluso con `SecRequestBodyAccess Off`: un servicio que había desactivado el acceso al cuerpo ve por primera vez el bloqueo por puntuación de anomalías de CRS (regla 949110).
 
+!!! warning "TLS mutuo: el Worker lee el paquete de CA de clientes y la CRL"
+
+    El Worker lee ahora `MTLS_CA_CERTIFICATE` y `MTLS_CRL`. Valida los archivos y los distribuye a cada instancia. Lo que cambia depende de la versión desde la que actualiza:
+
+    | Actualiza desde      | Leía los archivos         | Novedades para usted                                  |
+    | -------------------- | ------------------------- | ----------------------------------------------------- |
+    | 1.6.19 o 1.6.20      | el Scheduler              | Se rechaza un archivo que contenga una clave privada. |
+    | 1.6.14 a 1.6.18      | el Scheduler              | Lo mismo y los nuevos valores por defecto.            |
+    | 1.6.13 o anterior    | cada instancia BunkerWeb  | Lo mismo y los nuevos valores por defecto.            |
+    | Una imagen alfa 1.7  | cada instancia BunkerWeb  | Lo mismo y los nuevos valores por defecto.            |
+
+    Antes de actualizar, monte los archivos en el Worker o pase su contenido con `MTLS_CA_CERTIFICATE_DATA` y `MTLS_CRL_DATA`. Si hay una ruta y datos, deciden `MTLS_CA_CERTIFICATE_PRIORITY` y `MTLS_CRL_PRIORITY` (`file` por defecto). Con la imagen all-in-one y los paquetes Linux, compruebe que el usuario `nginx` puede leer los archivos.
+
+    Hasta que se haya distribuido un paquete válido, un servicio con `MTLS_VERIFY_CLIENT=on` rechaza a todos los clientes. El log del job `client-cert` nombra un archivo que no ha podido leer. Se rechaza un paquete o una CRL que contenga una clave privada: deje en esos archivos solo certificados y CRL.
+
+    Nuevos valores por defecto:
+
+    - Una petición HTTP sin cifrar a un servicio o una ruta que mTLS protege se redirige a HTTPS (`MTLS_HTTP_POLICY=redirect`). Detrás de un proxy que termina TLS y reenvía HTTP sin cifrar, esta redirección entra en bucle: defina `MTLS_HTTP_POLICY=allow` en ese servicio. BunkerWeb sirve entonces esas peticiones sin certificado de cliente, así que el proxy debe comprobar los certificados. Las rutas `MTLS_URL` siguen denegadas por HTTP sin cifrar.
+    - `mtls` se ejecuta antes que `whitelist`: un cliente en la lista blanca necesita certificado donde mTLS lo exija. Si define `PLUGINS_ORDER_ACCESS` usted mismo, ponga `mtls` justo después de `ssl`.
+    - Un certificado de cliente ausente o inválido ya no cuenta para los bloqueos de Bad Behavior (`MTLS_COUNT_BAD_BEHAVIOR=no`).
+
+!!! warning "El log de acceso por defecto muestra el nombre de inicio de sesión aceptado, no el que envía el cliente"
+
+    El `LOG_FORMAT` por defecto imprime `$bw_log_user` donde imprimía `$remote_user`. La línea conserva los mismos campos. El valor es el nombre aceptado por un plugin de inicio de sesión de BunkerWeb (auth basic, plugins de inicio de sesión PRO), o `-`. Un inicio de sesión fallido, un servicio sin autenticación y una autenticación hecha por su aplicación, por un `auth_basic` propio o por un `auth_request` externo muestran ahora `-`. Los nombres de los inicios de sesión PRO llegan ahora a sus logs de acceso, destinos syslog y flujos SIEM. Un `LOG_FORMAT` propio no cambia: mantenga ahí `$remote_user` si quiere el texto que envió el cliente. Las actualizaciones desde 1.6.19 y 1.6.20 no ven ningún cambio.
+
 !!! info "Otros cambios de comportamiento de la línea 1.7"
 
     - `USE_LIMIT_REQ=no` se respeta cuando `USE_LIMIT_REQ_GLOBAL=yes`: las reglas de URL globales por defecto ya no limitan a un servicio que las desactivó. Solo sigue aplicándose el límite agregado de `USE_LIMIT_REQ_GLOBAL`.
@@ -265,6 +290,8 @@
     - `CROWDSEC_USAGE_METRICS` vale `yes` por defecto: cada servicio con una Local API envía métricas de uso a la API de CrowdSec cada 15 minutos. Defínalo en `no` para no enviar nada.
     - Los contadores de `limit` y las cachés de veredictos de `blacklist`, `greylist` y `country` usan claves nuevas: tras la actualización los contadores vuelven a cero y cada cliente se compara de nuevo con las listas.
     - Al arrancar, el scheduler espera hasta 60 segundos a que la API indique si la base de datos es de solo lectura antes de guardar la configuración. Si no llega respuesta, se detiene con un error, de modo que una política de reinicio lo vuelve a arrancar, en lugar de omitir el guardado.
+    - `POST /jobs/dispatch` requiere el permiso `job_run` sobre `*`. Un usuario de la API sin el rol de administrador y sin ese permiso recibe `403`.
+    - Una llamada a la API que se envía a todas las instancias (ping, reload, stop, ban, unban) responde ahora con un error cuando la lista de instancias está vacía o se omite una instancia, donde antes respondía con éxito. Revise los scripts que llaman a estas rutas antes de que haya alguna instancia registrada. Consulte [API](api.md#broadcasts-to-the-instances).
 
 !!! info "`BISCUIT_PUBLIC_KEY` y `BISCUIT_PRIVATE_KEY` también son autoritativas en la interfaz web"
 
@@ -690,7 +717,7 @@ también.
             ```bash
             docker exec bunkerweb-aio cat /usr/share/bunkerweb/VERSION
             ```
-            La versión también se puede revisar desde la interfaz web en *Support*.
+            La versión también se puede revisar desde la interfaz web en *Soporte*.
         - Verifica en la interfaz web que tus servicios, ajustes y configuraciones personalizadas están intactos, y que tus sitios siguen sirviéndose por HTTP/HTTPS.
 
 === "Linux"

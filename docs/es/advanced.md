@@ -196,6 +196,8 @@ Encontrarás más configuraciones sobre la IP real en la [sección de caracterí
 
         Solo usa el protocolo PROXY si estás seguro de que tu balanceador de carga o proxy inverso lo está enviando. **Si lo habilitas y no se está usando, obtendrás errores**.
 
+    La interfaz web pide confirmación antes de activar `USE_PROXY_PROTOCOL` desde los **ajustes globales**: un navegador que no pasa por un balanceador de carga o un proxy que envíe el protocolo PROXY pierde el acceso a la interfaz de inmediato.
+
     Asumiremos lo siguiente con respecto a los balanceadores de carga o proxies inversos (necesitarás actualizar la configuración dependiendo de tu configuración):
 
     - Usan el `protocolo PROXY` v1 o v2 para establecer la IP real
@@ -1205,6 +1207,14 @@ Las configuraciones personalizadas se pueden aplicar globalmente o específicame
 El método para aplicar configuraciones personalizadas depende de la integración que se esté utilizando. Sin embargo, el proceso subyacente implica añadir archivos con el sufijo `.conf` a carpetas específicas. Para aplicar una configuración personalizada para un servidor específico, el archivo debe colocarse en una subcarpeta con el nombre del servidor principal.
 
 Algunas integraciones proporcionan formas más convenientes de aplicar configuraciones, como el uso de [Configs](https://docs.docker.com/engine/swarm/configs/) en Docker Swarm o [ConfigMap](https://kubernetes.io/docs/concepts/configuration/configmap/) en Kubernetes. Estas opciones ofrecen enfoques más sencillos para gestionar y aplicar configuraciones.
+
+!!! info "Archivos de configuración manuales y el marcador `.bw-managed`"
+    El scheduler guarda en la base de datos los archivos `.conf` que usted escribe en `/etc/bunkerweb/configs` (`/data/configs` en el volumen de los contenedores). Conserve el archivo oculto `.bw-managed` que crea ahí, y manténgalo con la carpeta cuando la mueva o la restaure.
+
+    - Para eliminar la última configuración manual, borre su archivo `.conf` y después recargue o reinicie el scheduler: la configuración guardada se elimina.
+    - Una configuración guardada solo se elimina si el scheduler sabe que esta carpeta contenía su archivo (el marcador y su registro en `/var/lib/bunkerweb`). En un volumen nuevo, tras restaurar la base de datos o sin ese registro, la configuración se conserva y su archivo se vuelve a escribir. Borre de nuevo el archivo y recargue para eliminarla.
+    - Un recorrido que no puede leer una carpeta no elimina nada.
+    - Un archivo de cero bytes sigue siendo una configuración.
 
 === "Interfaz de usuario web"
 
@@ -2842,13 +2852,15 @@ Estas configuraciones aceptan valores estándar de NGINX, incluyendo rutas de ar
 ```conf
 ACCESS_LOG=/var/log/bunkerweb/access.log
 ACCESS_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb
-LOG_FORMAT=$host $remote_addr - $request_id $remote_user [$time_local] "$request" $status $body_bytes_sent "$http_referer" "$http_user_agent"
-LOG_FORMAT_1=$remote_addr - $remote_user [$time_local] "$request" $status $body_bytes_sent
+LOG_FORMAT=$host $remote_addr - $request_id $bw_log_user [$time_local] "$request" $status $body_bytes_sent "$http_referer" "$http_user_agent"
+LOG_FORMAT_1=$remote_addr - $bw_log_user [$time_local] "$request" $status $body_bytes_sent
 ERROR_LOG=/var/log/bunkerweb/error.log
 ERROR_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb
 LOG_LEVEL=notice
 LOG_LEVEL_1=error
 ```
+
+**Campo de usuario del log de acceso por defecto:** el `LOG_FORMAT` por defecto imprime `$bw_log_user`, el nombre que aceptó un plugin de inicio de sesión (auth basic y plugins de inicio de sesión PRO como LDAP, OpenID Connect o SAML). Vale `-` cuando nada autenticó la petición, cuando el nombre contiene algo distinto de letras, cifras y `. @ + _ % -`, o cuando supera los 256 caracteres. El nombre es un dato personal: aplique a los logs de acceso sus reglas de conservación y privacidad. Use `$bw_log_user` en un `LOG_FORMAT` propio para imprimir el mismo valor, y escriba `$$bw_log_user` en un archivo Docker Compose. `$remote_user` es el texto en bruto que envió el cliente, que cualquiera puede elegir.
 
 ### Retención de los archivos de registro {#log-file-retention}
 

@@ -202,6 +202,31 @@ Si l'une des deux est absente ou inactive, consultez [Les jobs ne s'exécutent j
     - Un téléversement multipart dont un en-tête de partie est mal formé ou dupliqué est rejeté avec un code 400 (`REQBODY_ERROR`, règle 200002), et aucune partie d'un tel corps n'atteint `ARGS`, `ARGS_POST` ni `FILES`.
     - Dans les règles personnalisées, une exclusion par regex (`!ARGS:/re/`) ne retire que les cibles de la collection qu'elle nomme, et les règles de la phase 2 s'exécutent même avec `SecRequestBodyAccess Off` : un service qui avait désactivé l'accès au corps voit pour la première fois le blocage par score d'anomalie du CRS (règle 949110).
 
+!!! warning "TLS mutuel : le Worker lit le bundle d'AC client et la CRL"
+
+    Le Worker lit désormais `MTLS_CA_CERTIFICATE` et `MTLS_CRL`. Il valide les fichiers et les distribue à chaque instance. Ce qui change dépend de la version depuis laquelle vous mettez à niveau :
+
+    | Vous mettez à niveau depuis | Les fichiers étaient lus par | Ce qui est nouveau pour vous                       |
+    | --------------------------- | ---------------------------- | -------------------------------------------------- |
+    | 1.6.19 ou 1.6.20            | le Scheduler                 | Un fichier qui contient une clé privée est refusé. |
+    | 1.6.14 à 1.6.18             | le Scheduler                 | Idem, plus les nouvelles valeurs par défaut.       |
+    | 1.6.13 ou antérieure        | chaque instance BunkerWeb    | Idem, plus les nouvelles valeurs par défaut.       |
+    | Une image alpha 1.7         | chaque instance BunkerWeb    | Idem, plus les nouvelles valeurs par défaut.       |
+
+    Avant la mise à niveau, montez les fichiers dans le Worker, ou passez leur contenu avec `MTLS_CA_CERTIFICATE_DATA` et `MTLS_CRL_DATA`. Quand un chemin et des données sont définis, `MTLS_CA_CERTIFICATE_PRIORITY` et `MTLS_CRL_PRIORITY` tranchent (`file` par défaut). Avec l'image all-in-one et les paquets Linux, vérifiez que l'utilisateur `nginx` peut lire les fichiers.
+
+    Tant qu'aucun bundle valide n'a été distribué, un service avec `MTLS_VERIFY_CLIENT=on` refuse tous les clients. Le journal du job `client-cert` nomme un fichier qu'il n'a pas pu lire. Un bundle ou une CRL qui contient une clé privée est refusé : ne gardez que des certificats et des CRL dans ces fichiers.
+
+    Nouvelles valeurs par défaut :
+
+    - Une requête HTTP en clair vers un service ou un chemin protégé par mTLS est redirigée vers HTTPS (`MTLS_HTTP_POLICY=redirect`). Derrière un proxy qui termine TLS et transmet du HTTP en clair, cette redirection boucle : définissez `MTLS_HTTP_POLICY=allow` sur ce service. BunkerWeb sert alors ces requêtes sans certificat client, c'est donc au proxy de vérifier les certificats. Les chemins `MTLS_URL` restent refusés en HTTP en clair.
+    - `mtls` s'exécute avant `whitelist` : un client en liste blanche a besoin d'un certificat là où mTLS en exige un. Si vous définissez vous-même `PLUGINS_ORDER_ACCESS`, placez `mtls` juste après `ssl`.
+    - Un certificat client absent ou invalide ne compte plus dans les bannissements de Bad Behavior (`MTLS_COUNT_BAD_BEHAVIOR=no`).
+
+!!! warning "Le journal d'accès par défaut affiche le nom de connexion accepté, pas le nom envoyé par le client"
+
+    Le `LOG_FORMAT` par défaut affiche `$bw_log_user` là où il affichait `$remote_user`. La ligne garde les mêmes champs. La valeur est le nom accepté par un plugin de connexion BunkerWeb (authentication basic, plugins de connexion PRO), ou `-`. Une connexion échouée, un service sans authentification, et une authentification faite par votre application, par un `auth_basic` personnalisé ou par un `auth_request` externe affichent désormais `-`. Les noms des connexions PRO arrivent maintenant dans vos journaux d'accès, vos destinations syslog et vos chaînes SIEM. Un `LOG_FORMAT` personnalisé est inchangé : gardez-y `$remote_user` si vous voulez le texte envoyé par le client. Les mises à niveau depuis 1.6.19 et 1.6.20 ne voient aucun changement.
+
 !!! info "Autres changements de comportement de la ligne 1.7"
 
     - `USE_LIMIT_REQ=no` est respecté lorsque `USE_LIMIT_REQ_GLOBAL=yes` : les règles d'URL globales par défaut ne limitent plus un service qui les a désactivées. Seul le plafond agrégé de `USE_LIMIT_REQ_GLOBAL` s'applique encore.
@@ -218,6 +243,8 @@ Si l'une des deux est absente ou inactive, consultez [Les jobs ne s'exécutent j
     - `CROWDSEC_USAGE_METRICS` vaut `yes` par défaut : chaque service doté d'une Local API envoie des métriques d'usage à l'API CrowdSec toutes les 15 minutes. Définissez-le sur `no` pour ne rien envoyer.
     - Les compteurs de `limit` et les caches de verdicts de `blacklist`, `greylist` et `country` utilisent de nouvelles clés : après la mise à niveau, les compteurs repartent de zéro et chaque client est de nouveau comparé aux listes.
     - Au démarrage, le scheduler attend jusqu'à 60 secondes que l'API indique si la base de données est en lecture seule avant d'enregistrer la configuration. Si aucune réponse n'arrive, il s'arrête avec une erreur, de sorte qu'une politique de redémarrage le relance, au lieu d'ignorer l'enregistrement.
+    - `POST /jobs/dispatch` exige la permission `job_run` sur `*`. Un utilisateur d'API sans le rôle admin et sans cette permission reçoit `403`.
+    - Un appel d'API envoyé à toutes les instances (ping, reload, stop, ban, unban) répond désormais une erreur quand la liste des instances est vide ou qu'une instance est écartée, là où il répondait un succès. Vérifiez les scripts qui appellent ces routes avant qu'une instance soit enregistrée. Voir [API](api.md#broadcasts-to-the-instances).
 
 !!! info "`BISCUIT_PUBLIC_KEY` et `BISCUIT_PRIVATE_KEY` font aussi autorité dans l'interface web"
 
@@ -603,7 +630,7 @@ aussi.
             ```bash
             docker exec bunkerweb-aio cat /usr/share/bunkerweb/VERSION
             ```
-            La version peut également être consultée depuis l'interface Web dans *Support*.
+            La version peut également être consultée depuis l'interface Web dans *Assistance*.
         - Vérifiez dans l'interface Web que vos services, paramètres et configurations personnalisées sont intacts, et que vos sites sont toujours servis en HTTP/HTTPS.
 
 === "Linux"

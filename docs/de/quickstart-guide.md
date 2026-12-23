@@ -285,6 +285,10 @@ Helfen Sie mir, BunkerWeb <Version> mit <Integration> zum Schutz meiner Anwendun
 
         **Was zu tun ist.** Starten Sie diese Instanz noch nicht neu. Speichern Sie erneut und warten Sie im Worker-Log auf `Push and reload completed successfully`: Die Platte der Instanz enthält dann genau das, was sie akzeptiert hat, und erst danach ist ein Neustart sicher. Der Worker baut seine Wiederherstellungskopie in einem eigenen Schritt, der nach dieser Zeile läuft und fehlschlagen kann. Zeigt das Worker-Log direkt danach `Could not keep the confirmed state`, war das Speichern erfolgreich und ein Neustart bleibt sicher, der Worker hält aber keine Wiederherstellungskopie für diese Instanz: Der nächste abgelehnte Reload hat nichts zurückzuspielen (der erste Fall oben), bis ein späteres Speichern ohne diese Warnung endet.
 
+        **BunkerWeb stellt fehlende Kopien selbst wieder her.** Eine fehlgeschlagene oder nicht bestätigte Auslieferung kann Instanzen ohne nutzbare Wiederherstellungskopie zurücklassen. Der Worker fordert dann einen vollständigen Push an: 1 Minute später, danach nach weiteren 5 und weiteren 15 Minuten, bis die Kopien wieder nutzbar sind. Stellen drei Versuche sie nicht wieder her, protokolliert er `stays without a recovery copy`, und ein abgelehnter Reload hat auf diesen Instanzen nichts zurückzuspielen, bis ein Push gelingt. Laden Sie Instanzen nicht von Hand neu, während ein Push läuft.
+
+        **Auf der Instanz aufbewahrte Sicherung.** Meldet der Fehler eines Push `swap failed and the restore failed too`, behält die Instanz höchstens zwei Kopien je Ziel: `/var/tmp/bunkerweb/backup_<name>.first` (die älteste) und `/var/tmp/bunkerweb/backup_<name>.last` (die neueste). Kopieren Sie, was Sie brauchen, und löschen Sie sie danach: Sie können private Schlüssel enthalten. Meldet der Fehler `pre-swap backup left at`, kopieren Sie diesen Ordner vor dem nächsten Push, der ihn entfernt.
+
 === "Docker Autoconf"
 
     Hier ist die vollständige Docker-Compose-Datei, die Sie verwenden können; bitte beachten Sie, dass wir später den Webdienst mit dem `bw-services`-Netzwerk verbinden werden:
@@ -519,8 +523,8 @@ Helfen Sie mir, BunkerWeb <Version> mit <Integration> zum Schutz meiner Anwendun
 
 Sie sollten eine Einrichtungsseite wie diese sehen:
 <figure markdown>
-  ![Setup Wizard Landing Page](assets/img/ui-wizard-step1.png){ align=center }
-  <figcaption>Setup Wizard Landing Page</figcaption>
+  ![Einrichtungsassistent Startseite](assets/img/ui-wizard-step1.png){ align=center }
+  <figcaption>Einrichtungsassistent Startseite</figcaption>
 </figure>
 
 Sobald Sie auf der Einrichtungsseite sind, können Sie den **Administrator-Benutzernamen, die E-Mail-Adresse und das Passwort** eingeben und auf die Schaltfläche "Weiter" klicken.
@@ -534,8 +538,8 @@ Sobald Sie auf der Einrichtungsseite sind, können Sie den **Administrator-Benut
     Sie können auch [Let's Encrypt](features.md#lets-encrypt) aktivieren.
 
     <figure markdown>
-      ![Setup Wizard Schritt 2](assets/img/ui-wizard-step2.png){ align=center }
-      <figcaption>Setup Wizard Schritt 2</figcaption>
+      ![Einrichtungsassistent Schritt 2](assets/img/ui-wizard-step2.png){ align=center }
+      <figcaption>Einrichtungsassistent Schritt 2</figcaption>
     </figure>
 
 === "Erweiterte Einrichtung"
@@ -544,33 +548,33 @@ Sobald Sie auf der Einrichtungsseite sind, können Sie den **Administrator-Benut
 
     Sie können auch [Let's Encrypt](features.md#lets-encrypt) aktivieren.
 
-    Wenn Sie den Abschnitt `Erweiterte Einstellungen` erweitern, können Sie auch die folgenden Optionen konfigurieren:
+    Wenn Sie den Abschnitt **Erweitert** erweitern, können Sie auch die folgenden Optionen konfigurieren:
 
     * **Reverse-Proxy**: Passen Sie die Reverse-Proxy-Einstellungen für Ihre Administratoroberfläche an (z. B. wenn Sie einen Pfad verwenden möchten).
     * [**Echte IP**](features.md#real-ip): Konfigurieren Sie die Einstellungen für die echte IP, um die IP-Adresse des Clients korrekt zu identifizieren (z. B. wenn Sie sich hinter einem Load Balancer oder einem CDN befinden).
     * [**Benutzerdefiniertes Zertifikat**](features.md#custom-ssl-certificate): Laden Sie ein benutzerdefiniertes TLS-Zertifikat hoch, wenn Sie Let's Encrypt nicht verwenden möchten.
 
     <figure markdown>
-      ![Setup Wizard Schritt 2](assets/img/ui-wizard-step2-advanced.png){ align=center }
-      <figcaption>Setup Wizard Schritt 2 (erweitert)</figcaption>
+      ![Einrichtungsassistent Schritt 2](assets/img/ui-wizard-step2-advanced.png){ align=center }
+      <figcaption>Einrichtungsassistent Schritt 2 (erweitert)</figcaption>
     </figure>
 
 ### PRO-Aktivierung
 
-Wenn Sie eine PRO-Lizenz haben, können Sie sie aktivieren, indem Sie Ihren Lizenzschlüssel im Abschnitt `Upgrade auf PRO` eingeben. Dadurch werden die PRO-Funktionen von BunkerWeb aktiviert.
+Wenn Sie eine PRO-Lizenz haben, können Sie sie aktivieren, indem Sie Ihren Lizenzschlüssel im Schritt **Auf PRO upgraden** eingeben. Dadurch werden die PRO-Funktionen von BunkerWeb aktiviert.
 
 <figure markdown>
-  ![Setup Wizard PRO-Schritt](assets/img/ui-wizard-step3.png){ align=center }
-  <figcaption>Setup Wizard PRO-Schritt</figcaption>
+  ![Einrichtungsassistent PRO-Schritt](assets/img/ui-wizard-step3.png){ align=center }
+  <figcaption>Einrichtungsassistent PRO-Schritt</figcaption>
 </figure>
 
 ### Übersicht über Ihre Einstellungen
 
-Der letzte Schritt gibt Ihnen einen Überblick über die von Ihnen eingegebenen Einstellungen. Sie können auf die Schaltfläche "Einrichten" klicken, um die Einrichtung abzuschließen.
+Der letzte Schritt gibt Ihnen einen Überblick über die von Ihnen eingegebenen Einstellungen. Sie können auf die Schaltfläche **Einrichtung abschließen** klicken, um die Einrichtung abzuschließen.
 
 <figure markdown>
-  ![Setup Wizard letzter Schritt](assets/img/ui-wizard-step4.png){ align=center }
-  <figcaption>Setup Wizard letzter Schritt</figcaption>
+  ![Einrichtungsassistent letzter Schritt](assets/img/ui-wizard-step4.png){ align=center }
+  <figcaption>Einrichtungsassistent letzter Schritt</figcaption>
 </figure>
 
 ## Zugriff auf die Weboberfläche
@@ -593,46 +597,49 @@ Sie können sich nun mit dem während des Einrichtungsassistenten erstellten Adm
 
 === "Web-UI"
 
-    Sie können einen neuen Dienst erstellen, indem Sie zum Abschnitt `Dienste` der Weboberfläche navigieren und auf die Schaltfläche `➕ Neuen Dienst erstellen` klicken.
+    Sie können einen neuen Dienst erstellen, indem Sie zum Abschnitt **Dienste** der Weboberfläche navigieren und auf die Schaltfläche **Neuer Dienst** klicken.
 
-    Es gibt mehrere Möglichkeiten, einen Dienst über die Weboberfläche zu erstellen:
+    Die Schaltfläche öffnet eine Seite mit vier Schritten:
 
-    * Der **Einfache Modus** führt Sie durch den Prozess der Erstellung eines neuen Dienstes.
-    * Der **Erweiterte Modus** ermöglicht es Ihnen, den Dienst mit mehr Optionen zu konfigurieren.
-    * Der **Rohmodus** ermöglicht es Ihnen, die Konfiguration direkt einzugeben, als ob Sie die Datei `variables.env` bearbeiten würden.
+    1. **Dienst**: Geben Sie den **Servername** ein (eine oder mehrere Domains, durch Leerzeichen getrennt; die erste gibt dem Dienst seinen Namen). Sie können auch einen vorhandenen **Upstream** wählen, an den Anfragen unter `/` weitergeleitet werden (legen Sie ihn zuerst unter **Konfigurieren → Upstreams** an), sowie **Weiterleitungen**.
+    2. **Vorlagen**: Klicken Sie für jede anzuwendende Vorlage auf **Ebene hinzufügen**, oder lassen Sie die Liste leer.
+    3. **Zertifikat**: Wählen Sie **Vorhandenes**, **Automatisch** (Let's Encrypt oder ZeroSSL), **Hochladen** oder **Keines**.
+    4. **Prüfen**: Prüfen Sie den Dienst und klicken Sie dann auf **Entwurf erstellen**.
+
+    Der neue Entwurf öffnet sich auf seiner Dienstseite. Wenn Sie keinen Upstream gewählt haben, legen Sie in einem der folgenden Modi fest, wohin die Anfragen gehen. Klicken Sie anschließend auf **Online schalten** und bestätigen Sie.
 
     !!! tip "Entwurfsdienst"
 
-        Sie können einen Entwurfsdienst erstellen, um Ihren Fortschritt zu speichern und später darauf zurückzukommen. Klicken Sie einfach auf die Schaltfläche `🌐 Online`, um den Dienst in den Entwurfsmodus zu schalten.
+        Ein neuer Dienst wird immer als Entwurf erstellt: Er erhält keinen Datenverkehr, bis Sie ihn online schalten, Sie können also später darauf zurückkommen. **In den Entwurfsstatus versetzen** auf der Dienstseite nimmt ihn wieder offline.
 
-    !!! info "Der fest verankerte Eintrag `Default server`"
+    !!! info "Der fest verankerte Eintrag `Standardserver`"
 
-        Mit `MULTISITE=yes` ist die erste Zeile der Liste keiner Ihrer Dienste: Es ist der reservierte **Default server**, der Anfragen beantwortet, die zu keinem konfigurierten Dienst passen. Öffnen Sie ihn, um Zertifikat, TLS, Header und Fehlerseiten festzulegen, die er verwendet. Er bietet weder Löschen noch Klonen noch Entwurf — siehe [Den Default Server konfigurieren](features.md#miscellaneous). Mit `MULTISITE=no` existiert diese Zeile nicht, und die Liste beginnt mit Ihren eigenen Diensten.
+        Mit `MULTISITE=yes` ist die erste Zeile der Liste keiner Ihrer Dienste: Es ist der reservierte **Standardserver**, der Anfragen beantwortet, die zu keinem konfigurierten Dienst passen. Öffnen Sie ihn, um Zertifikat, TLS, Header und Fehlerseiten festzulegen, die er verwendet. Er bietet weder Löschen noch Klonen noch Entwurf — siehe [Den Standardserver konfigurieren](features.md#miscellaneous). Mit `MULTISITE=no` existiert diese Zeile nicht, und die Liste beginnt mit Ihren eigenen Diensten.
 
     === "Einfacher Modus"
 
-        In diesem Modus können Sie aus den verfügbaren Vorlagen wählen und die erforderlichen Felder ausfüllen.
+        Dieser Modus zeigt die Schritte der Vorlagen des Dienstes nacheinander. Er ist verfügbar, wenn eine Vorlage des Dienstes Schritte hat.
 
         <figure markdown>
           ![Weboberfläche Dienst erstellen einfach](assets/img/ui-create-service-easy.png){ align=center }
           <figcaption>Weboberfläche Dienst erstellen einfach</figcaption>
         </figure>
 
-        * Sobald Sie die Vorlage ausgewählt haben, können Sie die erforderlichen Felder ausfüllen und den Anweisungen folgen, um den Dienst zu erstellen.
-        * Wenn Sie mit der Konfiguration des Dienstes fertig sind, können Sie auf die Schaltfläche `💾 Speichern` klicken, um die Konfiguration zu speichern.
+        * Füllen Sie die Felder aus und wechseln Sie mit den Schaltflächen **Weiter** und **Zurück** zwischen den Schritten.
+        * Wenn Sie fertig sind, klicken Sie auf die Schaltfläche **Speichern und neu laden**, um die Konfiguration zu speichern.
 
-    === "Erweiterter Modus"
+    === "Modus Verfassen"
 
-        In diesem Modus können Sie den Dienst mit mehr Optionen konfigurieren und dabei alle verfügbaren Einstellungen aus allen verschiedenen Plugins sehen.
+        Dieser Modus, der Standardmodus, listet die Plugins auf, damit Sie sie ein- oder ausschalten können.
 
         <figure markdown>
-          ![Weboberfläche Dienst erstellen erweitert](assets/img/ui-create-service-advanced.png){ align=center }
-          <figcaption>Weboberfläche Dienst erstellen erweitert</figcaption>
+          ![Weboberfläche Dienst erstellen verfassen](assets/img/ui-create-service-advanced.png){ align=center }
+          <figcaption>Weboberfläche Dienst erstellen verfassen</figcaption>
         </figure>
 
-        * Um zwischen den verschiedenen Plugins zu navigieren, können Sie das Navigationsmenü auf der linken Seite der Seite verwenden.
+        * Um die Einstellungen eines Plugins zu öffnen, klicken Sie auf den Pfeil am Ende seiner Zeile. Das Plugin **Reverse-Proxy** legt zum Beispiel das Backend Ihrer Anwendung fest.
         * Jede Einstellung enthält eine kleine Information, die Ihnen hilft zu verstehen, was sie bewirkt.
-        * Wenn Sie mit der Konfiguration des Dienstes fertig sind, können Sie auf die Schaltfläche `💾 Speichern` klicken, um die Konfiguration zu speichern.
+        * Wenn Sie fertig sind, klicken Sie auf die Schaltfläche **Speichern und neu laden**, um die Konfiguration zu speichern.
 
     === "Rohmodus"
 
@@ -643,16 +650,16 @@ Sie können sich nun mit dem während des Einrichtungsassistenten erstellten Adm
           <figcaption>Weboberfläche Dienst erstellen ROH</figcaption>
         </figure>
 
-        * Wenn Sie mit der Konfiguration des Dienstes fertig sind, können Sie auf die Schaltfläche `💾 Speichern` klicken, um die Konfiguration zu speichern.
+        * Wenn Sie mit der Konfiguration des Dienstes fertig sind, klicken Sie auf die Schaltfläche **Speichern**, um die Konfiguration zu speichern.
 
-    🚀 Sobald Sie die Konfiguration gespeichert haben, sollten Sie Ihren neuen Dienst in der Liste der Dienste sehen.
+    🚀 Sobald der Dienst online und die Konfiguration angewendet ist, stellt BunkerWeb ihn bereit.
 
     <figure markdown>
       ![Weboberfläche Diensteseite](assets/img/ui-services.png){ align=center }
       <figcaption>Weboberfläche Diensteseite</figcaption>
     </figure>
 
-    Wenn Sie den Dienst bearbeiten möchten, können Sie auf den Dienstnamen oder die Schaltfläche `📝 Bearbeiten` klicken.
+    Wenn Sie den Dienst bearbeiten möchten, können Sie auf den Dienstnamen oder auf die Schaltfläche **Dienst konfigurieren** seiner Zeile klicken.
 
 === "All-in-one"
 

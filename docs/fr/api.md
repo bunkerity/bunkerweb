@@ -259,7 +259,7 @@ La confiance TLS est également stockée par instance :
 - `tls_mode: "pinned"` compare le certificat feuille à l’empreinte SHA-256 de `tls_fingerprint`. Les deux-points et les caractères hexadécimaux en majuscules sont acceptés puis normalisés. Une empreinte absente ou différente fait échouer l’appel, et BunkerWeb ne rétrograde jamais cette instance vers HTTP.
 
 !!! warning "L’épinglage est le seul mode TLS vérifié"
-    Il n’existe aucun mode de validation par CA propre à une instance. `off` ne vérifie pas le certificat, même avec un endpoint HTTPS. `pinned` sur un endpoint HTTP ne dispose d’aucun certificat à vérifier : associez-le à `listen_https: true`. Mettez à jour l’empreinte stockée lors de la rotation du certificat de l’instance, sinon les appels du plan de contrôle vers cette instance échoueront.
+    Il n’existe aucun mode de validation par CA propre à une instance. `off` ne vérifie pas le certificat, même avec un endpoint HTTPS. `pinned` sur un endpoint HTTP ne dispose d’aucun certificat à vérifier : associez-le à `listen_https: true`. Mettez à jour l’empreinte stockée lors de la rotation du certificat de l’instance, sinon les appels du plan de contrôle vers cette instance échoueront. `POST` et `PATCH /instances` répondent `422` à `tls_mode: "pinned"` sans `listen_https: true`. Une instance déclarée dans l'environnement avec cette paire est enregistrée en HTTPS, et le conflit est journalisé.
 
 ### Enrôlement : une alternative à la définition manuelle de `credential` {#enrollment-an-alternative-to-setting-credential-by-hand}
 
@@ -430,7 +430,7 @@ Quand ce paramètre est défini, une requête dont l’en-tête `Host` n’est p
   - `POST /instances` : enregistrer une instance (hostname/port/server_name/method). Le nom et le server_name comptent au plus 256 caractères, les ports vont de 1 à 65535 ; toute autre valeur est refusée avant l’écriture.
   - `GET/PATCH/DELETE /instances/{hostname}` : inspecter, mettre à jour les champs mutables ou supprimer les instances gérées par l’API.
   - `DELETE /instances` : suppression en masse des instances gérées par l’API ; celles hors API sont ignorées.
-  - Santé/actions : `GET /instances/ping`, `GET /instances/{hostname}/ping`, `GET /instances/{hostname}/health`, `POST /instances/reload?test=yes|no`, `POST /instances/{hostname}/reload`, `POST /instances/stop`, `POST /instances/{hostname}/stop`.
+  - Santé/actions : `GET /instances/ping`, `GET /instances/{hostname}/ping`, `GET /instances/{hostname}/health`, `POST /instances/reload?test=yes|no`, `POST /instances/{hostname}/reload`, `POST /instances/stop`, `POST /instances/{hostname}/stop`. Un appel visant une instance (ping, health, reload, stop, rotation d'identifiant) dont le port d'API enregistré est inutilisable répond `409` et la nomme.
   - `GET /instances/{hostname}/health` relaie l’état annoncé par l’instance : `ok`, `loading` ou `reloading`. `ping` indique seulement si elle est joignable. Après un redémarrage, une instance reste en `loading` jusqu’à la réception d’une configuration ; ses plugins temporisés sont désactivés dans cet état. Le Scheduler utilise cette information pour décider d’un nouvel envoi. Les deux routes exigent `instances_read`.
   - Un reload contre une instance occupée est retenté plutôt que signalé en échec, si bien que la latence dans le pire cas de `POST /instances/{hostname}/reload` (et du `POST /instances/reload` pour toute la flotte) est d’environ 54s, et non les ~35s que suggérerait un verrou à durée fixe — un appelant avec un timeout plus court peut voir un reload signalé en échec alors qu’il est seulement lent.
   - Les routes de reload dimensionnent l'attente de l'instance à partir du nombre de services (30 secondes jusqu'à 10 services, puis 3 secondes par service, 120 secondes au plus) et la déclarent à l'instance (`read_timeout`), qui répond dans ce délai moins 5 secondes ; une configuration volumineuse n'est donc pas refusée parce que `nginx -t` est lent. Chaque tentative attend au plus ce délai.
@@ -492,7 +492,7 @@ Quand ce paramètre est défini, une requête dont l’en-tête `Host` n’est p
   - `POST /jobs/run` : marquer des plugins comme modifiés pour déclencher les jobs associés.
 
   - `GET /jobs/{name}/last-run` : dernière exécution persistée d'un job.
-  - `POST /jobs/dispatch` : envoyer les jobs directement aux workers Celery, sans passer par le déclenchement du scheduler ; `503` si aucun broker n'est configuré. Le `run_id` de chaque job sert à corréler les journaux, dont il préfixe les lignes. Aucun endpoint ne permet de consulter son résultat : l'application n'utilise pas de backend de résultats Celery. Chaque objet job accepte un champ optionnel `env` (16 entrées au plus) que le worker applique par-dessus son propre environnement pour cette exécution. Seuls `DISABLE_CONFIGURATION_TESTING` et `IGNORE_FAIL_SENDING_CONFIG` (`yes` ou `no`) ainsi que `RELOAD_MIN_TIMEOUT` (une durée de 1 à 120 secondes ; une valeur plus grande est ramenée à 120) sont conservés : tout autre nom et toute valeur invalide sont ignorés et consignés dans le journal. Le scheduler le renseigne à partir de ses propres paramètres, car le worker tourne dans un conteneur distinct. L'endpoint exige la même authentification que les autres endpoints `/jobs`.
+  - `POST /jobs/dispatch` : envoyer les jobs directement aux workers Celery, sans passer par le déclenchement du scheduler ; `503` si aucun broker n'est configuré. Le `run_id` de chaque job sert à corréler les journaux, dont il préfixe les lignes. Aucun endpoint ne permet de consulter son résultat : l'application n'utilise pas de backend de résultats Celery. Chaque objet job accepte un champ optionnel `env` (16 entrées au plus) que le worker applique par-dessus son propre environnement pour cette exécution. Seuls `DISABLE_CONFIGURATION_TESTING` et `IGNORE_FAIL_SENDING_CONFIG` (`yes` ou `no`) ainsi que `RELOAD_MIN_TIMEOUT` (une durée de 1 à 120 secondes ; une valeur plus grande est ramenée à 120) sont conservés : tout autre nom et toute valeur invalide sont ignorés et consignés dans le journal. Le scheduler le renseigne à partir de ses propres paramètres, car le worker tourne dans un conteneur distinct. L'endpoint exige la même authentification que les autres endpoints `/jobs`. Un utilisateur sans le rôle admin a besoin de la permission `job_run` sur `*`.
   - `GET /jobs/queue` : état des files des workers Celery (`503` sans broker).
 - **Cache Web**
   - `GET /web-cache/status`, `GET /web-cache/metrics` : état et métriques du cache reverse proxy par service.
@@ -568,6 +568,19 @@ Renvoyez la requête avec `remove_crowdsec_decisions: true`, `confirmed: true` e
 **Résultat.** `200` avec `{"status": "success", "results": [{"kind": "crowdsec_lease", "ip": …, "status": "success", "deleted": […], "already_absent": […], "refreshed": […], "lease_removed": ["bw-1"], …}]}` lorsque tout a réussi. `502` avec les mêmes `results` et `status: "partial"` (une étape a échoué : les décisions sont supprimées en premier, le ban est ensuite retiré de chaque instance, et son enregistrement en base de données est révoqué en dernier) ou `"changed"` (le ban a été renouvelé, ou remplacé par un ban explicite, pendant la requête : rien n'a été retiré, recommencez). Seul le ban CrowdSec est retiré : un ban explicite sur la même IP, quelle que soit sa portée, reste intact. Chaque appel est écrit dans le journal de l'API avec l'appelant.
 
 **Changements associés.** `DELETE /crowdsec/{connection}/decisions/{id}` répond `200` avec `"already_absent": true` et `"removed": false` lorsque la décision n'existe plus (elle répondait auparavant `409`). Les décisions listées par `/crowdsec/{connection}/decisions` portent `remediation` (`ban`, `captcha`, ou absent lorsque le bouncer ignore la décision).
+
+## Diffusions aux instances {#broadcasts-to-the-instances}
+
+Ces routes envoient une requête à chaque instance enregistrée. Quand une instance n'est pas atteinte, la réponse ajoute `unreachable` (les noms d'hôte) et `message`. Une instance n'est pas atteinte quand la requête échoue, ou quand son port d'API enregistré est inutilisable.
+
+| Routes | Réponse quand une instance est manquée |
+| --- | --- |
+| `GET /instances/ping`, `GET /bans/instances` | `502`. La réponse reste une table par nom d'hôte, et un hôte manqué indique `{"status": "error", "msg": "Instance not reached"}`. |
+| `POST /instances/reload`, `POST /instances/stop`, `POST /bans` (`/bans/ban`), `POST /bans/unban`, `DELETE /bans` | `502` avec `status: "error"`. |
+| `GET /web-cache/status`, `GET /web-cache/metrics`, `GET /metrics/timings` | `207` quand certaines instances ont répondu, `503` quand aucune. |
+| `POST /web-cache/purge` | `207` quand certaines instances ont réussi, `503` quand aucune. Un hôte manqué compte dans `skipped`. |
+
+Avec une liste d'instances vide, aucune instance n'est atteinte : les deux premières lignes répondent `502`, les autres `503`. Un ban ou un débannissement est enregistré dans la base de données avant l'envoi, et la synchronisation des bans l'applique ensuite aux instances qui l'ont manqué.
 
 ## Comportement opérationnel
 

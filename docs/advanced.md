@@ -196,6 +196,8 @@ You will find more settings about real IP in the [features section](features.md#
 
         Only use the PROXY protocol if you are sure that your load balancer or reverse proxy is sending it. **If you enable it and it's not used, you will get errors**.
 
+    The web UI asks for confirmation before `USE_PROXY_PROTOCOL` is switched on from **Global Settings**: a browser that does not come through a load balancer or proxy that sends the PROXY protocol loses access to the UI at once.
+
     We will assume the following regarding the load balancers or reverse proxies (you will need to update the settings depending on your configuration) :
 
     - They use the `PROXY protocol` v1 or v2 to set the real IP
@@ -1207,6 +1209,14 @@ Custom configurations can be applied globally or specifically for a particular s
 The method for applying custom configurations depends on the integration being used. However, the underlying process involves adding files with the `.conf` suffix to specific folders. To apply a custom configuration for a specific server, the file should be placed in a subfolder named after the primary server name.
 
 Some integrations provide more convenient ways to apply configurations, such as using [Configs](https://docs.docker.com/engine/swarm/configs/) in Docker Swarm or [ConfigMap](https://kubernetes.io/docs/concepts/configuration/configmap/) in Kubernetes. These options offer simpler approaches for managing and applying configurations.
+
+!!! info "Manual configuration files and the `.bw-managed` marker"
+    The scheduler stores in the database the `.conf` files that you write under `/etc/bunkerweb/configs` (`/data/configs` on the volume of the containers). Keep the hidden `.bw-managed` file that it creates there, and keep it with the folder when you move or restore it.
+
+    - To remove the last manual configuration, delete its `.conf` file, then reload or restart the scheduler: the stored configuration is removed.
+    - A stored configuration is removed only when the scheduler knows that this folder held its file (the marker, and its record under `/var/lib/bunkerweb`). On a new volume, after a database restore or without that record, the configuration stays and its file is written again. Delete the file once more and reload to remove it.
+    - A scan that cannot read a folder removes nothing.
+    - A file of zero bytes stays a configuration.
 
 === "Web UI"
 
@@ -2855,13 +2865,15 @@ These settings accept standard NGINX values, including file paths, `stderr`, `sy
 ```conf
 ACCESS_LOG=/var/log/bunkerweb/access.log
 ACCESS_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb
-LOG_FORMAT=$host $remote_addr - $request_id $remote_user [$time_local] "$request" $status $body_bytes_sent "$http_referer" "$http_user_agent"
-LOG_FORMAT_1=$remote_addr - $remote_user [$time_local] "$request" $status $body_bytes_sent
+LOG_FORMAT=$host $remote_addr - $request_id $bw_log_user [$time_local] "$request" $status $body_bytes_sent "$http_referer" "$http_user_agent"
+LOG_FORMAT_1=$remote_addr - $bw_log_user [$time_local] "$request" $status $body_bytes_sent
 ERROR_LOG=/var/log/bunkerweb/error.log
 ERROR_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb
 LOG_LEVEL=notice
 LOG_LEVEL_1=error
 ```
+
+**User field of the default access log:** the default `LOG_FORMAT` prints `$bw_log_user`, the name that a login plugin accepted (authentication basic, and PRO login plugins such as LDAP, OpenID Connect or SAML). It is `-` when nothing authenticated the request, when the name holds anything but letters, digits and `. @ + _ % -`, or when it is longer than 256 characters. The name is personal data: apply your retention and privacy rules to access logs. Use `$bw_log_user` in a custom `LOG_FORMAT` to print the same value, and write `$$bw_log_user` in a Docker Compose file. `$remote_user` is the raw text that the client sent, which anyone can set.
 
 ### Log File Retention {#log-file-retention}
 
