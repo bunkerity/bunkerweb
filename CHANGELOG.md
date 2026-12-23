@@ -83,6 +83,7 @@
 - [BUGFIX] `ui`: service edits and bulk actions refuse to overwrite a change made at the same time.
 - [BUGFIX] `ui`: uploaded plugins are stored under their `plugin.json` ID, and `/plugins` no longer wipes pending uploads. Re-upload any left over.
 - [BUGFIX] `ui`: deleting a plugin always flags the change, and a cancelled Let's Encrypt delete no longer leaks into the next bulk delete.
+- [PERF] `core`: faster configuration generation, IP list checks, rate limiting and service editing on large deployments.
 - [DOCS] `authbasic`: the `AUTH_BASIC_LOCATION` example uses `/admin`, so the path itself is protected.
 - [DOCS] `antibot`, `country`: `ANTIBOT_IGNORE_URI` and `COUNTRY_IGNORE_URI` patterns also match the query string.
 - [DOCS] `installer`: names the Docker client settings the shell still controls.
