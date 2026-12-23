@@ -4306,7 +4306,8 @@ class Database:
             if not methods:
                 new_value = data["value"]
 
-            match = self.SUFFIX_RX.search(key)
+            # The setting starts at offset zero. Searching retries every offset on ordinary unsuffixed keys.
+            match = self.SUFFIX_RX.match(key)
             if match:
                 window = "global"
                 matched_group = multiple_groups.get(match.group("setting"), None)
@@ -4591,35 +4592,48 @@ class Database:
 
     def get_services_settings(self, methods: bool = False, with_drafts: bool = False) -> List[Dict[str, Any]]:
         """Get the services' configs from the database"""
-        services = []
         config = self.get_config(methods=methods, with_drafts=with_drafts)
         service_names = config["SERVER_NAME"]["value"].split() if methods else config["SERVER_NAME"].split()
-        for service in service_names:
-            service_settings = []
-            tmp_config = config.copy()
+        by_service: Dict[str, Dict[str, Any]] = {name: {} for name in service_names}
+        global_settings = {}
+        pending: Dict[str, List[str]] = {}
+        for key, value in config.items():
+            # Service IDs can contain underscores. Preserve every matching prefix in older configurations.
+            scoped = False
+            pos = key.find("_")
+            while pos != -1:
+                name = key[:pos]
+                if name in by_service:
+                    setting = key.replace(f"{name}_", "")
+                    by_service[name][setting] = value
+                    if setting in config and setting not in global_settings:
+                        pending.setdefault(setting, []).append(name)
+                    scoped = True
+                pos = key.find("_", pos + 1)
+            if scoped:
+                # The old in-place rename discarded an override if a later service key occupied its new name.
+                for owner in pending.pop(key, ()):
+                    by_service[owner].pop(key, None)
+            else:
+                global_settings[key] = value
 
-            for key, value in tmp_config.copy().items():
-                if key.startswith(f"{service}_"):
-                    setting = key.replace(f"{service}_", "")
-                    service_settings.append(setting)
-                    tmp_config[setting] = tmp_config.pop(key)
-                elif any(key.startswith(f"{s}_") for s in service_names):
-                    tmp_config.pop(key)
-                elif key not in service_settings:
-                    tmp_config[key] = (
-                        {
-                            "value": self._empty_if_none(value["value"]),
-                            "global": value["global"],
-                            "method": value["method"],
-                            "default": self._empty_if_none(value["default"]),
-                            "template": value["template"],
-                        }
-                        if methods
-                        else value
-                    )
+        if not methods:
+            return [global_settings | by_service[name] for name in service_names]
 
-            services.append(tmp_config)
-
+        services = []
+        for name in service_names:
+            settings = {
+                key: {
+                    "value": self._empty_if_none(value["value"]),
+                    "global": value["global"],
+                    "method": value["method"],
+                    "default": self._empty_if_none(value["default"]),
+                    "template": value["template"],
+                }
+                for key, value in global_settings.items()
+            }
+            settings.update(by_service[name])
+            services.append(settings)
         return services
 
     @retry_on_transient_db_errors
