@@ -80,7 +80,9 @@ The lease check before a cache push goes through `send_files(..., before_send=le
 
 ### Environment isolation
 
-Around each job: snapshot `os.environ`, copy it, pop `SENSITIVE_ENV_KEYS` (`CELERY_BROKER_URL`, `JOBS_HMAC_SECRET`), clear and repopulate `os.environ`, overlay `job_data["env"]`, run, and restore the snapshot in `finally`. This keeps broker credentials and the HMAC secret out of any subprocess a job spawns. `LEASE_JOBS` re-injects the broker URL for the named jobs that genuinely need it.
+Around each job: snapshot `os.environ`, copy it, pop `SENSITIVE_ENV_KEYS` (`CELERY_BROKER_URL`, `JOBS_HMAC_SECRET`), replace `os.environ` with it, overlay the stored settings and `job_data["env"]`, run, and restore the snapshot in `finally`. This keeps broker credentials and the HMAC secret out of any subprocess a job spawns. `LEASE_JOBS` re-injects the broker URL for the named jobs that genuinely need it.
+
+Whole-environment writes go through `replace_environment` (`src/common/utils/process_environment.py`), never `os.environ.clear()`/`update()`: those cost minutes per job at 90,000 variables. A subprocess that inherits the job's environment fails with `E2BIG` once that passes `ARG_MAX` (2 MiB with the usual 8 MiB stack), so a job passes its subprocesses an explicit `env=`.
 
 A job is not run on settings that could not be read (`_load_job_config_env` raises, the resource groups included): a job takes an absent setting as "disabled" or "emptied" and deletes what it keeps. The run is recorded failed (`Job not run: the configuration could not be read from the database (<type>)`), no cache round follows it (an owed push and its acknowledgements wait for the next run), and the change flags stay raised, so the scheduler re-dispatches `push-configs`. A worker without `DATABASE_URI` is not such a failure: its settings are its own environment.
 

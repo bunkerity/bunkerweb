@@ -11,6 +11,7 @@ from traceback import format_exc
 from typing import Optional
 from uuid import uuid4
 
+from process_environment import replace_environment  # type: ignore
 from worker.app import app, get_worker_db
 from worker.executor import JobExecutor
 
@@ -1981,8 +1982,7 @@ def execute_job(self, job_data: dict) -> dict:
     forwarded_env = accepted_job_env(job_data.get("env"), logger, f"dispatch of {plugin}/{name}")
 
     try:
-        os.environ.clear()
-        os.environ.update(safe_env)
+        replace_environment(safe_env)
 
         # Materialize the BunkerWeb settings from the shared DB so jobs that read
         # config via os.getenv() honor the user's configuration (USE_BLACKLIST,
@@ -1990,7 +1990,8 @@ def execute_job(self, job_data: dict) -> dict:
         # compiled defaults. The scheduler no longer runs jobs in-process, so it
         # can no longer provide this env — the worker must.
         try:
-            os.environ.update(_load_job_config_env(db, logger))
+            # In one step: written one by one, the 90,000 variables of 200 services cost two minutes per job (`process_environment`).
+            replace_environment(os.environ | _load_job_config_env(db, logger))
         except Exception as exc:
             settings_unread = True
             error = f"Job not run: the configuration could not be read from the database ({row_kind(exc)})"
@@ -2032,8 +2033,7 @@ def execute_job(self, job_data: dict) -> dict:
         deferral_reason = drain_deferral_reason()
         refusal = take_refusal()
         notice = take_notice()
-        os.environ.clear()
-        os.environ.update(saved_env)
+        replace_environment(saved_env)
         # After the restore: the job ran without CELERY_BROKER_URL in its environment, and this
         # needs it back.
         _publish_deferred_acks(broker_url, logger)
