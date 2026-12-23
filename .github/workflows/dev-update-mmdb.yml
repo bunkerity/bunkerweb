@@ -30,7 +30,7 @@ jobs:
       - name: Configure Git authentication
         run: gh auth setup-git --hostname github.com --force
       - name: Commit and push changes
-        uses: stefanzweifel/git-auto-commit-action@4a55954c782fc1ea30b9056cd3e7a2b40ca8887d # v7.2.0
+        uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6 # v7.3.1
         env:
           GH_TOKEN: ${{ secrets.BUNKERBOT_TOKEN }}
         with:
