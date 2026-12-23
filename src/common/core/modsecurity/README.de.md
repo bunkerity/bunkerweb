@@ -157,6 +157,8 @@ Das OWASP Core Rule Set unterstützt auch eine Reihe von **Plugins**, die entwic
     *   `wordpress-rule-exclusions/v1.0.0` - Lädt die Version 1.0.0 des Plugins herunter.
     *   `https://github.com/coreruleset/dos-protection-plugin-modsecurity/archive/refs/heads/main.zip` - Lädt das Plugin direkt von der URL herunter.
 
+Kann ein angefordertes Plugin nicht aufgelöst oder heruntergeladen werden, etwa weil sein Name nicht im Verzeichnis steht, behält der Job den gesamten zuvor installierten Satz und protokolliert einen Fehler. Das gilt, bis Sie diesen Eintrag korrigieren oder entfernen.
+
 !!! warning "Falsch-Positive"
     Höhere Sicherheitseinstellungen können legitimen Verkehr blockieren. Beginnen Sie mit den Standardeinstellungen und überwachen Sie die Protokolle, bevor Sie die Sicherheitsstufen erhöhen. Seien Sie bereit, Ausnahmeregeln für die spezifischen Anforderungen Ihrer Anwendung hinzuzufügen.
 

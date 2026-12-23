@@ -156,6 +156,8 @@ Le Jeu de Règles de Base OWASP prend également en charge une gamme de **plugin
     *   `wordpress-rule-exclusions/v1.0.0` - Télécharge la version 1.0.0 du plugin.
     *   `https://github.com/coreruleset/dos-protection-plugin-modsecurity/archive/refs/heads/main.zip` - Télécharge le plugin directement depuis l'URL.
 
+Si un plugin demandé ne peut pas être résolu ou téléchargé, par exemple parce que son nom n'est pas dans le registre, la tâche conserve l'intégralité de l'ensemble précédemment installé et journalise une erreur. Cela dure jusqu'à ce que vous corrigiez ou retiriez cette entrée.
+
 !!! warning "Faux positifs"
     Des paramètres de sécurité plus élevés peuvent bloquer le trafic légitime. Commencez avec les paramètres par défaut et surveillez les journaux avant d'augmenter les niveaux de sécurité. Soyez prêt à ajouter des règles d'exclusion pour les besoins spécifiques de votre application.
 

@@ -157,6 +157,8 @@ OWASP 核心规则集还支持一系列**插件**，旨在扩展其功能并提�
     *   `wordpress-rule-exclusions/v1.0.0` - 下载插件的 1.0.0 版本。
     *   `https://github.com/coreruleset/dos-protection-plugin-modsecurity/archive/refs/heads/main.zip` - 直接从 URL 下载插件。
 
+如果某个请求的插件无法解析或下载（例如其名称不在注册表中），任务会保留之前安装的整套插件并记录错误。在您更正或删除该条目之前，情况会一直如此。
+
 !!! warning "误报"
     较高的安全设置可能会阻止合法流量。请从默认设置开始，并在提高安全级别之前监控日志。请准备好为您的特定应用程序需求添加排除规则。
 

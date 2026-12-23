@@ -177,7 +177,7 @@ class TestAPartialRunKeepsThePreviousPluginSet:
     """
 
     @pytest.fixture
-    def swap(self, ns, tmp_path):
+    def swap(self, ns, tmp_path, monkeypatch):
         """`swap_and_cache_plugins` wired to tmp dirs. It starts with `rmtree(CRS_PLUGINS_DIR)`
         against the real /var/cache path, so it is never called without this redirection."""
         previous = tmp_path / "crs"
@@ -189,9 +189,10 @@ class TestAPartialRunKeepsThePreviousPluginSet:
         (staging / "plugin-b-1.0" / "plugin.conf").write_text("SecRule fresh\n")
 
         job = MagicMock()
-        job.cache_hash.return_value = b""
-        job.cache_file.return_value = (True, "")
-        job.cache_dir.return_value = (True, "")
+        monkeypatch.setattr("jobs.CACHE_PATH", tmp_path)
+        job.job_path = tmp_path
+        job.get_cache.return_value = None
+        job.db.upsert_job_caches.return_value = ""
 
         ns["CRS_PLUGINS_DIR"] = previous
         ns["NEW_PLUGINS_DIR"] = staging
@@ -209,6 +210,7 @@ class TestAPartialRunKeepsThePreviousPluginSet:
         assert (previous / "plugin-b-1.0" / "plugin.conf").read_text() == "SecRule previous\n", "the staged copy was published anyway"
         job.cache_file.assert_not_called()
         job.cache_dir.assert_not_called()
+        job.db.upsert_job_caches.assert_not_called()
         assert ns["status"] == 2, "a partial run must report a failure, not a success"
         assert render_changed is False, "no re-render for a set that was never published"
 
@@ -220,9 +222,10 @@ class TestAPartialRunKeepsThePreviousPluginSet:
 
         assert sorted(p.name for p in previous.iterdir()) == ["plugin-b-1.0"]
         assert (previous / "plugin-b-1.0" / "plugin.conf").read_text() == "SecRule fresh\n"
-        job.cache_file.assert_called_once()
-        job.cache_dir.assert_called_once()
-        assert ns["status"] == 0
+        job.db.upsert_job_caches.assert_called_once()
+        entries = job.db.upsert_job_caches.call_args.args[0]
+        assert [row["file_name"] for row in entries] == ["crs-plugins.json", f"folder:{previous}.tgz"]
+        assert ns["status"] == 1
         assert render_changed is True
 
     def test_the_flag_alone_decides_regardless_of_what_resolved(self, ns, tmp_path):

@@ -11,7 +11,7 @@ from crs_plugins_job_source import JOB_PATH, load_job_helpers
 
 
 @pytest.mark.parametrize("multisite", [False, True], ids=["single-site", "multisite"])
-def test_published_plugin_mapping_uses_service_ids(tmp_path, multisite):
+def test_published_plugin_mapping_uses_service_ids(tmp_path, multisite, monkeypatch):
     namespace = load_job_helpers()
     names = ["a.example", "b.example", "c.example"]
     url = "https://example.invalid/plugin.zip"
@@ -27,9 +27,10 @@ def test_published_plugin_mapping_uses_service_ids(tmp_path, multisite):
     response = MagicMock(status_code=200)
     response.iter_content.return_value = [archive.getvalue()]
     job = MagicMock()
-    job.cache_hash.return_value = b""
-    job.cache_file.return_value = (True, "")
-    job.cache_dir.return_value = (True, "")
+    monkeypatch.setattr("jobs.CACHE_PATH", tmp_path)
+    job.job_path = tmp_path
+    job.get_cache.return_value = None
+    job.db.upsert_job_caches.return_value = ""
     job.db.checked_changes.return_value = None
     namespace.update(
         getenv=env.get,
@@ -48,7 +49,7 @@ def test_published_plugin_mapping_uses_service_ids(tmp_path, multisite):
     with pytest.raises(SystemExit) as result:
         exec(compile(body, str(JOB_PATH), "exec"), namespace)  # noqa: S102 - trusted job, isolated boundaries
     assert result.value.code == 1
-    publication = next(call for call in job.cache_file.call_args_list if call.args[0] == "crs-plugins.json")
+    publication = next(row for row in job.db.upsert_job_caches.call_args.args[0] if row["file_name"] == "crs-plugins.json")
     expected_names = names if multisite else names[:1]
-    assert loads(publication.args[1]) == {name: ["alias-test-1.0"] for name in expected_names}
+    assert loads(publication["data"]) == {name: ["alias-test-1.0"] for name in expected_names}
     assert (tmp_path / "live" / "alias-test-1.0" / "alias-test-config.conf").is_file()

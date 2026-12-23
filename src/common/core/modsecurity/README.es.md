@@ -157,6 +157,8 @@ El OWASP Core Rule Set también admite una gama de **complementos** diseñados p
     *   `wordpress-rule-exclusions/v1.0.0` - Descargar la versión 1.0.0 del complemento.
     *   `https://github.com/coreruleset/dos-protection-plugin-modsecurity/archive/refs/heads/main.zip` - Descargar el complemento directamente desde la URL.
 
+Si un complemento solicitado no se puede resolver o descargar, por ejemplo porque su nombre no está en el registro, la tarea conserva todo el conjunto instalado anteriormente y registra un error. Esto dura hasta que corrija o elimine esa entrada.
+
 !!! warning "Falsos Positivos"
     Una configuración de seguridad más alta puede bloquear el tráfico legítimo. Comience con la configuración predeterminada y supervise los registros antes de aumentar los niveles de seguridad. Esté preparado para agregar reglas de exclusión para las necesidades específicas de su aplicación.
 

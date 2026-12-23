@@ -12,7 +12,7 @@ Both rows were accepted on the strength of a suite that never ran them. These te
 regions with a stub `JOB`, because the specific failures here are ordering and short-circuit bugs
 that a source-level assertion cannot see:
 
-* `render_changed` must read the OLD fingerprint BEFORE `cache_file` overwrites it. Swap the two
+* `render_changed` must read the OLD fingerprint BEFORE publication overwrites it. Swap the two
   lines and the hash always matches, the flag never fires, and downloaded CRS plugins are shipped
   to every instance and never included -- which is exactly the bug the row fixed.
 * `removed = drop_cache(...) or removed` must call `drop_cache` EVERY time. Written the other way
@@ -24,29 +24,22 @@ of silently testing a copy that no longer matches what runs.
 """
 
 import re
+from json import loads
 from pathlib import Path
+from runpy import run_path
+from unittest.mock import Mock
 
 ROOT = Path(__file__).resolve().parents[3]
-CRS_JOB = ROOT / "src" / "common" / "core" / "modsecurity" / "jobs" / "download-crs-plugins.py"
+CRS_LOADER = ROOT / "tests" / "unit" / "modsecurity" / "crs_plugins_job_source.py"
 CERT_JOB = ROOT / "src" / "common" / "core" / "reverseproxy" / "jobs" / "trusted-cert.py"
 
 
 class StubJob:
     """Records the call ORDER, which is the whole point: both defects are ordering bugs."""
 
-    def __init__(self, present=(), hashes=None):
+    def __init__(self, present=()):
         self.present = set(present)
-        self.hashes = hashes or {}
         self.calls = []
-
-    def cache_hash(self, name, service_id=""):
-        self.calls.append(("cache_hash", name))
-        return self.hashes.get(name)
-
-    def cache_file(self, name, content, service_id="", checksum=None):
-        self.calls.append(("cache_file", name))
-        self.hashes[name] = _fake_hash(content)
-        return True, ""
 
     def del_cache(self, name, service_id=""):
         self.calls.append(("del_cache", service_id, name))
@@ -70,10 +63,6 @@ class StubJob:
         return _P()
 
 
-def _fake_hash(content):
-    return f"h:{len(content)}"
-
-
 def lift(path: Path, start: str, end: str) -> str:
     body = path.read_text(encoding="utf-8")
     i = body.index(start)
@@ -81,28 +70,33 @@ def lift(path: Path, start: str, end: str) -> str:
     return body[i:j]
 
 
-def test_the_crs_fingerprint_is_read_before_the_cache_is_overwritten():
-    region = lift(CRS_JOB, "    plugins_json = dumps(", "    if not cached:")
-    job = StubJob(hashes={"crs-plugins.json": "h:5"})
-    env = {"JOB": job, "bytes_hash": _fake_hash, "dumps": lambda o, indent=None: "12345", "service_plugins": {}}
+def _publish_crs(tmp_path, monkeypatch, previous):
+    monkeypatch.setattr("jobs.CACHE_PATH", tmp_path)
+    ns = run_path(str(CRS_LOADER))["load_job_helpers"]()
+    job = Mock(job_path=tmp_path)
+    manifest = tmp_path / "crs-plugins.json"
+    manifest.write_bytes(previous)
+    job.get_cache.side_effect = lambda name: (tmp_path / name).read_bytes()
+    job.db.upsert_job_caches.return_value = ""
+    live, staging = tmp_path / "live", tmp_path / "staging"
+    for path, content in ((live, "old"), (staging, "new")):
+        path.mkdir()
+        (path / "rules.conf").write_text(content)
+    ns.update(JOB=job, CRS_PLUGINS_DIR=live, NEW_PLUGINS_DIR=staging)
+    render_changed = ns["swap_and_cache_plugins"]({"svc": {"plugin-1"}})
+    assert [call[0] for call in job.mock_calls] == ["get_cache", "db.upsert_job_caches"]
+    assert loads(manifest.read_bytes()) == {"svc": ["plugin-1"]}
+    assert (live / "rules.conf").read_text() == "new"
+    return render_changed
 
-    exec(compile(region.replace("    ", "", 1).replace("\n    ", "\n"), "<crs>", "exec"), env)  # noqa: S102
 
-    order = [name for name, *_ in job.calls]
-    assert {"cache_hash", "cache_file"} <= set(order), f"region did not exercise both calls: {order}"
-    assert order.index("cache_hash") < order.index("cache_file"), "the old fingerprint was read AFTER it was overwritten"
-    assert env["render_changed"] is False, "identical content must not re-flag: the job would fire every day"
+def test_the_crs_fingerprint_is_read_before_the_cache_is_overwritten(tmp_path, monkeypatch):
+    assert _publish_crs(tmp_path, monkeypatch, b'{"svc":["plugin-1"]}') is False, "unchanged includes must not re-flag"
 
 
-def test_changed_crs_content_sets_the_reflag():
+def test_changed_crs_content_sets_the_reflag(tmp_path, monkeypatch):
     """The control: a fingerprint check that always returns False would pass the test above."""
-    region = lift(CRS_JOB, "    plugins_json = dumps(", "    if not cached:")
-    job = StubJob(hashes={"crs-plugins.json": "h:99"})
-    env = {"JOB": job, "bytes_hash": _fake_hash, "dumps": lambda o, indent=None: "12345", "service_plugins": {}}
-
-    exec(compile(region.replace("    ", "", 1).replace("\n    ", "\n"), "<crs>", "exec"), env)  # noqa: S102
-
-    assert env["render_changed"] is True, "changed CRS content did not set the re-render flag"
+    assert _publish_crs(tmp_path, monkeypatch, b'{"svc":["old-1"]}') is True, "changed CRS content did not set the re-render flag"
 
 
 def _run_removal(present, skipped, skipped_client):

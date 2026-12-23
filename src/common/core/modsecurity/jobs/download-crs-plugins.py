@@ -7,14 +7,14 @@ from os import getenv, sep
 from os.path import join
 from pathlib import Path
 from re import MULTILINE, compile as re_compile
-from subprocess import CalledProcessError, run
+from subprocess import run
 from sys import exit as sys_exit, path as sys_path
 from time import sleep
 from traceback import format_exc
 from typing import Dict, Optional, Set, Tuple
 from uuid import uuid4
 from json import dumps, loads
-from shutil import copy, copytree, rmtree
+from shutil import copytree, rmtree
 from tarfile import TarError, open as tar_open
 from zipfile import BadZipFile, ZipFile
 
@@ -34,10 +34,10 @@ from magic import Magic
 from requests import get, head
 from requests.exceptions import ConnectionError, Timeout
 
-from common_utils import bytes_hash, safe_tar_extractall, safe_zip_extractall  # type: ignore
+from common_utils import bytes_hash, file_hash, safe_tar_extractall, safe_zip_extractall  # type: ignore
 from cache_restore import StagedDirectory  # type: ignore
 from logger import getLogger  # type: ignore
-from jobs import Job  # type: ignore
+from jobs import Job, cache_publication_lock  # type: ignore
 
 PLUGIN_NAME_RX = re_compile(r"^# Plugin name: (?P<name>.+)$", MULTILINE)
 PLUGIN_VERSION_RX = re_compile(r"^# Plugin version: (?P<version>.+)$", MULTILINE)
@@ -128,8 +128,8 @@ def request_with_retry(request_fn, *args, max_retries: int = 4, **kwargs):
 #
 # Emptiness is deliberately NOT the signal (that is `should_keep_previous_cache`'s job, and it only
 # ever fires when NOTHING resolved): a run can resolve every URL and still download none of them,
-# and conversely a plugin the operator removed or mistyped is a registry miss, not a failure, and
-# must be allowed to disappear.
+# and conversely an operator can deliberately remove the last plugin. A registry miss
+# for a plugin still requested must never be treated as that removal.
 plugin_failures = False
 
 
@@ -149,32 +149,78 @@ def should_keep_previous_cache(service_plugins: Dict[str, Set[str]], crs_plugins
 
     Covers the brief's own CI-red scenario: a registry/version LOOKUP failing for every
     configured plugin, so `service_plugins` never gets touched at all and stays every-value-empty
-    from its `{service: set() for service in services}` initialisation. It does NOT cover every
-    plugin's ARCHIVE download then failing after a successful lookup: `service_plugins[service] =
-    plugins` (pre-existing, in the registry-resolution branch, well above the "Loop on plugins"
-    section this function's caller runs after) aliases the RESOLVED URL SET into this same dict
-    the moment a lookup succeeds -- so `any(service_plugins.values())` is already True from that
-    alone, before a single byte is downloaded. A lookup-success-then-every-download-fails run
-    therefore still wipes CRS_PLUGINS_DIR. Out of scope for this bugfix (the brief's failure mode
-    is the lookup, not the download) when this docstring was written -- ``plugin_failures``, ported
-    from dev ``a92cc3187``, is what covers it now.
+    from its `{service: set() for service in services_plugins}` initialisation. It only ever receives the
+    ids of installed plugins, so a run whose lookups succeed and whose downloads all fail is
+    covered too -- as it is by ``plugin_failures``, ported from dev ``a92cc3187``.
     """
     if plugin_failures:
         return True
+
+    if not service_plugins:  # No eligible selection, as opposed to a selection with no successful downloads.
+        return False
 
     any_installed_this_run = any(service_plugins.values())
     had_existing_plugins = crs_plugins_dir.is_dir() and any(crs_plugins_dir.iterdir())
     return not any_installed_this_run and had_existing_plugins
 
 
+def read_manifest() -> Optional[Dict[str, list]]:
+    """The stored manifest, ``{}`` without one, ``None`` when its content is not a manifest. A failed read raises."""
+    stored = JOB.get_cache("crs-plugins.json")
+    if stored is None:
+        # get_cache also answers None for a row it could not reassemble.
+        if JOB.get_cache("crs-plugins.json", with_info=True, with_data=False):
+            raise RuntimeError("Could not read crs-plugins.json from cache")
+        return {}
+    if not isinstance(stored, bytes):
+        raise RuntimeError("Expected bytes for crs-plugins.json")
+    try:
+        manifest = loads(stored)
+    except ValueError:
+        return None
+    if not isinstance(manifest, dict) or any(
+        not isinstance(entries, list) or not all(isinstance(entry, str) for entry in entries) for entries in manifest.values()
+    ):
+        return None
+    return manifest
+
+
+def drop_manifest_urls() -> None:
+    """Leave no URL in a stored `crs-plugins.json`: the templates only read the plugin ids.
+
+    Called before every early exit, because those runs publish nothing. The ids do not change, so
+    neither does the render, and the fingerprint `swap_and_cache_plugins` compares already matches.
+    """
+    manifest = read_manifest()
+    if manifest is None:
+        LOGGER.warning("Invalid crs-plugins.json in cache, it will be replaced once every requested plugin is installed")
+        return
+    ids = {service: [entry for entry in entries if not entry.startswith(("http://", "https://"))] for service, entries in manifest.items()}
+    if ids != manifest:
+        cached, err = JOB.cache_file("crs-plugins.json", dumps(ids, indent=2).encode())
+        if not cached:
+            raise RuntimeError(f"Failed to cache crs-plugins.json : {err}")
+
+
+def plugin_files(root: Path) -> Dict[Path, str]:
+    """Compare names and contents, ignoring tar headers and timestamps from older jobs."""
+    files = {}
+    if root.exists():
+        for path in root.iterdir():
+            if path.is_symlink():
+                raise ValueError("Unexpected link in CRS plugin cache")
+            if path.is_dir():
+                files.update({path.name / name: digest for name, digest in plugin_files(path).items()})
+            else:
+                files[Path(path.name)] = file_hash(path)
+    return files
+
+
 def swap_and_cache_plugins(service_plugins: Dict[str, Set[str]], plugin_failures: bool = False) -> bool:
     """Publish this run's downloaded plugin set (or keep the previous one, see
     ``should_keep_previous_cache``) and push it to the job cache. Returns ``render_changed``.
 
-    A top-level function, not inlined in the script body: ``tests/unit/jobs/test_render_time_reflag.py``
-    lifts the ``plugins_json = dumps(`` .. ``if not cached:`` span verbatim from this file's own
-    source and dedents it by exactly one level, so that span must stay at a single indentation
-    level -- it cannot live inside an ``if``/``else`` in the script body.
+    A changed file needs a push. A changed include path or plugin mapping also needs a render.
     """
     global status
 
@@ -195,34 +241,39 @@ def swap_and_cache_plugins(service_plugins: Dict[str, Set[str]], plugin_failures
     # partial plugin set -- and the rendered configuration is the intersection of that directory
     # and crs-plugins.json, so the missing plugins simply stopped being enforced. The journal the
     # publication leaves behind is what `Job.restore_cache` rolls back on the next start.
-    with StagedDirectory(CRS_PLUGINS_DIR) as staged:
-        if NEW_PLUGINS_DIR.is_dir():
-            copytree(NEW_PLUGINS_DIR, staged.path, dirs_exist_ok=True)
-        staged.publish()
-        staged.commit()
-
     # sorted(), not list(): the template emits one include per entry in the order this mapping gives,
     # so an unordered set would reshuffle the CRS plugin includes on every run and make the change
     # test below fire every day for nothing.
-    plugins_json = dumps({service: sorted(plugins) for service, plugins in service_plugins.items()}, indent=2).encode()
+    manifest = {service: sorted(plugins) for service, plugins in service_plugins.items() if plugins}
+    with cache_publication_lock(LOGGER), StagedDirectory(CRS_PLUGINS_DIR, JOB.job_path / "crs-plugins.json") as staged:
+        copytree(NEW_PLUGINS_DIR, staged.path, dirs_exist_ok=True)
+        previous = read_manifest()
+        old_files = plugin_files(CRS_PLUGINS_DIR)
+        new_files = plugin_files(staged.path)
+        # An invalid previous manifest says nothing about what was rendered: publish and render again.
+        render_changed = previous is None or manifest != {service: ids for service, ids in previous.items() if ids} or old_files.keys() != new_files.keys()
+        if not render_changed and old_files == new_files:
+            return False
 
-    # This mapping is the render input: an already-installed plugin id keeps its extracted directory
-    # untouched (the `copytree()` below), so the plugin files can only change when an id does, and an id
-    # carries its version. Read the previous fingerprint BEFORE cache_file overwrites it.
-    render_changed = bytes_hash(plugins_json) != JOB.cache_hash("crs-plugins.json")
-
-    cached, err = JOB.cache_file("crs-plugins.json", plugins_json)
-    if not cached:
-        LOGGER.error(f"Failed to cache crs-plugins.json :\n{err}")
-        status = 2
-
-    cached, err = JOB.cache_dir(CRS_PLUGINS_DIR)
-    if not cached:
-        LOGGER.error(f"Error while saving Core Rule Set (CRS) plugins data to db cache: {err}")
-        status = 2
-    else:
-        LOGGER.info("Successfully saved Core Rule Set (CRS) plugins data to db cache.")
-
+        plugins_json = dumps(manifest, indent=2).encode()
+        archive = BytesIO()
+        with tar_open(fileobj=archive, mode="w:gz") as tar:
+            tar.add(staged.path, arcname=".")
+        entries = [
+            {"job_name": JOB.job_name, "service_id": "", "file_name": name, "data": data, "checksum": bytes_hash(data)}
+            for name, data in (("crs-plugins.json", plugins_json), (f"folder:{CRS_PLUGINS_DIR}.tgz", archive.getvalue()))
+        ]
+        staged.publish(plugins_json)
+        assert JOB.db is not None
+        err = JOB.db.upsert_job_caches(entries)
+        if err:
+            raise RuntimeError(f"Error saving Core Rule Set (CRS) plugin cache: {err}")
+        try:
+            staged.commit()
+        except OSError as e:
+            # The database and live tree already agree. Cleanup can be retried during recovery.
+            LOGGER.warning(f"CRS plugins committed, but publication cleanup failed: {e}")
+        status = 1
     return render_changed
 
 
@@ -280,54 +331,24 @@ try:
         # failure as a success. A failure must do neither.
         sys_exit(2)
 
-    # * Check if we're using a version of the Core Rule Set (CRS) compatible with plugins
-    use_right_crs_version = False
-    use_modsecurity_crs_plugins = False
-
-    services = getenv("SERVER_NAME", "www.example.com").strip()
-
-    if not services:
-        LOGGER.warning("No services found, exiting...")
-        sys_exit(0)
-
-    services = services.split()
-    if getenv("MULTISITE", "no") != "yes":
-        services = services[:1]
-    services_plugins = {}
-
-    if getenv("MULTISITE", "no") == "yes":
-        for first_server in services:
-            if getenv(f"{first_server}_MODSECURITY_CRS_VERSION", "4") != "3":
-                use_right_crs_version = True
-
-            if getenv(f"{first_server}_USE_MODSECURITY_CRS_PLUGINS", "yes") == "yes":
-                use_modsecurity_crs_plugins = True
-
-            service_plugins = getenv(f"{first_server}_MODSECURITY_CRS_PLUGINS", "").strip()
-            if service_plugins:
-                services_plugins[first_server] = set(service_plugins.split())
-    else:
-        if getenv("MODSECURITY_CRS_VERSION", "4") != "3":
-            use_right_crs_version = True
-
-        if getenv("USE_MODSECURITY_CRS_PLUGINS", "yes") == "yes":
-            use_modsecurity_crs_plugins = True
-
-        plugins = getenv("MODSECURITY_CRS_PLUGINS", "").strip()
-        if plugins:
-            services_plugins[services[0]] = set(plugins.split())
-
-    if not use_modsecurity_crs_plugins:
-        LOGGER.info("Core Rule Set (CRS) plugins are disabled, skipping download...")
-        sys_exit(0)
-    elif not services_plugins:
-        LOGGER.info("No Core Rule Set (CRS) plugins found, skipping download...")
-        sys_exit(0)
-    elif not use_right_crs_version:
-        LOGGER.warning("No service is using a compatible Core Rule Set (CRS) version with the plugins (4), skipping download...")
-        sys_exit(0)
-
     JOB = Job(LOGGER, __file__)
+    if JOB.db is None or not JOB.restore_ok:
+        raise RuntimeError("Cannot update CRS plugins after an unsuccessful cache restore")
+    drop_manifest_urls()
+
+    # * Check if we're using a version of the Core Rule Set (CRS) compatible with plugins
+    multisite = getenv("MULTISITE", "no") == "yes"
+    services = getenv("SERVER_NAME", "www.example.com").split()
+    services_plugins = {}
+    if not multisite:
+        services = services[:1]
+    for service in services:
+        prefix = f"{service}_" if multisite else ""
+        if getenv(f"{prefix}MODSECURITY_CRS_VERSION", "4") == "3" or getenv(f"{prefix}USE_MODSECURITY_CRS_PLUGINS", "yes") != "yes":
+            continue
+        plugins = getenv(f"{prefix}MODSECURITY_CRS_PLUGINS", "").split()
+        if plugins:
+            services_plugins[service] = set(plugins)
 
     # Discard any staging tree left by an interrupted run, exactly as the end of this job does
     # (the two rmtree calls at the bottom). Both cleanups only run on a clean exit, so a killed
@@ -341,12 +362,13 @@ try:
     # anything discarded here is rebuilt from the fresh download -- including a plugin that a
     # previous run had MOVED out of CRS_PLUGINS_DIR into staging.
     rmtree(NEW_PLUGINS_DIR, ignore_errors=True)
+    NEW_PLUGINS_DIR.mkdir(parents=True)
 
     downloaded_plugins: Dict[str, Set[str]] = {}
-    service_plugins: Dict[str, Set[str]] = {service: set() for service in services}
+    service_plugins: Dict[str, Set[str]] = {service: set() for service in services_plugins}
 
     # If there is at least one plugin that isn't an url, we need to check the registry
-    if any(not plugin.startswith("http") for plugins in services_plugins.values() for plugin in plugins):
+    if any(not plugin.startswith(("http://", "https://")) for plugins in services_plugins.values() for plugin in plugins):
         LOGGER.info("One of the Core Rule Set (CRS) plugins is not an URL, checking the registry...")
 
         plugin_registry = JOB.get_cache("plugin_registry.json", with_info=True, with_data=True)
@@ -356,7 +378,7 @@ try:
 
             if up_to_date:
                 try:
-                    plugin_registry = loads(plugin_registry.get("data"))
+                    plugin_registry = loads(plugin_registry["data"])
                 except BaseException as e:
                     LOGGER.debug(format_exc())
                     LOGGER.error(f"Failed to load the plugin registry data from cache: \n{e}")
@@ -422,7 +444,7 @@ try:
         # LOGGER.debug(f"Plugin registry:\n{plugin_registry}")
 
         download_url_cache = {}
-        for service, plugins in services_plugins.items():
+        for plugins in services_plugins.values():
             for plugin in plugins.copy():
                 if plugin.startswith(("http://", "https://")):
                     continue
@@ -437,15 +459,18 @@ try:
                 plugin_name = plugin_split[0].lower()
 
                 if plugin_name not in plugin_registry:
+                    plugin_failures = True
                     LOGGER.error(f"Plugin {plugin_name} not found in the registry, ignoring...")
                     continue
 
                 plugin_data = plugin_registry[plugin_name]
 
                 if "repository" not in plugin_data:
+                    plugin_failures = True
                     LOGGER.error(f"Plugin {plugin_name} is missing a Repository URL in the registry, ignoring...")
                     continue
                 elif "private" in plugin_data.get("status", ""):
+                    plugin_failures = True
                     LOGGER.error(f"Plugin {plugin_name} is private, ignoring...")
                     continue
 
@@ -479,6 +504,7 @@ try:
                         status = 2
                         continue
                     if not success:
+                        plugin_failures = True
                         LOGGER.error(f"Failed to get the download URL for plugin {plugin_name} (version: {plugin_version}): {url}")
                         continue
                     if plugin_data.get("status", "") != "tested":
@@ -500,6 +526,7 @@ try:
                     status = 2
                     continue
                 if not success:
+                    plugin_failures = True
                     LOGGER.error(f"Failed to get the download URL for plugin {plugin_name}: {url}")
                     continue
                 if plugin_data.get("status", "") != "tested":
@@ -510,8 +537,6 @@ try:
                 LOGGER.debug(f"Plugin {plugin_name} corresponds to URL {url}")
                 plugins.add(url)
                 download_url_cache[cache_key] = url
-
-                service_plugins[service] = plugins
 
         LOGGER.debug(f"Service plugins:\n{service_plugins}")
 
@@ -615,8 +640,7 @@ try:
                     status = 2
                     continue
 
-            plugin_name = ""
-            plugin_id = ""
+            archive_plugins = set()
 
             # Check if the plugins are valid, if they are already installed and if they need to be updated
             for plugin_config in list(temp_dir.rglob("**/*-config.conf")):
@@ -637,66 +661,50 @@ try:
                     # Check if the plugin has a version
                     plugin_version_match = PLUGIN_VERSION_RX.search(plugin_config_content)
                     if not plugin_version_match:
+                        plugin_failures = True
                         LOGGER.warning(f"CRS plugin {plugin_name} is missing a version, skipping...")
                         continue
                     plugin_version = plugin_version_match.group("version")
 
                     LOGGER.debug(f"Checking plugin {plugin_name} (version: {plugin_version})...")
 
+                    if any(part in (".", "..") or "/" in part or "\\" in part for part in (plugin_name, plugin_version)):
+                        raise ValueError("Invalid CRS plugin name or version")
                     plugin_id = f"{plugin_name}-{plugin_version}"
 
                     if NEW_PLUGINS_DIR.joinpath(plugin_id).is_dir():
                         LOGGER.debug(f"CRS plugin {plugin_name} (version: {plugin_version}) has already been extracted earlier, skipping...")
-                        installed_plugins.add(plugin_id)
-                        continue
-                    elif CRS_PLUGINS_DIR.joinpath(plugin_id, plugin_config.name).is_file():
-                        LOGGER.info(f"CRS plugin {plugin_name} (version: {plugin_version}) is already installed, we don't need to install it")
-                        # copytree, not move: CRS_PLUGINS_DIR has to stay COMPLETE until the swap,
-                        # or the `plugin_failures` guard keeps a set this loop has already
-                        # half-emptied -- "keep the previous plugin set" would then still lose every
-                        # plugin that was reused before the failure.
-                        copytree(CRS_PLUGINS_DIR.joinpath(plugin_id), NEW_PLUGINS_DIR.joinpath(plugin_id))
-                        installed_plugins.add(plugin_id)
+                        archive_plugins.add(plugin_id)
                         continue
 
-                    NEW_PLUGINS_DIR.joinpath(plugin_id).mkdir(parents=True, exist_ok=True)
-                    for plugin_file in plugin_config.parent.glob("*"):
-                        if plugin_file.is_dir():
-                            copytree(plugin_file, NEW_PLUGINS_DIR.joinpath(plugin_id))
-                            continue
-                        copy(plugin_file, NEW_PLUGINS_DIR.joinpath(plugin_id))
-
+                    # copytree, not move: CRS_PLUGINS_DIR has to stay COMPLETE until the swap,
+                    # or the failure guard keeps a set this loop has already half-emptied.
+                    # Patch the fresh download once, even when its version did not change.
+                    destination = NEW_PLUGINS_DIR.joinpath(plugin_id)
+                    copytree(plugin_config.parent, destination)
+                    # * Patch the rules so we can extract the rule IDs when matching
+                    run(
+                        [PATCH_SCRIPT.as_posix(), destination.as_posix()],
+                        check=True,
+                        env={"PATH": getenv("PATH", ""), "PYTHONPATH": getenv("PYTHONPATH", "")},
+                    )
+                    archive_plugins.add(plugin_id)
                     LOGGER.info(f"CRS plugin {plugin_name} (version: {plugin_version}) has been installed")
-                    installed_plugins.add(plugin_id)
                 except BaseException as e:
                     LOGGER.debug(format_exc())
                     LOGGER.error(f"Exception while checking plugin {plugin_config} :\n{e}")
+                    plugin_failures = True
                     status = 2
                     continue
 
-            # * Patch the rules so we can extract the rule IDs when matching
-            try:
-                LOGGER.info(f"Patching Core Rule Set (CRS) plugin {plugin_name}...")
-                result = run(
-                    [PATCH_SCRIPT.as_posix(), NEW_PLUGINS_DIR.joinpath(plugin_id).as_posix()],
-                    check=True,
-                    env={"PATH": getenv("PATH", ""), "PYTHONPATH": getenv("PYTHONPATH", "")},
-                )
-            except CalledProcessError as e:
-                LOGGER.debug(format_exc())
-                LOGGER.error(f"Failed to patch Core Rule Set (CRS) plugin {plugin_name}: {e}")
-                sys_exit(2)
-
-            LOGGER.info(f"Successfully patched Core Rule Set (CRS) plugin {plugin_name}.")
-
-            downloaded_plugins[crs_plugin] = installed_plugins.copy()
+            if not archive_plugins:
+                plugin_failures = True
+            downloaded_plugins[crs_plugin] = archive_plugins
+            installed_plugins.update(archive_plugins)
 
         service_plugins[service].update(installed_plugins)
 
     render_changed = swap_and_cache_plugins(service_plugins, plugin_failures)
-
-    if status == 0:
-        status = 1
 
     # A new plugin set needs a RE-RENDER, not just a push. The include lines are baked in at render
     # time: confs/server-http/modsecurity-rules.conf.modsec:136-158 and :212-226 walk crs-plugins.json

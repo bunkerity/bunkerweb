@@ -55,22 +55,15 @@ def test_the_end_of_run_cleanup_is_still_there():
 # already-installed plugin out of CRS_PLUGINS_DIR into the staging tree, so by the time a later
 # plugin failed, the set being "kept" had already lost every plugin the loop had reused. Like the
 # purge above, this is a statement in the script body, so the reachable property is the source.
-REUSE_BRANCH = "elif CRS_PLUGINS_DIR.joinpath(plugin_id, plugin_config.name).is_file():"
-
-
-def test_an_already_installed_plugin_is_copied_out_of_the_live_tree_not_moved():
-    assert REUSE_BRANCH in SOURCE, "the reuse branch moved -- this test is measuring nothing"
-
-    branch = SOURCE.index(REUSE_BRANCH)
-    body = SOURCE[branch : SOURCE.index("NEW_PLUGINS_DIR.joinpath(plugin_id).mkdir(", branch)]  # noqa: E203
-
-    assert "copytree(CRS_PLUGINS_DIR.joinpath(plugin_id)" in body
-    assert "move(" not in body, "moving out of CRS_PLUGINS_DIR empties the set the failure guard keeps"
+def test_the_staging_copy_comes_from_the_download_and_leaves_the_live_tree_intact():
+    assert "copytree(plugin_config.parent, destination)" in SOURCE
+    assert "copytree(CRS_PLUGINS_DIR" not in SOURCE, "reusing the installed copy hides same-version file changes"
+    assert "rmtree(CRS_PLUGINS_DIR," not in SOURCE
 
 
 def test_the_job_can_no_longer_move_anything_at_all():
     """`shutil.move` has no remaining caller, and dropping the import is what keeps it that way:
     a re-introduced `move(...)` NameErrors instead of quietly emptying the live tree again.
     (A substring scan for `move(` cannot do this job -- `plugins.remove(plugin)` contains it.)"""
-    assert "from shutil import copy, copytree, rmtree" in SOURCE
+    assert "from shutil import copytree, rmtree" in SOURCE
     assert not search(r"\bmove\(", SOURCE)

@@ -17,7 +17,7 @@ from crs_plugins_job_source import load_job_helpers
 
 
 @pytest.fixture
-def swap(tmp_path):
+def swap(tmp_path, monkeypatch):
     """`swap_and_cache_plugins` wired to temporary directories, with a live previous plugin set."""
     namespace = load_job_helpers()
     previous = tmp_path / "crs"
@@ -28,9 +28,10 @@ def swap(tmp_path):
     (staging / "plugin-b-1.0" / "plugin.conf").write_text("SecRule fresh\n")
 
     job = MagicMock()
-    job.cache_hash.return_value = b""
-    job.cache_file.return_value = (True, "")
-    job.cache_dir.return_value = (True, "")
+    monkeypatch.setattr("jobs.CACHE_PATH", tmp_path)
+    job.job_path = tmp_path
+    job.get_cache.return_value = None
+    job.db.upsert_job_caches.return_value = ""
 
     namespace["CRS_PLUGINS_DIR"] = previous
     namespace["NEW_PLUGINS_DIR"] = staging
@@ -54,6 +55,7 @@ def test_an_interrupted_copy_leaves_the_previous_plugin_set_in_place(swap):
     assert (previous / "plugin-a-1.0" / "plugin.conf").read_text() == "SecRule previous\n", "an interrupted publication destroyed the live plugin set"
     job.cache_file.assert_not_called()
     job.cache_dir.assert_not_called()
+    job.db.upsert_job_caches.assert_not_called()
 
 
 def test_a_completed_publication_leaves_no_staging_artifact(swap):
