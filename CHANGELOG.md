@@ -9,6 +9,7 @@
 - [SECURITY] `core`: a setting value that fails its regex is no longer written to the logs.
 - [SECURITY] `country`: with `WHITELIST_COUNTRY` set, a request whose country lookup fails is denied instead of allowed.
 - [SECURITY] `crowdsec`: AppSec inspects the body of HTTP/2 and HTTP/3 requests sent without `Content-Length`.
+- [SECURITY] `docker`: update Alpine `busybox` to 1.37.0-r35 and `sqlite` to 3.54.1-r1, fixing CVE-2026-119586, CVE-2026-124747, CVE-2026-38754 and three lower-severity busybox CVEs.
 - [SECURITY] `headers`: `COOKIE_AUTO_SECURE_FLAG` adds `Secure` to cookies that only mention "secure" in their name, value, Path or Domain.
 - [SECURITY] `installer`: a Docker upgrade backs up into a private `mktemp` directory, and `--backup-dir` must be a real directory you own.
 - [SECURITY] `letsencrypt`: ACME passthrough accepts only exact, query-free HTTP-01 token requests.
