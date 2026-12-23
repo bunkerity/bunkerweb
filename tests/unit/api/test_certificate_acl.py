@@ -26,6 +26,12 @@ def test_certificate_acl_mapping():
     assert resolve("/certificates/cert-1/revoke", "POST") == ("certificates", "certificate_revoke")
 
 
+def test_detaching_from_a_service_named_like_an_action_asks_to_assign():
+    resolve = _load_resolvers()["_resolve_resource_and_perm"]
+    for service in ("renew", "renew-due", "revoke"):
+        assert resolve(f"/certificates/cert-1/attachments/{service}", "DELETE") == ("certificates", "certificate_assign")
+
+
 def test_provider_certificate_acl_mapping():
     namespace = _load_resolvers()
     resolve = namespace["_resolve_resource_and_perm"]

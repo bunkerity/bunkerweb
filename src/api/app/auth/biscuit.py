@@ -379,12 +379,13 @@ def _resolve_certificates(path_normalized: str, method_u: str) -> tuple[Optional
     action = parts[-1] if len(parts) > 1 else ""
     if method_u in {"GET", "OPTIONS"}:
         return rtype, "certificate_download" if action == "download" else "certificate_read"
+    # Before the actions below: the last segment of a detach is a service id, which may be "renew" or "revoke".
+    if "attachments" in parts:
+        return rtype, "certificate_assign"
     if action in {"renew", "renew-due"}:
         return rtype, "certificate_renew"
     if action == "revoke":
         return rtype, "certificate_revoke"
-    if "attachments" in parts:
-        return rtype, "certificate_assign"
     if method_u == "POST" and (len(parts) == 1 or action == "upload"):
         return rtype, "certificate_create"
     if method_u in {"PUT", "PATCH"}:
