@@ -1,0 +1,99 @@
+src/common/core/whitelist/whitelist.lua
+  s_11e05517dcdf72::t_d014aeee3f061c 29-31,41,43-50,52-58,133-134,356,358-361
+src/common/core/blacklist/blacklist.lua
+  s_546ccddb8d09c5::t_e3554a37dd1219 3,36,283,293
+src/common/core/bunkernet/bunkernet.lua
+  s_c64e6cec037c02::t_c4c1789c4df65c 231-236,238-246,250,272,275-283
+src/common/core/antibot/antibot.lua
+  s_bf734b00afc5bb::t_706bd86647d3fe 53-54,511,1608-1610,1612,1614,1617,1621
+  s_bf734b00afc5bb::t_ac8c6fdafd4549 462-469,488,1611,1613
+tests/unit/common/test_header_rules_plugins_lua.py
+  s_0ba19f7f54317f::t_e81521c7b539ec 29,34,154
+tests/unit/common/test_antibot_request_coverage_lua.py
+  s_bf734b00afc5bb::t_3d469bc1b2ddaa 873-876,883-904,906-909,911-912
+  s_bf734b00afc5bb::t_2b83abe10fab87 877-882,905,910
+tests/unit/common/test_whitelist_coverage_lua.py
+  s_11e05517dcdf72::t_4a608b8e63392c 222-246
+  s_11e05517dcdf72::t_6dca83bbf6bcd2 202-221
+.github/workflows/unit-tests.yml
+  s_546ccddb8d09c5::t_451e0931c5fa35 121
+tests/unit/common/test_request_lists_lua.py
+  s_0ba19f7f54317f::t_d35272f458ccea 1-59
+  s_0ba19f7f54317f::t_5ea8caf23efa63 60-83
+src/bw/lua/bunkerweb/requestlists.lua
+  s_0ba19f7f54317f::t_274b2b64b22c13 1-6,8,10,17-20,22-28,31,39-40,42,46-50
+  s_546ccddb8d09c5::t_e097a2cc267d74 7,9,11-16,29-30,32-38,41,43-45
+  s_0ba19f7f54317f::t_e81521c7b539ec 21
+src/common/core/greylist/greylist.lua
+  s_0ba19f7f54317f::t_96b898143a6eb9 224
+  s_0ba19f7f54317f::t_274b2b64b22c13 3,36
+tests/unit/common/test_blacklist_list_reuse_luajit.py
+  s_546ccddb8d09c5::t_648d8eeeb50816 15,27,35-40,60,110-148
+  s_84438fb0c9fbbc::t_a858f1136dc53d 149-150
+tests/unit/common/_lua_state_helpers.py
+  s_0ba19f7f54317f::t_e81521c7b539ec 40-41,43
+tests/unit/test_lua_rdns_skip_empty.lua
+  s_546ccddb8d09c5::t_451e0931c5fa35 3,104-107
+tests/unit/common/test_bunkernet_coverage_lua.py
+  s_c64e6cec037c02::t_3c735ec7b0006f 178,181-182,215,232-234,236,244
+  s_c64e6cec037c02::t_eef590ca0f42c8 27-42,183-205
+src/common/core/dnsbl/dnsbl.lua
+  s_0ba19f7f54317f::t_274b2b64b22c13 3,193-194
+  s_0ba19f7f54317f::t_dd164361cf7a3e 52-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f061d971e468fac9d1e39b2afafd623433e24501",
+  "prompts": {},
+  "sessions": {
+    "s_0ba19f7f54317f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27b5b-c970-76a3-836b-ba6d210fc1c9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_11e05517dcdf72": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27b00-9ec4-7a72-be07-c8afe526625c",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_546ccddb8d09c5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27e17-e140-7f53-9596-b4637eb2b795",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_84438fb0c9fbbc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ba3107d9-04da-4e03-a054-bc53f1a7301f",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_bf734b00afc5bb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27b62-fc43-7b31-b003-791eaf890b92",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_c64e6cec037c02": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27b28-e186-7bb3-b7e9-dc25a30e3197",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
