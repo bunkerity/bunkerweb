@@ -57,6 +57,7 @@ def push_configs(tmp_path, monkeypatch):
     module = _load_definitions()
     module.CUSTOM_CONFIGS_PATH = tmp_path.joinpath("configs")
     monkeypatch.setattr(custom_configs_drift, "PROJECTION_STATE_PATH", tmp_path.joinpath("projection.json"))
+    monkeypatch.setattr(module, "CONFIRMED_SET_PATH", tmp_path.joinpath("state", "accepted"))  # `replaced-configs` goes beside it
     instance_state.take_refusal()  # nothing left over from another test
     yield module
     instance_state.take_refusal()

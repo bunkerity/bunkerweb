@@ -1180,7 +1180,7 @@ Pour activer systemd-resolved comme résolveur DNS dans BunkerWeb, définissez l
 
 Pour personnaliser et ajouter des configurations personnalisées à BunkerWeb, vous pouvez profiter de sa base NGINX. Des configurations NGINX personnalisées peuvent être ajoutées dans différents contextes NGINX, y compris des configurations pour le pare-feu d'applications Web (WAF) ModSecurity, qui est un composant central de BunkerWeb. Vous trouverez plus de détails sur les configurations de ModSecurity [ici](features.md#custom-configurations).
 
-`CUSTOM_CONFIGS_DRIFT` contrôle ce qui se passe lorsqu’un fichier `.conf` projeté est modifié en dehors de BunkerWeb. La politique par défaut `overwrite` journalise l’écart et restaure le contenu issu de la base de données ; choisissez `refuse` pour laisser la modification en attente jusqu’à sa résolution.
+`CUSTOM_CONFIGS_DRIFT` contrôle ce qui se passe lorsqu’un fichier `.conf` projeté est modifié en dehors de BunkerWeb. La politique par défaut `overwrite` journalise l’écart et restaure le contenu issu de la base de données ; choisissez `refuse` pour laisser la modification en attente jusqu’à sa résolution. Lorsque la tâche qui envoie la configuration aux instances (`push-configs`) écrase ou supprime un fichier ajouté ou modifié dans le dossier, elle le conserve d’abord sous `/var/lib/bunkerweb/replaced-configs/<time>/` (les cinq dernières exécutions sont conservées). Une modification n’est pas reconnue, ni conservée, lorsque le scheduler venait d’échouer à écrire ce même fichier.
 
 | Politique | Effet |
 | --- | --- |

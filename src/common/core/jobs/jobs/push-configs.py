@@ -12,17 +12,17 @@ from errno import EINVAL
 from hashlib import sha256
 from io import BytesIO
 from json import dumps, loads
-from os import close as os_close, environ, getenv, sep
+from os import close as os_close, environ, getenv, link as os_link, sep
 from os.path import join
 from pathlib import Path
-from shutil import copytree, move, rmtree
+from shutil import copy2, copytree, move, rmtree
 from stat import S_IRGRP, S_IRUSR, S_IWUSR, S_IXGRP, S_IXUSR
 from subprocess import DEVNULL, STDOUT, run as subprocess_run
 from sys import exit as sys_exit, path as sys_path
 from tarfile import open as tar_open
 from tempfile import TemporaryDirectory, mkdtemp
 from traceback import format_exc
-from typing import Optional
+from typing import Optional, Tuple
 from uuid import uuid4
 
 for deps_path in [join(sep, "usr", "share", "bunkerweb", *paths) for paths in (("deps", "python"), ("utils",), ("api",), ("db",), ("gen",))]:
@@ -42,6 +42,7 @@ from custom_configs_drift import (  # type: ignore
     DRIFT_SETTING,
     custom_config_path,
     get_drift_policy,
+    is_as_written,
     log_drift,
     log_refusal,
     parked_files,
@@ -310,6 +311,53 @@ def _describe_config(config: dict) -> str:
     return f"{config.get('type')!r} configuration {config.get('name')!r}" + (f" of service {service!r}" if service else "")
 
 
+def _keep_replaced(wanted: dict, parked: set, previous: Optional[dict]) -> Tuple[Optional[Path], list]:
+    """Keep the files about to be overwritten or removed that hold neither what the last projection recorded nor what is about
+    to be written, under `replaced-configs/<time>/`. Returns that folder (None when there is nothing to keep) and the
+    ``(file, target)`` pairs that could be neither linked nor copied: the caller moves them where it would have removed them."""
+    folder = CONFIRMED_SET_PATH.parent.joinpath("replaced-configs")
+    run = folder.joinpath(datetime.now().strftime("%Y%m%dT%H%M%S%f"))
+    kept, moves = [], []
+    try:
+        found = {path for sub in CUSTOM_CONFIGS_PATH.iterdir() if sub.is_dir() and not sub.is_symlink() for path in sub.rglob("*")}
+        for file in sorted((found | wanted.keys()) - parked):
+            if not file.is_symlink():
+                if not file.exists() or file.is_dir():
+                    continue
+                if file.is_file():
+                    with suppress(OSError):  # unreadable: keep it
+                        if (file in wanted and file.read_bytes() == (wanted[file]["data"] or b"")) or is_as_written(CUSTOM_CONFIGS_PATH, file, previous):
+                            continue
+            name = file.relative_to(CUSTOM_CONFIGS_PATH)
+            target = run / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            folder.chmod(0o750)
+            with suppress(FileNotFoundError):
+                # A link or a copy leaves the folder as it is until the write. A file that allows neither is another user's unreadable one.
+                try:
+                    os_link(file, target, follow_symlinks=False)
+                except OSError:
+                    try:
+                        copy2(file, target, follow_symlinks=False)
+                    except OSError:
+                        # Also below a folder that a wanted file replaces: the write comes before the move.
+                        if file in wanted or not wanted.keys().isdisjoint(file.parents):
+                            raise
+                        moves.append((file, target))
+                kept.append(name.as_posix())
+    except Exception as e:
+        LOGGER.error(f"Failed to keep a copy of a custom configuration file in {run}: {e}")
+        _refuse(
+            "Not pushing: a custom configuration file that is about to be replaced or removed could not be kept aside. "
+            f"Nothing was written or sent; the next dispatch pushes again ({instance_state.row_cause(e)})"
+        )
+    if not kept:
+        return None, moves
+    more = f" and {len(kept) - 10} more ({len(kept)} files)" if len(kept) > 10 else ""
+    LOGGER.warning(f"Files of {CUSTOM_CONFIGS_PATH} that the database replaces or removes are kept in {run}: {', '.join(kept[:10])}{more}")
+    return run, moves
+
+
 def _materialize_custom_configs(db: Database) -> bool:
     LOGGER.info("Materializing custom configs from DB ...")
     CUSTOM_CONFIGS_PATH.mkdir(parents=True, exist_ok=True)
@@ -354,6 +402,7 @@ def _materialize_custom_configs(db: Database) -> bool:
     # An operator's file with a dot in its name is not in the database and stays.
     parked = parked_files(CUSTOM_CONFIGS_PATH, configs, previous)
     desired = set(wanted) | parked
+    aside, moves = _keep_replaced(wanted, parked, previous)
     for tmp_path, cc in wanted.items():
         try:
             tmp_path.parent.mkdir(parents=True, exist_ok=True)
@@ -373,6 +422,8 @@ def _materialize_custom_configs(db: Database) -> bool:
             )
 
     try:
+        for file, target in moves:
+            file.rename(target)
         for sub_dir in CUSTOM_CONFIGS_PATH.iterdir():
             if sub_dir.is_dir() and not sub_dir.is_symlink():
                 for entry in list(sub_dir.glob("*")):
@@ -387,6 +438,10 @@ def _materialize_custom_configs(db: Database) -> bool:
 
     # After the write, never before: the manifest must describe what is actually on disk.
     write_projection(CUSTOM_CONFIGS_PATH, skip=parked, configs=configs)
+    # Only after a complete round: a round that is refused and tried again prunes nothing.
+    if aside:
+        for old in sorted(aside.parent.iterdir())[:-5]:
+            rmtree(old, ignore_errors=True)
     return True
 
 

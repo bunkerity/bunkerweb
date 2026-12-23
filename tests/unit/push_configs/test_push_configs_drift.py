@@ -65,6 +65,8 @@ def push_configs(tmp_path, monkeypatch):
     # The manifest lives outside the projected folder in production (/var/lib/bunkerweb); point it
     # somewhere writable for the test.
     monkeypatch.setattr(custom_configs_drift, "PROJECTION_STATE_PATH", tmp_path.joinpath("projection.json"))
+    # Where the files a projection replaces are kept (`replaced-configs`, beside the state root).
+    monkeypatch.setattr(module, "CONFIRMED_SET_PATH", tmp_path.joinpath("state", "accepted"))
     return module
 
 

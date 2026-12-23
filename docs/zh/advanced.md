@@ -1180,7 +1180,7 @@ systemctl status systemd-resolved
 
 要自定义并向 BunkerWeb 添加自定义配置，您可以利用其 NGINX 基础。自定义 NGINX 配置可以添加到不同的 NGINX 上下文中，包括 ModSecurity Web 应用程序防火墙 (WAF) 的配置，这是 BunkerWeb 的核心组件。有关 ModSecurity 配置的更多详细信息，请参见[此处](features.md#custom-configurations)。
 
-`CUSTOM_CONFIGS_DRIFT` 控制投影的 `.conf` 文件在 BunkerWeb 外部发生变化时的处理方式。默认策略 `overwrite` 会记录漂移并恢复数据库中的内容；选择 `refuse` 可在问题解决前保留待处理的更改。
+`CUSTOM_CONFIGS_DRIFT` 控制投影的 `.conf` 文件在 BunkerWeb 外部发生变化时的处理方式。默认策略 `overwrite` 会记录漂移并恢复数据库中的内容；选择 `refuse` 可在问题解决前保留待处理的更改。当向实例发送配置的任务（`push-configs`）要覆盖或删除在该文件夹中新增或编辑过的文件时，会先将其保存到 `/var/lib/bunkerweb/replaced-configs/<time>/`（保留最近五次运行的副本）。如果调度器刚刚未能写入同一个文件，则无法识别该编辑，也不会保存副本。
 
 | 策略 | 效果 |
 | --- | --- |
