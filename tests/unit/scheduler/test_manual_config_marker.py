@@ -1,0 +1,356 @@
+"""A complete scan can withdraw the last manual row only on a managed volume."""
+
+import os
+from functools import partial
+from unittest.mock import Mock
+
+import pytest
+
+import cache_restore
+import custom_configs_drift
+from api_client import SchedulerApiClient
+from base_api_client import ApiClientError
+from fixtures.seed import add_custom_config_row, seed_minimal
+from test_scheduler_env_and_config_rescan import _MAIN_PATH, _check_configs_changes_source, scheduler_main  # noqa: F401
+
+
+@pytest.fixture
+def scan(scheduler_main, db, tmp_path, monkeypatch):  # noqa: F811
+    seed_minimal(db)
+    root = tmp_path / "configs"
+    root.mkdir()
+    monkeypatch.setattr(custom_configs_drift, "PROJECTION_STATE_PATH", tmp_path / "projection.json")
+    monkeypatch.setenv("CUSTOM_CONFIGS_DRIFT", "overwrite")
+
+    def put(path, *, json):
+        assert path == "/configs/bulk"
+        if error := db.save_custom_configs(**json):
+            raise ApiClientError(error, status_code=400)
+        return {"status": "success"}
+
+    client = SchedulerApiClient.__new__(SchedulerApiClient)
+    client.get_custom_configs = partial(db.get_custom_configs, with_drafts=True)
+    client._put = Mock(side_effect=put)
+    generate = partial(scheduler_main.generate_custom_configs, original_path=root)
+    namespace = vars(scheduler_main).copy()
+    namespace.update(API_CLIENT=client, CUSTOM_CONFIGS_PATH=root, generate_custom_configs=generate, LOGGER=Mock())
+    exec(compile(_check_configs_changes_source(), str(_MAIN_PATH), "exec"), namespace)  # noqa: S102
+    run = namespace["check_configs_changes"]
+    run.root = root
+    run.marker = root / ".bw-managed"
+    run.put = client._put
+    return run
+
+
+def test_fresh_empty_volume_marks_without_a_save(scan):
+    assert scan() is False
+    assert scan.marker.is_file()
+    scan.put.assert_not_called()
+
+
+def test_marker_lost_during_walk_cannot_authorize_deletion(scan, db, monkeypatch):
+    add_custom_config_row(db, name="only")
+    scan.marker.touch()
+    scandir = os.scandir
+
+    def unmark(path):
+        scan.marker.unlink(missing_ok=True)
+        return scandir(path)
+
+    monkeypatch.setattr(os, "scandir", unmark)
+    assert not scan(generate=False)
+    scan.put.assert_not_called()
+    assert db.get_custom_configs()[0]["name"] == "only"
+
+
+@pytest.mark.parametrize("linked", [False, True], ids=["linux", "volume"])
+def test_last_manual_deletion_survives_regeneration(scan, db, tmp_path, linked, monkeypatch):
+    if linked:
+        target = tmp_path / "data"
+        target.mkdir()
+        scan.root.rmdir()
+        scan.root.symlink_to(target, target_is_directory=True)
+        monkeypatch.setattr(cache_restore, "CONFIG_ROOT", scan.root)
+        monkeypatch.setattr(cache_restore, "RESOLVED_CONFIG_ROOT", target)
+    file = scan.root / "http/only.conf"
+    file.parent.mkdir()
+    file.write_bytes(b"")
+    assert scan(generate=False) is True
+    assert db.get_custom_config("http", "only")["data"] == b""
+    assert scan.marker.is_file()
+    file.unlink()
+    assert scan() is True
+    assert db.get_custom_configs() == []
+    assert not file.exists()
+    assert scan.marker.is_file()
+    assert scan() is False
+
+
+@pytest.mark.parametrize("state", ["empty", "missing", "only-other-files", "env", "symlink-marker"])
+def test_unmarked_source_restores_before_marking(scan, db, state, tmp_path):
+    add_custom_config_row(db, name="only", type="server_http", service_id="app1.example.com", data=b"# retained")
+    if state == "missing":
+        scan.root.rmdir()
+    elif state == "only-other-files":
+        (scan.root / "notes.txt").touch()
+    elif state == "env":
+        (scan.root / "http").mkdir()
+        (scan.root / "http/env.conf").write_text("# CREATED BY ENV")
+    elif state == "symlink-marker":
+        other = tmp_path / "other"
+        other.touch()
+        scan.marker.symlink_to(other)
+    assert scan(generate=False) is False
+    scan.put.assert_not_called()
+    assert db.get_custom_configs()[0]["data"] == b"# retained"
+    assert (scan.root / "server-http/app1.example.com/only.conf").read_bytes() == b"# retained"
+    if state != "symlink-marker":
+        assert scan.marker.is_file()
+
+
+def test_marked_empty_scan_deletes_only_manual_rows(scan, db):
+    add_custom_config_row(db, name="only")
+    add_custom_config_row(db, name="other", method="ui")
+    assert db.upsert_custom_config("http", "draft", {"name": "draft", "type": "http", "method": "manual", "data": "# draft", "is_draft": True}) == ""
+    file = scan.root / "http/only.conf"
+    file.parent.mkdir()
+    file.write_bytes(b"# snippet")
+    scan.marker.touch()
+    custom_configs_drift.write_projection(scan.root)
+    file.unlink()
+    assert scan(generate=False) is True
+    assert [row["name"] for row in db.get_custom_configs()] == ["other"]
+    assert {row["name"] for row in db.get_custom_configs(with_drafts=True)} == {"draft", "other"}
+    assert scan.put.call_args.kwargs["json"]["allow_empty_manual"] is True
+
+
+@pytest.mark.parametrize("marked", [False, True])
+@pytest.mark.parametrize(
+    "failure", ["root", "subfolder", "invalid-utf8", "broken-link", "linked-subfolder", "missing-target", "file-is-directory", "blocked-folder"]
+)
+def test_incomplete_scan_never_withdraws_or_marks(scan, db, marked, failure, monkeypatch):
+    add_custom_config_row(db, name="only")
+    file = scan.root / "http/only.conf"
+    file.parent.mkdir()
+    if marked:
+        scan.marker.touch()
+    if failure == "invalid-utf8":
+        file.write_bytes(b"\xff")
+    elif failure == "broken-link":
+        file.symlink_to("missing")
+    elif failure in {"linked-subfolder", "missing-target"}:
+        file.parent.rmdir()
+        file.parent.symlink_to(scan.root.parent if failure == "linked-subfolder" else "gone", target_is_directory=True)
+    elif failure == "file-is-directory":
+        file.mkdir()
+    elif failure == "blocked-folder":
+        file.parent.rmdir()
+        file.parent.touch()
+    else:
+        denied = scan.root if failure == "root" else file.parent
+        scandir = os.scandir
+
+        def deny(path):
+            if not isinstance(path, int) and os.fspath(path) == str(denied):
+                raise PermissionError("unreadable")
+            return scandir(path)
+
+        monkeypatch.setattr(os, "scandir", deny)
+    assert scan() is None
+    scan.put.assert_not_called()
+    assert scan.marker.exists() is marked
+    assert db.get_custom_configs()[0]["name"] == "only"
+
+
+def test_unrelated_volume_link_does_not_hide_a_new_file(scan, db):
+    (scan.root / "..data").symlink_to(scan.root.parent, target_is_directory=True)
+    file = scan.root / "http/only.conf"
+    file.parent.mkdir()
+    file.write_bytes(b"# edit")
+    assert scan(generate=False) is True
+    assert db.get_custom_config("http", "only")["data"] == b"# edit"
+
+
+def test_drift_refusal_keeps_unmarked_folder_and_rows(scan, db, monkeypatch):
+    add_custom_config_row(db, name="missing")
+    monkeypatch.setenv("CUSTOM_CONFIGS_DRIFT", "refuse")
+    custom_configs_drift.write_projection(scan.root)
+    other = scan.root / "http/other.conf"
+    other.parent.mkdir()
+    other.write_bytes(b"# CREATED BY ENV")
+    assert scan() is False
+    assert not scan.marker.exists()
+    scan.put.assert_not_called()
+    assert other.read_bytes() == b"# CREATED BY ENV"
+    assert db.get_custom_configs()[0]["name"] == "missing"
+
+
+@pytest.mark.parametrize("partial_restore", [False, True])
+def test_failed_restore_cannot_authorize_deletion_on_retry(scan, db, scheduler_main, monkeypatch, partial_restore):  # noqa: F811
+    add_custom_config_row(db, name="missing")
+    if partial_restore:
+        add_custom_config_row(db, name="present")
+    write = scheduler_main._write_atomic
+
+    def fail(path, data):
+        if path.name == "missing.conf":
+            raise OSError("disk full")
+        write(path, data)
+
+    monkeypatch.setattr(scheduler_main, "_write_atomic", fail)
+    for _ in range(2):
+        scan(generate=False)
+        assert not scan.marker.exists()
+        assert db.get_custom_config("http", "missing")["data"] == b"# snippet"
+    monkeypatch.setattr(scheduler_main, "_write_atomic", write)
+    # Once the missing write succeeds, a partial tree must also ingest the files already present.
+    scan(generate=False)
+    assert (scan.root / "http/missing.conf").read_bytes() == b"# snippet"
+    assert scan.marker.is_file()
+
+
+def test_unmarked_partial_restore_keeps_existing_edits(scan, db):
+    add_custom_config_row(db, name="present")
+    add_custom_config_row(db, name="missing")
+    file = scan.root / "http/present.conf"
+    file.parent.mkdir()
+    file.write_bytes(b"# edit")
+    scan(generate=False)
+    assert file.read_bytes() == b"# edit"
+    assert {row["name"] for row in db.get_custom_configs()} == {"present", "missing"}
+    assert (scan.root / "http/missing.conf").is_file()
+    assert db.get_custom_config("http", "present")["data"] == b"# edit"
+
+
+def test_marker_write_failure_keeps_empty_scan_guard(scan, db, monkeypatch):
+    def deny(*args, **kwargs):
+        raise PermissionError("read-only volume")
+
+    add_custom_config_row(db, name="only")
+    monkeypatch.setattr(type(scan.marker), "touch", deny)
+    for _ in range(2):
+        assert scan(generate=False) is False
+        assert not scan.marker.exists()
+        (scan.root / "http/only.conf").unlink()
+    assert db.get_custom_configs()[0]["name"] == "only"
+
+
+@pytest.mark.parametrize("generate", [False, True], ids=["reload", "boot"])
+def test_database_restored_behind_a_marked_empty_folder_keeps_its_rows(scan, db, generate):
+    assert scan() is False  # new host: the empty folder is marked
+    add_custom_config_row(db, name="restored", data=b"# restored")
+    add_custom_config_row(db, name="scoped", type="server_http", service_id="app1.example.com", data=b"# scoped")
+    scan(generate=generate)
+    assert {row["name"] for row in db.get_custom_configs()} == {"restored", "scoped"}
+    assert (scan.root / "http/restored.conf").read_bytes() == b"# restored"
+    assert (scan.root / "server-http/app1.example.com/scoped.conf").read_bytes() == b"# scoped"
+
+
+def test_marked_folder_keeps_rows_it_never_held(scan, db):
+    (scan.root / "http").mkdir()
+    (scan.root / "http/here.conf").write_bytes(b"# here")
+    scan()
+    add_custom_config_row(db, name="elsewhere", data=b"# elsewhere")
+    scan(generate=False)
+    assert {row["name"]: row["data"] for row in db.get_custom_configs()} == {"here": b"# here", "elsewhere": b"# elsewhere"}
+    assert (scan.root / "http/elsewhere.conf").read_bytes() == b"# elsewhere"
+
+
+@pytest.mark.parametrize("generate", [False, True], ids=["reload", "boot"])
+def test_deleting_one_of_several_files_removes_its_row(scan, db, generate):
+    (scan.root / "http").mkdir()
+    for name in ("kept", "gone"):
+        (scan.root / f"http/{name}.conf").write_bytes(b"# " + name.encode())
+    scan(generate=False)
+    (scan.root / "http/gone.conf").unlink()
+    scan(generate=generate)
+    assert [row["name"] for row in db.get_custom_configs()] == ["kept"]
+    assert not (scan.root / "http/gone.conf").exists()
+
+
+@pytest.mark.parametrize("damage", ["missing", "unreadable"])
+def test_without_a_manifest_no_row_is_withdrawn(scan, db, damage):
+    (scan.root / "http").mkdir()
+    file = scan.root / "http/only.conf"
+    file.write_bytes(b"# only")
+    scan()
+    state = custom_configs_drift.PROJECTION_STATE_PATH
+    state.unlink()
+    if damage == "unreadable":
+        state.write_text("{")
+    file.unlink()
+    scan()
+    assert db.get_custom_config("http", "only")["data"] == b"# only"
+    assert file.read_bytes() == b"# only"
+    # The rewritten file is recorded again, so the next deletion counts.
+    file.unlink()
+    scan()
+    assert db.get_custom_configs() == []
+
+
+def test_a_file_the_projection_removed_is_not_evidence(scan, db, scheduler_main):  # noqa: F811
+    (scan.root / "http").mkdir()
+    (scan.root / "http/only.conf").write_bytes(b"# only")
+    scan()
+    # The row goes by another road (service removed, older database), and the projection drops the file.
+    scheduler_main.generate_custom_configs([], original_path=scan.root)
+    (scan.root / "http/only.conf").unlink(missing_ok=True)
+    scan()  # the stale row is withdrawn or kept, then the database is restored
+    db.save_custom_configs([], "manual", allow_empty_manual=True)
+    add_custom_config_row(db, name="only", data=b"# only")
+    scheduler_main.generate_custom_configs([], original_path=scan.root)
+    scan()
+    assert db.get_custom_config("http", "only")["data"] == b"# only"
+
+
+def test_drift_refusal_elsewhere_still_withdraws_a_deleted_file(scan, db, monkeypatch):
+    add_custom_config_row(db, name="managed", method="scheduler", data=b"# from env")
+    scan()
+    monkeypatch.setenv("CUSTOM_CONFIGS_DRIFT", "refuse")
+    (scan.root / "http/managed.conf").write_bytes(b"# hand edit")  # never adopted: the drift stays
+    file = scan.root / "http/mine.conf"
+    file.write_bytes(b"# mine")
+    scan()
+    file.unlink()
+    scan()
+    assert [row["name"] for row in db.get_custom_configs()] == ["managed"]
+
+
+def test_nonempty_scan_keeps_manual_drafts(scan, db):
+    assert db.upsert_custom_config("http", "draft", {"name": "draft", "type": "http", "method": "manual", "data": "# draft", "is_draft": True}) == ""
+    (scan.root / "http").mkdir()
+    (scan.root / "http/live.conf").write_bytes(b"# live")
+    scan()
+    assert {row["name"]: row["is_draft"] for row in db.get_custom_configs(with_drafts=True)} == {"draft": True, "live": False}
+
+
+def test_dotted_file_name_keeps_the_edit(scan, db):
+    add_custom_config_row(db, name="my.rule", data=b"# old")
+    (scan.root / "http").mkdir()
+    (scan.root / "http/my.rule.conf").write_bytes(b"# edit")
+    scan(generate=False)
+    assert db.get_custom_config("http", "my.rule")["data"] == b"# edit"
+
+
+def test_a_row_scanned_under_another_name_does_not_come_back_over_the_edit(scan, db):
+    """The projection writes `my.rule` to `my.conf`; keeping both rows would let the old one overwrite an edit."""
+    (scan.root / "http").mkdir()
+    (scan.root / "http/my.rule.conf").write_bytes(b"# old")
+    scan()
+    (scan.root / "http/my.conf").write_bytes(b"# edit")
+    scan()
+    assert (scan.root / "http/my.conf").read_bytes() == b"# edit"
+    assert [row["name"] for row in db.get_custom_configs()] == ["my"]
+
+
+def test_a_withdrawal_leaves_no_evidence_behind_on_a_reload(scan, db):
+    """A reload regenerates nothing: the scan itself must forget the file, or a restored row would be withdrawn again."""
+    (scan.root / "http").mkdir()
+    (scan.root / "http/only.conf").write_bytes(b"# only")
+    scan(generate=False)
+    (scan.root / "http/only.conf").unlink()
+    scan(generate=False)
+    assert db.get_custom_configs() == []
+    add_custom_config_row(db, name="only", data=b"# only")  # the database is restored
+    scan(generate=False)
+    assert db.get_custom_config("http", "only")["data"] == b"# only"

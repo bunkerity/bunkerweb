@@ -48,19 +48,20 @@ class SchedulerApiClient(BaseApiClient):
         except (ApiClientError, ApiUnavailableError):
             return False
 
-    def get_instance_health(self, hostname: str) -> Optional[str]:
+    def get_instance_health(self, hostname: str) -> Tuple[Optional[str], Optional[str]]:
         """Ask a specific instance what state it is in: "ok", "loading", "reloading", "needs_config" or "unreadable".
 
         "unreadable" means the instance could not read its own datastore: it is reachable, earns no re-push, and is not a first install.
 
-        Returns None when the instance could not be reached, which is the same signal
-        ping_instance gives with False -- the instance answers /health with 200 in every
-        state, so a failure here really means unreachable.
+        Return the state and optional boot marker. All states answer HTTP 200, so
+        (None, None) means unreachable, like False from ping_instance.
         """
         try:
-            return self._get(f"/instances/{hostname}/health").get("msg") or "ok"
+            data = self._get(f"/instances/{hostname}/health")
+            boot = data.get("boot")
+            return data.get("msg") or "ok", boot if isinstance(boot, str) else None
         except (ApiClientError, ApiUnavailableError):
-            return None
+            return None, None
 
     def reload_instances(self, test: bool = True) -> bool:
         """Reload all instances. Returns True on success."""
@@ -153,7 +154,7 @@ class SchedulerApiClient(BaseApiClient):
                 c["data"] = d.encode("utf-8")
         return configs
 
-    def save_custom_configs(self, configs: list, method: str, changed: bool = False) -> str:
+    def save_custom_configs(self, configs: list, method: str, changed: bool = False, *, allow_empty_manual: bool = False) -> str:
         """Bulk save custom configs. Returns empty string when the write landed.
 
         A non-empty return means the write was REFUSED and nothing was stored -- the caller must
@@ -162,7 +163,9 @@ class SchedulerApiClient(BaseApiClient):
         API answers it 200 and it is logged here rather than handed back as an error.
         """
         try:
-            payload = self._put("/configs/bulk", json={"custom_configs": configs, "method": method, "changed": changed})
+            payload = self._put(
+                "/configs/bulk", json={"custom_configs": configs, "method": method, "changed": changed, "allow_empty_manual": allow_empty_manual}
+            )
             if message := (payload or {}).get("message"):
                 self._logger.warning(f"Custom configs were saved with a warning: {message}")
             return ""

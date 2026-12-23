@@ -37,6 +37,7 @@ class DatabaseCustomConfigsMixin(DatabaseMixinBase):
         changed: Optional[bool] = True,
         *,
         disable_cleanup: bool = False,
+        allow_empty_manual: bool = False,
         service_ids: Optional[Iterable[str]] = None,
     ) -> str:
         """Save the custom configs in the database.
@@ -71,7 +72,9 @@ class DatabaseCustomConfigsMixin(DatabaseMixinBase):
                 # custom configs" actions delete rows individually through the UI/API, so
                 # by the time an empty payload reaches save_custom_configs there is
                 # nothing left to wipe and this guard is a no-op.
-                if method in ("ui", "api", "manual") and not custom_configs:
+                # Only a complete scan of a marked folder can authorize removing the last manual file.
+                empty_manual_scan = method == "manual" and not custom_configs and allow_empty_manual
+                if method in ("ui", "api", "manual") and not custom_configs and not empty_manual_scan:
                     existing_count = session.scalar(select(func.count()).select_from(Custom_configs).where(Custom_configs.method == method))
                     if existing_count > 0:
                         self.logger.warning(
@@ -89,13 +92,16 @@ class DatabaseCustomConfigsMixin(DatabaseMixinBase):
                             f"Refusing to save custom configs: the {method} payload is empty while {existing_count} "
                             f"{method} custom config(s) exist. Nothing was changed."
                         )
-                if scope is None:
-                    # Delete all the old config
-                    session.execute(delete(Custom_configs).where(Custom_configs.method == method))
-                else:
+                # Delete all the old config
+                cleanup = delete(Custom_configs).where(Custom_configs.method == method)
+                if empty_manual_scan:
+                    # Drafts have no file whose absence could signal deletion.
+                    cleanup = cleanup.where(Custom_configs.is_draft.is_(False))
+                if scope is not None:
                     # The payload is a snapshot of the whole fleet: only the named services are ours to replace.
-                    session.execute(delete(Custom_configs).where(Custom_configs.method == method, Custom_configs.service_id.in_(scope)))
+                    cleanup = cleanup.where(Custom_configs.service_id.in_(scope))
                     custom_configs = [conf for conf in custom_configs if self._custom_config_service_id(conf) in scope]
+                session.execute(cleanup)
 
             expected_keys: Set[Tuple[str, str, Optional[str]]] = set()
 

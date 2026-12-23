@@ -49,6 +49,7 @@ from custom_configs_drift import (  # type: ignore
     log_drift,
     log_refusal,
     read_projection,
+    record_held_files,
     write_projection,
 )
 from env_file import format_env_lines, parse_env_file  # type: ignore
@@ -140,7 +141,7 @@ HEALTHCHECK_EVENT = Event()
 HEALTHCHECK_LOGGER = getLogger("SCHEDULER.HEALTHCHECK")
 # Instances currently reporting the loading state, mapped to how many consecutive healthchecks
 # have seen them that way. Drives both the retry cadence and the log level: see healthcheck_job.
-LOADING_INSTANCES: Dict[str, int] = {}
+LOADING_INSTANCES: Dict[Tuple[str, str], int] = {}
 # Re-push on each of the first few passes (the restart case clears within one), then back off to
 # one attempt every N passes. Retrying is not free -- see the comment in healthcheck_job.
 LOADING_FAST_RETRIES = 3
@@ -492,7 +493,9 @@ def _remove_tree_except(root: Path, keep: Set[Path]) -> None:
         root.rmdir()
 
 
-def generate_custom_configs(configs: Optional[List[Dict[str, Any]]] = None, *, original_path: Union[Path, str] = CUSTOM_CONFIGS_PATH):
+def generate_custom_configs(
+    configs: Optional[List[Dict[str, Any]]] = None, *, original_path: Union[Path, str] = CUSTOM_CONFIGS_PATH, restore_only: bool = False
+):
     if not isinstance(original_path, Path):
         original_path = Path(original_path)
 
@@ -521,8 +524,8 @@ def generate_custom_configs(configs: Optional[List[Dict[str, Any]]] = None, *, o
     preserved = {custom_config_path(original_path, config) for config in configs if config.get("method") == "manual" and not config.get("is_draft")}
 
     # Remove old custom configs files
-    LOGGER.info("Removing old custom configs files ...")
-    if original_path.is_dir():
+    if not restore_only and original_path.is_dir():
+        LOGGER.info("Removing old custom configs files ...")
         for file in original_path.glob("*/*"):
             if file.is_symlink() or file.is_file():
                 if file not in preserved:
@@ -542,6 +545,8 @@ def generate_custom_configs(configs: Optional[List[Dict[str, Any]]] = None, *, o
                 # next scan no longer finds the row.
                 if custom_config["data"] or custom_config.get("method") == "manual":
                     tmp_path = custom_config_path(original_path, custom_config)
+                    if restore_only and tmp_path.exists():
+                        continue
                     tmp_path.parent.mkdir(parents=True, exist_ok=True)
                     _write_atomic(tmp_path, custom_config["data"] or b"")
                     desired_perms = S_IRUSR | S_IWUSR | S_IRGRP  # 0o640
@@ -561,7 +566,8 @@ def generate_custom_configs(configs: Optional[List[Dict[str, Any]]] = None, *, o
 
     # Record surviving on-disk bytes after the projection attempt, including files left behind
     # by a failed deletion or write.
-    write_projection(original_path)
+    if not restore_only:
+        write_projection(original_path)
 
 
 PLUGIN_VALIDATOR: Any = None
@@ -993,14 +999,14 @@ def healthcheck_job():
 
     recovered = False
     fleet_reachable = True
-    still_loading: Dict[str, int] = {}
+    still_loading: Dict[Tuple[str, str], int] = {}
     try:
         for db_instance in API_CLIENT.get_instances():
             hostname = db_instance["hostname"]
             previous_status = db_instance.get("status")
-            health = None
+            health = boot = None
             try:
-                health = API_CLIENT.get_instance_health(hostname)
+                health, boot = API_CLIENT.get_instance_health(hostname)
             except BaseException as e:
                 HEALTHCHECK_LOGGER.error(f"Exception while checking instance {hostname}: {e}")
 
@@ -1043,8 +1049,7 @@ def healthcheck_job():
             #
             # Bounded, though, because retrying is not cheap: the instance was marked up above, so
             # each dispatch is a full push-configs -- config render, per-instance upload and a
-            # reload of the whole fleet. `/health` also fails toward "loading"
-            # (`bw/lua/bunkerweb/api.lua`), so a datastore hiccup alone can land here. A few quick
+            # reload of the whole fleet. An unreadable datastore reports "unreadable" instead. A few quick
             # attempts cover the restart case; after that one attempt every LOADING_SLOW_RETRY_EVERY
             # passes keeps a genuinely stuck instance from reloading the fleet every 30s forever.
             # Two different states earn a re-push, and they are not equally urgent.
@@ -1053,8 +1058,10 @@ def healthcheck_job():
             #   needs_config -- a restart kept its configuration and is enforcing all of it; it
             #                   just wants a fresh one. Nothing is bypassed, so this is routine.
             if health in ("loading", "needs_config"):
-                attempts = LOADING_INSTANCES.get(hostname, 0) + 1
-                still_loading[hostname] = attempts
+                # A restart can fit between polls. Without a boot marker only a state change distinguishes it.
+                key = (hostname, boot or health)
+                attempts = LOADING_INSTANCES.get(key, 0) + 1
+                still_loading[key] = attempts
                 if attempts <= LOADING_FAST_RETRIES or attempts % LOADING_SLOW_RETRY_EVERY == 0:
                     recovered = True
                     unprotected = health == "loading"
@@ -1317,6 +1324,16 @@ if __name__ == "__main__":
             custom_configs = []
             db_configs = API_CLIENT.get_custom_configs()
             changes = False
+            refused = ""
+            held_files: List[Path] = []  # read from disk and stored as they are: the folder held them
+            scanned_files: Set[Path] = set()
+            marker = CUSTOM_CONFIGS_PATH / ".bw-managed"
+
+            def mark_managed() -> None:
+                try:
+                    marker.touch(exist_ok=False)
+                except OSError as e:
+                    LOGGER.warning(f"Couldn't mark the manual custom configs folder as managed: {e}")
 
             def scan_error(error: OSError) -> None:
                 raise error
@@ -1342,6 +1359,7 @@ if __name__ == "__main__":
                         saving = True
                         in_db = False
                         from_template = False
+                        owner = None
                         for db_conf in db_configs:
                             # The type is part of the identity: a config of another type that shares the service and the
                             # name is not this file. The API spells the type with underscores, the folder with hyphens.
@@ -1351,6 +1369,7 @@ if __name__ == "__main__":
                                 and db_conf["type"].replace("-", "_") == config_type.replace("-", "_")
                             ):
                                 in_db = True
+                                owner = db_conf.get("method")
                                 if db_conf["template"]:
                                     from_template = True
 
@@ -1359,7 +1378,64 @@ if __name__ == "__main__":
                             changes = not from_template
 
                         if saving:
+                            scanned_files.add(file)
                             custom_configs.append({"value": content, "exploded": (service_id, config_type, file.stem), "is_draft": False})
+                            # A submission against a row of another method is dropped: its file is not the stored content.
+                            if owner in (None, "manual", "ui", "api"):
+                                held_files.append(file)
+
+                managed = not marker.is_symlink() and marker.is_file()
+                manual_files = {
+                    custom_config_path(CUSTOM_CONFIGS_PATH, config): config
+                    for config in db_configs
+                    if config.get("method") == "manual" and not config.get("is_draft")
+                }
+                # walk silently skips linked folders. Check only the source directories below the trusted volume root.
+                for file, config in manual_files.items():
+                    folders = (file.parent.parent, file.parent) if config.get("service_id") else (file.parent,)
+                    if any(folder.is_symlink() or (folder.exists() and not folder.is_dir()) for folder in folders) or file.is_dir():
+                        raise OSError(f"Cannot verify the manual custom config path {file}")
+                # A row the scan did not find is withdrawn only when this folder is known to have held its file: marked, and
+                # listed in the manifest that projections and scans keep in /var/lib/bunkerweb. A new volume, a restored database,
+                # or a missing or unreadable manifest give no such proof: the row stays and its file is written from the database.
+                held = (read_projection() if managed else None) or {}
+                scanned = {(service, kind.replace("-", "_"), name) for service, kind, name in (config["exploded"] for config in custom_configs)}
+
+                def unscanned(config: Dict[str, Any]) -> bool:
+                    return (config.get("service_id") or None, config["type"].replace("-", "_"), config["name"]) not in scanned
+
+                def as_scanned(config: Dict[str, Any], *, is_draft: bool = False) -> Dict[str, Any]:
+                    exploded = (config.get("service_id"), config["type"], config["name"])
+                    return {"value": (config["data"] or b"").decode("utf-8"), "exploded": exploded, "is_draft": is_draft}
+
+                # A row whose projected file was read under another name (a dotted name) is replaced by that file.
+                absent = {file: config for file, config in manual_files.items() if unscanned(config) and file not in scanned_files}
+                withdrawn = {file for file in absent if not file.is_file() and file.relative_to(CUSTOM_CONFIGS_PATH).as_posix() in held}
+                retained = [file for file in absent if file not in withdrawn]
+                if not all(file.is_file() for file in retained):
+                    LOGGER.warning(
+                        "Manual custom configs are missing from a folder with no record of having held them: keeping their rows "
+                        "and writing the files from the database. Delete a file again and reload to remove its row."
+                    )
+                    generate_custom_configs(
+                        [config for config in db_configs if custom_config_path(CUSTOM_CONFIGS_PATH, config) not in withdrawn],
+                        restore_only=bool(custom_configs or withdrawn),
+                    )
+                if retained and not custom_configs and not withdrawn:
+                    # Nothing on disk to save, so the rows stay as they are. Mark only a folder that now holds them all.
+                    if all(file.is_file() for file in retained) and not managed:
+                        mark_managed()
+                    return False
+                # The save replaces every manual row, so the ones kept without a file travel with the scanned ones.
+                custom_configs.extend(as_scanned(absent[file]) for file in retained)
+                held_files.extend(file for file in retained if file.is_file())
+                if custom_configs:
+                    # A draft never has a file, so its absence proves nothing.
+                    custom_configs.extend(
+                        as_scanned(config, is_draft=True)
+                        for config in db_configs
+                        if config.get("method") == "manual" and config.get("is_draft") and unscanned(config)
+                    )
             except (OSError, UnicodeError) as e:
                 LOGGER.warning(f"Couldn't completely scan the manual custom configs, keeping the database rows and the source files unchanged: {e}")
                 return None
@@ -1367,9 +1443,11 @@ if __name__ == "__main__":
             changes = changes or {hash(dict_to_frozenset(d)) for d in custom_configs} != {hash(dict_to_frozenset(d)) for d in db_configs}
 
             if changes:
-                refused = ""
                 try:
-                    err = API_CLIENT.save_custom_configs(custom_configs, "manual")
+                    if not custom_configs and withdrawn:
+                        err = API_CLIENT.save_custom_configs([], "manual", allow_empty_manual=True)
+                    else:
+                        err = API_CLIENT.save_custom_configs(custom_configs, "manual")
                     if err:
                         LOGGER.error(f"Couldn't save some manually created custom configs to database: {err}")
                         refused = err
@@ -1405,7 +1483,12 @@ if __name__ == "__main__":
 
             if generate:
                 generate_custom_configs(API_CLIENT.get_custom_configs())
+            if not refused:
+                record_held_files(CUSTOM_CONFIGS_PATH, held_files)
 
+            # Never over a kept row whose file could not be written: its absence must stay without proof.
+            if not managed and all(file.is_file() for file in retained):
+                mark_managed()
             return changes
 
         def check_plugin_changes(_type: Literal["external", "pro"] = "external"):

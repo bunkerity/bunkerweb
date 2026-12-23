@@ -773,6 +773,7 @@ class BulkSaveCustomConfigsRequest(BaseModel):
     custom_configs: List[Dict[str, Any]] = Field(..., description="List of custom config dicts")
     method: str = Field(..., description="Source method (e.g. 'autoconf')")
     changed: bool = Field(False, description="Whether to signal custom config changes")
+    allow_empty_manual: StrictBool = Field(default=False, description="Allow a complete scan of a marked manual folder to remove its last config")
     disable_cleanup: bool = Field(
         False,
         description="Whether to cleanup or convert to draft any existing configs not in the list",

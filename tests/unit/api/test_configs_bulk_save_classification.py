@@ -23,7 +23,9 @@ from types import ModuleType
 from unittest.mock import Mock, patch
 
 import pytest
+from pydantic import ValidationError
 
+from fixtures.seed import add_custom_config_row, seed_minimal
 import schemas  # type: ignore
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -205,3 +207,22 @@ def test_without_services_the_replace_stays_fleet_wide(monkeypatch):
     ROUTER.bulk_save_custom_configs(request)
 
     assert db.save_custom_configs.call_args.kwargs["service_ids"] is None
+
+
+@pytest.mark.parametrize("method", ["manual", "ui", "api"])
+def test_empty_replace_requires_explicit_manual_scan(monkeypatch, db, method):
+    seed_minimal(db)
+    add_custom_config_row(db, method=method)
+    monkeypatch.setattr(ROUTER, "get_db", lambda: db)
+    request = schemas.BulkSaveCustomConfigsRequest.model_validate({"custom_configs": [], "method": method})
+    assert ROUTER.bulk_save_custom_configs(request).status_code == 400
+    assert len(db.get_custom_configs()) == 1
+
+    authorized = schemas.BulkSaveCustomConfigsRequest.model_validate({"custom_configs": [], "method": method, "allow_empty_manual": True})
+    assert ROUTER.bulk_save_custom_configs(authorized).status_code == (200 if method == "manual" else 400)
+    assert len(db.get_custom_configs()) == (0 if method == "manual" else 1)
+
+
+def test_empty_manual_permission_requires_a_json_boolean():
+    with pytest.raises(ValidationError):
+        schemas.BulkSaveCustomConfigsRequest.model_validate({"custom_configs": [], "method": "manual", "allow_empty_manual": "yes"})

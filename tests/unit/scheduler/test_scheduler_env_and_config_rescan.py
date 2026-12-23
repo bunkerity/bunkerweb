@@ -184,12 +184,14 @@ class _Api:
 
 
 @pytest.fixture
-def rescan(scheduler_main, tmp_path):
+def rescan(scheduler_main, tmp_path, monkeypatch):
     """Run the real ``check_configs_changes`` over a throwaway configs tree.
 
     ``generate_custom_configs`` is the real one too, only re-pointed at ``tmp_path``: what it does
     to a file that exists only on disk IS the behaviour under test, so stubbing it out would leave
     the test asserting nothing about the data loss it guards."""
+    # The scan and the projection record what the folder holds; never in this machine's /var/lib/bunkerweb.
+    monkeypatch.setattr(sys.modules["custom_configs_drift"], "PROJECTION_STATE_PATH", tmp_path / "projection.json")
     configs_path = tmp_path.joinpath("configs")
     edit = configs_path.joinpath("server-http", "operator.conf")
 

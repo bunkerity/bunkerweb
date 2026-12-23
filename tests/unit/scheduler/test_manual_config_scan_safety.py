@@ -16,6 +16,8 @@ from unittest.mock import Mock
 
 import pytest
 
+import custom_configs_drift
+
 from test_scheduler_env_and_config_rescan import _MAIN_PATH, _check_configs_changes_source, scheduler_main  # noqa: F401
 
 
@@ -44,7 +46,8 @@ def _put(root: Path, relative: str, content: str = "# manual") -> Path:
 
 
 @pytest.fixture
-def rescan(scheduler_main, tmp_path):  # noqa: F811
+def rescan(scheduler_main, tmp_path, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(custom_configs_drift, "PROJECTION_STATE_PATH", tmp_path / "projection.json")
     root = tmp_path / "configs"
     root.mkdir()
 

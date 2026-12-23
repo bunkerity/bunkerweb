@@ -147,7 +147,7 @@ class FakeApiClient:
         return self._instances
 
     def get_instance_health(self, hostname):
-        return self._health.get(hostname)
+        return self._health.get(hostname), None
 
     def update_instance(self, hostname, status):
         self.status_updates.append((hostname, status))
@@ -190,7 +190,7 @@ def test_up_instance_reporting_loading_triggers_a_push(harness, scheduler_main):
     scheduler_main.healthcheck_job()
 
     assert scheduler.dispatched == ["push-configs"]
-    assert scheduler_main.LOADING_INSTANCES == {"bw": 1}
+    assert scheduler_main.LOADING_INSTANCES == {("bw", "loading"): 1}
 
 
 def _run_passes(scheduler_main, count):
@@ -212,15 +212,14 @@ def test_the_first_passes_retry_rather_than_latching(harness, scheduler_main):
     _run_passes(scheduler_main, scheduler_main.LOADING_FAST_RETRIES)
 
     assert scheduler.dispatched == ["push-configs"] * scheduler_main.LOADING_FAST_RETRIES
-    assert scheduler_main.LOADING_INSTANCES == {"bw": scheduler_main.LOADING_FAST_RETRIES}
+    assert scheduler_main.LOADING_INSTANCES == {("bw", "loading"): scheduler_main.LOADING_FAST_RETRIES}
 
 
 def test_a_stuck_instance_stops_reloading_the_fleet_every_pass(harness, scheduler_main):
     """The other half: retrying is not free, so it must not run forever at full rate.
 
     The instance is marked up before this branch, so each dispatch is a complete push-configs --
-    render, upload, fleet reload. `/health` also fails toward "loading", so a datastore hiccup
-    lands here too. After the fast attempts the cadence drops to one in LOADING_SLOW_RETRY_EVERY.
+    render, upload, fleet reload. After the fast attempts the cadence drops to one in LOADING_SLOW_RETRY_EVERY.
 
     Driven with the change flags RAISED, which is the state this backoff actually has to survive:
     an instance reports loading precisely because the push never landed, so pending flags are its
@@ -234,7 +233,7 @@ def test_a_stuck_instance_stops_reloading_the_fleet_every_pass(harness, schedule
 
     # The fast attempts, plus exactly one when the streak hits the slow interval.
     assert len(scheduler.dispatched) == scheduler_main.LOADING_FAST_RETRIES + 1
-    assert scheduler_main.LOADING_INSTANCES == {"bw": scheduler_main.LOADING_SLOW_RETRY_EVERY}
+    assert scheduler_main.LOADING_INSTANCES == {("bw", "loading"): scheduler_main.LOADING_SLOW_RETRY_EVERY}
 
 
 def test_the_loading_streak_escalates_to_an_error(harness, scheduler_main):
@@ -261,7 +260,7 @@ def test_a_restart_that_kept_its_config_still_earns_a_push(harness, scheduler_ma
     scheduler_main.healthcheck_job()
 
     assert scheduler.dispatched == ["push-configs"]
-    assert scheduler_main.LOADING_INSTANCES == {"bw": 1}
+    assert scheduler_main.LOADING_INSTANCES == {("bw", "needs_config"): 1}
 
 
 def test_the_two_waiting_states_are_logged_differently(harness, scheduler_main):
@@ -313,7 +312,7 @@ def test_unreachable_instance_goes_down_and_leaves_the_loading_set(harness, sche
     api, scheduler = harness([{"hostname": "bw", "status": "up"}], {"bw": "loading"})
 
     scheduler_main.healthcheck_job()
-    assert scheduler_main.LOADING_INSTANCES == {"bw": 1}
+    assert scheduler_main.LOADING_INSTANCES == {("bw", "loading"): 1}
 
     # Same instance, now unreachable: it must not stay remembered as loading, otherwise it would
     # never earn a push again when it comes back.
@@ -331,3 +330,33 @@ def test_recovery_from_down_still_pushes(harness, scheduler_main):
     scheduler_main.healthcheck_job()
 
     assert scheduler.dispatched == ["push-configs"]
+
+
+@pytest.mark.parametrize(
+    "samples,expected",
+    [
+        # BW-3257: the probe saw ok between polls, but the scheduler saw only these 19 waiting replies.
+        ([("loading", "a"), ("needs_config", "b"), ("loading", "c")] + [("loading", "d")] * 16, [1, 2, 3, 4, 5, 6]),
+        ([("needs_config", "a")] + [("loading", "b")] * 2 + [("loading", "c")] * 17, [1, 2, 3, 4, 5, 6]),
+        ([("loading", boot) for boot in "abcd"], [1, 2, 3, 4]),
+        ([("needs_config", boot) for boot in "abcd"], [1, 2, 3, 4]),
+        ([("loading", "a"), ("needs_config", "a")] * 20, [1, 2, 3, 20, 40]),
+        ([("loading", None)] * 3 + [("needs_config", None)] * 40, [1, 2, 3, 4, 5, 6, 23, 43]),
+    ],
+    ids=["lag-final3", "new-boot-after-three", "identical-loading", "identical-needs-config", "one-master", "legacy"],
+)
+def test_waiting_dispatch_passes(harness, scheduler_main, samples, expected):
+    api, scheduler = harness([{"hostname": "bw", "status": "up"}], {}, metadata=PENDING_CHANGES)
+    client = scheduler_main.SchedulerApiClient("http://local.invalid", "")
+    api.get_instance_health = client.get_instance_health
+    replies = [{"msg": state, **({"boot": boot} if boot else {})} for state, boot in samples]
+    dispatched = []
+    with patch.object(client, "_get", side_effect=replies):
+        for tick in range(1, len(samples) + 1):
+            scheduler_main.healthcheck_job()
+            if scheduler.dispatched:
+                assert scheduler.dispatched == ["push-configs"]
+                dispatched.append(tick)
+                scheduler.dispatched.clear()
+    assert api.status_updates == [("bw", "up")] * len(samples)
+    assert dispatched == expected

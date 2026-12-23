@@ -176,6 +176,28 @@ def write_projection(root: Union[Path, str], path: Optional[Union[Path, str]] = 
         except OSError:
             continue
 
+    _save_projection(root, files, path)
+
+
+def record_held_files(root: Union[Path, str], files: Iterable[Path], path: Optional[Union[Path, str]] = None) -> None:
+    """Add the files a scan read and saved to the manifest, and forget the ones that are gone.
+
+    The manifest is what says this folder held a file, so that its absence withdraws the row. A projection
+    rewrites it whole, but a scan that regenerates nothing (a reload, ``refuse``) would leave no trace.
+    """
+    previous = read_projection(path)
+    if previous is None:
+        write_projection(root, path)
+        return
+    root = Path(root)
+    held = {name: digest for name, digest in previous.items() if root.joinpath(name).is_file()}
+    for file in files:
+        with suppress(OSError):
+            held[file.relative_to(root).as_posix()] = _short(file.read_bytes())
+    _save_projection(root, held, path)
+
+
+def _save_projection(root: Path, files: Dict[str, str], path: Optional[Union[Path, str]]) -> None:
     path = Path(path or PROJECTION_STATE_PATH)
     with suppress(OSError):
         path.parent.mkdir(parents=True, exist_ok=True)

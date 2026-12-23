@@ -95,7 +95,7 @@ class FakeApiClient:
         return self._instances
 
     def get_instance_health(self, hostname):
-        return self._health.get(hostname)
+        return self._health.get(hostname), None
 
     def ping_instance(self, hostname):
         self.pings.append(hostname)

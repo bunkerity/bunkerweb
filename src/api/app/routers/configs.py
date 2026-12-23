@@ -192,7 +192,14 @@ def bulk_save_custom_configs(req: BulkSaveCustomConfigsRequest) -> JSONResponse:
     Used by Autoconf to sync discovered custom configurations.
     """
     db = get_db()
-    if err := db.save_custom_configs(req.custom_configs, req.method, changed=req.changed, disable_cleanup=req.disable_cleanup, service_ids=req.services):
+    if err := db.save_custom_configs(
+        req.custom_configs,
+        req.method,
+        changed=req.changed,
+        disable_cleanup=req.disable_cleanup,
+        allow_empty_manual=req.allow_empty_manual,
+        service_ids=req.services,
+    ):
         if _is_advisory_only(err):
             # The rows are already committed; this is a report on the write, not a refusal of it.
             return JSONResponse(status_code=200, content={"status": "success", "message": err})

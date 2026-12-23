@@ -36,7 +36,7 @@ class FleetClient:
         return hostname not in UNUSABLE
 
     def get_instance_health(self, hostname):
-        return None if hostname in UNUSABLE else "ok"
+        return (None if hostname in UNUSABLE else "ok"), None
 
     def update_instance(self, hostname, status):
         self.status_updates.append((hostname, status))
