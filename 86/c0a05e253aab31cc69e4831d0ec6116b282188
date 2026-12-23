@@ -1,0 +1,21 @@
+src/scheduler/JobScheduler.py
+  s_09d571c2d610fc::t_58dda5561c6409 41-43,301-309,312-323,343-345,397-398
+tests/unit/scheduler/test_dispatch_retry.py
+  s_09d571c2d610fc::t_72960926f2f04e 1-169
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "86c0a05e253aab31cc69e4831d0ec6116b282188",
+  "prompts": {},
+  "sessions": {
+    "s_09d571c2d610fc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "47d5d7c4-78da-4056-8718-e22669d83251",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
