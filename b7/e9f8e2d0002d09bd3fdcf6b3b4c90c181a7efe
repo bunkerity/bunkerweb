@@ -1,0 +1,29 @@
+CHANGELOG.md
+  s_d6763bbe3de56c::t_f214a6691c09f7 102-103
+docs/advanced.md
+  s_d6763bbe3de56c::t_f65240b37f0a2c 1113-1114,1118-1120,1126,1148-1152,1158,1187-1291,1323-1329,1757
+docs/de/advanced.md
+  s_d6763bbe3de56c::t_af0d7380368a31 1113-1114,1118-1120,1126,1148-1152,1158,1187-1291,1323-1329,1758
+docs/es/advanced.md
+  s_d6763bbe3de56c::t_152f69637f3060 1113-1114,1118-1120,1126,1148-1152,1158,1187-1291,1323-1329,1758
+docs/fr/advanced.md
+  s_d6763bbe3de56c::t_cd2bfe8134e0a9 1113-1114,1118-1120,1126,1148-1152,1158,1187-1291,1323-1329,1757
+docs/zh/advanced.md
+  s_d6763bbe3de56c::t_6df04b6c351834 1113-1114,1118-1120,1126,1148-1152,1158,1187-1291,1323-1329,1756
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b7e9f8e2d0002d09bd3fdcf6b3b4c90c181a7efe",
+  "prompts": {},
+  "sessions": {
+    "s_d6763bbe3de56c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "58996236-ab1c-4d32-a640-123408078052",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
