@@ -109,3 +109,12 @@ def test_every_help_string_of_the_plugin_stays_under_the_configurator_cap():
 @pytest.mark.parametrize("protocols", ["TLSv1.3", "TLSv1.2 TLSv1.3"])
 def test_the_error_location_does_not_depend_on_the_tls_protocols(render, protocols):
     assert "error_page 495 496 =400 @mtls_cert_error;" in http(render, SSL_PROTOCOLS=protocols)
+
+
+@pytest.mark.parametrize("errors", ["", "400=/custom400.html"], ids=["bunkerweb page", "stock page"])
+def test_a_refused_certificate_does_not_warn_about_the_variables_the_server_never_set(render, errors):
+    """A 495/496 jumps straight to the named location, so no server-level ``set`` runs and the Lua phases and
+    the access log each warn ``using uninitialized ... variable``. Only this location is silenced."""
+    text = http(render, ERRORS=errors)
+    assert "uninitialized_variable_warn off;" in location(text)
+    assert text.count("uninitialized_variable_warn") == 1
