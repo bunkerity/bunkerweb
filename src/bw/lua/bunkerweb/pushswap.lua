@@ -73,6 +73,28 @@ local function run(cmd)
 	return ok == true
 end
 
+-- Remove a tree that may hold a directory without write permission: a push keeps the modes of the archive (a
+-- skipped entry stays in staging with them, a failed push leaves all of it there, a copy or a parked original
+-- carries them), and rm cannot empty such a directory, so the owner gets write permission back first.
+-- Directories only: removing a file needs write and search on its parent, never on the file, and a staged file
+-- can share its inode with a published one (hard link), so chmod -R would change the published file's mode.
+-- find does not follow symlinks, and chmod never sees a file or a link here.
+local function remove_tree(path)
+	return run("find " .. quote(path) .. " -type d -exec chmod u+rwx {} \\; 2>/dev/null; rm -rf " .. quote(path))
+end
+pushswap.remove_tree = remove_tree
+
+-- Fails on the first directory that is both unwritable and not empty: removing an entry needs write permission on the
+-- directory that holds it. An empty one goes, its parent is ours.
+local REMOVABLE_SCRIPT = [[for d; do [ -w "$d" ] && continue
+for f in "$d"/* "$d"/.[!.]* "$d"/..?*; do if [ -e "$f" ] || [ -L "$f" ]; then exit 1; fi; done
+done]]
+
+-- Whether `rm -rf` can take all of this tree away. A directory find cannot read fails it too.
+local function removable(path)
+	return run("find " .. quote(path) .. " -type d -exec sh -c " .. quote(REMOVABLE_SCRIPT) .. " sh {} + 2>/dev/null")
+end
+
 -- Move one directory entry, preferring rename(2) so the replacement is atomic.
 --
 -- overlayfs, which every container integration runs on, cannot rename a directory
@@ -87,10 +109,16 @@ local function move_entry(from, to)
 	end
 	-- cp would descend into an existing directory instead of replacing it, so a
 	-- destination that is somehow still occupied is a hard failure, not a merge.
-	if run("test -e " .. quote(to)) then
+	if run("test -e " .. quote(to) .. " || test -L " .. quote(to)) then
+		return false, err
+	end
+	-- Asked before anything is copied: `rm -rf` on a read-only tree fails half-way, after it emptied what it could, and
+	-- the copy left at `to` then blocks every later push.
+	if not removable(from) then
 		return false, err
 	end
 	if not run("cp -a " .. quote(from) .. " " .. quote(to)) then
+		remove_tree(to)
 		return false, err
 	end
 	if not run("rm -rf " .. quote(from)) then
@@ -300,15 +328,6 @@ function pushswap.reap_rescues(destination, now)
 	return removed
 end
 
--- A skipped (unchanged) entry stays in staging with the modes it was extracted with, a directory without write
--- permission included, and rm cannot empty such a directory: the owner gets write permission back first.
--- Directories only: removing a file needs write and search on its parent, never on the file, and a staged file
--- can share its inode with a published one (hard link), so chmod -R would change the published file's mode.
--- find does not follow symlinks, and chmod never sees a file or a link here.
-local function drop_staging(staging)
-	execute("find " .. quote(staging) .. " -type d -exec chmod u+rwx {} \\; 2>/dev/null; rm -rf " .. quote(staging))
-end
-
 -- Replace the top-level entries of destination with those of staging.
 --
 -- Returns: true                       on success
@@ -361,7 +380,8 @@ function pushswap.swap(destination, staging, options)
 	end
 
 	local trash = destination .. "/" .. pushswap.RESERVED_PREFIX .. "trash"
-	execute("rm -rf " .. quote(trash) .. " && mkdir -p " .. quote(trash))
+	remove_tree(trash)
+	execute("mkdir -p " .. quote(trash))
 
 	-- Every rename is recorded so a failure part-way through can be undone in
 	-- reverse. A placement must be undone before the park it sits on top of:
@@ -383,7 +403,7 @@ function pushswap.swap(destination, staging, options)
 		-- trash whenever anything is stuck, so the parked originals survive for the caller's
 		-- last-resort restore and for manual recovery after it.
 		if #stuck == 0 then
-			execute("rm -rf " .. quote(trash))
+			remove_tree(trash)
 			return nil
 		end
 		-- Port of dev a0a2bb427 on top of that divergence: keeping the trash is not enough on its
@@ -497,8 +517,8 @@ function pushswap.swap(destination, staging, options)
 			return abort("cannot clear install sentinel: " .. tostring(err))
 		end
 	end
-	execute("rm -rf " .. quote(trash))
-	drop_staging(staging)
+	remove_tree(trash)
+	remove_tree(staging)
 	return true
 end
 

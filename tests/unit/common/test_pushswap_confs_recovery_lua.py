@@ -116,6 +116,7 @@ pushswap = {
     -- test_pushswap_reap_lua.py::test_the_window_is_a_week -- asserting it against this stub too
     -- would only prove the stub agrees with itself.
     RESCUE_MAX_AGE = 604800,
+    remove_tree = function() return true end,
     swap = function()
         if swap_fails then return false, "cannot place a.conf: simulated ENOSPC", rollback_stuck end
         return true

@@ -651,6 +651,25 @@ api.global.GET["^/ping$"] = function(self)
 end
 
 api.global.GET["^/health$"] = function(self)
+	local function waiting(state)
+		local status, body = self:response(HTTP_OK, "success", state)
+		-- An IP-only caller can read the state but must not be able to track restarts.
+		if self.instance_credential or self.api_token then
+			-- Workers share this key across reloads. Only return the stored winner, never a
+			-- per-request value when the zone is full or another worker won the race.
+			local dict = shared.internalstore
+			body.boot = dict:get("health_boot")
+			if not body.boot then
+				local bytes = require("resty.random").bytes(16, true)
+				if bytes then
+					dict:safe_add("health_boot", ngx.encode_base64(bytes))
+					body.boot = dict:get("health_boot")
+				end
+			end
+		end
+		return status, body
+	end
+
 	-- Loading state must have priority (startup-like behavior)
 	local data, err = get_variable("IS_LOADING", false)
 	if not data then
@@ -662,7 +681,7 @@ api.global.GET["^/health$"] = function(self)
 		return self:response(HTTP_OK, "success", "unreadable")
 	end
 	if data == "yes" then
-		return self:response(HTTP_OK, "success", "loading")
+		return waiting("loading")
 	end
 
 	-- Check if reload indicator file exists
@@ -679,7 +698,7 @@ api.global.GET["^/health$"] = function(self)
 	f = open(NEEDS_CONFIG_PATH, "r")
 	if f then
 		f:close()
-		return self:response(HTTP_OK, "success", "needs_config")
+		return waiting("needs_config")
 	end
 
 	return self:response(HTTP_OK, "success", "ok")
@@ -1022,8 +1041,11 @@ api.global.POST["^/confs$"] = function(self)
 		return self:response(HTTP_SERVICE_UNAVAILABLE, "error", "another configuration swap is in progress")
 	end
 
-	local function fail(message)
-		execute("rm -rf " .. staging .. " " .. backup)
+	local function fail(message, keep_backup)
+		pushswap.remove_tree(staging)
+		if not keep_backup then
+			pushswap.remove_tree(backup)
+		end
 		remove(tmp)
 		release_swap_lock(token)
 		return self:response(HTTP_INTERNAL_SERVER_ERROR, "error", message)
@@ -1037,6 +1059,10 @@ api.global.POST["^/confs$"] = function(self)
 	-- only recovery there is, so a push that cannot establish its recovery point must not proceed
 	-- to the destructive part. Refusing to start beats failing halfway through a config swap.
 	-- (dev suppresses both the reason and the failure here with `2>/dev/null; true`.)
+	-- What an earlier push left may hold read-only directories, which the `rm -rf` of the
+	-- two commands below cannot empty.
+	pushswap.remove_tree(backup)
+	pushswap.remove_tree(staging)
 	if
 		execute(
 			"rm -rf " .. backup .. " && mkdir -p " .. backup .. " && cp -R " .. destination .. "/. " .. backup .. "/"
@@ -1087,10 +1113,10 @@ api.global.POST["^/confs$"] = function(self)
 		-- depend on the unstated fact that a shell glob skips dotfiles.
 		-- DEV-2b5 residual 8. pcall, for the same reason `pushswap.swap` above is wrapped: this is
 		-- the one post-lock call into that module that was bare, and it runs on the recovery path,
-		-- where the tree is already half applied. A raise here -- `list_entries` on a destination
-		-- whose popen returned nothing usable, a concatenation against a nil -- would unwind past
-		-- `fail()` and leak the key, and every push and reload on this instance would then answer
-		-- 503 for the rest of the 900 s TTL, on top of a configuration that is neither old nor new.
+		-- where the tree is already half applied. A raise here -- a concatenation against a
+		-- nil, anything in its directory listing -- would unwind past `fail()` and leak the key,
+		-- and every push and reload on this instance would then answer 503 for the rest of the 900 s TTL, on top of a
+		-- configuration that is neither old nor new.
 		local ran_clear, cleared, clear_err = pcall(pushswap.clear, destination)
 		if not ran_clear then
 			-- pcall's second return is the error; `clear_err` never got one.
@@ -1098,6 +1124,26 @@ api.global.POST["^/confs$"] = function(self)
 		end
 		local restored = cleared and execute("cp -R " .. backup .. "/. " .. destination .. "/") == 0
 		if not restored then
+			-- The backup is now the only complete pre-swap tree, so it moves to a name the next push does not start by
+			-- removing. Two per destination bound the disk use: the first, because the pushes after it back up a tree that
+			-- is already half applied, and the latest.
+			-- shortcut: a `.first` nobody removed after an old incident still holds that slot; track incidents apart if
+			-- operators leave them there.
+			local kept = backup .. ".first"
+			if execute("test -e " .. kept) == 0 then
+				kept = backup .. ".last"
+				if execute("test -e " .. kept) == 0 then
+					logger:log(ERR, "replacing the kept pre-swap backup " .. kept)
+					pushswap.remove_tree(kept)
+				end
+			end
+			-- It holds the whole destination, private keys included, and now outlives the push.
+			local note = ", pre-swap backup kept at " .. kept
+			if
+				execute("test ! -e " .. kept .. " && chmod 700 " .. backup .. " && mv " .. backup .. " " .. kept) ~= 0
+			then
+				note = ", pre-swap backup left at " .. backup .. ", WILL BE REMOVED by the next push"
+			end
 			logger:log(
 				ERR,
 				"restore from backup FAILED after an incomplete rollback at "
@@ -1110,6 +1156,7 @@ api.global.POST["^/confs$"] = function(self)
 					-- line used to send the operator to a directory that no longer exists.
 					.. " -- where the originals were kept is in the swap error: "
 					.. tostring(swap_err)
+					.. note
 			)
 			return fail(
 				"swap failed and the restore failed too : "
@@ -1117,6 +1164,8 @@ api.global.POST["^/confs$"] = function(self)
 					.. " (restore: "
 					.. tostring(clear_err or "copy failed")
 					.. ")"
+					.. note,
+				true
 			)
 		end
 		logger:log(
@@ -1126,7 +1175,7 @@ api.global.POST["^/confs$"] = function(self)
 		return fail("cannot swap configuration, restored from backup : " .. tostring(swap_err))
 	end
 
-	execute("rm -rf " .. backup)
+	pushswap.remove_tree(backup)
 	remove(tmp)
 
 	-- DEV-2b5 residual 2. Reap the rescue directories a stuck rollback left behind, and ONLY here:

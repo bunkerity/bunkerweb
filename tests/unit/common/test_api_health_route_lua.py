@@ -29,7 +29,21 @@ local variable, variable_err = __VARIABLE__, __ERR__
 local function get_variable(name) assert(name == "IS_LOADING"); if variable == nil then return nil, variable_err end; return variable, "success" end
 local files = __FILES__
 local function open(path) if files[path] then return { close = function() end } end; return nil end
-local self = { response = function(_, status, level, message) return status, { status = level, msg = message } end }
+local self = { api_token = "configured", response = function(_, status, level, message) return status, { status = level, msg = message } end }
+local serial = 0
+package.loaded["resty.random"] = { bytes = function()
+    serial = serial + 1
+    return tostring(serial)
+end }
+local ngx = { encode_base64 = function(value) return "opaque-" .. value end }
+local shared = { internalstore = {
+    get = function(self, key) return self[key] end,
+    safe_add = function(self, key, value)
+        if self[key] then return nil, "exists" end
+        self[key] = value
+        return true
+    end,
+} }
 local handler = function(self)%(route)s end
 local status, body = handler(self)
 assert(status == 200, "status " .. tostring(status))
@@ -47,6 +61,46 @@ def _run(variable, err='"can\'t access variables from internalstore : no memory"
 
 def test_the_loading_variable_set_to_yes_is_a_first_install():
     _run('"yes"', checks='assert(body.msg == "loading", body.msg)')
+
+
+def test_waiting_workers_share_one_marker_until_a_new_master_starts():
+    _run(
+        '"yes"',
+        checks="""
+        assert(body.boot == "opaque-1", "missing boot marker")
+        variable, files[NEEDS_CONFIG_PATH] = "no", true
+        self.api_token, self.instance_credential = nil, "enrolled"
+        local _, retry = handler(self)
+        assert(retry.msg == "needs_config" and retry.boot == body.boot)
+        local dict = shared.internalstore
+        shared.internalstore = { get = dict.get, safe_add = dict.safe_add }
+        local _, restart = handler(self)
+        assert(restart.boot and restart.boot ~= body.boot)
+        self.instance_credential = nil
+        local _, anonymous = handler(self)
+        assert(anonymous.msg == "needs_config" and anonymous.boot == nil)
+    """,
+    )
+
+
+def test_only_the_shared_winner_is_returned_even_when_storage_is_full():
+    _run(
+        '"yes"',
+        checks="""
+        local dict = shared.internalstore
+        shared.internalstore = { get = dict.get, safe_add = function() return nil, "no memory" end }
+        for i = 1, 40 do
+            local code, retry = handler(self)
+            assert(code == 200 and retry.msg == "loading" and retry.boot == nil)
+        end
+        shared.internalstore.safe_add = function(self, key)
+            self[key] = "other-worker"
+            return nil, "exists"
+        end
+        local _, raced = handler(self)
+        assert(raced.boot == "other-worker")
+    """,
+    )
 
 
 def test_an_unreadable_datastore_is_not_a_first_install():
