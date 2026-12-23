@@ -87,6 +87,7 @@ def _post(module, app, server_name, config=None):
     module.BW_CONFIG.new_service.return_value = ("", "")
     module.BW_CONFIG.edit_service.reset_mock()
     module.BW_CONFIG.edit_service.return_value = ("", "")
+    module.BW_CONFIG.edit_global_conf.return_value = ("", 0)
 
     with app.test_request_context("/setup", method="POST", data={**_BASE_FORM, "server_name": server_name}):
         login_user(_AdminUser())

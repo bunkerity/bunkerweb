@@ -12,6 +12,7 @@ Route loading follows ``test_setup_empty_hostname.py``; template rendering follo
 ``test_auth_shell.py``.
 """
 
+import ast
 import importlib.util
 import re
 import sys
@@ -24,6 +25,10 @@ import pytest
 from flask import Flask, get_flashed_messages
 from flask_login import LoginManager, UserMixin, login_user
 from jinja2 import ChainableUndefined, ChoiceLoader, DictLoader, Environment, FileSystemLoader
+from pydantic import ValidationError
+
+from app.api_client import ApiClient, ApiClientError  # type: ignore  (src/ui on path via the ui conftest)
+from app.models.config import Config  # type: ignore
 
 REPO = Path(__file__).resolve().parents[3]
 ROUTES = REPO / "src" / "ui" / "app" / "routes"
@@ -100,6 +105,7 @@ def wizard(setup_route):
         module.API_CLIENT.get_admin_user.return_value = {"id": "admin", "username": "admin"} if admin_exists else None
         module.BW_CONFIG.reset_mock()
         module.BW_CONFIG.get_config.return_value = {"SERVER_NAME": ""}
+        module.BW_CONFIG.edit_global_conf.return_value = ("", 0)
         module.BW_CONFIG.new_service.return_value = ("", "")
         module.BW_CONFIG.edit_service.return_value = ("", "")
         with app.test_request_context("/setup", method="POST", data={**_SERVICE_FORM, **form}):
@@ -124,6 +130,85 @@ def test_a_well_formed_license_key_is_saved_trimmed(wizard):
 
     saved = wizard.module.BW_CONFIG.edit_global_conf.call_args_list[0].args[0]
     assert saved["PRO_LICENSE_KEY"] == "ABCD-1234_efgh.5678+/=="
+
+
+class _Api(ApiClient):
+    """The real client: every save it sends is judged by the API's own request class."""
+
+    def __init__(self, multisite, refusal=None):
+        self.multisite, self.refusal, self.sent = multisite, refusal, []
+
+    def get_global_settings(self, full=False, methods=False, **_kwargs):
+        config = {"SERVER_NAME": "", "MULTISITE": self.multisite}
+        return {key: {"value": value, "method": "scheduler", "global": True} for key, value in config.items()} if methods else config
+
+    def get_config_token(self):
+        return "token"
+
+    def _put(self, path, **kwargs):
+        try:
+            self.sent.append(_save_config_request()(**kwargs["json"]).config)
+        except ValidationError as error:
+            raise ApiClientError(str(error), status_code=422)
+        if self.refusal:
+            raise ApiClientError(self.refusal, status_code=409)
+        return {}
+
+
+def _save_config_request():
+    """`SaveConfigRequest` as shipped. Cut out of the source: the API's `app` package and the UI's cannot both be imported."""
+    source = (REPO / "src" / "api" / "app" / "schemas.py").read_text(encoding="utf-8")
+    node = next(node for node in ast.parse(source).body if getattr(node, "name", "") == "SaveConfigRequest")
+    namespace = {"_validate_bulk_method": lambda value: value}
+    exec("from typing import *\nfrom pydantic import BaseModel, Field, StrictBool, field_validator\n" + ast.unparse(node), namespace)  # nosec B102
+    return namespace["SaveConfigRequest"]
+
+
+def _post_wizard_over_the_real_config(monkeypatch, setup_route, api):
+    config = Config.__new__(Config)  # skip __init__ (avoids the image-only settings.json read)
+    config._Config__api_client = api
+    config.get_plugins_settings = lambda: {}
+    config.new_service = Mock(return_value=("", 0))
+    config.edit_service = Mock(return_value=("", 0))
+    monkeypatch.delenv("PRO_LICENSE_KEY", raising=False)
+    monkeypatch.setattr(setup_route, "BW_CONFIG", config)
+    setup_route.API_CLIENT.readonly = False
+    setup_route.API_CLIENT.get_admin_user.return_value = {"id": "admin", "username": "admin"}
+    app = Flask(__name__)
+    app.secret_key = "test"
+    app.register_blueprint(setup_route.setup)
+    manager = LoginManager()
+    manager.init_app(app)
+    manager.user_loader(lambda user_id: _AdminUser())
+    with app.test_request_context("/setup", method="POST", data={**_SERVICE_FORM, "pro_license_key": "ABCD1234"}):
+        login_user(_AdminUser())
+        setup_route.setup_page()
+        return config, get_flashed_messages(with_categories=True)
+
+
+def test_the_wizard_license_key_and_multisite_saves_are_accepted_by_the_api(monkeypatch, setup_route):
+    api = _Api("no")
+
+    config, messages = _post_wizard_over_the_real_config(monkeypatch, setup_route, api)
+
+    assert [sent.get("PRO_LICENSE_KEY") for sent in api.sent] == ["ABCD1234", None], messages
+    assert api.sent[1]["MULTISITE"] == "yes"
+    assert config.new_service.called and messages == []
+
+
+def test_the_wizard_does_not_save_multisite_when_it_is_already_on(monkeypatch, setup_route):
+    api = _Api("yes")
+
+    _post_wizard_over_the_real_config(monkeypatch, setup_route, api)
+
+    assert len(api.sent) == 1
+
+
+def test_a_refused_license_key_save_stops_the_wizard_and_says_so(monkeypatch, setup_route):
+    config, messages = _post_wizard_over_the_real_config(monkeypatch, setup_route, _Api("yes", refusal="configuration changed"))
+
+    assert messages == [("error", "The PRO license key was not updated: the value was refused.")]
+    config.new_service.assert_not_called()
 
 
 _ADMIN_FORM = {"admin_username": "admin", "admin_password": "Passw0rd!x", "admin_password_check": "Passw0rd!x"}

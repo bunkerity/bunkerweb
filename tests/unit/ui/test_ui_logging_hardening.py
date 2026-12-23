@@ -94,6 +94,7 @@ def test_setup_debug_log_carries_no_form_value():
     setup.BW_CONFIG.get_config.return_value = {"SERVER_NAME": ""}
     setup.BW_CONFIG.new_service.return_value = ("", "")
     setup.BW_CONFIG.edit_service.return_value = ("", "")
+    setup.BW_CONFIG.edit_global_conf.return_value = ("", 0)
     form = {
         "theme": "light",
         "server_name": "www.example.com",

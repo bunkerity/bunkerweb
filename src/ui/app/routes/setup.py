@@ -206,8 +206,13 @@ def setup_page():
         if not pro_license_key and new_license_key:
             if not match(LICENSE_KEY_PATTERN, new_license_key):
                 return handle_error(translated("setup.flash.license_key_invalid") or "The PRO license key is not valid.", "setup")
-            global_config = BW_CONFIG.get_config(global_only=True)
-            BW_CONFIG.edit_global_conf(global_config | {"PRO_LICENSE_KEY": new_license_key}, check_changes=False)
+            global_config = BW_CONFIG.get_config(global_only=True, methods=False)
+            operation, error = BW_CONFIG.edit_global_conf(global_config | {"PRO_LICENSE_KEY": new_license_key}, check_changes=False)
+            if error:
+                LOGGER.error(f"The PRO license key was not saved: {operation}")
+                return handle_error(
+                    translated("pro.flash.license_key_not_updated_refused") or "The PRO license key was not updated: the value was refused.", "setup"
+                )
 
         if not admin_user:
             if len(request.form["admin_username"]) > 256:
@@ -374,9 +379,16 @@ def setup_page():
                         }
                     )
 
-            if not config.get("MULTISITE", "no") == "yes":
-                global_config = BW_CONFIG.get_config(global_only=True)
-                BW_CONFIG.edit_global_conf(global_config | {"MULTISITE": "yes"}, check_changes=False)
+            if db_config.get("MULTISITE", "no") != "yes":
+                global_config = BW_CONFIG.get_config(global_only=True, methods=False)
+                operation, error = BW_CONFIG.edit_global_conf(global_config | {"MULTISITE": "yes"}, check_changes=False)
+                if error:
+                    return handle_error(
+                        translated("setup.flash.couldn_t_create_new_service", operation=operation) or f"Couldn't create the new service: {operation}",
+                        "setup",
+                        False,
+                        "error",
+                    )
 
             LOGGER.debug(f"Creating new service with base_config: {base_config} and config keys: {list(config)}")
 
