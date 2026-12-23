@@ -727,11 +727,16 @@ $(document).ready(function () {
         // The -v is not optional: the credential lives under /var/lib/bunkerweb (symlinked to
         // /data), and the code is single-use -- recreate the container without a volume and the
         // instance comes back with no credential and no way to redeem one.
+        const quote = (value) =>
+          `'${String(value).replaceAll("'", "'\"'\"'")}'`;
+        const api = "API_URL='<control-plane-api-url>'";
+        const host = `INSTANCE_ENROLLMENT_HOSTNAME=${quote(instance)}`;
+        const token = `INSTANCE_ENROLLMENT_CODE=${quote(code)}`;
         $("#enroll-docker").val(
-          `docker run -v bw-data:/data -e API_URL=<control-plane-api-url> -e INSTANCE_ENROLLMENT_HOSTNAME=${instance} -e INSTANCE_ENROLLMENT_CODE=${code} ...`,
+          `docker run -v bw-data:/data -e ${api} -e ${host} -e ${token} ...`,
         );
         $("#enroll-linux").val(
-          `printf 'API_URL=<control-plane-api-url>\nINSTANCE_ENROLLMENT_HOSTNAME=${instance}\nINSTANCE_ENROLLMENT_CODE=${code}\n' >> /etc/bunkerweb/variables.env && systemctl restart bunkerweb`,
+          `printf '%s\\n' ${api} ${host} ${token} >> /etc/bunkerweb/variables.env && systemctl restart bunkerweb`,
         );
         $("#modal-enroll-instance").modal("show");
       })

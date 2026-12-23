@@ -17,12 +17,6 @@ window.BWSelectedList = window.BWSelectedList || {};
     return node;
   };
 
-  const plainText = (value) => {
-    if (value == null) return "";
-    return new DOMParser().parseFromString(String(value), "text/html").body
-      .textContent;
-  };
-
   function resolveHost(target) {
     if (!target) return null;
     const node =
@@ -60,7 +54,7 @@ window.BWSelectedList = window.BWSelectedList || {};
     cell.setAttribute("role", "listitem");
     const body = element("div", "ms-2 me-auto");
     const content = column.bold || header ? element("div", "fw-bold") : body;
-    content.textContent = plainText(value);
+    content.textContent = value ?? "";
     if (header && column.i18n) content.dataset.i18n = column.i18n;
     if (content !== body) body.append(content);
     cell.append(body);
@@ -110,11 +104,8 @@ window.BWSelectedList = window.BWSelectedList || {};
         text.append(icon);
       }
       const labels = element("div");
-      labels.append(
-        element("div", "fw-semibold", plainText(row.label ?? row.id)),
-      );
-      if (row.sub)
-        labels.append(element("div", "text-muted", plainText(row.sub)));
+      labels.append(element("div", "fw-semibold", row.label ?? row.id));
+      if (row.sub) labels.append(element("div", "text-muted", row.sub));
       text.append(labels);
       item.append(text);
       if (row.badge) {
@@ -122,11 +113,7 @@ window.BWSelectedList = window.BWSelectedList || {};
           ? row.badge_color
           : "secondary";
         item.append(
-          element(
-            "span",
-            `badge rounded-pill bg-label-${variant}`,
-            plainText(row.badge),
-          ),
+          element("span", `badge rounded-pill bg-label-${variant}`, row.badge),
         );
       }
       list.append(item);

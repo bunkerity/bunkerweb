@@ -153,7 +153,7 @@ $(document).ready(function () {
   function renderType(type, name) {
     const draft = type === "draft";
     // `id` and `data-value` are both load-bearing: this file reads `#type-<name>`'s `data-value`
-    // when it filters a bulk conversion, and clones the element into the confirm list.
+    // when it filters a bulk conversion, and shows the type in the confirm list.
     return `<span id="type-${escapeAttr(idFor(name))}" data-value="${draft ? "draft" : "online"}"
        data-status-cue="${draft ? "warn" : "ok"}"
        class="badge status-badge rounded-pill bg-label-${draft ? "warning" : "bw-green"} d-inline-flex align-items-center gap-1"><span class="status-dot" aria-hidden="true"></span><span>${escapeAttr(t(draft ? "status.draft" : "status.online", draft ? "Draft" : "Online"))}</span></span>`;
@@ -312,13 +312,13 @@ $(document).ready(function () {
   // "csv" reproduces the old services.join(",") hidden value verbatim.
   const serviceColumns = [
     { key: "name", i18n: "table.header.name", label: "Name", bold: true },
-    { key: "type", i18n: "table.header.status", label: "Status", safe: true },
+    { key: "type", i18n: "table.header.status", label: "Status" },
   ];
 
   // A `serverSide` table only holds the rows it is showing, so DataTables drops a selection the
   // moment the user turns the page — and the bulk actions are exactly the thing someone builds
   // across several pages. Keep the names here instead, with the type the confirm list shows: for
-  // a service that is no longer in the DOM there is no badge left to clone.
+  // a service that is no longer in the DOM there is no badge left to read.
   const selectedServices = new Map();
 
   const typeOf = (service) =>
@@ -326,19 +326,13 @@ $(document).ready(function () {
     $(document.getElementById(`type-${idFor(service)}`)).data("value") ||
     "online";
 
-  // The confirm list's "Type" column. An on-screen row's badge is cloned so it keeps any
-  // search-highlight styling; anything off-page is rendered from the remembered type.
+  // The confirm list needs the translated status text even for off-page rows.
   const serviceRows = (services) =>
     services.map((service) => {
-      // getElementById: a service name is not a valid selector
-      const badge = $(document.getElementById(`type-${idFor(service)}`))
-        .clone()
-        .removeClass("highlight");
+      const draft = typeOf(service) === "draft";
       return {
         name: service,
-        type: badge.length
-          ? badge[0].outerHTML
-          : renderType(typeOf(service), service),
+        type: draft ? t("status.draft", "Draft") : t("status.online", "Online"),
       };
     });
 

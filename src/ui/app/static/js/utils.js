@@ -117,6 +117,14 @@ class News {
     }
   }
 
+  // The feed is remote: a textarea's own innerHTML decodes entities and never builds elements, while
+  // jQuery's .html() hands a string holding <style, <script or <link to its HTML parser.
+  decode(html) {
+    const area = document.createElement("textarea");
+    area.innerHTML = html;
+    return area.value;
+  }
+
   render(lastNews) {
     if (
       !sessionStorage.getItem("lastNews") &&
@@ -164,12 +172,12 @@ class News {
       const filteredTitle = news.title.rendered
         .trim()
         .replace(/^<p>([\s\S]*?)<\/p>$/i, "$1");
-      const decodedTitle = $("<textarea/>").html(filteredTitle).text();
+      const decodedTitle = this.decode(filteredTitle);
 
       const filteredExcerpt = news.excerpt.rendered
         .trim()
         .replace(/^<p>([\s\S]*?)<\/p>$/i, "$1");
-      const decodedExcerpt = $("<textarea/>").html(filteredExcerpt).text();
+      const decodedExcerpt = this.decode(filteredExcerpt);
 
       const articleTags = this.extractTerms(news);
       const formattedDate = this.formatDate(news.date);
@@ -213,11 +221,11 @@ class News {
       const filteredTitle = news.title.rendered
         .trim()
         .replace(/^<p>([\s\S]*?)<\/p>$/i, "$1");
-      const title = $("<textarea/>").html(filteredTitle).text();
+      const title = this.decode(filteredTitle);
       const filteredExcerpt = news.excerpt.rendered
         .trim()
         .replace(/^<p>([\s\S]*?)<\/p>$/i, "$1");
-      const excerpt = $("<textarea/>").html(filteredExcerpt).text();
+      const excerpt = this.decode(filteredExcerpt);
       const href = `${news.link}?utm_campaign=self&utm_source=ui`;
       const media = news._embedded?.["wp:featuredmedia"]?.[0] ?? null;
       const img = media?.source_url ?? null;

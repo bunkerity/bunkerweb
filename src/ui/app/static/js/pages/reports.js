@@ -1323,7 +1323,7 @@ $(document).ready(function () {
         <div class="raw-data-container">
           <div class="d-flex justify-content-between align-items-center mb-2">
             <small class="text-muted">Raw Data (JSON format):</small>
-            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="copyRawDataToClipboard(this)">
+            <button type="button" class="btn btn-sm btn-outline-secondary copy-raw-data">
               <span class="tf-icons bx bx-copy me-1"></span><span data-i18n="button.copy_raw">Copy Raw Data</span>
             </button>
           </div>
@@ -1339,7 +1339,7 @@ $(document).ready(function () {
         <div class="raw-data-container">
           <div class="d-flex justify-content-between align-items-center mb-2">
             <small class="text-muted">Raw Data (string format):</small>
-            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="copyRawDataToClipboard(this)">
+            <button type="button" class="btn btn-sm btn-outline-secondary copy-raw-data">
               <span class="tf-icons bx bx-copy me-1"></span><span data-i18n="button.copy_raw">Copy Raw Data</span>
             </button>
           </div>
@@ -1351,8 +1351,9 @@ $(document).ready(function () {
     }
   }
 
-  // Global function to copy raw data to clipboard from fallback display
-  window.copyRawDataToClipboard = function (button) {
+  // Copy raw data to clipboard from fallback display
+  $(document).on("click", ".copy-raw-data", function () {
+    const button = this;
     try {
       const rawData = $("#dataModal").data("raw-data");
       let textToCopy;
@@ -1396,7 +1397,7 @@ $(document).ready(function () {
     } catch (e) {
       console.error("Error copying raw data:", e);
     }
-  };
+  });
 
   // Function to format security report data
   function formatSecurityReportData(data, reason = "", serverName = "") {
