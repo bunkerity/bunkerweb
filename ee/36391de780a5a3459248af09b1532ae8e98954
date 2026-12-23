@@ -1,0 +1,355 @@
+.github/ISSUE_TEMPLATE/bug_report.yml
+  s_f989260d00253c::t_1da16eefeabe35 74
+CHANGELOG.md
+  s_1e5bbbbeaafb4f::t_383dd62eeabe02 3
+README.md
+  s_f989260d00253c::t_1aa144aa2fdea0 3-4,26,71,76,78,107,143,152,180,183,192-197,236,248,284-286,289-291,298,319,334,345,356,363,365,374,376,382,386,388,396,415,432,461,477,503
+docs/advanced.md
+  s_f989260d00253c::t_0cf26f51989c07 3,5,88,99,107,124,132,179,187,252,263,273,291,301,353,363,488-489,593,612,698,1135,1161,1172,1447,1487,1510,1553,1623,1937,1960,1975,2026,2256,2386,2430,2445,2539,2552,2567,2807,2895,2981,2991,3155,3168,3185,3488,3493,3583,3606,3715,3726,3745,3788,4059,4064,4855,4859,4942
+docs/api.md
+  s_f989260d00253c::t_57487b77b5004b 45,58,80,147
+docs/concepts.md
+  s_f989260d00253c::t_568ea0d563c8aa 108,129
+docs/de/advanced.md
+  s_f989260d00253c::t_c22764332da532 3,5,88,99,107,124,132,179,187,252,263,273,291,301,353,363,488-489,593,612,698,1135,1161,1172,1447,1487,1510,1553,1623,1938,1961,1976,2027,2257,2387,2431,2446,2540,2553,2568,2808,2896,2982,2992,3155,3168,3185,3488,3493,3583,3606,3715,3726,3745,3788,4059,4064,4855,4859,4942
+docs/de/api.md
+  s_f989260d00253c::t_ea74e0c88658d4 45,58,80,147
+docs/de/concepts.md
+  s_f989260d00253c::t_3760a818d199bf 108,129
+docs/de/features.md
+  s_f989260d00253c::t_5055e5e710cd61 2075,2092
+docs/de/integrations.md
+  s_c1d47dee75315b::t_66a64fdebcc542 1278,1294,1377,1385,1472,1532,1554,1576,1615,1647,1653,1663,1690,1737,1758,1767,1785,1933,1946,1979,1992,2059-2060,2368,2583,2588,2624,2629,2660,2665,2718,2723,2779,2888,3095,3109,3124,3139,3311,3347,3353,3426,3541,3647,3711,3755,3812,4037,4189,4370,4374,4382,4386,5008,5022,5051,5072,5224,5236
+docs/de/plugins.md
+  s_f989260d00253c::t_66870eab25d873 98,133,176,223,263,503,584
+docs/de/quickstart-guide.md
+  s_f989260d00253c::t_91e22965d9a85e 21,52,70-71,112,125,142,212,228,246,269,367,397,415,444,670,692
+docs/de/upgrading.md
+  s_f989260d00253c::t_e1c914f40612e2 41-42,127,130,133,136,192,203,212,251-252,337-338,341,344,347,350,430,456,932,935,938,941,976,1002,1235
+docs/de/web-ui.md
+  s_f989260d00253c::t_fb7ffb831887cf 51,65,88
+docs/es/advanced.md
+  s_f989260d00253c::t_a455e07251ad9a 3,5,88,99,107,124,132,179,187,252,263,273,291,301,353,363,488-489,593,612,698,1135,1161,1172,1447,1487,1510,1553,1623,1938,1961,1976,2027,2257,2387,2431,2446,2540,2553,2568,2808,2896,2982,2992,3155,3168,3185,3488,3493,3583,3606,3715,3726,3745,3788,4059,4064,4855,4859,4942
+docs/es/api.md
+  s_f989260d00253c::t_d2172ada355d67 45,58,80,147
+docs/es/concepts.md
+  s_f989260d00253c::t_828769f1eca13c 108,129
+docs/es/features.md
+  s_f989260d00253c::t_92fcaa6a5dcd5c 2098,2115
+docs/es/integrations.md
+  s_c1d47dee75315b::t_8c2a1474fe399f 1278,1294,1377,1385,1472,1532,1554,1576,1615,1647,1653,1663,1690,1737,1758,1767,1785,1933,1946,1979,1992,2059-2060,2368,2583,2588,2624,2629,2660,2665,2718,2723,2779,2888,3095,3109,3124,3139,3311,3347,3353,3425,3538,3644,3708,3752,3809,4034,4186,4367,4371,4379,4383,5005,5019,5048,5069,5221,5233
+docs/es/plugins.md
+  s_f989260d00253c::t_14712dded5be94 98,134,177,224,264,504,585
+docs/es/quickstart-guide.md
+  s_f989260d00253c::t_9fb8ec48079867 21,52,70-71,112,125,142,212,228,246,269,367,397,415,444,671,693
+docs/es/upgrading.md
+  s_f989260d00253c::t_8595d548164af6 40-41,126,129,132,135,191,202,211,250-251,336-337,340,343,346,349,429,455,931,934,937,940,975,1001,1234
+docs/es/web-ui.md
+  s_f989260d00253c::t_7bd1e8d0fa094b 51,65,88
+docs/features.md
+  s_f989260d00253c::t_8a81457badbfb9 2110,2127
+docs/fr/advanced.md
+  s_f989260d00253c::t_a3d1b5e369b86e 3,5,88,99,107,124,132,179,187,252,263,273,291,301,353,363,488-489,593,612,698,1135,1161,1172,1447,1487,1510,1553,1623,1937,1960,1975,2026,2256,2386,2430,2445,2539,2552,2567,2807,2895,2981,2991,3155,3168,3185,3488,3493,3583,3606,3715,3726,3745,3788,4059,4064,4855,4859,4942
+docs/fr/api.md
+  s_f989260d00253c::t_4caf2f5a16bbe2 45,58,80,147
+docs/fr/concepts.md
+  s_f989260d00253c::t_7c2cb5afc28ae0 108,129
+docs/fr/features.md
+  s_f989260d00253c::t_6f7a6c06d94c25 2035,2052
+docs/fr/integrations.md
+  s_eaec4b1ec67bbc::t_a172ba0d8a2701 1278,1305,1377,1385,1472,1532,1553,1575,1614,1648,1654,1664,1691,1738,1759,1768,1786,1934,1947,1980,1993,2060-2061,2369,2584,2589,2625,2630,2661,2666,2719,2724,2780,2889,3096,3110,3125,3140,3312,3348,3354,3425,3540,3646,3710,3754,3811,4037,4189,4370,4374,4382,4386,5007,5021,5050,5071,5223,5235
+docs/fr/plugins.md
+  s_f989260d00253c::t_11689a9ba3236a 98,134,177,224,264,504,585
+docs/fr/quickstart-guide.md
+  s_f989260d00253c::t_fa302d91b2d91e 21,52,70-71,112,125,142,212,228,246,269,367,397,415,444,671,693
+docs/fr/upgrading.md
+  s_f989260d00253c::t_71f29614fdb7b8 40-41,126,129,132,135,191,202,211,250-251,336-337,340,343,346,349,429,455,931,934,937,940,975,1001,1234
+docs/fr/web-ui.md
+  s_f989260d00253c::t_f1e7283cdfef52 52,67,91
+docs/integrations.md
+  s_eaec4b1ec67bbc::t_cbec8d2ea72d67 1278,1305,1377,1385,1472,1532,1554,1576,1615,1649,1655,1665,1692,1739,1760,1769,1787,1935,1948,1981,1994,2061-2062,2370,2585,2590,2626,2631,2662,2667,2720,2725,2781,2890,3097,3111,3126,3141,3313,3349,3355,3435,3552,3658,3722,3766,3823,4048,4200,4381,4385,4393,4397,5018,5032,5061,5082,5234,5246
+docs/plugins.md
+  s_f989260d00253c::t_e9ed7b32f8e412 98,134,177,224,264,504,585
+docs/quickstart-guide.md
+  s_f989260d00253c::t_835dc7c89dbf89 21,52,70-71,112,125,142,212,228,246,269,367,397,415,444,671,693
+docs/upgrading.md
+  s_f989260d00253c::t_6209a90f355d43 40-41,125,128,131,134,190,201,210,249-250,335-336,339,342,345,348,428,454,931,934,937,940,975,1001,1234
+docs/web-ui.md
+  s_f989260d00253c::t_eae5525bb6adeb 50,65,89
+docs/zh/advanced.md
+  s_f989260d00253c::t_4c77a102a60c64 3,5,88,99,107,124,132,179,187,252,263,273,291,301,353,363,488-489,593,612,698,1135,1161,1172,1447,1487,1510,1553,1623,1936,1959,1974,2025,2255,2385,2429,2444,2538,2551,2566,2806,2894,2980,2990,3153,3166,3183,3486,3491,3581,3604,3713,3724,3743,3786,4057,4062,4853,4857,4940
+docs/zh/api.md
+  s_f989260d00253c::t_3e89db9b488dbb 45,58,80,147
+docs/zh/concepts.md
+  s_f989260d00253c::t_7210b620dab090 108,129
+docs/zh/features.md
+  s_f989260d00253c::t_7dc64eca8092d3 2108,2125
+docs/zh/integrations.md
+  s_eaec4b1ec67bbc::t_2381c74a29f402 1278,1305,1377,1385,1472,1532,1554,1576,1615,1649,1655,1665,1692,1739,1760,1769,1787,1935,1948,1981,1994,2061-2062,2370,2585,2590,2626,2631,2662,2667,2720,2725,2781,2890,3097,3111,3126,3141,3313,3349,3355,3424,3539,3645,3709,3753,3810,4035,4187,4368,4372,4380,4384,5006,5020,5049,5070,5222,5234
+docs/zh/plugins.md
+  s_f989260d00253c::t_1a612a17c45e6c 98,134,177,224,264,504,585
+docs/zh/quickstart-guide.md
+  s_f989260d00253c::t_fc6e07f8dc30cf 21,52,70-71,112,125,142,212,228,246,269,367,397,415,444,671,693
+docs/zh/upgrading.md
+  s_f989260d00253c::t_c31a4ee487b694 40-41,125,128,131,134,190,201,210,249-250,335-336,339,342,345,348,428,454,930,933,936,939,974,1000,1233
+docs/zh/web-ui.md
+  s_f989260d00253c::t_f1b67e55e23d12 52,67,91
+examples/authelia/docker-compose.yml
+  s_f989260d00253c::t_6b2ba786557a91 3,17
+examples/authentik/docker-compose.yml
+  s_f989260d00253c::t_f85a7336335b65 3,17
+examples/behind-reverse-proxy/docker-compose.yml
+  s_f989260d00253c::t_8270400cf8aff5 9,20
+examples/bigbluebutton/docker-compose.yml
+  s_f989260d00253c::t_29c1504a094be3 28,43
+examples/community/photoprism/docker-compose.yml
+  s_1e5bbbbeaafb4f::t_b4b17b1375ac52 1,7,20,33,86
+examples/cors/docker-compose.yml
+  s_f989260d00253c::t_fe901cbb0443e6 3,25
+examples/dns-cloudflare/docker-compose.yml
+  s_f989260d00253c::t_cbda5985e1ced9 3,17
+examples/dns-desec/docker-compose.yml
+  s_f989260d00253c::t_75e1cb5ab6f879 3,17
+examples/dns-digitalocean/docker-compose.yml
+  s_f989260d00253c::t_0f278689a7c618 3,17
+examples/dns-dnsimple/docker-compose.yml
+  s_f989260d00253c::t_9c489559489cf3 3,17
+examples/dns-dnsmadeeasy/docker-compose.yml
+  s_f989260d00253c::t_7ed8f98f336575 3,17
+examples/dns-gehirn/docker-compose.yml
+  s_f989260d00253c::t_04660aa7b0625b 3,17
+examples/dns-google/docker-compose.yml
+  s_f989260d00253c::t_d1241f73a66135 3,17
+examples/dns-linode/docker-compose.yml
+  s_f989260d00253c::t_3fc35a0297a8a8 3,17
+examples/dns-luadns/docker-compose.yml
+  s_f989260d00253c::t_3efc5ca4cf6aed 3,17
+examples/dns-nsone/docker-compose.yml
+  s_f989260d00253c::t_5c87fe2500b903 3,17
+examples/dns-ovh/docker-compose.yml
+  s_f989260d00253c::t_9b4b543202fada 3,17
+examples/dns-rfc2136/docker-compose.yml
+  s_f989260d00253c::t_09e781b5a7a8e0 3,17
+examples/dns-route53/docker-compose.yml
+  s_f989260d00253c::t_b259f8fa149657 3,17
+examples/dns-sakuracloud/docker-compose.yml
+  s_f989260d00253c::t_250f20be1354cf 3,17
+examples/dns-scaleway/docker-compose.yml
+  s_f989260d00253c::t_dbfc5589381d5f 3,17
+examples/docker-configs/docker-compose.yml
+  s_f989260d00253c::t_dafe4ec50d2480 3,17
+examples/drupal/docker-compose.yml
+  s_f989260d00253c::t_9da6b38704607f 3,17
+examples/ghost/docker-compose.yml
+  s_f989260d00253c::t_1dc2603fd11e25 3,17
+examples/gogs/docker-compose.yml
+  s_f989260d00253c::t_0c557a5b49a070 3,17
+examples/hardened/docker-compose.yml
+  s_f989260d00253c::t_c67461ba678abf 3,36
+examples/jellyfin/docker-compose.yml
+  s_f989260d00253c::t_431d41d19525d5 3,17
+examples/joomla/docker-compose.yml
+  s_f989260d00253c::t_566a5f5b5af08f 3,17
+examples/load-balancer/docker-compose.yml
+  s_f989260d00253c::t_af519ca3c157a4 3,17
+examples/magento/docker-compose.yml
+  s_f989260d00253c::t_6c52060b4c9aea 3,17
+examples/mattermost/docker-compose.yml
+  s_f989260d00253c::t_e47f94113667fc 3,17
+examples/mcp-stack/docker-compose.yml
+  s_f989260d00253c::t_6a168edeebdc90 12,25,47
+examples/mongo-express/docker-compose.yml
+  s_f989260d00253c::t_027d795fa93d31 3,17
+examples/moodle/docker-compose.yml
+  s_f989260d00253c::t_8c25a5bcf78f95 3,17
+examples/nextcloud/docker-compose.yml
+  s_f989260d00253c::t_b63cddf9e13308 3,17
+examples/passbolt/docker-compose.yml
+  s_f989260d00253c::t_6055da2ce48916 3,17
+examples/php-cookie-flags/docker-compose.yml
+  s_f989260d00253c::t_c6eb539814e78b 3,25
+examples/php-multisite/docker-compose.yml
+  s_f989260d00253c::t_af05f29b6022c6 3,26
+examples/php-singlesite/docker-compose.yml
+  s_f989260d00253c::t_73250c1fdda75a 3,25
+examples/prestashop/docker-compose.yml
+  s_f989260d00253c::t_9c885c1055aed3 3,17
+examples/proxy-protocol/docker-compose.yml
+  s_f989260d00253c::t_4e05dbb8a4344b 11,22
+examples/radarr/docker-compose.yml
+  s_f989260d00253c::t_835815cc3d2499 3,17
+examples/redmine/docker-compose.yml
+  s_f989260d00253c::t_8b043090fb3ffd 3,17
+examples/reverse-proxy-multisite/docker-compose.yml
+  s_f989260d00253c::t_bae112390c45b7 3,17
+examples/reverse-proxy-singlesite/docker-compose.yml
+  s_f989260d00253c::t_531e75298d8ee9 3,17
+examples/reverse-proxy-websocket/docker-compose.yml
+  s_f989260d00253c::t_6ba638f5fbb5c0 3,17
+examples/stream-multisite/docker-compose.yml
+  s_f989260d00253c::t_f30dae32b57862 3,19
+examples/syslog/docker-compose.yml
+  s_f989260d00253c::t_1d9aa9569a8fc8 3,24
+examples/tomcat/docker-compose.yml
+  s_f989260d00253c::t_6f2ff88be7d900 3,17
+examples/tor-hidden-service/docker-compose.yml
+  s_f989260d00253c::t_e08818b402bafd 13,24
+examples/web-ui/docker-compose.wizard.yml
+  s_f989260d00253c::t_b852f6154f8e4b 6,20,43
+examples/web-ui/docker-compose.yml
+  s_f989260d00253c::t_d511b240dfee1e 6,20,46
+examples/wordpress/docker-compose.yml
+  s_f989260d00253c::t_83445769a4e44a 3,17
+misc/installer/05-globals.sh
+  s_f989260d00253c::t_1cfbd5958de356 147
+misc/integrations/all-in-one.mariadb.ui.yml
+  s_f989260d00253c::t_56139da902318a 3
+misc/integrations/all-in-one.mariadb.yml
+  s_f989260d00253c::t_fd25fe262fe667 3
+misc/integrations/all-in-one.mysql.ui.yml
+  s_f989260d00253c::t_26b3bfd490e9df 3
+misc/integrations/all-in-one.mysql.yml
+  s_f989260d00253c::t_83b75fbeee5149 3
+misc/integrations/all-in-one.oracle.ui.yml
+  s_f989260d00253c::t_e25371961b95ad 3
+misc/integrations/all-in-one.oracle.yml
+  s_f989260d00253c::t_28bd209e052ca0 3
+misc/integrations/all-in-one.postgres.ui.yml
+  s_f989260d00253c::t_b504ff4403101c 3
+misc/integrations/all-in-one.postgres.yml
+  s_f989260d00253c::t_3d7677bbbcdcb6 3
+misc/integrations/all-in-one.yml
+  s_f989260d00253c::t_4f048cc81a288a 3
+misc/integrations/autoconf.mariadb.ui.yml
+  s_f989260d00253c::t_c48f36a4b1c372 7,21,34,50
+misc/integrations/autoconf.mariadb.yml
+  s_f989260d00253c::t_d954b227243d7c 7,21,34
+misc/integrations/autoconf.mysql.ui.yml
+  s_f989260d00253c::t_6677bd12971a63 7,21,34,50
+misc/integrations/autoconf.mysql.yml
+  s_f989260d00253c::t_143a3022b06108 7,21,34
+misc/integrations/autoconf.oracle.ui.yml
+  s_f989260d00253c::t_02f1ebf9f4ee4b 7,21,34,50
+misc/integrations/autoconf.oracle.yml
+  s_f989260d00253c::t_a246a3c34c49ca 7,21,34
+misc/integrations/autoconf.postgres.ui.yml
+  s_f989260d00253c::t_8931055427cfad 7,21,34,50
+misc/integrations/autoconf.postgres.yml
+  s_f989260d00253c::t_5958832d88e8af 7,21,34
+misc/integrations/docker.mariadb.ui.yml
+  s_f989260d00253c::t_a0ef6203a702d3 6,20,44
+misc/integrations/docker.mariadb.yml
+  s_f989260d00253c::t_d886f71b85f2e1 7,20
+misc/integrations/docker.mysql.ui.yml
+  s_f989260d00253c::t_7a2ace1f8c2f29 6,20,44
+misc/integrations/docker.mysql.yml
+  s_f989260d00253c::t_dba22e65921fc5 7,20
+misc/integrations/docker.oracle.ui.yml
+  s_f989260d00253c::t_9971806fede254 6,20,44
+misc/integrations/docker.oracle.yml
+  s_f989260d00253c::t_295e98d0f04174 7,20
+misc/integrations/docker.postgres.ui.yml
+  s_f989260d00253c::t_80243735733263 6,19,43
+misc/integrations/docker.postgres.yml
+  s_f989260d00253c::t_6a12f36163320f 7,20
+misc/integrations/docker.yml
+  s_f989260d00253c::t_7252678e765c34 6,19
+misc/integrations/k8s.mariadb.ui.yml
+  s_f989260d00253c::t_92fcdff77f5aa3 117,177,214,325
+misc/integrations/k8s.mariadb.yml
+  s_f989260d00253c::t_ea3e988ed629cc 127,187,224
+misc/integrations/k8s.mysql.ui.yml
+  s_f989260d00253c::t_7f92746ea92364 117,177,214,325
+misc/integrations/k8s.mysql.yml
+  s_f989260d00253c::t_d343de12bebcda 127,187,224
+misc/integrations/k8s.oracle.ui.yml
+  s_f989260d00253c::t_957f7276bd1429 117,177,214,321
+misc/integrations/k8s.oracle.yml
+  s_f989260d00253c::t_f0c667fe0b7f4d 127,187,224
+misc/integrations/k8s.postgres.ui.yml
+  s_f989260d00253c::t_6b555aac430ac3 117,177,214,321
+misc/integrations/k8s.postgres.yml
+  s_f989260d00253c::t_4dcd6dbf0ec09c 127,187,224
+publiccode.yml
+  s_1e5bbbbeaafb4f::t_8392936fff52f7 4-6
+pyproject.toml
+  s_f989260d00253c::t_eb340173b7122c 4
+src/VERSION
+  s_f989260d00253c::t_85bb978d609fec 1
+src/all-in-one/Dockerfile
+  s_f989260d00253c::t_ae16538ddd9929 253
+src/api/Dockerfile
+  s_f989260d00253c::t_f5498da56e1dbc 70
+src/autoconf/Dockerfile
+  s_f989260d00253c::t_d3216f06b658d3 74
+src/bw/Dockerfile
+  s_f989260d00253c::t_e98e77af277175 116
+src/common/core/crowdsec/README.de.md
+  s_f989260d00253c::t_8afc0e9de1f35e 175,192
+src/common/core/crowdsec/README.es.md
+  s_f989260d00253c::t_e41cdb3bdd251d 171,188
+src/common/core/crowdsec/README.fr.md
+  s_f989260d00253c::t_177bcd1d1f4046 175,192
+src/common/core/crowdsec/README.md
+  s_f989260d00253c::t_d81d8319b5d7b5 177,194
+src/common/core/crowdsec/README.zh.md
+  s_f989260d00253c::t_d83cbe5928e477 175,192
+src/common/db/Database.py
+  s_f989260d00253c::t_6d30a4d95a5f89 1042,1076
+src/common/db/alembic/mariadb_versions/9074a639d4ba_upgrade_to_version_1_6_21_rc1.py
+  s_f989260d00253c::t_d9ac06830062c8 1-29
+src/common/db/alembic/mysql_versions/27c8236d2216_upgrade_to_version_1_6_21_rc1.py
+  s_f989260d00253c::t_1c9ac6be318cb2 1-29
+src/common/db/alembic/postgresql_versions/a57584ca6166_upgrade_to_version_1_6_21_rc1.py
+  s_f989260d00253c::t_3403280413bd4b 1-29
+src/common/db/alembic/sqlite_versions/78e43938c4b0_upgrade_to_version_1_6_21_rc1.py
+  s_f989260d00253c::t_8f6cace27fc4dc 1-29
+src/common/db/model.py
+  s_f989260d00253c::t_6c84aa44a9edb3 374
+src/scheduler/Dockerfile
+  s_f989260d00253c::t_e76b5293c72581 93
+src/ui/Dockerfile
+  s_f989260d00253c::t_21626ed00170c9 115
+tests/unit/db/test_connection_and_metadata.py
+  s_1e5bbbbeaafb4f::t_06477b53ee755d 289,293,295-296,302,308,322,332,345,365
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ee36391de780a5a3459248af09b1532ae8e98954",
+  "prompts": {},
+  "sessions": {
+    "s_1e5bbbbeaafb4f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "780d5e8f-4442-45fb-a9b7-8effd58c517d",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_c1d47dee75315b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a3bd-6ee8-7800-a564-5787661ed38d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_eaec4b1ec67bbc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "82786943-3dba-4798-be1f-978fec2ece79",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_f989260d00253c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f76808ba-1346-4cb4-86f0-74f0c229b6b7",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
