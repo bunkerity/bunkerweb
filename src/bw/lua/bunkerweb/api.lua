@@ -1041,6 +1041,20 @@ api.global.POST["^/confs$"] = function(self)
 		return self:response(HTTP_SERVICE_UNAVAILABLE, "error", "another configuration swap is in progress")
 	end
 
+	-- The pre-swap backup carries this name from just before the swap until the tree is whole again. Finding it here
+	-- means an earlier push never got that far (NGINX worker killed mid-swap): the live tree may be half applied, so
+	-- that backup, not a copy of the tree, is this push's recovery point.
+	local unfinished = backup .. ".unfinished"
+	local inherited = execute("test -e " .. unfinished) == 0
+	-- Renamed away before it is removed: a removal cut short must not leave a partial tree under the recovery name.
+	local function discard_recovery_point()
+		pushswap.remove_tree(backup)
+		if execute("mv " .. unfinished .. " " .. backup) ~= 0 then
+			logger:log(ERR, "can't retire the pre-swap backup " .. unfinished)
+		end
+		pushswap.remove_tree(backup)
+	end
+
 	local function fail(message, keep_backup)
 		pushswap.remove_tree(staging)
 		if not keep_backup then
@@ -1061,14 +1075,36 @@ api.global.POST["^/confs$"] = function(self)
 	-- (dev suppresses both the reason and the failure here with `2>/dev/null; true`.)
 	-- What an earlier push left may hold read-only directories, which the `rm -rf` of the
 	-- two commands below cannot empty.
-	pushswap.remove_tree(backup)
+	-- The upload of a worker killed mid-request is never removed by that request, and it can hold private keys. An hour
+	-- without a write is far beyond any request still using it.
+	execute("find /var/tmp/bunkerweb/ -maxdepth 1 -name 'api_*.tar.gz' -mmin +60 -exec rm -f {} +")
 	pushswap.remove_tree(staging)
-	if
-		execute(
-			"rm -rf " .. backup .. " && mkdir -p " .. backup .. " && cp -R " .. destination .. "/. " .. backup .. "/"
-		) ~= 0
-	then
-		return fail("cannot create the pre-swap backup, refusing to push")
+	if inherited then
+		logger:log(
+			ERR,
+			"an earlier push to "
+				.. destination
+				.. " never finished : its pre-swap backup "
+				.. unfinished
+				.. " stays until a push succeeds"
+		)
+	else
+		pushswap.remove_tree(backup)
+		if
+			execute(
+				"rm -rf "
+					.. backup
+					.. " && mkdir -p "
+					.. backup
+					.. " && cp -R "
+					.. destination
+					.. "/. "
+					.. backup
+					.. "/"
+			) ~= 0
+		then
+			return fail("cannot create the pre-swap backup, refusing to push")
+		end
 	end
 
 	-- Extract next : it validates the archive before any consumer-visible entry is touched.
@@ -1093,15 +1129,24 @@ api.global.POST["^/confs$"] = function(self)
 	-- Only the local scheduler's own push of unchanged custom configs may leave an entry in place; any doubt or error
 	-- reading the verdict swaps every entry as before.
 	local read_verdict, local_push = pcall(is_local_self_push, self.ctx)
+	-- Private from here: it holds the whole destination, keys included, and a kill leaves it on disk.
+	if not inherited and execute("chmod 700 " .. backup .. " && mv " .. backup .. " " .. unfinished) ~= 0 then
+		return fail("cannot create the pre-swap backup, refusing to push")
+	end
 	local ran, swapped, swap_err, rollback_incomplete =
 		pcall(pushswap.swap, destination, staging, { skip_unchanged = read_verdict and local_push == true })
 	if not ran then
-		return fail("the swap raised: " .. tostring(swapped))
+		-- A raise says nothing about how far the swap went: put the tree back like after an incomplete rollback.
+		swapped, swap_err, rollback_incomplete = false, "the swap raised: " .. tostring(swapped), true
 	end
 	if not swapped then
 		if not rollback_incomplete then
 			-- The ordered undo put the tree back to its pre-swap state. Restoring on top of that
-			-- could only make it worse, so the backup goes unused.
+			-- could only make it worse, so the backup goes unused. An inherited one stays: the pre-swap state
+			-- of this push is the half-applied tree.
+			if not inherited then
+				discard_recovery_point()
+			end
 			return fail("cannot swap configuration : " .. tostring(swap_err))
 		end
 		-- Last resort. Clear before replacing : the restore is a `cp -R`, which merges into an
@@ -1122,7 +1167,7 @@ api.global.POST["^/confs$"] = function(self)
 			-- pcall's second return is the error; `clear_err` never got one.
 			cleared, clear_err = false, "the clear raised: " .. tostring(cleared)
 		end
-		local restored = cleared and execute("cp -R " .. backup .. "/. " .. destination .. "/") == 0
+		local restored = cleared and execute("cp -R " .. unfinished .. "/. " .. destination .. "/") == 0
 		if not restored then
 			-- The backup is now the only complete pre-swap tree, so it moves to a name the next push does not start by
 			-- removing. Two per destination bound the disk use: the first, because the pushes after it back up a tree that
@@ -1139,10 +1184,8 @@ api.global.POST["^/confs$"] = function(self)
 			end
 			-- It holds the whole destination, private keys included, and now outlives the push.
 			local note = ", pre-swap backup kept at " .. kept
-			if
-				execute("test ! -e " .. kept .. " && chmod 700 " .. backup .. " && mv " .. backup .. " " .. kept) ~= 0
-			then
-				note = ", pre-swap backup left at " .. backup .. ", WILL BE REMOVED by the next push"
+			if execute("test ! -e " .. kept .. " && mv " .. unfinished .. " " .. kept) ~= 0 then
+				note = ", pre-swap backup kept at " .. unfinished .. " until a push succeeds"
 			end
 			logger:log(
 				ERR,
@@ -1172,10 +1215,11 @@ api.global.POST["^/confs$"] = function(self)
 			ERR,
 			"swap rolled back incompletely at " .. destination .. ", restored from backup : " .. tostring(swap_err)
 		)
+		discard_recovery_point()
 		return fail("cannot swap configuration, restored from backup : " .. tostring(swap_err))
 	end
 
-	pushswap.remove_tree(backup)
+	discard_recovery_point()
 	remove(tmp)
 
 	-- DEV-2b5 residual 2. Reap the rescue directories a stuck rollback left behind, and ONLY here:

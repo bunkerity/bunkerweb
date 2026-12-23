@@ -96,6 +96,7 @@ NEEDS_CONFIG_PATH = "/var/tmp/bunkerweb_needs_config"
 -- Filesystem. Nothing real is touched: the handler's own shell-outs are the unit under test only
 -- insofar as their RESULT steers it.
 execute = function(cmd)
+    if cmd:find("test -e", 1, true) and cmd:find(".unfinished", 1, true) then return 1 end
     if restore_fails and cmd:find("cp -R /var/tmp/bunkerweb/backup_", 1, true) then return 1 end
     return 0
 end

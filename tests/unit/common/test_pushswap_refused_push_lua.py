@@ -48,7 +48,7 @@ def instance(tmp_path):
 
     logs = []
 
-    def push(files: dict, *, readonly: tuple = (), stuck: bool = False):
+    def push(files: dict, *, readonly: tuple = (), stuck: bool = False, inject: str = "", broken: bool = False):
         source = tmp_path / "source"
         source.mkdir()
         for name, content in files.items():
@@ -62,17 +62,19 @@ def instance(tmp_path):
         for name in readonly:
             (source / name).chmod(0o750)
         shutil.rmtree(source)
+        if broken:
+            archive.write_bytes(b"not an archive")
         script = HARNESS % {
             "pushswap": str(PUSHSWAP),
             "swap_fails": "false",
             "archive": str(archive),
-            "primitives": _primitives() + (STUCK if stuck else ""),
+            "primitives": _primitives() + "\n" + (STUCK if stuck else "") + inject,
             "handler": handler,
         }
         result = subprocess.run(["lua", "-e", script], capture_output=True, text=True, timeout=60)
         assert result.returncode == 0, result.stderr
-        status, message = result.stdout.strip().split("|", 1)
         logs.append(result.stderr)
+        status, message = result.stdout.strip().split("|", 1)
         return int(status), message
 
     yield push, destination, scratch, logs
