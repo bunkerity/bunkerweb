@@ -166,6 +166,11 @@ include /etc/nginx/http/*.modsec-crs
 # off, and in DetectionOnly it never runs a disruptive action at all.
 SecRule ENV:is_whitelisted "yes" "id:9800000,phase:1,pass,nolog,ctl:ruleEngine=Off,skipAfter:BW_WHITELIST_END"
 
+# The server rules run before these: the high template has set the detection paranoia level to 2 before the CRS loads.
+# Under a blocking level of 3 or 4 set here, rule 901500 would then deny every request.
+SecRule TX:detection_paranoia_level "@eq 2" "id:9800023,phase:1,pass,t:none,nolog,chain"
+  SecRule TX:blocking_paranoia_level|TX:paranoia_level "@gt 2" "setvar:tx.detection_paranoia_level=%{MATCHED_VAR}"
+
 # include OWASP CRS rules
     {% if effective_crs_version == "3" %}
 include /usr/share/bunkerweb/core/modsecurity/files/coreruleset-v3/rules/*.conf

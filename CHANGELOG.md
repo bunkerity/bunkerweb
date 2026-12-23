@@ -67,6 +67,9 @@
 - [BUGFIX] `limit`: `USE_LIMIT_REQ=no` is honoured when `USE_LIMIT_REQ_GLOBAL` is on.
 - [BUGFIX] `metrics`: the stored User-Agent is cut at 512 bytes, like the URL.
 - [BUGFIX] `modsecurity`: configuration checks and reloads run faster on Alpine with per-service CRS. (Fixes #4086)
+- [BUGFIX] `modsecurity`: your anomaly thresholds and detection paranoia level now win over the `low`, `medium` and `high` templates, including existing custom configs.
+- [BUGFIX] `modsecurity`: template rule IDs 900110 and 900001 became 9803000 to 9803003 (`medium` has none left). Update any `SecRuleRemoveById`.
+- [BUGFIX] `modsecurity`: with global CRS, the `high` template and a blocking paranoia level of 3 or 4 no longer answer 500 to every request.
 - [BUGFIX] `scheduler`: a manually installed plugin is kept until the startup scan has saved it.
 - [BUGFIX] `scheduler`: an instance keeps its HTTPS settings when the API HTTP port changes.
 - [BUGFIX] `scheduler`: from this version, restarts no longer save unused template files as `manual` configs (the upgrade from 1.6.20 still can). Delete any by hand.
