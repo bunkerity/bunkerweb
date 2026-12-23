@@ -7,9 +7,11 @@ API tests recompose without it), so ``import app`` resolves uniquely to ``src/ui
 and there's no collision in a combined run.
 """
 
+import os
 import sys
 from functools import lru_cache
 from pathlib import Path
+from shutil import which
 
 import pytest
 from jinja2.defaults import DEFAULT_FILTERS, DEFAULT_NAMESPACE
@@ -26,6 +28,12 @@ from app.utils import get_activation_map  # noqa: E402
 
 from fixtures.db_factory import resolve_uri  # noqa: E402
 from fixtures.engines import reset_schema  # noqa: E402
+
+# Several UI modules decide whether to skip at import time.
+if os.environ.get("GITHUB_ACTIONS") == "true":
+    domino = os.environ.get("BW_TEST_DOMINO")
+    if not which("node") or not domino or not Path(domino).is_dir():
+        raise pytest.UsageError("UI DOM tests require node and an installed domino package at BW_TEST_DOMINO on GitHub Actions.")
 
 # `is_plugin_active`'s manifest tier reads plugin.json files through
 # `plugin_extensions.iter_plugin_activations()`, which (by design — see plugin_extensions.py)

@@ -14,6 +14,11 @@ python3 -m venv .venv-unit
 .venv-unit/bin/pip install --require-hashes -r tests/unit/requirements.txt
 ```
 
+For UI DOM tests, install Node and run `npm ci --ignore-scripts` in `tests/unit/ui`.
+Set `BW_TEST_DOMINO` to the absolute path of `tests/unit/ui/node_modules/@mixmark-io/domino`
+before starting pytest. Local runs skip DOM tests when dependencies are absent. Both full-suite
+GitHub Actions jobs install the locked package and require Node and the configured directory.
+
 ## Running
 
 Default SQLite suite:
@@ -49,7 +54,7 @@ Direct 1.7 changed-line coverage gate:
 .venv-unit/bin/python tests/unit/check_changed_coverage.py coverage.json --fail-under 80
 ```
 
-Full database matrix:
+SQLite, PostgreSQL and MariaDB matrix:
 
 ```bash
 docker compose -f misc/dev/docker-compose.test-db.yml up -d --wait
@@ -65,7 +70,9 @@ are skipped.
 MySQL is its own engine id (`mysql`, URI in `BW_TEST_MYSQL_URI`), not a spelling of `mariadb`: the
 Alembic baseline-chain tests take their chain from the engine id (`mysql_versions` here,
 `mariadb_versions` for `mariadb`), and the MariaDB-only tests (`innodb_snapshot_isolation`) skip on it.
-`docker-compose.test-db.yml` has no MySQL service; start one yourself and add `mysql` to the list:
+
+Nightly and manual CI runs test `tests/unit/db` and `tests/unit/backup` separately on MySQL 8.4
+and 9 with `mysql-client`. For local runs, `docker-compose.test-db.yml` has no MySQL service; start one yourself and add `mysql` to the list:
 
 ```bash
 docker run -d --name bw-test-mysql --tmpfs /var/lib/mysql -e MYSQL_ROOT_PASSWORD=root \

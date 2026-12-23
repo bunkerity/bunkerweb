@@ -2,7 +2,7 @@ name: Unit tests (pytest)
 
 # Fast, isolated pytest suite under tests/unit/ (complements the Docker integration
 # tests in test-core*.yml). The SQLite job runs on every relevant push/PR; the full
-# multi-engine matrix (SQLite + PostgreSQL + MariaDB) runs nightly / on demand so it
+# multi-engine matrix (SQLite + PostgreSQL + MariaDB + MySQL) runs nightly / on demand so it
 # never slows PRs. See tests/unit/README.md.
 
 on:
@@ -49,6 +49,11 @@ jobs:
           cache-dependency-path: tests/unit/requirements.txt
       - name: Install unit-test dependencies
         run: pip install --require-hashes -r tests/unit/requirements.txt
+      - name: Install domino for UI DOM tests
+        working-directory: tests/unit/ui
+        run: |
+          npm ci --ignore-scripts
+          echo "BW_TEST_DOMINO=$PWD/node_modules/@mixmark-io/domino" >> "$GITHUB_ENV"
       # The Lua-layer tests shell out to the interpreter and skip without it, so install it
       # rather than let them silently pass by not running.
       - name: Install the Lua interpreter
@@ -120,6 +125,11 @@ jobs:
           cache-dependency-path: tests/unit/requirements.txt
       - name: Install unit-test dependencies
         run: pip install --require-hashes -r tests/unit/requirements.txt
+      - name: Install domino for UI DOM tests
+        working-directory: tests/unit/ui
+        run: |
+          npm ci --ignore-scripts
+          echo "BW_TEST_DOMINO=$PWD/node_modules/@mixmark-io/domino" >> "$GITHUB_ENV"
       # The Lua-layer tests shell out to the interpreter and skip without it, so install it
       # rather than let them silently pass by not running.
       - name: Install the Lua interpreter
@@ -145,3 +155,52 @@ jobs:
           BW_TEST_PG_URI: postgresql://bw:bw@127.0.0.1:5433/bw_test
           BW_TEST_MARIA_URI: mariadb://bw:bw@127.0.0.1:3307/bw_test
         run: pytest tests/unit --db-engines=sqlite,postgresql,mariadb
+
+  mysql:
+    name: Unit tests (MySQL ${{ matrix.version }})
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["8.4", "9"]
+    services:
+      mysql:
+        image: mysql:${{ matrix.version }}
+        env:
+          MYSQL_USER: bw
+          MYSQL_PASSWORD: bw
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: bw_test
+        ports:
+          - 3308:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # tests/unit/db/alembic_baseline.py reads schemas from release tags (git show vX.Y.Z:...)
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: tests/unit/requirements.txt
+      - name: Install unit-test dependencies
+        run: pip install --require-hashes -r tests/unit/requirements.txt
+      - name: Install MySQL backup and restore clients
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mysql-client
+      - name: Grant schema reset privileges and verify the test connection
+        run: |
+          docker exec "${{ job.services.mysql.id }}" mysql -uroot -proot -e "GRANT ALL ON *.* TO 'bw'@'%'"
+          mysql -h 127.0.0.1 -P 3308 -ubw -pbw bw_test -e "SELECT VERSION()"
+      - name: Run database and backup tests
+        env:
+          BW_TEST_MYSQL_URI: mysql://bw:bw@127.0.0.1:3308/bw_test
+        run: pytest tests/unit/db tests/unit/backup --db-engines=mysql -ra

@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "dependencies": {
+    "@mixmark-io/domino": "2.2.0"
+  }
+}
