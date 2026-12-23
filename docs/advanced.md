@@ -1217,6 +1217,7 @@ Some integrations provide more convenient ways to apply configurations, such as 
     - A stored configuration is removed only when the scheduler knows that this folder held its file (the marker, and its record under `/var/lib/bunkerweb`). On a new volume, after a database restore or without that record, the configuration stays and its file is written again. Delete the file once more and reload to remove it.
     - A scan that cannot read a folder removes nothing.
     - A file of zero bytes stays a configuration.
+    - Do not put a dot in the name before `.conf`: use letters, digits, `_` and `-`. A file such as `my.rule.conf` is not stored in the database and the scheduler logs a warning, but NGINX still loads it where it reads this folder (Linux, all-in-one). Rename it. A configuration already stored under such a name is kept: its file is `my.rule.conf`, which takes the place of the `my.conf` copy an earlier version wrote.
 
 === "Web UI"
 

@@ -1215,6 +1215,7 @@ Einige Integrationen bieten bequemere Möglichkeiten zum Anwenden von Konfigurat
     - Eine gespeicherte Konfiguration wird nur entfernt, wenn der Scheduler weiß, dass dieser Ordner ihre Datei enthielt (der Marker und sein Vermerk unter `/var/lib/bunkerweb`). Auf einem neuen Volume, nach einer Wiederherstellung der Datenbank oder ohne diesen Vermerk bleibt die Konfiguration erhalten und ihre Datei wird neu geschrieben. Löschen Sie die Datei erneut und laden Sie neu, um sie zu entfernen.
     - Ein Durchlauf, der einen Ordner nicht lesen kann, entfernt nichts.
     - Eine Datei mit null Byte bleibt eine Konfiguration.
+    - Verwenden Sie im Namen vor `.conf` keinen Punkt, sondern Buchstaben, Ziffern, `_` und `-`. Eine Datei wie `my.rule.conf` wird nicht in der Datenbank gespeichert und der Scheduler protokolliert eine Warnung, aber NGINX lädt sie dort, wo es diesen Ordner liest (Linux, All-in-one), trotzdem. Benennen Sie sie um. Eine bereits unter einem solchen Namen gespeicherte Konfiguration bleibt erhalten: Ihre Datei ist `my.rule.conf`; sie tritt an die Stelle der Kopie `my.conf`, die eine frühere Version geschrieben hat.
 
 === "Web-UI"
 

@@ -1215,6 +1215,7 @@ Algunas integraciones proporcionan formas más convenientes de aplicar configura
     - Una configuración guardada solo se elimina si el scheduler sabe que esta carpeta contenía su archivo (el marcador y su registro en `/var/lib/bunkerweb`). En un volumen nuevo, tras restaurar la base de datos o sin ese registro, la configuración se conserva y su archivo se vuelve a escribir. Borre de nuevo el archivo y recargue para eliminarla.
     - Un recorrido que no puede leer una carpeta no elimina nada.
     - Un archivo de cero bytes sigue siendo una configuración.
+    - No ponga un punto en el nombre antes de `.conf`: use letras, cifras, `_` y `-`. Un archivo como `my.rule.conf` no se guarda en la base de datos y el scheduler registra una advertencia, pero NGINX lo sigue cargando donde lee esta carpeta (Linux, all-in-one). Cámbiele el nombre. Una configuración ya guardada con un nombre así se conserva: su archivo es `my.rule.conf`, que sustituye a la copia `my.conf` que escribió una versión anterior.
 
 === "Interfaz de usuario web"
 

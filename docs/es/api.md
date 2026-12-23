@@ -469,6 +469,7 @@ Cuando está definido, una solicitud cuya cabecera `Host` no esté en la lista r
   - `GET /services`: lista servicios (incluye borradores por defecto).
   - `GET /services/{service}`: obtiene no-defaults o config completa (`full=true`); `methods=true` incluye procedencia. Los ajustes secretos se enmascaran como `********` para quien no puede modificarlos, igual que en `GET /global_settings`.
   - `POST /services`: crea un servicio (draft u online), define variables y actualiza `SERVER_NAME` de forma atómica. Responde `400` cuando el nuevo ID comparte un prefijo de ajustes con uno existente (`app` y `app_api`, en cualquier orden). Un `PATCH` que renombra un servicio a un ID en conflicto, y un `PUT /global_settings/config` que añade uno, también responden `400`.
+  - `POST /services`, `PATCH /services/{service}`, `POST /configs` y `POST /resource_groups` aceptan un `method` opcional, `ui` o `api` (por defecto `api`). `ui` solo se registra en una petición hecha con `API_TOKEN`, que es el que usa la interfaz web; con cualquier otra credencial se registra `api`. Otro valor se rechaza con `422`.
   - `POST`, `PATCH`, `DELETE` y `convert` sobre `/services` responden `409` cuando la configuración cambió entre el momento en que la leyeron y el momento en que la guardan: no se guardó nada y la solicitud puede reintentarse sin riesgo. La API hace hasta tres intentos de guardado antes, así que en un MariaDB o MySQL ocupado la respuesta puede tardar hasta tres esperas de bloqueo.
   - `PATCH /services/{service}`: renombrar, actualizar variables, alternar draft. Un renombrado responde `400` cuando el nuevo ID comparte un prefijo de ajustes con otro servicio, igual que `POST`.
   - `DELETE /services/{service}`: eliminar servicio y claves derivadas de config.
@@ -602,6 +603,8 @@ Estas rutas envían una petición a cada instancia registrada. Cuando no se alca
 | `POST /web-cache/purge` | `207` cuando algunas instancias tuvieron éxito, `503` cuando ninguna. Un host que falta cuenta como `skipped`. |
 
 Con la lista de instancias vacía no se alcanza ninguna: las dos primeras filas responden `502` y las demás `503`. Un ban o un desban se guarda en la base de datos antes de enviarse, y la sincronización de bans lo aplica después a las instancias que no lo recibieron.
+
+`POST /instances/reload` y `POST /instances/{hostname}/reload` responden `409` en lugar de `502`, con `Not reloaded on <hosts>: a configuration push is running, try again` (o `a configuration swap is in progress`), cuando todas las instancias que no recargaron solo estaban ocupadas. La configuración no tiene ningún problema: vuelva a enviar la petición.
 
 ## Comportamiento operativo
 

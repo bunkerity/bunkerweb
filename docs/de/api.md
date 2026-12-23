@@ -448,6 +448,7 @@ Ist dieser Wert gesetzt, erhält eine Anfrage, deren `Host`-Header nicht in der 
   - `GET /services`: Dienste auflisten (Drafts standardmäßig enthalten).
   - `GET /services/{service}`: Nicht-Defaults oder volle Config holen (`full=true`); `methods=true` fügt Herkunft hinzu. Geheime Einstellungen werden für Aufrufer ohne Schreibrecht als `********` maskiert, wie bei `GET /global_settings`.
   - `POST /services`: Dienst anlegen (Draft oder online), Variablen setzen und `SERVER_NAME`-Roster atomar aktualisieren. Antwortet mit `400`, wenn die neue ID ein Einstellungspräfix mit einer bestehenden teilt (`app` und `app_api`, in beliebiger Reihenfolge). Ein `PATCH`, der einen Dienst auf eine kollidierende ID umbenennt, und ein `PUT /global_settings/config`, das eine solche ID hinzufügt, antworten ebenfalls mit `400`.
+  - `POST /services`, `PATCH /services/{service}`, `POST /configs` und `POST /resource_groups` akzeptieren ein optionales `method`, `ui` oder `api` (Standard `api`). `ui` wird nur für eine Anfrage mit `API_TOKEN` gespeichert, den die Web-UI verwendet; mit anderen Zugangsdaten wird `api` gespeichert. Ein anderer Wert wird mit `422` abgelehnt.
   - `POST`, `PATCH`, `DELETE` und `convert` auf `/services` antworten mit `409`, wenn sich die Konfiguration zwischen dem Lesen und dem Speichern geändert hat: Nichts wurde gespeichert, und die Anfrage lässt sich gefahrlos wiederholen. Die API unternimmt zuvor bis zu drei Speicherversuche, sodass die Antwort bei einer stark ausgelasteten MariaDB oder MySQL bis zu drei Sperrwartezeiten dauern kann.
   - `PATCH /services/{service}`: umbenennen, Variablen updaten, Draft toggeln. Ein Umbenennen antwortet mit `400`, wenn die neue ID ein Einstellungspräfix mit einem anderen Dienst teilt, wie bei `POST`.
   - `DELETE /services/{service}`: Dienst und abgeleitete Config-Keys entfernen.
@@ -587,6 +588,8 @@ Diese Routen senden eine Anfrage an jede registrierte Instanz. Wird eine Instanz
 | `POST /web-cache/purge` | `207`, wenn einige Instanzen erfolgreich waren, `503`, wenn keine. Ein fehlender Host zählt als `skipped`. |
 
 Bei leerer Instanzliste wird keine Instanz erreicht: Die ersten beiden Zeilen antworten mit `502`, die anderen mit `503`. Eine Sperre oder Entsperrung wird vor dem Senden in der Datenbank gespeichert, und die Sperrsynchronisation wendet sie später auf die Instanzen an, die sie verpasst haben.
+
+`POST /instances/reload` und `POST /instances/{hostname}/reload` antworten mit `409` statt `502` und `Not reloaded on <hosts>: a configuration push is running, try again` (oder `a configuration swap is in progress`), wenn jede Instanz, die nicht neu geladen hat, nur beschäftigt war. Mit der Konfiguration ist alles in Ordnung: Senden Sie die Anfrage erneut.
 
 ## Betriebsverhalten
 

@@ -446,6 +446,7 @@ When set, a request whose `Host` header is not in the list is answered `400 Inva
   - `GET /services`: list services (include drafts by default).
   - `GET /services/{service}`: fetch non-defaults or full config (`full=true`); `methods=true` includes provenance. Secret settings are masked as `********` for a caller who may not update them, as in `GET /global_settings`.
   - `POST /services`: create a service (draft or online), set variables, and update `SERVER_NAME` roster atomically. Answers `400` when the new ID shares a settings prefix with an existing one (`app` and `app_api`, in either order). A `PATCH` that renames a service onto a clashing ID, and a `PUT /global_settings/config` that adds one, answer `400` too.
+  - `POST /services`, `PATCH /services/{service}`, `POST /configs` and `POST /resource_groups` accept an optional `method`, `ui` or `api` (default `api`). `ui` is recorded only for a request made with `API_TOKEN`, which the web UI uses; any other credential records `api`. Another value is refused with `422`.
   - `PATCH /services/{service}`: rename, update variables, toggle draft. A rename answers `400` when the new ID shares a settings prefix with another service, as `POST` does.
   - `DELETE /services/{service}`: remove service and derived config keys.
   - `POST /services/{service}/convert?convert_to=online|draft&mode=standard|redirect_only`: switch draft/online and/or declare the service mode — the two axes are independent, at least one is required, and a call carrying neither answers `400` (previously `422`, when `convert_to` was a required parameter). `mode=redirect_only` answers `409` with a `reasons` array when the service still carries something the redirect-only allowlist forbids; `mode=standard` is always accepted. Refused `403` for the reserved `default-server`, same as every other conversion on it.
@@ -578,6 +579,8 @@ These routes send a request to every registered instance. When an instance is no
 | `POST /web-cache/purge` | `207` when some instances succeeded, `503` when none did. A missed host is counted as `skipped`. |
 
 With an empty instance list no instance is reached: the first two rows answer `502`, the others `503`. A ban or an unban is recorded in the database before it is sent, and the ban synchronization later applies it to the instances that missed it.
+
+`POST /instances/reload` and `POST /instances/{hostname}/reload` answer `409` instead of `502`, with `Not reloaded on <hosts>: a configuration push is running, try again` (or `a configuration swap is in progress`), when every instance that did not reload was only busy. Nothing is wrong with the configuration: send the request again.
 
 ## Operational behaviour
 

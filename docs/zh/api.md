@@ -448,6 +448,7 @@ TLS 信任也按实例存储：
   - `GET /services`: 列出服务（默认包含草稿）。
   - `GET /services/{service}`: 获取非默认或完整配置（`full=true`）；`methods=true` 包含来源。 对无权修改的调用方，机密设置会被掩码为 `********`，与 `GET /global_settings` 相同。
   - `POST /services`: 创建服务（draft 或 online），设置变量，并原子更新 `SERVER_NAME` 清单。当新 ID 与现有 ID 共享设置前缀时（`app` 和 `app_api`，无论顺序）返回 `400`。把服务重命名为冲突 ID 的 `PATCH`，以及加入这种 ID 的 `PUT /global_settings/config`，同样返回 `400`。
+  - `POST /services`、`PATCH /services/{service}`、`POST /configs` 和 `POST /resource_groups` 接受可选的 `method`，取值为 `ui` 或 `api`（默认 `api`）。只有使用 `API_TOKEN`（Web UI 使用的凭据）发起的请求才会记录为 `ui`；其他任何凭据都记录为 `api`。其他取值会以 `422` 拒绝。
   - `PATCH /services/{service}`: 重命名、更新变量、切换 draft。当新 ID 与另一个服务共享设置前缀时，重命名与 `POST` 一样返回 `400`。
   - `DELETE /services/{service}`: 删除服务及派生的配置键。
   - `POST /services/{service}/convert?convert_to=online|draft&mode=standard|redirect_only`: 切换 draft/online 和/或声明服务模式——两个轴相互独立，至少需传一个，两者都不传时返回 `400`（此前 `convert_to` 为必填参数时返回 `422`）。`mode=redirect_only` 在服务仍带有 redirect-only 白名单禁止的内容时返回 `409` 及 `reasons` 数组；`mode=standard` 始终被接受。对保留的 `default-server` 返回 `403`，与该服务上的其他转换操作一致。
@@ -581,6 +582,8 @@ TLS 信任也按实例存储：
 | `POST /web-cache/purge` | 部分实例成功时为 `207`，全部失败时为 `503`。未送达的主机计为 `skipped`。 |
 
 实例列表为空时，任何实例都未送达：前两行返回 `502`，其余返回 `503`。封禁或解封会先写入数据库再发送，之后由封禁同步任务应用到未收到的实例。
+
+当所有未完成重载的实例都只是忙碌时，`POST /instances/reload` 和 `POST /instances/{hostname}/reload` 返回 `409`（而不是 `502`），消息为 `Not reloaded on <hosts>: a configuration push is running, try again`（或 `a configuration swap is in progress`）。配置本身没有问题：重新发送请求即可。
 
 ## 运行行为
 

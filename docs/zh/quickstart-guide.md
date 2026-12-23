@@ -285,9 +285,11 @@
 
         **该怎么做。** 先不要重启该实例。再次保存，并在 Worker 日志中等待 `Push and reload completed successfully`。此时实例的磁盘上正是它接受的内容，此后重启才是安全的。Worker 在该行之后的单独步骤中生成恢复副本，该步骤可能失败。如果 Worker 日志紧接着出现 `Could not keep the confirmed state`，则保存已成功，重启仍然安全，但 Worker 没有该实例的恢复副本：下一次被拒绝的重载将没有可放回的内容（即上文第一种情况），直到之后某次保存在没有该警告的情况下结束。
 
-        **BunkerWeb 会自行恢复缺失的副本。** 失败或未得到确认的下发可能使实例没有可用的恢复副本。此时 Worker 会请求一次完整推送：1 分钟后进行，之后再隔 5 分钟和 15 分钟，直到副本重新可用。如果三次尝试都未能恢复，它会记录 `stays without a recovery copy`，在某次推送成功之前，被拒绝的重载在这些实例上没有任何内容可以放回。推送进行期间不要手动重载实例。
+        **BunkerWeb 会自行恢复缺失的副本。** 失败或未得到确认的下发可能使实例没有可用的恢复副本。此时 Worker 会请求一次完整推送：1 分钟后进行，之后再隔 5 分钟和 15 分钟，直到副本重新可用。如果三次尝试都未能恢复，它会记录 `stays without a recovery copy`，在某次推送成功之前，被拒绝的重载在这些实例上没有任何内容可以放回。推送进行期间，实例会拒绝通过其 API 发来的重载请求（见下文）；推送期间也不要用其他方式重载它（`systemctl reload bunkerweb`、向容器发送 `HUP`）。
 
-        **保留在实例上的备份。** 当推送错误显示 `swap failed and the restore failed too` 时，实例对每个目标最多保留两份副本：`/var/tmp/bunkerweb/backup_<name>.first`（最早的）和 `/var/tmp/bunkerweb/backup_<name>.last`（最新的）。复制您需要的内容后请删除它们：其中可能包含私钥。如果错误显示 `pre-swap backup left at`，请在下一次推送前复制该目录，下一次推送会删除它。
+        **保留在实例上的备份。** 当推送错误显示 `swap failed and the restore failed too` 时，实例对每个目标最多保留两份副本：`/var/tmp/bunkerweb/backup_<name>.first`（最早的）和 `/var/tmp/bunkerweb/backup_<name>.last`（最新的）。复制您需要的内容后请删除它们：其中可能包含私钥。如果错误显示 `until a push succeeds`，或实例日志显示 `an earlier push to <path> never finished`（某个 NGINX worker 在推送中途停止），则该次推送之前的内容保存在 `/var/tmp/bunkerweb/backup_<name>.unfinished` 中。下一次成功推送到该目录时会删除它，如需保留请在此之前复制。其中同样可能包含私钥。
+
+        **推送期间重载被拒绝。** 从一次推送的第一个文件开始，直到该次推送完成重载，实例会拒绝其他重载请求，API 返回 `409` 和 `a configuration push is running, try again`。配置本身没有问题：推送结束后重新发送请求即可。如果 worker 在推送过程中停止或断网，实例会在收到最后一个文件 5 分钟后重新接受重载。
 
 === "Docker autoconf"
 

@@ -448,6 +448,7 @@ Quand ce paramètre est défini, une requête dont l’en-tête `Host` n’est p
   - `GET /services` : lister les services (brouillons inclus par défaut).
   - `GET /services/{service}` : récupérer les non-defaults ou la config complète (`full=true`) ; `methods=true` inclut la provenance. Les réglages secrets sont masqués en `********` pour un appelant qui ne peut pas les modifier, comme pour `GET /global_settings`.
   - `POST /services` : créer un service (draft ou online), définir des variables et mettre à jour `SERVER_NAME` de façon atomique. Répond `400` lorsque le nouvel ID partage un préfixe de paramètres avec un ID existant (`app` et `app_api`, dans un sens comme dans l'autre). Un `PATCH` qui renomme un service vers un ID en conflit, et un `PUT /global_settings/config` qui en ajoute un, répondent aussi `400`.
+  - `POST /services`, `PATCH /services/{service}`, `POST /configs` et `POST /resource_groups` acceptent un `method` facultatif, `ui` ou `api` (`api` par défaut). `ui` n'est enregistré que pour une requête faite avec `API_TOKEN`, qu'utilise l'interface web ; tout autre identifiant enregistre `api`. Une autre valeur est refusée avec `422`.
   - `PATCH /services/{service}` : renommer, mettre à jour les variables, basculer le draft. Un renommage répond `400` lorsque le nouvel ID partage un préfixe de paramètres avec un autre service, comme `POST`.
   - `DELETE /services/{service}` : supprimer le service et les clés dérivées de config.
   - `POST /services/{service}/convert?convert_to=online|draft&mode=standard|redirect_only` : bascule draft/online et/ou déclare le mode du service — les deux axes sont indépendants, au moins un est requis, et un appel ne portant ni l'un ni l'autre renvoie `400` (auparavant `422`, quand `convert_to` était un paramètre requis). `mode=redirect_only` renvoie `409` avec un tableau `reasons` si le service porte encore quelque chose que la liste redirect-only interdit ; `mode=standard` est toujours accepté. Refusé avec `403` pour le `default-server` réservé, comme toute autre conversion sur lui.
@@ -581,6 +582,8 @@ Ces routes envoient une requête à chaque instance enregistrée. Quand une inst
 | `POST /web-cache/purge` | `207` quand certaines instances ont réussi, `503` quand aucune. Un hôte manqué compte dans `skipped`. |
 
 Avec une liste d'instances vide, aucune instance n'est atteinte : les deux premières lignes répondent `502`, les autres `503`. Un ban ou un débannissement est enregistré dans la base de données avant l'envoi, et la synchronisation des bans l'applique ensuite aux instances qui l'ont manqué.
+
+`POST /instances/reload` et `POST /instances/{hostname}/reload` répondent `409` au lieu de `502`, avec `Not reloaded on <hosts>: a configuration push is running, try again` (ou `a configuration swap is in progress`), quand toutes les instances non rechargées étaient seulement occupées. La configuration n'est pas en cause : renvoyez la demande.
 
 ## Comportement opérationnel
 
