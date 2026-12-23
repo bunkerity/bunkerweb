@@ -1,0 +1,32 @@
+CHANGELOG.md
+  h_a33a1e80933106 56
+src/api/app/routers/services.py
+  h_a33a1e80933106 4,152,154-155,234,321
+src/common/db/Database.py
+  h_a33a1e80933106 2355-2362,3070-3071,3121,3123-3125,3127,3180-3182,3245-3246
+src/common/gen/save_config.py
+  h_a33a1e80933106 214-217
+src/scheduler/main.py
+  h_a33a1e80933106 1821-1823
+tests/unit/api_app/test_route_behavior_contracts.py
+  h_a33a1e80933106 418-422,450-455
+tests/unit/api_app/test_service_template_selection.py
+  h_a33a1e80933106 1-56
+tests/unit/db/test_template_precedence.py
+  h_a33a1e80933106 90-91,342,551-670,711-712
+tests/unit/scheduler/test_main_loop.py
+  h_a33a1e80933106 258-287
+tests/unit/scheduler/test_restore_pass_save_input.py
+  h_a33a1e80933106 15-16,21,23,410-491
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b09717224bf5d17f6c472468ff214fef58a34d03",
+  "prompts": {},
+  "humans": {
+    "h_a33a1e80933106": {
+      "author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
