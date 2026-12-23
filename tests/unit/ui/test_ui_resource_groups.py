@@ -102,6 +102,7 @@ def test_api_client_paths_and_payloads(api_client, monkeypatch):
                 "name": "office",
                 "description": "",
                 "entries": [{"kind": "ip", "value": "1.2.3.4"}],
+                "method": "ui",
             },
         ),
         call(

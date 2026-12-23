@@ -217,12 +217,14 @@ class ServiceCreateRequest(BaseModel):
     server_name: str = Field(..., description="Service server_name (first token used as ID)")
     is_draft: bool = Field(False, description="Create as draft service")
     variables: Optional[Dict[str, str]] = Field(None, description="Unprefixed settings for the service")
+    method: Optional[Literal["ui", "api"]] = Field(None, description="`ui` is kept for the web UI's own credential only; anything else records `api`")
 
 
 class ServiceUpdateRequest(BaseModel):
     server_name: Optional[str] = Field(None, description="Rename the service (first token used as ID)")
     is_draft: Optional[bool] = Field(None, description="Set draft flag")
     variables: Optional[Dict[str, str]] = Field(None, description="Unprefixed settings to upsert for the service")
+    method: Optional[Literal["ui", "api"]] = Field(None, description="`ui` is kept for the web UI's own credential only; anything else records `api`")
 
 
 # Configs
@@ -232,6 +234,7 @@ class ConfigCreateRequest(BaseModel):
     name: str = Field(..., description=r"Config name (^[\w_-]{1,255}\Z)")
     data: str = Field(..., description="Config content as UTF-8 string")
     is_draft: bool = Field(False, description="Mark custom config as draft")
+    method: Optional[Literal["ui", "api"]] = Field(None, description="`ui` is kept for the web UI's own credential only; anything else records `api`")
 
     @field_validator("service")
     @classmethod

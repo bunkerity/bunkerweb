@@ -318,8 +318,9 @@ class ApiClient(BaseApiClient):
         data = self._get(f"/services/{service_id}", params=params)
         return data.get("config", data)
 
+    # `method="ui"`: what is created here was created in the web UI (the API keeps it for the UI's own credential).
     def create_service(self, server_name, variables=None, is_draft=None):
-        payload = {"server_name": server_name}
+        payload = {"server_name": server_name, "method": "ui"}
         if variables is not None:
             payload["variables"] = variables
         if is_draft is not None:
@@ -327,7 +328,7 @@ class ApiClient(BaseApiClient):
         return self._post("/services", json=payload)
 
     def update_service(self, service_id, **kwargs):
-        return self._patch(f"/services/{service_id}", json=kwargs)
+        return self._patch(f"/services/{service_id}", json=kwargs | {"method": "ui"})
 
     def delete_service(self, service_id):
         return self._delete(f"/services/{service_id}")
@@ -369,7 +370,7 @@ class ApiClient(BaseApiClient):
     def create_resource_group(self, group_id, name, description="", entries=None):
         return self._post(
             "/resource_groups",
-            json={"id": group_id, "name": name, "description": description, "entries": list(entries or [])},
+            json={"id": group_id, "name": name, "description": description, "entries": list(entries or []), "method": "ui"},
         )
 
     def update_resource_group(self, group_id, **kwargs):
@@ -593,7 +594,7 @@ class ApiClient(BaseApiClient):
         return data.get("config", data)
 
     def create_config(self, **kwargs):
-        return self._post("/configs", json=kwargs)
+        return self._post("/configs", json=kwargs | {"method": "ui"})
 
     def update_config(self, service, type, name, body=None, **kwargs):
         # The kwargs form is a CONTENT edit, never a move, so it has to restate the service the

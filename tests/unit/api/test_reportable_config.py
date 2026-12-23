@@ -78,6 +78,10 @@ def _load(package: str, router: str) -> ModuleType:
     lock_refusal.LOCK_REFUSAL_STATUS = 409
     lock_refusal.is_lock_refusal = lambda _message: False
     names[f"{package}.routers.lock_refusal"] = lock_refusal
+    ui_caller = ModuleType(f"{package}.routers.ui_caller")
+    ui_caller.is_ui_caller = lambda request: False
+    ui_caller.recorded_method = lambda claimed, from_ui: "api"
+    names[f"{package}.routers.ui_caller"] = ui_caller
     http01_spec = importlib.util.spec_from_file_location(f"{package}.http01", ROOT / "src" / "api" / "app" / "http01.py")
     http01 = importlib.util.module_from_spec(http01_spec)
     http01_spec.loader.exec_module(http01)

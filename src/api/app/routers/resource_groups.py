@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from ..auth.guard import guard
 from ..utils import get_db
 from .lock_refusal import LOCK_REFUSAL_STATUS, is_lock_refusal
+from .ui_caller import is_ui_caller, recorded_method
 
 router = APIRouter(prefix="/resource_groups", tags=["resource_groups"])
 
@@ -30,6 +31,7 @@ class ResourceGroupCreateRequest(BaseModel):
     name: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
     description: Optional[str] = Field(default="", max_length=MAX_DESCRIPTION_LENGTH)
     entries: List[ResourceGroupEntryRequest] = Field(default_factory=list, max_length=MAX_ENTRIES)
+    method: Optional[Literal["ui", "api"]] = None
 
 
 class ResourceGroupUpdateRequest(BaseModel):
@@ -135,7 +137,7 @@ def get_resource_group_references(group_id: str) -> JSONResponse:
 
 
 @router.post("", dependencies=[Depends(guard)])
-def create_resource_group(req: ResourceGroupCreateRequest) -> JSONResponse:
+def create_resource_group(req: ResourceGroupCreateRequest, from_ui: bool = Depends(is_ui_caller)) -> JSONResponse:
     """Create a new resource group."""
     db = get_db()
     ret = db.create_resource_group(
@@ -143,7 +145,7 @@ def create_resource_group(req: ResourceGroupCreateRequest) -> JSONResponse:
         name=req.name,
         description=req.description,
         entries=[entry.model_dump(exclude_none=True) for entry in req.entries],
-        method="api",
+        method=recorded_method(req.method, from_ui),
     )
     if ret:
         return _error_response(ret)

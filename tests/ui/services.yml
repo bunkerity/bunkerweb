@@ -89,9 +89,7 @@ actions:
         sleep: 2.0
       verify_service_method:
         type: find
-        # The new-service page creates through the API, which records `api` (the clone below goes through the settings form
-        # and records `ui`): both are user-managed methods
-        selector: '//td[@id="method-app1-example-com" and contains(., "api")]'
+        selector: '//td[@id="method-app1-example-com" and contains(., "ui")]'
       check_service:
         type: click
         selector: '//a[@data-i18n="tooltip.link.access_service" and contains(@data-i18n-options, "app1.example.com")]'

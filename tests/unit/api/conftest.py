@@ -37,11 +37,12 @@ class _RouterHelperFinder(MetaPathFinder):
     shadows the real ``app`` package.
     """
 
-    _FILE = _API_APP / "routers" / "lock_refusal.py"
+    _FILES = {f".routers.{name}": _API_APP / "routers" / f"{name}.py" for name in ("lock_refusal", "ui_caller")}
 
     def find_spec(self, fullname, path, target=None):
-        if fullname.endswith(".routers.lock_refusal"):
-            return spec_from_file_location(fullname, self._FILE)
+        for suffix, file in self._FILES.items():
+            if fullname.endswith(suffix):
+                return spec_from_file_location(fullname, file)
         return None
 
 

@@ -44,6 +44,7 @@ from ..utils import (  # DEV-2b4: reportable_config
     secret_setting_ids,
 )
 from .lock_refusal import LOCK_REFUSAL_STATUS, is_lock_refusal
+from .ui_caller import is_ui_caller, recorded_method
 from ..schemas import ServiceCreateRequest, ServiceUpdateRequest
 
 router = APIRouter(prefix="/services", tags=["services"])
@@ -341,8 +342,8 @@ def _full_config_snapshot() -> Tuple[str, Dict[str, Any]]:
     return db.get_config_token(), db.get_non_default_settings(methods=False, with_drafts=True)
 
 
-def _persist_config(config: Dict[str, Any], token: Optional[str] = None) -> JSONResponse:
-    ret = get_db().save_config(config, "api", changed=True, **({} if token is None else {"config_token": token}))
+def _persist_config(config: Dict[str, Any], token: Optional[str] = None, method: str = "api") -> JSONResponse:
+    ret = get_db().save_config(config, method, changed=True, **({} if token is None else {"config_token": token}))
 
     if isinstance(ret, str):
         if ret == STALE_CONFIG_ERROR:
@@ -494,7 +495,7 @@ def _is_reserved(service: str) -> bool:
 @router.post("", dependencies=[Depends(guard)])
 @_refuse_masked_variables
 @_retry_when_stale
-def create_service(req: ServiceCreateRequest) -> JSONResponse:
+def create_service(req: ServiceCreateRequest, from_ui: bool = Depends(is_ui_caller)) -> JSONResponse:
     """Create a new service with the specified configuration.
 
     Args:
@@ -552,13 +553,13 @@ def create_service(req: ServiceCreateRequest) -> JSONResponse:
     if refusal:
         return JSONResponse(status_code=400, content={"status": "error", "message": refusal})
 
-    return _persist_config(conf, token)
+    return _persist_config(conf, token, recorded_method(req.method, from_ui))
 
 
 @router.patch("/{service}", dependencies=[Depends(guard)])
 @_refuse_masked_variables
 @_retry_when_stale
-def update_service(service: str, req: ServiceUpdateRequest) -> JSONResponse:
+def update_service(service: str, req: ServiceUpdateRequest, from_ui: bool = Depends(is_ui_caller)) -> JSONResponse:
     """Update an existing service's configuration.
 
     Args:
@@ -653,7 +654,7 @@ def update_service(service: str, req: ServiceUpdateRequest) -> JSONResponse:
         if refusal:
             return JSONResponse(status_code=400, content={"status": "error", "message": refusal})
 
-    return _persist_config(conf, token)
+    return _persist_config(conf, token, recorded_method(req.method, from_ui))
 
 
 @router.delete("/{service}", dependencies=[Depends(guard)])

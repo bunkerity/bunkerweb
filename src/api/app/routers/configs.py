@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from ..auth.guard import guard
 from ..auth.biscuit import authorize_resource
 from ..utils import get_db
+from .ui_caller import is_ui_caller, recorded_method
 from ..schemas import (
     BulkSaveCustomConfigsRequest,
     ConfigCreateRequest,
@@ -239,8 +240,8 @@ def get_config(
 
 
 @router.post("", dependencies=[Depends(guard)])
-def create_config(req: ConfigCreateRequest) -> JSONResponse:
-    """Create a new custom config (method="api").
+def create_config(req: ConfigCreateRequest, from_ui: bool = Depends(is_ui_caller)) -> JSONResponse:
+    """Create a new custom config (method="api", or "ui" when the web UI asks).
 
     Body:
     - service: optional service id (use "global" or omit for global)
@@ -259,7 +260,7 @@ def create_config(req: ConfigCreateRequest) -> JSONResponse:
     error = get_db().upsert_custom_config(
         ctype,
         name,
-        {"service_id": service, "type": ctype, "name": name, "data": data, "method": "api", "is_draft": is_draft},
+        {"service_id": service, "type": ctype, "name": name, "data": data, "method": recorded_method(req.method, from_ui), "is_draft": is_draft},
         service_id=service,
         new=True,
     )

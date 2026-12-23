@@ -157,7 +157,7 @@
                                class="d-flex align-items-center config-preview"
                                data-bs-toggle="tooltip"
                                data-bs-placement="bottom"
-                               data-bs-original-title="{{ _("tooltip.link.view_config" if config['method'] != 'ui' and not config['template'] or is_readonly else "tooltip.link.edit_config", name=config['name']) }}"><i class="bx bx-{% if config['method'] != 'ui' and not config['template'] or is_readonly %}show{% else %}edit{% endif %} bx-xs" aria-hidden="true"></i>&nbsp;{{ config["name"] }}</a>
+                               data-bs-original-title="{{ _("tooltip.link.view_config" if not (config['template'] or is_editable_method(config['method'])) or is_readonly else "tooltip.link.edit_config", name=config['name']) }}"><i class="bx bx-{% if not (config['template'] or is_editable_method(config['method'])) or is_readonly %}show{% else %}edit{% endif %} bx-xs" aria-hidden="true"></i>&nbsp;{{ config["name"] }}</a>
                             <small class="d-flex align-items-center gap-1 mt-1"><i class="bx bx-{{ 'globe' if service_id == 'global' else 'server' }}" aria-hidden="true"></i>{{ service_code(_("scope.global") if service_id == 'global' else service_id, scope=service_id == 'global') }}</small>
                         </td>
                         <td id="type-{{ config_id }}">
