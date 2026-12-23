@@ -1584,7 +1584,7 @@
     }
   },
   "input_list": {
-    "view_all_settings": "Ver todas las {{count}} configuraciones"
+    "view_all_settings": "Ver todos los {{count}} ajustes"
   },
   "instance": {
     "enrollment": {
@@ -1704,7 +1704,7 @@
   },
   "legend": {
     "locked_settings_annotation": "Bloqueado ({{method}})",
-    "locked_settings_hint": "La configuración bloqueada está resaltada",
+    "locked_settings_hint": "Los ajustes bloqueados están resaltados",
     "raw_setting_drafts": "Al principio de un parámetro, pulse # para alternar el estado de borrador o Retroceso para activarlo. Guarde para aplicar. Los borradores conservan sus valores mientras se aplican los valores heredados o predeterminados."
   },
   "link": {
@@ -2983,8 +2983,8 @@
       "title": "Configuración Personalizada"
     },
     "multiple": {
-      "description": "Configura aquí múltiples instancias de configuración para este plugin.",
-      "title": "Configuraciones Múltiples"
+      "description": "Configura aquí múltiples instancias de ajustes para este plugin.",
+      "title": "Ajustes Múltiples"
     },
     "antibot": {
       "capjs": {
@@ -3046,7 +3046,7 @@
       },
       "unplaced": {
         "description": "Declarado por el plugin pero aún no colocado en ninguna sección de arriba. Aún se guarda con normalidad.",
-        "title": "Otras configuraciones"
+        "title": "Otros ajustes"
       }
     },
     "access_control": {
@@ -3078,7 +3078,7 @@
         "uri": "URIs"
       },
       "unplaced": {
-        "title": "Otras configuraciones",
+        "title": "Otros ajustes",
         "description": "Declarado por el plugin pero aún sin un lugar en esta página. Aún se guarda con normalidad."
       },
       "whitelist": {
@@ -3165,7 +3165,7 @@
       },
       "tuning": {
         "title": "Ajuste de reglas",
-        "description": "Corregir un falso positivo es una configuración personalizada, no una configuración. Estos son los cuatro lugares a los que puede ir una exclusión de regla, en el orden en que se cargan.",
+        "description": "Corregir un falso positivo es una configuración personalizada, no un ajuste. Estos son los cuatro lugares a los que puede ir una exclusión de regla, en el orden en que se cargan.",
         "modsec_crs": "Antes del Core Rule Set",
         "modsec": "Después del Core Rule Set",
         "crs_plugins_before": "Antes de los plugins de CRS",
@@ -3173,12 +3173,12 @@
       },
       "notice": {
         "off": "ModSecurity está desactivado. Nada de lo de abajo se aplica, pero cada valor se conserva y vuelve cuando lo active de nuevo.",
-        "engine_off": "ModSecurity está activado pero SecRuleEngine está en Off, por lo que no se inspecciona ninguna solicitud. Ambas configuraciones significan \"activado\" y actualmente están en desacuerdo.",
+        "engine_off": "ModSecurity está activado pero SecRuleEngine está en Off, por lo que no se inspecciona ninguna solicitud. Ambos ajustes significan \"activado\" y actualmente están en desacuerdo.",
         "engine_detect": "SecRuleEngine está en DetectionOnly: las coincidencias se registran y nada se bloquea.",
         "crs_v3_no_plugins": "Core Rule Set 3 no puede cargar plugins. El interruptor y la lista de plugins se conservan y volverán a aplicarse en la versión 4, pero ahora mismo no hacen nada."
       },
       "unplaced": {
-        "title": "Otras configuraciones",
+        "title": "Otros ajustes",
         "description": "Declarado por el plugin pero aún no colocado en esta página. Aún se guarda con normalidad."
       }
     },
@@ -3205,7 +3205,7 @@
       },
       "cookies": {
         "title": "Cookies",
-        "description": "Flags añadidos a cada Set-Cookie que devuelve el upstream. Las reglas de flag por cookie están en las configuraciones repetibles de abajo."
+        "description": "Flags añadidos a cada Set-Cookie que devuelve el upstream. Las reglas de flag por cookie están en los ajustes repetibles de abajo."
       },
       "notice": {
         "csp_report_only": "Report-only está activado: la política se envía como Content-Security-Policy-Report-Only, por lo que las infracciones se reportan y nada se bloquea. Desactívelo para aplicarlo.",
@@ -3214,7 +3214,7 @@
         "keep_all": "La lista de conservación es *, por lo que cada cabecera que envía el upstream prevalece sobre los valores configurados aquí."
       },
       "unplaced": {
-        "title": "Otras configuraciones",
+        "title": "Otros ajustes",
         "description": "Declarado por el plugin pero aún no colocado en esta página. Aún se guarda con normalidad."
       }
     },
@@ -3362,7 +3362,7 @@
     "no_item": "Ningún elemento",
     "no_notifications": "No hay notificaciones para mostrar.",
     "no_search_results": "No se encontraron elementos.",
-    "no_settings": "Este plugin no tiene configuraciones para este ámbito.",
+    "no_settings": "Este plugin no tiene ajustes para este ámbito.",
     "no_steps": "No hay Pasos Disponibles",
     "no_steps_description": "Esta plantilla no tiene pasos para configurar.",
     "not_applicable": "N/D",
@@ -3913,7 +3913,7 @@
     "copied": "¡Copiado!",
     "disclaimer_title": "Descargo de Responsabilidad",
     "global_settings_applied_body": "Los ajustes globales se han obtenido y aplicado correctamente al formulario actual.",
-    "global_settings_applied_title": "Configuración global aplicada",
+    "global_settings_applied_title": "Ajustes globales aplicados",
     "global_settings_failed_body": "Se produjo un error al obtener los ajustes globales.",
     "global_settings_failed_title": "Error al obtener los ajustes globales",
     "header": {
@@ -3971,7 +3971,7 @@
       "edit_ban": "Editar el motivo o la caducidad"
     },
     "cannot_delete_original_ban": "No se puede eliminar la entrada de bloqueo original.",
-    "cannot_remove_disabled": "No se puede eliminar porque una o más configuraciones están deshabilitadas.",
+    "cannot_remove_disabled": "No se puede eliminar porque uno o más ajustes están deshabilitados.",
     "certificate_priority": "Elige si priorizar el certificado desde la ruta del archivo o desde los datos base64.",
     "challenge_type": "El tipo de desafío a usar para la verificación de Let's Encrypt (http o dns).",
     "config_type": {
@@ -4017,7 +4017,7 @@
     "latest_version_installed": "Estás ejecutando la última versión.",
     "lets_encrypt_custom_profile": "El perfil personalizado a utilizar para Let's Encrypt (por ejemplo, 'mi_perfil_personalizado').",
     "lets_encrypt_disable_public_suffixes": "Deshabilita las solicitudes de certificados para dominios que coincidan con la Public Suffix List (recomendado).",
-    "lets_encrypt_server": "Elige tu proveedor de certificados para mostrar configuraciones específicas del proveedor.",
+    "lets_encrypt_server": "Elige tu proveedor de certificados para mostrar ajustes específicos del proveedor.",
     "lets_encrypt_profile": "El perfil a utilizar para Let's Encrypt (classic, tlsserver, shortlived).",
     "license_key": "Tu clave de licencia BunkerWeb PRO.",
     "link": {
@@ -4037,7 +4037,7 @@
       "view_file": "Ver {{filename}}",
       "view_service": "Ver Servicio {{service}}",
       "view_template": "Ver Plantilla {{template}}",
-      "manage_activation": "Gestionar la activación de {{name}} en la configuración global",
+      "manage_activation": "Gestionar la activación de {{name}} en los ajustes globales",
       "view_default_server": "Ver el servidor por defecto",
       "edit_default_server": "Editar el servidor por defecto",
       "configure_service": "Configurar el servicio {{service}}"
@@ -4047,7 +4047,7 @@
         "full_url": "URL Completa"
       }
     },
-    "multisite_setting": "Esta es una configuración multisitio, que afecta a múltiples servicios si se define globalmente.",
+    "multisite_setting": "Este es un ajuste multisitio, que afecta a múltiples servicios si se define globalmente.",
     "new_version_available": "¡Hay una nueva versión disponible!",
     "no_cache": "No se encontraron archivos de caché para esta tarea.",
     "no_history": "No se encontró historial de ejecución para esta tarea.",
@@ -4271,9 +4271,9 @@
     "active": "Certificados activos",
     "algorithm": "Algoritmo",
     "all": "Todos",
-    "assignment_notice": "Asignaciones organizan el inventario central; el despliegue de TLS sigue controlado por la configuración del certificado de cada servicio.",
+    "assignment_notice": "Asignaciones organizan el inventario central; el despliegue de TLS sigue controlado por los ajustes de certificado de cada servicio.",
     "assignments": "Asignaciones del inventario",
-    "assignments_help": "Estas asignaciones no modifican la configuración TLS en vivo.",
+    "assignments_help": "Estas asignaciones no modifican los ajustes TLS en vivo.",
     "attach": "Asignar",
     "attach_all": "Este certificado ya está adjunto a todos los servicios disponibles.",
     "attach_copy": "Asignar \"{{name}}\" a un servicio en el inventario central.",
@@ -4289,7 +4289,7 @@
     "create": "Crear certificado",
     "download_chain": "Descargar la cadena",
     "download_leaf": "Descargar el \"hoja\"",
-    "edit_help": "Esto solo modifica los metadatos del inventario, no el material del certificado ni la configuración TLS en vivo.",
+    "edit_help": "Esto solo modifica los metadatos del inventario, no el material del certificado ni los ajustes TLS en vivo.",
     "edit_metadata": "Editar metadatos del certificado",
     "empty": "Sin certificados",
     "empty_help": "Crear un certificado autofirmado, programar la emisión de ACME o cargar un certificado y clave PEM existentes.",
@@ -4443,7 +4443,7 @@
     "delete_help": "Una redirección aún adjunta a un servicio no se puede eliminar. Desconéctala primero.",
     "edit": "Editar redirección",
     "edit_shared": "Esta redirección está asociada a los servicios siguientes ({{count}}): {{services}}. Al guardarla se modificarán todos.",
-    "empty_text": "Una redirección es una regla con nombre que se asocia a uno o más servicios. Las configuraciones REDIRECT_* definidas en línea siguen funcionando junto con ella.",
+    "empty_text": "Una redirección es una regla con nombre que se asocia a uno o más servicios. Los ajustes REDIRECT_* definidos en línea siguen funcionando junto con ella.",
     "empty_title": "No hay redirecciones aún",
     "err": {
       "invalid_from_path": "La ruta de origen no es válida: no puede contener espacios, puntos y comas o llaves.",
@@ -4518,7 +4518,7 @@
     "delete_help": "Un upstream aún adjunto a un servicio no se puede eliminar. Desconéctalo primero.",
     "edit": "Editar upstream",
     "edit_shared": "Este upstream está asociado a los servicios siguientes ({{count}}): {{services}}. Al guardarlo se modificarán todos.",
-    "empty_text": "Un upstream es un pool de backends con nombre que se asocia a uno o más servicios en una ruta de proxy inverso. Las configuraciones REVERSE_PROXY_HOST definidas en línea siguen funcionando junto con él.",
+    "empty_text": "Un upstream es un pool de backends con nombre que se asocia a uno o más servicios en una ruta de proxy inverso. Los ajustes REVERSE_PROXY_HOST definidos en línea siguen funcionando junto con él.",
     "empty_title": "Todavía no hay upstreams",
     "keepalive": "Mantener conexión",
     "keepalive_help": "Conexiones inactivas mantenidas por cada worker. Solo HTTP y gRPC; dejar en blanco para desactivar.",
@@ -5119,12 +5119,12 @@
     "collapse_all": "Colapsar todo",
     "delete": "Eliminar grupo de recursos",
     "delete_confirm": "¿Eliminar @{{name}}? Esto no se puede deshacer.",
-    "delete_help": "La eliminación está bloqueada mientras una configuración hace referencia a este alias.",
+    "delete_help": "La eliminación está bloqueada mientras un ajuste hace referencia a este alias.",
     "editor_edit": "Editar @{{name}}",
     "editor_new": "Nuevo grupo de recursos",
     "editor_title": "Grupo de recursos",
     "empty": "No hay grupos de recursos",
-    "empty_help": "Crear un alias reutilizable para compartir valores de tipo en configuraciones compatibles.",
+    "empty_help": "Crear un alias reutilizable para compartir valores de tipo en ajustes compatibles.",
     "entries": "Entradas",
     "expand_all": "Expandir todo",
     "global_configuration": "Configuración global",
@@ -5351,7 +5351,7 @@
         "resource_redirect": "{{service}} ya sirve {{path}} a través de la redirección “{{name}}”. Separa “{{name}}”, o asigna una ruta diferente a uno de ellos.",
         "resource_upstream": "{{service}} ya sirve {{path}} a través del servidor de origen “{{name}}”. Separa “{{name}}”, o asigna una ruta diferente a uno de ellos.",
         "stream": "Un servicio de flujo proxy todas las conexiones a un único backend, y {{service}} ya utiliza el upstream “{{name}}”. Desconéctelo primero.",
-        "stream_inline": "{{service}} ya tiene su propio backend en REVERSE_PROXY_HOST. Elimine esa configuración para que el upstream tome el control."
+        "stream_inline": "{{service}} ya tiene su propio backend en REVERSE_PROXY_HOST. Elimine ese ajuste para que el upstream tome el control."
       },
       "detach": "Desconectar",
       "family": {

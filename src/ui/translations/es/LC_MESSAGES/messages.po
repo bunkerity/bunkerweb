@@ -1229,13 +1229,13 @@ msgid "certificates.all"
 msgstr "Todos"
 
 msgid "certificates.assignment_notice"
-msgstr "Asignaciones organizan el inventario central; el despliegue de TLS sigue controlado por la configuración del certificado de cada servicio."
+msgstr "Asignaciones organizan el inventario central; el despliegue de TLS sigue controlado por los ajustes de certificado de cada servicio."
 
 msgid "certificates.assignments"
 msgstr "Asignaciones del inventario"
 
 msgid "certificates.assignments_help"
-msgstr "Estas asignaciones no modifican la configuración TLS en vivo."
+msgstr "Estas asignaciones no modifican los ajustes TLS en vivo."
 
 msgid "certificates.attach"
 msgstr "Asignar"
@@ -1304,7 +1304,7 @@ msgid "certificates.download_leaf"
 msgstr "Descargar el \"hoja\""
 
 msgid "certificates.edit_help"
-msgstr "Esto solo modifica los metadatos del inventario, no el material del certificado ni la configuración TLS en vivo."
+msgstr "Esto solo modifica los metadatos del inventario, no el material del certificado ni los ajustes TLS en vivo."
 
 msgid "certificates.edit_metadata"
 msgstr "Editar metadatos del certificado"
@@ -4985,7 +4985,7 @@ msgid "home.flash.error_fetching_services"
 msgstr "Error al obtener los servicios: %(message)s"
 
 msgid "input_list.view_all_settings"
-msgstr "Ver todas las %(count)s configuraciones"
+msgstr "Ver todos los %(count)s ajustes"
 
 msgid "instance.enrollment.enrolled"
 msgstr "Inscrita"
@@ -5231,7 +5231,7 @@ msgid "legend.locked_settings_annotation"
 msgstr "Bloqueado (%(method)s)"
 
 msgid "legend.locked_settings_hint"
-msgstr "La configuración bloqueada está resaltada"
+msgstr "Los ajustes bloqueados están resaltados"
 
 msgid "legend.raw_setting_drafts"
 msgstr "Al principio de un parámetro, pulse # para alternar el estado de borrador o Retroceso para activarlo. Guarde para aplicar. Los borradores conservan sus valores mientras se aplican los valores heredados o predeterminados."
@@ -7682,7 +7682,7 @@ msgid "redirects.edit_shared"
 msgstr "Esta redirección está asociada a los servicios siguientes (%(count)s): %(services)s. Al guardarla se modificarán todos."
 
 msgid "redirects.empty_text"
-msgstr "Una redirección es una regla con nombre que se asocia a uno o más servicios. Las configuraciones REDIRECT_* definidas en línea siguen funcionando junto con ella."
+msgstr "Una redirección es una regla con nombre que se asocia a uno o más servicios. Los ajustes REDIRECT_* definidos en línea siguen funcionando junto con ella."
 
 msgid "redirects.empty_title"
 msgstr "No hay redirecciones aún"
@@ -8159,7 +8159,7 @@ msgid "resource_groups.delete_confirm"
 msgstr "¿Eliminar @%(name)s? Esto no se puede deshacer."
 
 msgid "resource_groups.delete_help"
-msgstr "La eliminación está bloqueada mientras una configuración hace referencia a este alias."
+msgstr "La eliminación está bloqueada mientras un ajuste hace referencia a este alias."
 
 msgid "resource_groups.editor_edit"
 msgstr "Editar @%(name)s"
@@ -8174,7 +8174,7 @@ msgid "resource_groups.empty"
 msgstr "No hay grupos de recursos"
 
 msgid "resource_groups.empty_help"
-msgstr "Crear un alias reutilizable para compartir valores de tipo en configuraciones compatibles."
+msgstr "Crear un alias reutilizable para compartir valores de tipo en ajustes compatibles."
 
 msgid "resource_groups.entries"
 msgstr "Entradas"
@@ -9308,7 +9308,7 @@ msgid "service.resources.conflict.stream"
 msgstr "Un servicio de flujo proxy todas las conexiones a un único backend, y %(service)s ya utiliza el upstream “%(name)s”. Desconéctelo primero."
 
 msgid "service.resources.conflict.stream_inline"
-msgstr "%(service)s ya tiene su propio backend en REVERSE_PROXY_HOST. Elimine esa configuración para que el upstream tome el control."
+msgstr "%(service)s ya tiene su propio backend en REVERSE_PROXY_HOST. Elimine ese ajuste para que el upstream tome el control."
 
 msgid "service.resources.detach"
 msgstr "Desconectar"
@@ -10247,7 +10247,7 @@ msgid "settings.access_control.unplaced.description"
 msgstr "Declarado por el plugin pero aún sin un lugar en esta página. Aún se guarda con normalidad."
 
 msgid "settings.access_control.unplaced.title"
-msgstr "Otras configuraciones"
+msgstr "Otros ajustes"
 
 msgid "settings.access_control.whitelist.enforcement.description"
 msgstr "La lista blanca se ejecuta primero y sobrescribe todo lo demás: una coincidencia se permite directamente, por lo que la lista negra, la lista gris y el país nunca ven la solicitud. Los baneos son la única excepción, y solo por IP — un cliente que coincida aquí por DNS inverso, ASN, agente de usuario o URI sigue siendo bloqueado mientras esté baneado. Mantenga esta lista solo para los clientes que nunca deban quedar excluidos."
@@ -10349,7 +10349,7 @@ msgid "settings.antibot.unplaced.description"
 msgstr "Declarado por el plugin pero aún no colocado en ninguna sección de arriba. Aún se guarda con normalidad."
 
 msgid "settings.antibot.unplaced.title"
-msgstr "Otras configuraciones"
+msgstr "Otros ajustes"
 
 msgid "settings.custom_config.title"
 msgstr "Configuración Personalizada"
@@ -10367,7 +10367,7 @@ msgid "settings.headers.browser.title"
 msgstr "Protecciones del navegador"
 
 msgid "settings.headers.cookies.description"
-msgstr "Flags añadidos a cada Set-Cookie que devuelve el upstream. Las reglas de flag por cookie están en las configuraciones repetibles de abajo."
+msgstr "Flags añadidos a cada Set-Cookie que devuelve el upstream. Las reglas de flag por cookie están en los ajustes repetibles de abajo."
 
 msgid "settings.headers.cookies.title"
 msgstr "Cookies"
@@ -10406,7 +10406,7 @@ msgid "settings.headers.unplaced.description"
 msgstr "Declarado por el plugin pero aún no colocado en esta página. Aún se guarda con normalidad."
 
 msgid "settings.headers.unplaced.title"
-msgstr "Otras configuraciones"
+msgstr "Otros ajustes"
 
 msgid "settings.headers.upstream.description"
 msgstr "Cuáles de las propias cabeceras de respuesta del upstream sobreviven, y cuáles se eliminan antes de que la respuesta salga."
@@ -10457,7 +10457,7 @@ msgid "settings.modsecurity.notice.engine_detect"
 msgstr "SecRuleEngine está en DetectionOnly: las coincidencias se registran y nada se bloquea."
 
 msgid "settings.modsecurity.notice.engine_off"
-msgstr "ModSecurity está activado pero SecRuleEngine está en Off, por lo que no se inspecciona ninguna solicitud. Ambas configuraciones significan \"activado\" y actualmente están en desacuerdo."
+msgstr "ModSecurity está activado pero SecRuleEngine está en Off, por lo que no se inspecciona ninguna solicitud. Ambos ajustes significan \"activado\" y actualmente están en desacuerdo."
 
 msgid "settings.modsecurity.notice.off"
 msgstr "ModSecurity está desactivado. Nada de lo de abajo se aplica, pero cada valor se conserva y vuelve cuando lo active de nuevo."
@@ -10469,7 +10469,7 @@ msgid "settings.modsecurity.tuning.crs_plugins_before"
 msgstr "Antes de los plugins de CRS"
 
 msgid "settings.modsecurity.tuning.description"
-msgstr "Corregir un falso positivo es una configuración personalizada, no una configuración. Estos son los cuatro lugares a los que puede ir una exclusión de regla, en el orden en que se cargan."
+msgstr "Corregir un falso positivo es una configuración personalizada, no un ajuste. Estos son los cuatro lugares a los que puede ir una exclusión de regla, en el orden en que se cargan."
 
 msgid "settings.modsecurity.tuning.modsec"
 msgstr "Después del Core Rule Set"
@@ -10484,13 +10484,13 @@ msgid "settings.modsecurity.unplaced.description"
 msgstr "Declarado por el plugin pero aún no colocado en esta página. Aún se guarda con normalidad."
 
 msgid "settings.modsecurity.unplaced.title"
-msgstr "Otras configuraciones"
+msgstr "Otros ajustes"
 
 msgid "settings.multiple.description"
-msgstr "Configura aquí múltiples instancias de configuración para este plugin."
+msgstr "Configura aquí múltiples instancias de ajustes para este plugin."
 
 msgid "settings.multiple.title"
-msgstr "Configuraciones Múltiples"
+msgstr "Ajustes Múltiples"
 
 msgid "settings_page.alert_global"
 msgstr "Los cambios se aplican a todos los servicios que no los sobrescriban y surten efecto después de Guardar y recargar."
@@ -11045,7 +11045,7 @@ msgid "status.no_search_results"
 msgstr "No se encontraron elementos."
 
 msgid "status.no_settings"
-msgstr "Este plugin no tiene configuraciones para este ámbito."
+msgstr "Este plugin no tiene ajustes para este ámbito."
 
 msgid "status.no_steps"
 msgstr "No hay Pasos Disponibles"
@@ -12704,7 +12704,7 @@ msgid "toast.global_settings_applied_body"
 msgstr "Los ajustes globales se han obtenido y aplicado correctamente al formulario actual."
 
 msgid "toast.global_settings_applied_title"
-msgstr "Configuración global aplicada"
+msgstr "Ajustes globales aplicados"
 
 msgid "toast.global_settings_failed_body"
 msgstr "Se produjo un error al obtener los ajustes globales."
@@ -12863,7 +12863,7 @@ msgid "tooltip.cannot_delete_original_ban"
 msgstr "No se puede eliminar la entrada de bloqueo original."
 
 msgid "tooltip.cannot_remove_disabled"
-msgstr "No se puede eliminar porque una o más configuraciones están deshabilitadas."
+msgstr "No se puede eliminar porque uno o más ajustes están deshabilitados."
 
 msgid "tooltip.certificate_priority"
 msgstr "Elige si priorizar el certificado desde la ruta del archivo o desde los datos base64."
@@ -13019,7 +13019,7 @@ msgid "tooltip.lets_encrypt_profile"
 msgstr "El perfil a utilizar para Let's Encrypt (classic, tlsserver, shortlived)."
 
 msgid "tooltip.lets_encrypt_server"
-msgstr "Elige tu proveedor de certificados para mostrar configuraciones específicas del proveedor."
+msgstr "Elige tu proveedor de certificados para mostrar ajustes específicos del proveedor."
 
 msgid "tooltip.license_key"
 msgstr "Tu clave de licencia BunkerWeb PRO."
@@ -13067,7 +13067,7 @@ msgid "tooltip.link.export_template"
 msgstr "Exportar plantilla %(template)s"
 
 msgid "tooltip.link.manage_activation"
-msgstr "Gestionar la activación de %(name)s en la configuración global"
+msgstr "Gestionar la activación de %(name)s en los ajustes globales"
 
 msgid "tooltip.link.view_config"
 msgstr "Ver Configuración Personalizada %(name)s"
@@ -13091,7 +13091,7 @@ msgid "tooltip.modal.title.full_url"
 msgstr "URL Completa"
 
 msgid "tooltip.multisite_setting"
-msgstr "Esta es una configuración multisitio, que afecta a múltiples servicios si se define globalmente."
+msgstr "Este es un ajuste multisitio, que afecta a múltiples servicios si se define globalmente."
 
 msgid "tooltip.new_version_available"
 msgstr "¡Hay una nueva versión disponible!"
@@ -13646,7 +13646,7 @@ msgid "upstreams.edit_shared"
 msgstr "Este upstream está asociado a los servicios siguientes (%(count)s): %(services)s. Al guardarlo se modificarán todos."
 
 msgid "upstreams.empty_text"
-msgstr "Un upstream es un pool de backends con nombre que se asocia a uno o más servicios en una ruta de proxy inverso. Las configuraciones REVERSE_PROXY_HOST definidas en línea siguen funcionando junto con él."
+msgstr "Un upstream es un pool de backends con nombre que se asocia a uno o más servicios en una ruta de proxy inverso. Los ajustes REVERSE_PROXY_HOST definidos en línea siguen funcionando junto con él."
 
 msgid "upstreams.empty_title"
 msgstr "Todavía no hay upstreams"
