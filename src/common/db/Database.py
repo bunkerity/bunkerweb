@@ -2352,12 +2352,14 @@ class Database:
                      at any point returns the retryable "modified by another change" message.
             explicit_keys: Raw environment/variables keys explicitly declared by the
                            caller (e.g. Configurator.explicit_keys), service-prefixed
-                           and suffixed forms included. Only consulted when
-                           method == "scheduler": a scheduler pass may overwrite or
-                           delete-to-default a ui/api-owned row only for keys in this
-                           set. None or empty means the scheduler never touches
-                           ui/api-owned rows (the incoming config is treated as
-                           default-filled, not user-declared).
+                           and suffixed forms included. For method "scheduler", a pass
+                           may overwrite or delete-to-default a ui/api-owned row only
+                           for keys in this set, and on a templated service every one
+                           of them is stored. None or empty means the scheduler never
+                           touches ui/api-owned rows (the incoming config is treated as
+                           default-filled, not user-declared). For method "api", the
+                           keys the client posted: a template named on a service is
+                           selected on it, even when it equals the global one.
             draft_settings: Explicit raw-editor state changes keyed by the unprefixed
                              global setting id or the full ``<service>_<setting>`` key.
                              ``True``/``False`` updates the row state; ``None`` explicitly
@@ -3065,7 +3067,8 @@ class Database:
                             own_after = None if (server_name, "USE_TEMPLATE", 0) in removed_rows else own_before
                         elif explicit_only:
                             own_after = posted if full_key in explicit_env_keys else None
-                        elif posted == own_before or (method == "autoconf" and posted):
+                        # A template named by an API client, or picked in the UI over the service's stored choice, is selected on it.
+                        elif posted == own_before or posted and (method == "autoconf" or full_key in explicit_env_keys or method == "ui" and row is not None):
                             own_after = posted
                         else:
                             inherited = [globals_after.get(("USE_TEMPLATE", 0), "")]
@@ -3115,10 +3118,13 @@ class Database:
                         def is_default(full_key: str, key: str, suffix: int, value: str) -> bool:
                             if key == "SERVER_NAME":
                                 return False
-                            if isinstance(value, _InheritedValue) or explicit_only and full_key not in explicit_env_keys:
+                            if isinstance(value, _InheritedValue):
                                 return True
+                            # What the operator declared (environment variable, autoconf label) stays, whatever it equals today.
+                            if explicit_only:
+                                return full_key not in explicit_env_keys
                             # Naming the global template on a service selects it there, where it beats the global values.
-                            if key == "USE_TEMPLATE" and value and (explicit_only or method == "autoconf"):
+                            if method == "autoconf" or key == "USE_TEMPLATE" and value and value == own_after:
                                 return False
                             if value == after(key, suffix):
                                 return True
@@ -3171,8 +3177,9 @@ class Database:
 
                             service_setting = existing_service_settings_dict.get((server_name, key, suffix))
                             full_key = f"{server_name}_{original_key}"
-                            # Configurator also expands a base key next to the ``_0`` form the operator declared.
-                            if contract and explicit_only and full_key not in explicit_env_keys and f"{full_key}_0" in explicit_env_keys:
+                            # A base key and its declared ``_0`` form share one row (Configurator also expands the base key): ``_0`` writes it.
+                            zero = f"{original_key}_0"
+                            if contract and zero in service_config and (method == "autoconf" or explicit_only and f"{full_key}_0" in explicit_env_keys):
                                 continue
                             draft_state_posted = draft_state_is_posted(full_key, key)
                             explicit_draft_state = draft_state_for(full_key, key)
@@ -3235,6 +3242,8 @@ class Database:
                             is_default = (
                                 contract[1](full_key, key, suffix, value) if contract else check_value(key, value, setting, template_setting_default, suffix)
                             )
+                            if contract and (method == "autoconf" or explicit_only and full_key in explicit_env_keys):
+                                is_spurious_default_sibling = False  # declared, not round-trip material
                             # A default sibling of a kept-alive slot (anchor row or template) is spurious round-trip
                             # material: drop it (and clean any stale row) so the field stays editable; the slot survives.
                             if is_spurious_default_sibling and not desired_is_draft:

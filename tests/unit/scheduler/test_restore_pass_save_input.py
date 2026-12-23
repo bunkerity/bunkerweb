@@ -12,11 +12,15 @@ The closure cannot be imported, so the tests run its input builder (`build_save_
 
 import json
 import logging
+import runpy
+import sys
 from pathlib import Path
 
 import pytest
 
+import common_utils  # type: ignore
 from Configurator import Configurator  # type: ignore
+from env_file import format_env_lines  # type: ignore
 from fixtures.engines import build_sqlite_uri, reset_schema
 from fixtures.seed import session
 from model import Global_values, Plugins, Services_settings
@@ -403,3 +407,85 @@ def test_a_global_set_while_the_files_were_absent_is_inherited_by_the_services_w
     own = {service: value for service, value, _ in rows_before}
     assert _effective(db, "PROPLUG_MS") == {service: own.get(service, "g-new") for service in ("app1", "app2", "app3")}
     assert "app2" not in own and "app3" in own
+
+
+_TEMPLATED_ENV = {
+    "PATH": "/usr/bin",
+    "MULTISITE": "yes",
+    "SERVER_NAME": "app1.test app2.test",
+    "USE_TEMPLATE": "tpl",
+    "app1.test_MAX_CLIENT_SIZE": "100m",  # equal to the template's value
+    "PROPLUG_GLOBAL": "g",  # ignored until the plugin files are restored
+    "app1.test_PROPLUG_MS": "def",
+}
+
+
+@pytest.fixture
+def run_saver(db, plugin_dirs, tmp_path, monkeypatch):
+    """The real `gen/save_config.py`, on a variables file and with the environment the scheduler gives it."""
+    monkeypatch.setattr(common_utils, "get_version", lambda: "1.6.20")
+    monkeypatch.setattr(common_utils, "get_integration", lambda: "Docker")
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    monkeypatch.setenv("DATABASE_URI", db.database_uri)
+
+    def run(variables, declared=None):
+        path = tmp_path / "variables.env"
+        path.write_text(format_env_lines(variables))
+        if declared is None:
+            monkeypatch.delenv("SAVE_CONFIG_DECLARED_KEYS", raising=False)
+        else:
+            monkeypatch.setenv("SAVE_CONFIG_DECLARED_KEYS", " ".join(declared))
+        dirs = ["--core", str(_ROOT / "core"), "--plugins", str(plugin_dirs[0]), "--pro-plugins", str(plugin_dirs[1])]
+        monkeypatch.setattr(sys, "argv", ["save_config.py", "--settings", str(_ROOT / "settings.json"), *dirs, "--variables", str(path)])
+        runpy.run_path(str(_ROOT / "gen" / "save_config.py"), run_name="__main__")
+
+    return run
+
+
+def _snapshot(db):
+    """What `run_config_saver` reads back: `get_config()`, with the scheduler's own database URI."""
+    return db.get_config() | {"DATABASE_URI": db.database_uri}
+
+
+def _service_rows(db):
+    with session(db) as s:
+        return sorted((r.service_id, r.setting_id, r.value) for r in s.query(Services_settings) if r.setting_id != "SERVER_NAME")
+
+
+def test_the_replayed_snapshot_declares_only_what_the_environment_holds(db, plugin_dirs, run_saver, sched_main):
+    _set_plugin_files(plugin_dirs[0], present=True)
+    run_saver({k: v for k, v in _TEMPLATED_ENV.items() if "PROPLUG" not in k})  # the plugin reaches the database
+    with session(db) as s:
+        s.query(Plugins).filter_by(id="proplug").update({Plugins.method: "ui", Plugins.type: "ui"})
+    _set_plugin_files(plugin_dirs[0], present=False)
+    run_saver(_TEMPLATED_ENV)  # a new pod: the plugin files are not restored yet, its variables are ignored
+    assert db.create_template("tpl", name="tpl", settings={"MAX_CLIENT_SIZE": "100m"}, steps=[{"title": "S", "settings": ["MAX_CLIENT_SIZE"]}]) == ""
+    run_saver(_TEMPLATED_ENV)
+    declared = [("app1.test", "MAX_CLIENT_SIZE", "100m")]
+    assert _service_rows(db) == declared
+
+    snapshot = _snapshot(db)
+    _set_plugin_files(plugin_dirs[0], present=True)
+    replay = sched_main.build_save_variables(snapshot, _TEMPLATED_ENV, db.get_plugins())
+    run_saver(replay, declared=_TEMPLATED_ENV)
+
+    # no inherited value and no template selection is pinned on a service; the plugin's variables are picked up
+    assert _service_rows(db) == declared + [("app1.test", "PROPLUG_MS", "def")]
+    assert _globals(db, "PROPLUG_GLOBAL") == [(0, "g", "scheduler")]
+
+
+@pytest.mark.parametrize("replayed", [True, False], ids=["next-replay", "next-normal-save"])
+def test_the_next_save_removes_the_template_rows_an_earlier_replay_stored(db, plugin_dirs, run_saver, sched_main, replayed):
+    run_saver(_TEMPLATED_ENV)
+    assert db.create_template("tpl", name="tpl", settings={"MAX_CLIENT_SIZE": "100m"}, steps=[{"title": "S", "settings": ["MAX_CLIENT_SIZE"]}]) == ""
+    run_saver(_TEMPLATED_ENV)
+    with session(db) as s:
+        for service in ("app1.test", "app2.test"):
+            s.add(Services_settings(service_id=service, setting_id="USE_TEMPLATE", value="tpl", suffix=0, method="scheduler"))
+
+    if replayed:
+        run_saver(sched_main.build_save_variables(_snapshot(db), _TEMPLATED_ENV, db.get_plugins()), declared=_TEMPLATED_ENV)
+    else:
+        run_saver(_TEMPLATED_ENV)
+
+    assert _service_rows(db) == [("app1.test", "MAX_CLIENT_SIZE", "100m")]

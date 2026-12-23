@@ -87,7 +87,8 @@ def api_service(db, service, variables):
         conf["SERVER_NAME"] = f"{conf['SERVER_NAME']} {service}".strip()
         conf[f"{service}_SERVER_NAME"] = service
     conf.update({f"{service}_{k}": v for k, v in variables.items()})
-    return saved(db.save_config(conf, "api", changed=True, config_token=token))
+    posted = {f"{service}_{k}" for k in variables}
+    return saved(db.save_config(conf, "api", changed=True, config_token=token, explicit_keys=posted))
 
 
 def _ui_gen_conf(db, conf, services, changed_service=None):
@@ -338,7 +339,7 @@ def test_autoconf_labels_follow_the_contract_and_are_idempotent(db):
     labels = {"app1.test": {"MAX_CLIENT_SIZE": T_LOW}, "app2.test": {"MAX_CLIENT_SIZE": "5m"}}
     autoconf_save(db, labels)
     assert row(db, "app1.test", "MAX_CLIENT_SIZE") == (T_LOW, "autoconf")
-    assert row(db, "app2.test", "MAX_CLIENT_SIZE") is None
+    assert row(db, "app2.test", "MAX_CLIENT_SIZE") == ("5m", "autoconf")
     assert read(db, "app1.test", "MAX_CLIENT_SIZE") == T_LOW
     assert read(db, "app2.test", "MAX_CLIENT_SIZE") == "5m"
     stable(db, lambda: autoconf_save(db, labels))
@@ -547,6 +548,126 @@ def test_without_template_the_stored_rows_are_what_they_were(db):
     ]
 
 
+# --- a declared value equal to the inherited one is pinned ----------------------------------------------------------------------------------
+@pytest.mark.parametrize(
+    "base",
+    [{"USE_TEMPLATE": "low"}, {"app1.test_USE_TEMPLATE": "low"}, {"USE_TEMPLATE": "low", "MAX_CLIENT_SIZE": T_LOW}],
+    ids=["global-template", "service-template", "global-value"],
+)
+def test_env_value_equal_to_the_inherited_one_survives_a_later_global_change(db, base):
+    boot(db)
+    env = base | {"app1.test_MAX_CLIENT_SIZE": T_LOW}
+    env_save(db, env)
+    assert row(db, "app1.test", "MAX_CLIENT_SIZE") == (T_LOW, "scheduler")
+    stable(db, lambda: env_save(db, env))
+    if "MAX_CLIENT_SIZE" not in base:  # an env global value is not the API's to change
+        api_global(db, {"MAX_CLIENT_SIZE": "5m"})
+        assert read(db, "app1.test", "MAX_CLIENT_SIZE") == T_LOW
+        stable(db, lambda: env_save(db, env))
+
+
+def test_suffixed_env_value_equal_to_the_inherited_one_survives_a_later_global_change(db):
+    boot(db)
+    template(db, "slots", {"LIMIT_REQ_URL_1": "/login", "LIMIT_REQ_RATE_1": "5r/s"})
+    env = {"USE_TEMPLATE": "slots", "app1.test_LIMIT_REQ_RATE_1": "5r/s"}
+    env_save(db, env)
+    api_global(db, {"LIMIT_REQ_RATE_1": "10r/s"})
+    assert read(db, "app1.test", "LIMIT_REQ_RATE_1") == "5r/s"
+    assert read(db, "app2.test", "LIMIT_REQ_RATE_1") == "10r/s"
+    stable(db, lambda: env_save(db, env))
+    env_save(db, {"USE_TEMPLATE": "slots"})
+    assert row(db, "app1.test", "LIMIT_REQ_RATE_1", 1) is None
+    assert read(db, "app1.test", "LIMIT_REQ_RATE_1") == "10r/s"
+
+
+def test_base_and_zero_forms_of_one_slot_both_declared_make_one_row(db):
+    boot(db)
+    env = {"USE_TEMPLATE": "low", "app1.test_REVERSE_PROXY_HOST": "http://upstream-server:8080", "app1.test_REVERSE_PROXY_HOST_0": "http://app1:8080"}
+    env_save(db, env)
+    assert row(db, "app1.test", "REVERSE_PROXY_HOST") == ("http://app1:8080", "scheduler")
+    stable(db, lambda: env_save(db, env))
+
+
+def test_env_value_removed_again_leaves_the_service_on_the_global_value(db):
+    boot(db)
+    env = {"USE_TEMPLATE": "low"}
+    env_save(db, env | {"app1.test_MAX_CLIENT_SIZE": T_LOW})
+    api_global(db, {"MAX_CLIENT_SIZE": "5m"})
+    env_save(db, env)
+    assert row(db, "app1.test", "MAX_CLIENT_SIZE") is None
+    assert read(db, "app1.test", "MAX_CLIENT_SIZE") == "5m"
+    stable(db, lambda: env_save(db, env))
+
+
+def test_autoconf_label_equal_to_the_inherited_value_is_pinned_until_the_label_goes(db):
+    boot(db)
+    env_save(db, {"USE_TEMPLATE": "low"}, services=())
+    labels = {"app1.test": {"MAX_CLIENT_SIZE": T_LOW}, "app2.test": {}}
+    autoconf_save(db, labels)
+    api_global(db, {"MAX_CLIENT_SIZE": "5m"})
+    assert read(db, "app1.test", "MAX_CLIENT_SIZE") == T_LOW
+    assert read(db, "app2.test", "MAX_CLIENT_SIZE") == "5m"
+    stable(db, lambda: autoconf_save(db, labels))
+    autoconf_save(db, {"app1.test": {}, "app2.test": {}})
+    assert row(db, "app1.test", "MAX_CLIENT_SIZE") is None
+    assert read(db, "app1.test", "MAX_CLIENT_SIZE") == "5m"
+
+
+def test_draft_service_keeps_its_declared_value(db):
+    boot(db)
+    env = {"USE_TEMPLATE": "low", "app1.test_IS_DRAFT": "yes", "app1.test_MAX_CLIENT_SIZE": T_LOW}
+    env_save(db, env)
+    assert row(db, "app1.test", "MAX_CLIENT_SIZE") == (T_LOW, "scheduler")
+    api_global(db, {"MAX_CLIENT_SIZE": "5m"})
+    assert db.get_config(methods=False, with_drafts=True)["app1.test_MAX_CLIENT_SIZE"] == T_LOW
+    before = rows(db)
+    env_save(db, env)  # a draft service makes every save report a change, with or without a template
+    assert rows(db) == before
+
+
+def test_ui_save_keeps_the_declared_value_and_pins_nothing_else(db):
+    boot(db)
+    env = {"USE_TEMPLATE": "low", "app1.test_MAX_CLIENT_SIZE": T_LOW}
+    env_save(db, env)
+    before = [r for r in rows(db) if r[0]]
+    ui_service(db, "app1.test", {})
+    ui_global(db, {"MAX_CLIENT_SIZE": "5m"})
+    assert [r for r in rows(db) if r[0]] == before
+    assert read(db, "app1.test", "MAX_CLIENT_SIZE") == T_LOW
+    assert read(db, "app2.test", "MAX_CLIENT_SIZE") == "5m"
+
+
+# --- a template selected by name is pinned --------------------------------------------------------------------------------------------------
+def test_api_selecting_the_global_template_by_name_pins_it(db):
+    boot(db)
+    env_save(db, {"USE_TEMPLATE": "low"})
+    api_service(db, "app3.test", {"USE_TEMPLATE": "low"})
+    api_service(db, "app1.test", {"USE_TEMPLATE": "low"})  # an existing service too
+    api_global(db, {"MAX_CLIENT_SIZE": "5m"})
+    for service in ("app1.test", "app3.test"):
+        assert row(db, service, "USE_TEMPLATE") == ("low", "api")
+        assert read(db, service, "MAX_CLIENT_SIZE") == T_LOW
+    assert row(db, "app2.test", "USE_TEMPLATE") is None
+    assert read(db, "app2.test", "MAX_CLIENT_SIZE") == "5m"
+    api_service(db, "app3.test", {})
+    ui_service(db, "app3.test", {})
+    env_save(db, {"USE_TEMPLATE": "high"})
+    assert read(db, "app3.test", "MAX_CLIENT_SIZE") == T_LOW
+
+
+@pytest.mark.parametrize("own", ["high", ""], ids=["other-template", "opted-out"])
+def test_ui_picking_the_global_template_over_its_own_choice_pins_it(db, own):
+    boot(db)
+    env_save(db, {"USE_TEMPLATE": "low"})
+    ui_service(db, "app3.test", {"USE_TEMPLATE": own})
+    ui_service(db, "app3.test", {"USE_TEMPLATE": "low"})
+    assert row(db, "app3.test", "USE_TEMPLATE") == ("low", "ui")
+    ui_global(db, {"MAX_CLIENT_SIZE": "5m"})
+    assert read(db, "app3.test", "MAX_CLIENT_SIZE") == T_LOW
+    ui_service(db, "app3.test", {})
+    assert row(db, "app3.test", "USE_TEMPLATE") == ("low", "ui")
+
+
 # --- parity: what is read back is the contract, computed here independently -----------------------------------------------------------------
 def contract(service_value, service_template, global_value, global_template):
     values = {"low": T_LOW, "high": T_HIGH}
@@ -587,8 +708,8 @@ def test_read_back_matches_the_contract(db, writer, global_source, global_value,
     config = db.get_config(methods=False)
     wrong = {}
     for name, (own, value) in cases.items():
-        # A service naming the global template cannot be told apart from an inheriting one in an API or UI payload.
-        if writer in ("api", "ui") and own == global_template:
+        # The Web UI form of a new service posts the global template whether the operator picked it or not.
+        if writer == "ui" and own == global_template:
             own = None
         # The Web UI's form carries the inherited global value along when the template changes: it is not read as a new value.
         stored_global = global_value is not None and not (global_template and global_value == T_LOW)

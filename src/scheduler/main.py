@@ -1818,6 +1818,9 @@ def main() -> None:
                 env_file_path.write_text(format_env_lines(build_save_variables(env, environ, SCHEDULER.db.get_plugins())), encoding="utf-8")
 
             cmd_env = build_cmd_env()
+            if not args.variables:
+                # The file is a snapshot of the database: the operator declared only what the environment holds.
+                cmd_env["SAVE_CONFIG_DECLARED_KEYS"] = " ".join(environ)
 
             proc = subprocess_run(
                 [
