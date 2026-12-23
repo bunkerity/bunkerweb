@@ -267,6 +267,14 @@ Creating a custom template is a straightforward process that involves defining t
     * selected globally (`USE_TEMPLATE=medium`), the value you set in the global settings wins over the template's;
     * a value set on the service itself always wins over both.
 
+    A global value counts wherever you set it: environment variables, API or web UI.
+
+    A template never adds a second location for a URL you already serve: if you declare a reverse proxy slot under another number (for example `REVERSE_PROXY_URL_1=/`), or a gRPC location with the same URL, the template's own reverse proxy slot for that URL is ignored, and the same goes for a template's gRPC slot. A template slot with a different URL is kept.
+
+    On a service that a template applies to, a value you declare in the environment or as an autoconf label or annotation is kept even when it equals the one the service would inherit, so it stays in force when a template or a global value changes later. Naming a template on a service in the environment, a label or the API selects it there, even when it is also the global one. The web UI does so only when you switch a service to the global template from another choice made on that service.
+
+    A value set through the API or the web UI that equals the one the service already gets from a template is not stored, so it follows a later change of that template or of the global value. To pin it, declare it in the environment or as a label.
+
     This matters because the `low`, `medium` and `api` templates set `CONTENT_SECURITY_POLICY` to an empty value, and `low` does the same for `PERMISSIONS_POLICY`: a service that selects one of them sends no such header even when your global settings carry a policy. Set the value on the service, `www.example.com_CONTENT_SECURITY_POLICY=...`, to keep it.
 
 Example of a custom template file:

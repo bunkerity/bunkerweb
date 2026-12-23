@@ -267,6 +267,14 @@ Das Erstellen einer benutzerdefinierten Vorlage ist ein unkomplizierter Prozess,
     * global ausgewählt (`USE_TEMPLATE=medium`): der Wert aus den globalen Einstellungen gewinnt gegenüber dem der Vorlage;
     * ein direkt am Dienst gesetzter Wert gewinnt immer gegenüber beiden.
 
+    Ein globaler Wert zählt, unabhängig davon, wo Sie ihn setzen: Umgebungsvariablen, API oder Web-UI.
+
+    Eine Vorlage fügt nie eine zweite Location für eine URL hinzu, die Sie bereits bedienen: Wenn Sie einen Reverse-Proxy-Slot unter einer anderen Nummer deklarieren (zum Beispiel `REVERSE_PROXY_URL_1=/`) oder eine gRPC-Location mit derselben URL, wird der eigene Reverse-Proxy-Slot der Vorlage für diese URL ignoriert, und dasselbe gilt für den gRPC-Slot einer Vorlage. Ein Vorlagen-Slot mit einer anderen URL bleibt erhalten.
+
+    Bei einem Dienst, für den eine Vorlage gilt, bleibt ein Wert, den Sie in der Umgebung oder als Autoconf-Label bzw. -Annotation deklarieren, auch dann erhalten, wenn er dem Wert entspricht, den der Dienst erben würde. Er gilt also weiter, wenn sich später eine Vorlage oder ein globaler Wert ändert. Wird in der Umgebung, einem Label oder über die API eine Vorlage an einem Dienst benannt, ist sie dort ausgewählt, auch wenn sie zugleich die globale ist. Die Web-UI tut dies nur, wenn Sie einen Dienst von einer anderen an ihm getroffenen Auswahl auf die globale Vorlage umstellen.
+
+    Ein über die API oder die Web-UI gesetzter Wert, der dem Wert entspricht, den der Dienst bereits von einer Vorlage erhält, wird nicht gespeichert und folgt daher einer späteren Änderung dieser Vorlage oder des globalen Werts. Um ihn festzuschreiben, deklarieren Sie ihn in der Umgebung oder als Label.
+
     Das ist wichtig, weil die Vorlagen `low`, `medium` und `api` `CONTENT_SECURITY_POLICY` auf einen leeren Wert setzen und `low` dasselbe für `PERMISSIONS_POLICY` tut: Ein Dienst, der eine davon auswählt, sendet diesen Header nicht, selbst wenn Ihre globalen Einstellungen eine Richtlinie enthalten. Setzen Sie den Wert am Dienst, `www.example.com_CONTENT_SECURITY_POLICY=...`, um ihn zu behalten.
 
 Beispiel für eine benutzerdefinierte Vorlagendatei:
