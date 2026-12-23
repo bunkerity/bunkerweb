@@ -1603,6 +1603,9 @@ if __name__ == "__main__":
             # See refresh_instance_statuses.
             success = refresh_instance_statuses()
 
+            # Read before the jobs go out, for the baseline adopted below.
+            before_dispatch = None if old_changes else API_CLIENT.get_metadata()
+
             if RUN_JOBS_ONCE:
                 # Dispatch all `once` jobs to workers (includes the
                 # push-configs job, which renders + ships the NGINX config
@@ -1689,10 +1692,11 @@ if __name__ == "__main__":
             # the still-set flags as new and dispatches again, which is the right thing while
             # an instance is coming back.
             # ponytail: a change landing between the generation and this read is still adopted
-            # without having been applied, and only the re-arm below picks it up. Narrow the
-            # window with a per-change watermark if that ever shows up in practice -- autoconf,
-            # the one writer fast enough to hit it, gates its first write on first_config_saved,
-            # which this pass has already latched.
+            # without having been applied, and only the re-arm below picks it up. Certificates are
+            # the exception, the jobs dispatched above raise them: see `before_dispatch`. Narrow
+            # the window for the others with a per-change watermark if it shows up in practice --
+            # autoconf, the one writer fast enough to hit it, gates its first write on
+            # first_config_saved, which this pass has already latched.
             if not old_changes and success:
                 try:
                     dispatched_metadata = API_CLIENT.get_metadata()
@@ -1704,6 +1708,12 @@ if __name__ == "__main__":
             if push_dispatched:
                 # After the baseline is adopted: it is the very flags this pass dispatched for (see push_already_owed)
                 note_push_dispatch(old_changes)
+
+            # A certificate provider raises its change from a job of this pass: keeping the earlier stamp makes the next poll deploy
+            # it. After note_push_dispatch, which needs the flags as read, or the healthcheck would add a second push.
+            # Without that earlier read (the API answered with an error) no stamp is trusted: a raised flag is deployed once more.
+            if old_changes and before_dispatch is not None:
+                old_changes["last_certificates_change"] = before_dispatch.get("last_certificates_change") if isinstance(before_dispatch, dict) else None
 
             FIRST_START = False
             NEED_RELOAD = False

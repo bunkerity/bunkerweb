@@ -200,3 +200,103 @@ def test_a_setting_change_alone_keeps_the_filter(scheduler_main, tmp_path):
     result = _run(scheduler_main, tmp_path, _Api(IDLE | {"plugins_config_changed": {"gzip": "t1"}}))
 
     assert result["changed_plugins"] == ["gzip"]
+
+
+class _StartApi(_Api):
+    """The first pass: ``certificates_changed`` as the jobs of that pass leave it."""
+
+    def __init__(self, before, after, readonly=False):
+        super().__init__(IDLE | before)
+        self.after = IDLE | after
+        self.readonly = readonly
+
+    def checked_changes(self, changes, value=True):
+        return ""
+
+
+class _StartScheduler(_Scheduler):
+    def __init__(self, api):
+        self.api = api
+        self.passes = 0
+        self.dispatched = []
+
+    def reload(self, env, **kwargs):
+        self.passes += 1
+        if not self.api.readonly:
+            self.api.metadata = self.api.after
+        return True
+
+    def confirm_worker_liveness(self):
+        return True
+
+    def run_single(self, name):
+        self.dispatched.append(name)
+        return True
+
+
+def _start(scheduler_main, tmp_path, api):
+    """The outer loop from the first pass, until the poll loop has slept a few times."""
+    node = next(n for n in ast.walk(ast.parse(_MAIN_PATH.read_text(encoding="utf-8"))) if isinstance(n, ast.While) and ast.unparse(n.test) == "True")
+    scheduler = _StartScheduler(api)
+    ticks = []
+    noted = []
+
+    def _sleep(seconds):
+        ticks.append(seconds)
+        if len(ticks) >= 5:
+            raise _Stopped("enough polls")
+
+    namespace = dict(vars(scheduler_main)) | {
+        "API_CLIENT": api,
+        "SCHEDULER": scheduler,
+        "LOGGER": _Logger(),
+        "APPLYING_CHANGES": Event(),
+        "DB_LOCK_FILE": tmp_path / "db.lock",
+        "HEALTHY_PATH": tmp_path / "healthy",
+        "RUN": True,
+        "FIRST_START": True,
+        "RUN_JOBS_ONCE": True,
+        "CONFIG_NEED_GENERATION": True,
+        "CERTIFICATES_NEED_DEPLOYMENT": False,
+        "task_futures": [],
+        "changed_plugins": [],
+        "old_changes": {},
+        "last_dispatch": None,
+        "healthcheck_job_run": True,
+        "scheduler_first_start": False,
+        "env": {},
+        "sleep": _sleep,
+        "run_pending": lambda: None,
+        "collect": lambda: None,
+        "refresh_instance_statuses": lambda: True,
+        "note_push_dispatch": lambda changes: noted.append(changes["last_certificates_change"]),
+        "rescan_configs_on_reload": lambda: False,
+    }
+    with pytest.raises(_Stopped):
+        exec(compile(ast.unparse(node), str(_MAIN_PATH), "exec"), namespace)
+    assert scheduler.passes == 1, "the once jobs were dispatched twice"
+    assert noted == [api.metadata["last_certificates_change"]], "the push must be noted for the flags as they are"
+    return scheduler.dispatched
+
+
+OLD = {"certificates_changed": False, "last_certificates_change": "t0"}
+RAISED = {"certificates_changed": True, "last_certificates_change": "t1"}
+
+
+@pytest.mark.parametrize("before", [OLD, {}], ids=["changed before", "fresh install"])
+def test_a_certificate_raised_by_a_job_of_the_start_pass_is_deployed_at_once(scheduler_main, tmp_path, before):
+    assert _start(scheduler_main, tmp_path, _StartApi(before, RAISED)) == ["deploy-certificates"]
+
+
+def test_a_certificate_is_deployed_when_the_read_before_the_dispatch_failed(scheduler_main, tmp_path):
+    api = _StartApi(OLD, RAISED)
+    api.metadata = "the API is restarting"
+    assert _start(scheduler_main, tmp_path, api) == ["deploy-certificates"], "once, at the next poll"
+
+
+def test_a_certificate_flag_raised_before_the_start_is_not_dispatched_at_every_poll(scheduler_main, tmp_path):
+    assert _start(scheduler_main, tmp_path, _StartApi(RAISED, RAISED)) == []
+
+
+def test_a_read_only_start_dispatches_no_deployment(scheduler_main, tmp_path):
+    assert _start(scheduler_main, tmp_path, _StartApi(RAISED, RAISED, readonly=True)) == []
