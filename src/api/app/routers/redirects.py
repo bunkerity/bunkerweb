@@ -13,6 +13,9 @@ router = APIRouter(prefix="/redirects", tags=["redirects"])
 def _error(message: str, default: int = 400) -> JSONResponse:
     if is_lock_refusal(message):
         default = LOCK_REFUSAL_STATUS
+    elif message.startswith("An error occurred while"):
+        # A failed commit, whatever the driver's text says after it.
+        default = 500
     elif "not found" in message.lower():
         default = 404
     elif "read-only" in message.lower():

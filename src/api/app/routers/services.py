@@ -357,11 +357,17 @@ def _persist_config(config: Dict[str, Any], token: Optional[str] = None, method:
     if isinstance(ret, str):
         if ret == STALE_CONFIG_ERROR:
             raise _StaleSave(ret)
-        code = (
-            LOCK_REFUSAL_STATUS
-            if is_lock_refusal(ret)
-            else 409 if ret.startswith(SAVE_REFUSAL_PREFIX) else 400 if ("read-only" in ret or "already exists" in ret or "doesn't exist" in ret) else 500
-        )
+        if is_lock_refusal(ret):
+            code = LOCK_REFUSAL_STATUS
+        elif ret.startswith(SAVE_REFUSAL_PREFIX):
+            code = 409
+        # The request's own fault: an invalid value, a path or a server type an attached resource rules out, a resource group.
+        elif ret.startswith(("Invalid setting", "Cannot ")) or any(
+            hint in ret.lower() for hint in ("read-only", "already exists", "doesn't exist", "resource group")
+        ):
+            code = 400
+        else:
+            code = 500
         return JSONResponse(status_code=code, content={"status": "error", "message": ret})
     return JSONResponse(status_code=200, content={"status": "success", "changed_plugins": sorted(list(ret))})
 
