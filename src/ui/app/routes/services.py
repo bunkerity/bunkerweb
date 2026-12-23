@@ -10,7 +10,7 @@ from json import dumps, loads
 from os import getenv
 from time import time
 from types import SimpleNamespace
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Collection, Dict, List, Optional, Set, Tuple
 from flask import Blueprint, Response, jsonify, redirect, render_template, request, send_file, url_for
 from flask_login import login_required
 from regex import search, sub
@@ -179,28 +179,65 @@ def _configs_list_to_dict(configs_list):
     return result
 
 
-def parse_services_export(content: str) -> Tuple[Dict[str, Dict[str, str]], List[str]]:
+def parse_services_export(content: str, file_settings: Collection[str] = frozenset()) -> Tuple[Dict[str, Dict[str, str]], List[str]]:
+    """Read back what `services_service_export` writes: one `<service>_<SETTING>=<value>` entry per line, except that the value of
+    a ``file`` setting (``file_settings``) runs on over the next lines, up to the next entry or comment."""
     services_map: Dict[str, Dict[str, str]] = {}
     errors: List[str] = []
+    lines = content.splitlines()
 
-    for line_number, raw_line in enumerate(content.splitlines(), start=1):
+    # A service name may hold `_`: the `<service>_SERVER_NAME` lines say where each name ends. Longest first, `my` before `my_app`.
+    names = set()
+    for line in lines:
+        key, separator, value = line.strip().partition("_SERVER_NAME=")
+        if separator and value.split()[:1] == [key]:
+            names.add(key)
+    ordered = sorted(names, key=len, reverse=True)
+
+    def split(line: str) -> Optional[Tuple[str, str, str]]:
+        key, separator, value = line.partition("=")
+        key = key.strip()
+        if not separator or "_" not in key:
+            return None
+        service_id = next((name for name in ordered if key.startswith(f"{name}_")), key.split("_", 1)[0])
+        setting = key[len(service_id) + 1 :]
+        return (service_id, setting, value) if service_id and setting else None
+
+    block: Optional[Tuple[str, str, List[str]]] = None  # the file value being read: service, setting, lines
+
+    def close_block() -> None:
+        nonlocal block
+        if block:
+            service_id, setting, values = block
+            text = "\n".join(values).strip()
+            # The empty line after the value is its own final newline (PEM), or the separator between two services: both harmless.
+            services_map[service_id][setting] = text + "\n" if text and values[-1] == "" else text
+            block = None
+
+    for line_number, raw_line in enumerate(lines, start=1):
         line = raw_line.strip()
+        entry = None if line.startswith("#") else split(line)
+        if block:
+            # Only an entry or a comment ends the value: base64 has no `_`, so none of its lines reads as `<service>_<SETTING>=`.
+            if not line.startswith("#") and not entry:
+                block[2].append(line)
+                continue
+            close_block()
         if not line or line.startswith("#"):
             continue
-        if "=" not in line:
-            errors.append(f"Line {line_number} is not a valid key/value pair.")
+        if not entry:
+            if "=" not in line:
+                errors.append(f"Line {line_number} is not a valid key/value pair.")
+            elif "_" not in line.split("=", 1)[0]:
+                errors.append(f"Line {line_number} is missing a service prefix.")
+            else:
+                errors.append(f"Line {line_number} has an invalid key: {line.split('=', 1)[0].strip()}.")
             continue
-        key, value = line.split("=", 1)
-        key = key.strip()
-        value = value.strip()
-        if "_" not in key:
-            errors.append(f"Line {line_number} is missing a service prefix.")
-            continue
-        service_id, setting = key.split("_", 1)
-        if not service_id or not setting:
-            errors.append(f"Line {line_number} has an invalid key: {key}.")
-            continue
-        services_map.setdefault(service_id, {})[setting] = value
+        service_id, setting, value = entry
+        services_map.setdefault(service_id, {})[setting] = value.strip()
+        if sub(r"_\d+$", "", setting) in file_settings:
+            block = (service_id, setting, [value.strip()])
+    close_block()
 
     return services_map, errors
 
@@ -3219,13 +3256,17 @@ def services_service_export():
     # A reader's export carries no credential: a masked line is a comment, so the file can never be imported as the secret
     db_config = mask_secrets(BW_CONFIG.get_config(methods=False, with_drafts=True), flat=True)
 
+    # A service name may hold `_`: a key belongs to the longest name it starts with, among all of them and not the selected ones only.
+    names = sorted(db_config["SERVER_NAME"].split(), key=len, reverse=True)
+    owners = {setting: next((name for name in names if setting.startswith(f"{name}_")), None) for setting in db_config}
+
     def export_service(service: str) -> List[str]:
-        if service not in db_config["SERVER_NAME"].split():
+        if service not in names:
             return [f"# Configuration for {service} not found\n\n"]
 
         lines = [f"# Configuration for {service}\n"]
         for setting in db_config:
-            if setting.startswith(f"{service}_"):
+            if owners[setting] == service:
                 lines.append(env_setting_line(setting, db_config[setting]) + "\n")
         lines.append("\n")
         return lines
@@ -3371,7 +3412,8 @@ def services_service_import():
                 "services",
                 True,
             )
-        services_map, parse_errors = parse_services_export(env_content)
+        file_settings = {name for name, data in BW_CONFIG.get_plugins_settings().items() if data.get("type") == "file"}
+        services_map, parse_errors = parse_services_export(env_content, file_settings)
 
     if not services_map and not parsed_configs and not configs_parse_errors:
         return handle_error(
