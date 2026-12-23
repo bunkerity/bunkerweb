@@ -71,7 +71,7 @@ try:
         try:
             instances = JOB.db.get_instances(with_credential=True)
             if instances:
-                caller = ApiCaller([API.from_instance(instance) for instance in instances])
+                caller = ApiCaller([api for api in (API.try_from_instance(instance, logger=LOGGER) for instance in instances) if api is not None])
                 _, responses = caller.send_to_apis("POST", "/bunkernet/ping", response=True)
                 if isinstance(responses, dict):
                     for hostname, resp in responses.items():

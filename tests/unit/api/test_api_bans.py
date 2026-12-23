@@ -117,7 +117,7 @@ def test_list_bans_does_not_touch_the_instances():
 
 
 def test_instance_view_keeps_the_pre_1_7_fanout_shape():
-    caller = Mock()
+    caller = Mock(unreachable=set())
     caller.send_to_apis.return_value = (True, {"bw-1": {"status": "success", "msg": [_ban()]}})
 
     response = ROUTER.list_instance_bans(caller)
@@ -128,7 +128,7 @@ def test_instance_view_keeps_the_pre_1_7_fanout_shape():
 
 
 def test_instance_view_reports_502_when_an_instance_fails():
-    caller = Mock()
+    caller = Mock(unreachable=set())
     caller.send_to_apis.return_value = (False, {})
 
     response = ROUTER.list_instance_bans(caller)
@@ -142,7 +142,7 @@ def _payload(**over):
 
 
 def _caller(ok=True):
-    caller = Mock()
+    caller = Mock(unreachable=set())
     caller.send_to_apis.return_value = (ok, {})
     return caller
 

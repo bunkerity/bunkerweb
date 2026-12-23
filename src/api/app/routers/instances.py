@@ -5,7 +5,7 @@ from secrets import token_urlsafe
 from typing import Optional, List
 
 from API import API  # type: ignore
-from ApiCaller import ApiCaller  # type: ignore
+from ApiCaller import ApiCaller, instance_replies, unreachable_details  # type: ignore
 from common_utils import parse_host  # type: ignore
 from job_env import reload_timeout  # type: ignore
 from reload_outcome import not_attempted_reasons, record_reload_responses  # type: ignore
@@ -53,13 +53,13 @@ def _reload_read_timeout() -> tuple:
     return reload_timeout(count, environ, RELOAD_TIMEOUT, LOGGER)
 
 
-def _reload_answer(ok: bool, responses) -> JSONResponse:
+def _reload_answer(ok: bool, responses, unreachable=()) -> JSONResponse:
     """The answer to a management reload: still a 502 when it failed, now with the reason of a deferred reload.
 
     An instance that never attempted its reload (no `timeout` command, preflight out of budget) says why in its own
     answer; without it the caller only sees a generic failure and has no way to know a retry is pending.
     """
-    content = {"status": "success" if ok else "error"}
+    content = {"status": "success" if ok else "error", **unreachable_details(unreachable)}
     if not ok and (reasons := not_attempted_reasons(responses)):
         content["msg"] = reasons
     return JSONResponse(status_code=200 if ok else 502, content=content)
@@ -70,7 +70,7 @@ def _reload_answer(ok: bool, responses) -> JSONResponse:
 def ping(api_caller=Depends(get_instances_api_caller)) -> JSONResponse:
     """Ping all registered BunkerWeb instances to check their availability."""
     ok, responses = api_caller.send_to_apis("GET", "/ping", response=True)
-    return JSONResponse(status_code=200 if ok else 502, content=responses or {"status": "error", "msg": "internal error"})
+    return JSONResponse(status_code=200 if ok else 502, content=instance_replies(responses, api_caller.unreachable))
 
 
 @router.post("/reload", dependencies=[Depends(guard)])
@@ -84,15 +84,15 @@ def reload_config(test: bool = True, api_caller=Depends(get_instances_api_caller
     # The answers feed the UI's failover banner: a refusal raises it, an accepted reload clears it.
     timeout = _reload_read_timeout()
     ok, responses = api_caller.send_to_apis("POST", f"/reload?test={test_arg}&read_timeout={int(timeout[1])}", timeout=timeout, response=True)
-    record_reload_responses(get_db(), responses, fleet=True, logger=LOGGER)
-    return _reload_answer(ok, responses)
+    record_reload_responses(get_db(), responses, fleet=not api_caller.unreachable, logger=LOGGER)
+    return _reload_answer(ok, responses, api_caller.unreachable)
 
 
 @router.post("/stop", dependencies=[Depends(guard)])
 def stop(api_caller=Depends(get_instances_api_caller)) -> JSONResponse:
     """Stop all registered BunkerWeb instances."""
     ok, _ = api_caller.send_to_apis("POST", "/stop")
-    return JSONResponse(status_code=200 if ok else 502, content={"status": "success" if ok else "error"})
+    return JSONResponse(status_code=200 if ok else 502, content={"status": "success" if ok else "error", **unreachable_details(api_caller.unreachable)})
 
 
 @router.put("/bulk", dependencies=[Depends(guard)])
@@ -413,6 +413,8 @@ def create_instance(req: InstanceCreateRequest) -> JSONResponse:
     # Infer HTTPS if scheme is https and listen_https not explicitly provided
     inferred_https = scheme == "https"
     listen_https = bool(req.listen_https) if req.listen_https is not None else inferred_https
+    if req.tls_mode == "pinned" and not listen_https:
+        return JSONResponse(status_code=422, content={"status": "error", "message": "tls_mode=pinned requires listen_https=true"})
     port = provided_port if provided_port is not None and not inferred_https else req.port
     https_port: Optional[int] = provided_port if provided_port is not None and inferred_https else req.https_port
 
@@ -515,6 +517,10 @@ def update_instance(hostname: str, req: InstanceUpdateRequest) -> JSONResponse:
     tls_fingerprint = req.tls_fingerprint if "tls_fingerprint" in req.model_fields_set else instance.get("tls_fingerprint")
     if tls_mode == "pinned" and not tls_fingerprint:
         return JSONResponse(status_code=422, content={"status": "error", "message": "tls_fingerprint is required when tls_mode=pinned"})
+    # Only a request that sets one of the two can create the pair; an unrelated change (a rename) to a row that already holds it is left alone.
+    listen_https = req.listen_https if req.listen_https is not None else instance.get("listen_https")
+    if (req.tls_mode is not None or req.listen_https is not None) and tls_mode == "pinned" and not listen_https:
+        return JSONResponse(status_code=422, content={"status": "error", "message": "tls_mode=pinned requires listen_https=true"})
 
     # Validate optional port if provided
     if req.port is not None:

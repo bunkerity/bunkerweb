@@ -6,6 +6,8 @@ from urllib.parse import unquote
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 
+from ApiCaller import unreachable_details  # type: ignore
+
 from ..auth.guard import guard
 from ..deps import get_instances_api_caller
 from ..utils import get_db
@@ -112,6 +114,7 @@ def query_metrics_timings(api_caller=Depends(get_instances_api_caller)) -> JSONR
             "timings": merged,
             "instances": responses,
             "message": None if responses else "No BunkerWeb instance reported timings",
+            **unreachable_details(api_caller.unreachable),
         },
     )
 

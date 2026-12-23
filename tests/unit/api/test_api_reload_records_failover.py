@@ -25,7 +25,7 @@ def db():
 
 
 def _fleet(db, sent, responses):
-    api_caller = Mock()
+    api_caller = Mock(unreachable=set())
     api_caller.send_to_apis.return_value = (sent, responses)
     return _load_route("reload_config", db=db)(True, api_caller), api_caller
 

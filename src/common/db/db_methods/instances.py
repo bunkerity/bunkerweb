@@ -375,6 +375,13 @@ class DatabaseInstancesMixin(DatabaseMixinBase):
                 # The scheduler copies only global HTTP settings. Each row keeps its own TLS endpoint.
                 stored = previous.get(hostname, {}) if method == "scheduler" else {}
                 listen_https = env["API_LISTEN_HTTPS"] == "yes" if "API_LISTEN_HTTPS" in env else stored.get("listen_https", False)
+                tls_mode = instance.get("tls_mode", db_instance.tls_mode if db_instance is not None else "off")
+                if tls_mode == "pinned" and not listen_https:
+                    self.logger.error(
+                        f"Instance {hostname}: BUNKERWEB_INSTANCE_TLS_MODE=pinned requires API_LISTEN_HTTPS=yes. "
+                        "Using HTTPS for this instance. Check BUNKERWEB_INSTANCE_LISTEN_HTTPS and the instance listener."
+                    )
+                    listen_https = True
                 https_port = parse_port(
                     usable(hostname, "https_port", "API_HTTPS_PORT", env.get("API_HTTPS_PORT", stored.get("https_port", 5443)), 5443, _is_instance_port)
                 )

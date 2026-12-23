@@ -63,7 +63,7 @@ ROUTER = _load_router()
 
 
 def _caller(ok, responses):
-    caller = Mock()
+    caller = Mock(unreachable=set())
     caller.send_to_apis.return_value = (ok, responses)
     return caller
 

@@ -6,6 +6,7 @@ from os import environ
 from typing import List, Optional, Union
 import json
 
+from ApiCaller import instance_replies, unreachable_details  # type: ignore
 from CrowdSec import CrowdSecClient, CrowdSecError  # type: ignore
 from crowdsec_unban import apply, collect_runtime, find_leases, involved, preview, redis_client_from, revalidate  # type: ignore
 
@@ -73,7 +74,7 @@ def list_instance_bans(api_caller=Depends(get_instances_api_caller)) -> JSONResp
     """List the bans each BunkerWeb instance is currently enforcing (runtime view, not durable
     state). This is the pre-1.7 shape of ``GET /bans``."""
     ok, responses = api_caller.send_to_apis("GET", "/bans", response=True)
-    return JSONResponse(status_code=200 if ok else 502, content=responses or {"status": "error", "msg": "internal error"})
+    return JSONResponse(status_code=200 if ok else 502, content=instance_replies(responses, api_caller.unreachable))
 
 
 @router.post("/ban", dependencies=[Depends(guard)])
@@ -118,7 +119,7 @@ def ban(req: Union[List[BanRequest], BanRequest, str], api_caller=Depends(get_in
             LOGGER.error(f"Couldn't persist the ban for {payload['ip']}: {db_error}")
         ok, _ = api_caller.send_to_apis("POST", "/ban", data=payload)
         all_ok = all_ok and ok
-    return JSONResponse(status_code=200 if all_ok else 502, content={"status": "success" if all_ok else "error"})
+    return JSONResponse(status_code=200 if all_ok else 502, content={"status": "success" if all_ok else "error", **unreachable_details(api_caller.unreachable)})
 
 
 LEASE_FIELDS = frozenset({"remove_crowdsec_decisions", "confirmed", "decision_keys"})
@@ -251,6 +252,7 @@ def unban(req: Union[List[UnbanRequest], UnbanRequest, str], request: Request, a
     # Apply: failures from here on are operational, never selection changes
     all_ok = True
     results = []
+    broadcast = False
     for entry in entries:
         if entry.get("lease_item"):
             outcome = apply(client, entry["ip"], entry["ban_scope"], entry["service"], entry["preview"], db=get_db(), actor=str(actor))
@@ -276,6 +278,7 @@ def unban(req: Union[List[UnbanRequest], UnbanRequest, str], request: Request, a
             LOGGER.error(f"Refusing to unban {entry['ip']}: {db_error}")
             all_ok = False
             continue
+        broadcast = True
         ok, _ = api_caller.send_to_apis("POST", "/unban", data=entry["payload"])
         if entry.get("lease_check") == "incomplete":
             ok = False
@@ -284,6 +287,8 @@ def unban(req: Union[List[UnbanRequest], UnbanRequest, str], request: Request, a
             )
         all_ok = all_ok and ok
     content = {"status": "success" if all_ok else "error"}
+    if broadcast:
+        content.update(unreachable_details(api_caller.unreachable))
     if results:
         content["results"] = results
     return JSONResponse(status_code=200 if all_ok else 502, content=content)

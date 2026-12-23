@@ -205,7 +205,7 @@ def item(**over):
 
 
 def caller(ok=True):
-    mock = Mock()
+    mock = Mock(unreachable=set())
     mock.send_to_apis.side_effect = lambda *a, **k: FakeClient.log.append(("generic_unban", a[1])) or (ok, {})
     return mock
 

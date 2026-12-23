@@ -5,6 +5,7 @@ from unittest.mock import Mock
 
 import pytest
 
+from ApiCaller import instance_replies, unreachable_details
 from job_env import reload_timeout
 from reload_outcome import not_attempted_reasons, record_reload_responses
 
@@ -36,6 +37,8 @@ def _load_route(name, api_caller_class=None, db=None):
         get_api_for_hostname=None,
         get_instances_api_caller=None,
         ApiCaller=api_caller_class,
+        instance_replies=instance_replies,
+        unreachable_details=unreachable_details,
         get_db=lambda: db,
         record_reload_responses=record_reload_responses,
         not_attempted_reasons=not_attempted_reasons,
@@ -48,7 +51,7 @@ def _load_route(name, api_caller_class=None, db=None):
 
 
 def test_broadcast_reload_allows_time_for_nginx_confirmation():
-    api_caller = Mock()
+    api_caller = Mock(unreachable=set())
     api_caller.send_to_apis.return_value = (True, {})
 
     response = _load_route("reload_config")(True, api_caller)
@@ -110,7 +113,7 @@ class _Db:
 @pytest.mark.parametrize(("services", "read"), [(0, 30), (10, 30), (20, 60), (40, 120), (200, 120)])
 def test_the_broadcast_reload_declares_the_read_timeout_it_waits_for(services, read):
     """The instance sizes its `nginx -t` budget from `?read_timeout=`: without it, a large fleet is refused at 15 s."""
-    api_caller = Mock()
+    api_caller = Mock(unreachable=set())
     api_caller.send_to_apis.return_value = (True, {})
 
     _load_route("reload_config", db=_Db(services))(True, api_caller)
@@ -133,7 +136,7 @@ def test_an_unreadable_database_sizes_the_reload_at_its_floor():
         def get_services(self, *, with_drafts=False):
             raise RuntimeError("database down")
 
-    api_caller = Mock()
+    api_caller = Mock(unreachable=set())
     api_caller.send_to_apis.return_value = (True, {})
 
     _load_route("reload_config", db=_Broken())(True, api_caller)

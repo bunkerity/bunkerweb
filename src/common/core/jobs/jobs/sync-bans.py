@@ -260,7 +260,11 @@ try:
     # Only healthy instances take part: a "failover" instance runs a config we do not trust, so
     # neither its ban list nor a push to it means anything.
     instances = [instance for instance in (JOB.db.get_instances(with_credential=True) or []) if instance.get("status") == "up"]
-    callers = {instance["hostname"]: ApiCaller([API.from_instance(instance)]) for instance in instances}
+    callers = {}
+    for instance in instances:
+        api = API.try_from_instance(instance, logger=LOGGER)  # a row with an unusable port is logged and left out, the others converge
+        if api is not None:
+            callers[instance["hostname"]] = ApiCaller([api])
 
     # ── 1. Learn ────────────────────────────────────────────────────────────────────────────────
     # Everything the fleet is enforcing that the database does not know about yet. Redis is just

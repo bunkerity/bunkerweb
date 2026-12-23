@@ -653,6 +653,7 @@ class CLI(ApiCaller):
 
     # Set when USE_REDIS=yes but the connection failed: `bans --json` must not report a complete export without Redis
     __redis_init_failed = False
+    __skipped: Collection[str] = ()
 
     def __init__(self, tolerant_db: bool = False):
         self.__logger = getLogger("CLI")
@@ -762,12 +763,16 @@ class CLI(ApiCaller):
         if api_url:
             self.apis.append(API.from_url_or_parts(api_url, server_name=self.__get_variable("API_SERVER_NAME", "bwapi") or "bwapi", token=api_token))
         elif self.__db:
+            skipped = []
             for db_instance in self.__db.get_instances(with_credential=True):
                 try:
                     # Centralized builder handles scheme/port/host
                     self.apis.append(API.from_instance(db_instance, token=api_token))
                 except ValueError as e:
-                    self.__logger.warning(f"Skipping invalid instance {db_instance.get('hostname', '<missing>')}: {e}")
+                    hostname = db_instance.get("hostname") or "<missing>"
+                    skipped.append(hostname)
+                    self.__logger.warning(f"Skipping invalid instance {hostname}: {e}")
+            self.__skipped = skipped
         else:
             # Build single local API endpoint from environment variables
             server_name = self.__get_variable("API_SERVER_NAME", "bwapi") or "bwapi"
@@ -964,6 +969,16 @@ class CLI(ApiCaller):
             return True, f"{text}{self.YELLOW}{self.ICON_WARNING} {note}{self.RESET}\n"
         return ok, text
 
+    def __broadcast(self, method, url, **kwargs):
+        # Keep a genuinely empty roster distinct from one whose configured targets all failed.
+        self.unreachable = set() if self.apis else None
+        ok, replies = self.send_to_apis(method, url, **kwargs)
+        missed = self.unreachable or set()
+        nobody = bool(self.__skipped or missed) and len(missed) == len(self.apis)
+        names = sorted(missed.union(self.__skipped))
+        note = f"\nInstances not reached: {', '.join(names)}" if names else ""
+        return ok, replies, nobody, note
+
     def __unban_explicit(self, ip: str, ban_scope: str, service: Optional[str]) -> Tuple[bool, str]:
         """The unban of an explicit ban: revoke in the database, then push to the instances."""
         # Always use API as the source of truth for unban
@@ -987,13 +1002,14 @@ class CLI(ApiCaller):
                 )
             # With no instance to talk to, send_to_apis never enters its loop and returns
             # ret=True: a vacuous success. Ask the question before sending.
-            if not self.apis and not self.__db:
+            if not self.apis and not self.__db and not self.__skipped:
                 return False, self.__format_error(f"Failed to unban {ip}: no BunkerWeb instance to send the request to")
 
             # send_to_apis returns (ok, responses); testing the tuple itself is always truthy
-            ok = False
-            if self.apis:
-                ok, _ = self.send_to_apis("POST", "/unban", data=data)
+            ok, _, nobody, note = self.__broadcast("POST", "/unban", data=data)
+            if nobody:
+                durable = " Revoked in the database." if self.__db else ""
+                return False, self.__format_error(f"Failed to unban {ip} on any instance.{durable}{note}")
 
             # The tombstone above is what makes a revoke durable on 1.7, so a failed push is not a
             # failed unban: sync-bans (core/jobs/jobs/sync-bans.py:214) pushes the revoke to every
@@ -1005,12 +1021,12 @@ class CLI(ApiCaller):
                     )
                 else:
                     success_msg = f"{self.ICON_UNLOCK} IP {self.BOLD}{self.WHITE}{ip}{self.RESET} has been unbanned {self.GREEN}globally{self.RESET}"
-                if not ok:
+                if not self.apis or (not ok and not note):
                     success_msg += f"\n{self.ICON_INFO} Revoked in the database; no instance applied it yet, the ban sync will push it."
-                return True, self.__format_success(success_msg)
+                return True, self.__format_success(success_msg + note)
+            return False, self.__format_error(f"Failed to unban {ip}{note}")
         except BaseException as e:
             return False, self.__format_error(f"Failed to unban {ip}: {e}")
-        return False, self.__format_error(f"Failed to unban {ip}")
 
     def ban(self, ip: str, exp: float, reason: str, service: str = "bwcli") -> Tuple[bool, str]:
         """Ban an IP address globally or from a specific service"""
@@ -1064,13 +1080,14 @@ class CLI(ApiCaller):
 
             # With no instance to talk to, send_to_apis never enters its loop and returns
             # ret=True: a vacuous success. Ask the question before sending.
-            if not self.apis and not persisted:
+            if not self.apis and not persisted and not self.__skipped:
                 return False, self.__format_error(f"Failed to ban {ip}: no BunkerWeb instance to send the request to")
 
             # send_to_apis returns (ok, responses); testing the tuple itself is always truthy
-            ok = False
-            if self.apis:
-                ok, _ = self.send_to_apis("POST", "/ban", data=data)
+            ok, _, nobody, note = self.__broadcast("POST", "/ban", data=data)
+            if nobody:
+                durable = " Recorded in the database." if persisted else ""
+                return False, self.__format_error(f"Failed to ban {ip} on any instance.{durable}{note}")
 
             # A persisted ban is already durable on 1.7, and sync-bans
             # (core/jobs/jobs/sync-bans.py:139) pushes it to every instance on its next pass, so a
@@ -1086,12 +1103,12 @@ class CLI(ApiCaller):
                     f"{self.ICON_CLOCK} Duration: {duration}\n"
                     f"{self.ICON_INFO} Reason: {self.ITALIC}{reason}{self.RESET}"
                 )
-                if not ok:
+                if not self.apis or (not ok and not note):
                     success_msg += f"\n{self.ICON_INFO} Recorded in the database; no instance applied it yet, the ban sync will push it."
-                return True, self.__format_success(success_msg)
+                return True, self.__format_success(success_msg + note)
+            return False, self.__format_error(f"Failed to ban {ip}{note}")
         except BaseException as e:
             return False, self.__format_error(f"Failed to ban {ip}: {e}")
-        return False, self.__format_error(f"Failed to ban {ip}")
 
     def __collect_redis_bans(self, pattern: str, scope: str) -> list:
         """Read every ban matching a pattern in two round trips instead of 3N.
@@ -1184,13 +1201,15 @@ class CLI(ApiCaller):
             return fail("Failed to get bans from redis: the connection failed at startup")
 
         try:
-            ret, resp = self.send_to_apis("GET", "/bans", response=True)
+            ret, resp, nobody, note = self.__broadcast("GET", "/bans", response=True)
         except BaseException as e:
             return fail(f"Failed to get bans: {e}")
+        if nobody or (json_output and note):
+            return fail(f"Failed to retrieve ban information{note}")
         if not ret:
             # JSON mode: a script trusts a successful export to be complete, so no database-only fallback
             if json_output or not servers.get("database"):
-                return fail("Failed to retrieve ban information")
+                return fail(f"Failed to retrieve ban information{note}")
             resp = {}
 
         for k, v in resp.items():
@@ -1214,6 +1233,8 @@ class CLI(ApiCaller):
 
         width = self.__adapt_display_width()
         cli_str = f"\n{self.BOLD}{self.BG_BLUE}{self.WHITE} BunkerWeb Ban List {self.RESET}\n"
+        if note:
+            cli_str += note + "\n"
 
         for server, bans in servers.items():
             cli_str += f"\n{self.BLUE}▓▓▓ {self.BOLD}{server} Bans {self.RESET}{self.BLUE} ▓▓▓{self.RESET}\n"

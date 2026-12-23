@@ -112,6 +112,8 @@ class FakeDB:
 
 
 class FakeCaller:
+    unreachable = ()
+
     def send_to_apis(self, *_args, **_kwargs):
         Calls.mutations.append(("generic_unban",))
         return True, {}

@@ -3,6 +3,7 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 
+from ApiCaller import unreachable_details  # type: ignore
 from default_server import is_reserved_default_server  # type: ignore
 
 from ..auth.guard import guard
@@ -58,7 +59,7 @@ def _service_cache_statuses() -> list[dict]:
 
 def _target_hostnames(api_caller, responses) -> list[str]:
     """Return configured instance hostnames, falling back to response keys in tests."""
-    hostnames = []
+    hostnames = sorted(api_caller.unreachable) if api_caller.unreachable else []
     try:
         apis = list(api_caller.apis)
     except (AttributeError, TypeError):
@@ -85,6 +86,7 @@ def web_cache_status(api_caller=Depends(get_instances_api_caller)) -> JSONRespon
             "instances": responses or {},
             "services": _service_cache_statuses(),
             "message": None if responses else "No BunkerWeb instance reported cache status",
+            **unreachable_details(api_caller.unreachable),
         },
     )
 
@@ -99,6 +101,7 @@ def web_cache_metrics(api_caller=Depends(get_instances_api_caller)) -> JSONRespo
             "status": _fanout_label(ok, responses),
             "instances": responses or {},
             "message": None if responses else "No BunkerWeb instance reported cache metrics",
+            **unreachable_details(api_caller.unreachable),
         },
     )
 
@@ -155,5 +158,6 @@ def web_cache_purge(req: WebCachePurgeRequest, api_caller=Depends(get_instances_
                 "skipped": skipped,
             },
             "instances": instances,
+            **unreachable_details(api_caller.unreachable),
         },
     )

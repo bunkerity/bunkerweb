@@ -68,6 +68,28 @@ def messages(records):
 
 
 class TestUpdateInstancesKeepsRowsUsable:
+    @pytest.mark.parametrize("existing", ["new", "pinned", "legacy"])
+    def test_pinning_never_dials_plain_http(self, db_init, errors, existing):
+        if existing != "new":
+            assert (
+                db_init.add_instance("bw-pin", 5000, "bwapi", "manual", listen_https=existing == "pinned", tls_mode="pinned", tls_fingerprint="ab" * 32) == ""
+            )
+        spec = entry("bw-pin", method="manual", API_LISTEN_HTTPS="no") | {"tls_mode": "pinned", "tls_fingerprint": "ab" * 32}
+        assert db_init.update_instances([spec, entry("bw-ok", method="manual", API_HTTP_PORT="8080")], "manual") == ""
+        assert db_init.get_instance("bw-ok")["port"] == 8080
+        row = db_init.get_instance("bw-pin")
+        assert row["tls_mode"] == "pinned" and row["listen_https"]
+        assert row["tls_fingerprint"] == "ab" * 32
+        assert len(errors) == 1
+        assert all(term in messages(errors)[0] for term in ("bw-pin", "BUNKERWEB_INSTANCE_TLS_MODE", "API_LISTEN_HTTPS"))
+
+    def test_a_reconcile_that_omits_the_mode_cannot_disable_https_under_a_pin(self, db_init, errors):
+        assert db_init.add_instance("bw-pin", 5000, "bwapi", "autoconf", listen_https=True, tls_mode="pinned", tls_fingerprint="ab" * 32) == ""
+        assert db_init.update_instances([entry("bw-pin", API_HTTP_PORT="8080")], "autoconf") == ""
+        row = db_init.get_instance("bw-pin")
+        assert row["listen_https"] and row["tls_mode"] == "pinned" and row["port"] == 8080
+        assert len(errors) == 1
+
     @pytest.mark.parametrize("bad", BAD_PORTS)
     def test_a_new_instance_gets_the_default_port_and_the_others_are_updated(self, db_init, errors, bad):
         err = db_init.update_instances([entry("bw-bad", API_HTTP_PORT=bad), entry("bw-ok", API_HTTP_PORT="8080")], "autoconf")

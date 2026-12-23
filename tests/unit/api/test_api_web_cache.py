@@ -66,7 +66,7 @@ ROUTER = _load_router()
 
 
 def test_status_and_metrics_fanout():
-    caller = Mock()
+    caller = Mock(unreachable=set())
     caller.send_to_apis.side_effect = [
         (True, {"node": {"enabled": True}}),
         (True, {"node": {"HIT": 2}}),
@@ -94,7 +94,7 @@ def test_status_and_metrics_fanout():
 
 
 def test_purge_forwards_validated_payload():
-    caller = Mock()
+    caller = Mock(unreachable=set())
     caller.send_to_apis.return_value = True, {"node": {"purged": 1}}
     request = schemas.WebCachePurgeRequest(scope="url", urls=[{"url": "https://example.com/a.js"}])
 
@@ -116,7 +116,7 @@ def test_purge_forwards_validated_payload():
 
 
 def test_fanout_failure_is_503_with_structured_body():
-    caller = Mock()
+    caller = Mock(unreachable=set())
     caller.send_to_apis.return_value = False, None
 
     response = ROUTER.web_cache_status(caller)
@@ -131,7 +131,7 @@ def test_fanout_failure_is_503_with_structured_body():
 
 
 def test_status_partial_response_preserves_successes():
-    caller = Mock()
+    caller = Mock(unreachable=set())
     caller.send_to_apis.return_value = (
         False,
         {"node-a": {"status": "success", "data": {"enabled": True}}},
@@ -145,7 +145,7 @@ def test_status_partial_response_preserves_successes():
 
 
 def test_status_with_no_configured_instances_is_unavailable():
-    caller = Mock()
+    caller = Mock(unreachable=set())
     caller.send_to_apis.return_value = True, {}
 
     response = ROUTER.web_cache_status(caller)
@@ -165,7 +165,7 @@ def test_status_includes_effective_service_enablement(monkeypatch):
         "online.example_USE_PROXY_CACHE": "yes",
     }
     monkeypatch.setattr(ROUTER, "get_db", lambda: db)
-    caller = Mock()
+    caller = Mock(unreachable=set())
     caller.send_to_apis.return_value = True, {"node": {"status": "success"}}
 
     response = ROUTER.web_cache_status(caller)
@@ -177,7 +177,7 @@ def test_status_includes_effective_service_enablement(monkeypatch):
 
 
 def test_partial_purge_marks_unreachable_instances_skipped_without_queue():
-    caller = Mock()
+    caller = Mock(unreachable=set())
     caller.apis = [
         SimpleNamespace(endpoint="http://node-a:5000"),
         SimpleNamespace(endpoint="http://node-b:5000"),
@@ -277,7 +277,7 @@ def test_status_hides_the_reserved_default_server(monkeypatch):
     ]
     db.get_config.return_value = {"USE_PROXY_CACHE": "yes"}
     monkeypatch.setattr(ROUTER, "get_db", lambda: db)
-    caller = Mock()
+    caller = Mock(unreachable=set())
     caller.send_to_apis.return_value = True, {"node": {"status": "success"}}
 
     assert [row["id"] for row in ROUTER.web_cache_status(caller).content["services"]] == ["online.example"]

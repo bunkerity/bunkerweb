@@ -63,9 +63,35 @@ def folder_push_timeout(min_timeout: int, service_count: int) -> Tuple[int, int]
     return (5, max(min_timeout, min(120, max(1, 3 * service_count))))
 
 
+def _hostname(api: API) -> str:
+    # Extract hostname from endpoint (supports http and https)
+    try:
+        return urlsplit(api.endpoint).hostname or api.endpoint
+    except Exception:
+        return api.endpoint.replace("http://", "").replace("https://", "").split(":")[0]
+
+
+def unreachable_details(hosts) -> dict:
+    """Keep the success shape intact and pass the names through clients that only read message."""
+    if not hosts:
+        return {}
+    names = sorted(hosts)
+    return {"unreachable": names, "message": f"Instances not reached: {', '.join(names)}"}
+
+
+def instance_replies(responses, hosts) -> dict:
+    """Ping and runtime bans are hostname maps, with no reserved key for metadata."""
+    replies = dict(responses or {})
+    for host in hosts or ():
+        replies.setdefault(host, {"status": "error", "msg": "Instance not reached"})
+    return replies or {"status": "error", "msg": "internal error"}
+
+
 class ApiCaller:
-    def __init__(self, apis: Optional[List[API]] = None):
+    def __init__(self, apis: Optional[List[API]] = None, *, unreachable: Optional[set[str]] = None):
         self.apis = apis or []
+        # A management request can include several sends. Keep misses across the batch, never in the replies.
+        self.unreachable = unreachable
         self.__logger = getLogger("API.CALLER")
 
     def send_to_apis(
@@ -105,7 +131,7 @@ class ApiCaller:
                     f"retrying in {BUSY_RETRY_DELAY}s (attempt {attempt}/{BUSY_ATTEMPTS}) ..."
                 )
 
-        ret = True
+        ret = self.unreachable is None or (bool(self.apis) and not self.unreachable)
         url = url.lstrip("/")
         responses = {} if response else None
 
@@ -120,6 +146,8 @@ class ApiCaller:
                     api, sent, err, status, resp = future.result()
                     if not sent:
                         ret = False
+                        if self.unreachable is not None:
+                            self.unreachable.add(_hostname(api))
                         self.__logger.error(f"Can't send API request to {api.endpoint}{url} : {err}")
                     else:
                         if status != 200:
@@ -128,16 +156,12 @@ class ApiCaller:
                         else:
                             self.__logger.info(f"Successfully sent API request to {api.endpoint}{url}")
 
-                        if resp and response:
-                            # Extract hostname from endpoint (supports http and https)
-                            try:
-                                host = urlsplit(api.endpoint).hostname or api.endpoint
-                            except Exception:
-                                host = api.endpoint.replace("http://", "").replace("https://", "").split(":")[0]
-                            if responses is not None:
-                                responses[host] = resp if isinstance(resp, dict) else resp.json()
+                        if resp and responses is not None:
+                            responses[_hostname(api)] = resp if isinstance(resp, dict) else resp.json()
                 except Exception as exc:
                     ret = False
+                    if self.unreachable is not None:
+                        self.unreachable.add(_hostname(future_to_api[future]))
                     self.__logger.error(f"API request generated an exception: {exc}")
 
         return ret, responses

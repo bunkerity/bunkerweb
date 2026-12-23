@@ -35,7 +35,7 @@ def test_scrape_snapshots_each_shared_ban_once_and_preserves_stream_inline(monke
             return True, {"one": {"status": "success", "msg": payload}}
 
     for name, attributes in {
-        "API": {"API": Mock(from_instance=lambda instance: SimpleNamespace(endpoint="http://" + instance["hostname"] + ":5000"))},
+        "API": {"API": Mock(try_from_instance=lambda instance, **_: SimpleNamespace(endpoint="http://" + instance["hostname"] + ":5000"))},
         "ApiCaller": {"ApiCaller": Caller},
         "logger": {"getLogger": lambda _: logger},
         "jobs": {"Job": lambda *_: Mock(db=db)},

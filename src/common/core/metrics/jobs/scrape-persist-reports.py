@@ -54,7 +54,7 @@ try:
     # Scrape every instance's existing Lua reports endpoint (length=-1 returns all filtered records).
     # The instance endpoint already applies the report filter (status 4xx OR detect) and dedup is on the
     # DB side by (instance_hostname, request_id), so re-scraping overlapping windows is idempotent.
-    apis = [API.from_instance(instance) for instance in instances]
+    apis = [api for api in (API.try_from_instance(instance, logger=LOGGER) for instance in instances) if api is not None]
     evidence_callers = {urlsplit(api.endpoint).hostname: ApiCaller([api]) for api in apis}
     caller = ApiCaller(apis)
     resp, instances_data = caller.send_to_apis("GET", "/metrics/requests/query?start=0&length=-1&count_only=false", response=True)
