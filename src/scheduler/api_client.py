@@ -206,12 +206,6 @@ class SchedulerApiClient(BaseApiClient):
         except (ApiClientError, ApiUnavailableError) as e:
             return e.message
 
-    # ── Cache ───────────────────────────────────────────────────────────
-
-    def get_jobs_cache_files(self) -> list:
-        """Get all job cache files."""
-        return self._get("/cache").get("cache", [])
-
     # ── Job Dispatch ────────────────────────────────────────────────────
 
     def get_last_job_run(self, name: str) -> Optional[dict]:
