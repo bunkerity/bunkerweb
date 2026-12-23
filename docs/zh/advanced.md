@@ -1110,20 +1110,20 @@ systemctl status systemd-resolved
     # 为 DNS 通信创建一个自定义网络
     docker network create bw-dns
 
-    # 使用 dockurr/dnsmasq 运行 dnsmasq 容器，并使用 DNS4EU 和 Cloudflare DNS
-    # DNS4EU 是欧盟公共解析器（未过滤服务），Cloudflare 为第二上游
+    # 运行 dnsmasq，并以 Docker 内置解析器（127.0.0.11）作为上游，使容器名称仍可解析
+    # 清空 DNS2，因为该镜像默认设置了一个公共解析器
     docker run -d \
         --name dnsmasq \
         --network bw-dns \
-        -e DNS1="86.54.11.100" \
-        -e DNS2="1.1.1.1" \
-        -p 53:53/udp \
-        -p 53:53/tcp \
+        -e DNS1="127.0.0.11" \
+        -e DNS2="" \
+        -e CACHE_SIZE="10000" \
         --cap-add=NET_ADMIN \
         --restart=always \
         dockurr/dnsmasq
 
     # 运行 BunkerWeb All-in-one 并使用 dnsmasq DNS 解析器
+    # 您的应用容器也必须加入 bw-dns
     docker run -d \
         --name bunkerweb-aio \
         --network bw-dns \
@@ -1145,19 +1145,17 @@ systemctl status systemd-resolved
         image: dockurr/dnsmasq
         container_name: dnsmasq
         environment:
-          # 使用 DNS4EU 和 Cloudflare 作为上游解析器
-          # 主服务器：86.54.11.100 (DNS4EU，欧盟公共解析器，未过滤)
-          # 备用服务器：1.1.1.1 (Cloudflare)
-          DNS1: "86.54.11.100"
-          DNS2: "1.1.1.1"
-        ports:
-          - 53:53/udp
-          - 53:53/tcp
+          # 以 Docker 内置解析器作为上游，使容器名称仍可解析
+          DNS1: "127.0.0.11"
+          # 清空，因为该镜像默认设置了一个公共解析器
+          DNS2: ""
+          CACHE_SIZE: "10000"
         cap_add:
           - NET_ADMIN
         restart: always
         networks:
           - bw-dns
+          - bw-services # 解析您的应用名称所必需
 
       bunkerweb:
         image: bunkerity/bunkerweb:1.6.20
@@ -1185,6 +1183,111 @@ systemctl status systemd-resolved
       bw-dns:
         name: bw-dns
     ```
+
+!!! warning "不要发布 53 端口"
+    BunkerWeb 通过 Docker 网络访问 dnsmasq。在公网主机上发布 53 端口会形成开放解析器。
+
+## 反向 DNS 与 DNS 性能 {#reverse-dns-performance}
+
+某些访问规则通过客户端地址背后的主机名来识别客户端。查找该名称是一次 DNS 查询（反向查询，即 PTR 查询），它在客户端请求等待期间执行。因此，缓慢或无法访问的解析器会表现为首次请求缓慢。
+
+### BunkerWeb 何时执行反向查询
+
+| 功能    | 设置                  | 默认值                  | 仅公网地址                      |
+| ------- | --------------------- | ----------------------- | ------------------------------- |
+| 白名单  | `WHITELIST_RDNS`      | 搜索引擎和服务的列表    | `WHITELIST_RDNS_GLOBAL` (`yes`) |
+| 黑名单  | `BLACKLIST_RDNS`      | `.shodan.io .censys.io` | `BLACKLIST_RDNS_GLOBAL` (`yes`) |
+| 灰名单  | `GREYLIST_RDNS`       | 空                      | `GREYLIST_RDNS_GLOBAL` (`yes`)  |
+| Antibot | `ANTIBOT_IGNORE_RDNS` | 空                      | `ANTIBOT_RDNS_GLOBAL` (`yes`)   |
+
+在默认设置下，BunkerWeb 会查询每个新的公网客户端地址的名称，因为白名单和黑名单的列表不为空。
+
+- 当地址匹配插件自身的 IP 列表（`WHITELIST_IP`、`BLACKLIST_IP`、`GREYLIST_IP`、`ANTIBOT_IGNORE_IP`，前三者还包括对应的 `*_IP_URLS`）时，该插件不发送查询。`BLACKLIST_IGNORE_IP` 不会阻止查询。
+- 一个应答在一小时内供该实例的所有插件和服务使用，与记录的 TTL 无关。每个服务还会将其对某个地址的判定保留最多 24 小时。
+- 重载会清空这些缓存。启用 `USE_REDIS=yes` 时，DNS 应答保留在 Redis 中，重载后仍然存在。
+- 当名称以您的某个后缀结尾时，BunkerWeb 还会解析该名称，以确认它指回该客户端，从而防止伪造的 PTR 记录。黑名单的拒绝列表仅按名称匹配。
+
+### 开销
+
+BunkerWeb 每个查询只发送一次，并等待一秒。失败的查询（超时、`SERVFAIL`、`REFUSED`）会被记住 `DNS_FAILURE_CACHE_TIME` 秒（默认 `60`，范围 `1` 到 `3600`）：时间越长，故障期间请求受到的保护越好，但恢复也越慢。来自同一地址的多个并发首次请求可能各自发送查询。没有 PTR 记录的地址属于正常应答，与名称一样缓存一小时。
+
+默认启用的 DNSBL 插件除反向查询外，还会针对每个新的公网地址，对 `DNSBL_LIST` 中的每个列表发送一次查询。
+
+### 在日志中查找查询
+
+失败信息在默认的 `LOG_LEVEL=notice` 下即可看到，并指明解析器：
+
+```text
+error while doing reverse DNS query for 203.0.113.10 : failed to receive reply from UDP server 192.0.2.53:53: timeout
+```
+
+根据名称做出的决定也会记录：
+
+```text
+denied access from blacklist : IP is blacklisted (info : rDNS .shodan.io)
+whitelist returned status 0 : IP is whitelisted (info : rDNS .googlebot.com)
+```
+
+使用 `LOG_LEVEL=info` 时，还能看到 `rdns_<address>` 的缓存读取。要查看每个查询及其应答时间，请在解析器上开启查询日志。
+
+### 选择解析器
+
+`DNS_RESOLVERS`（默认 `127.0.0.11`）供 NGINX 和安全插件使用。
+
+- **第二个地址并不是备用。** 安全插件的每次查询从列表中挑选一个解析器，得不到应答时不会尝试另一个。如果两个解析器中有一个失效，预计约一半的查询会超时。
+- **所有条目必须给出相同的应答。** 不要将认识您内部名称的解析器与公共解析器混用。
+- **同时放行 53 端口的 TCP。** 较大的应答会改用 TCP 重试。
+- **注意隐私。** 反向查询和 DNSBL 查询会把访问者的地址发送给解析器。Linux 安装时配置的解析器是公共解析器。
+- **注意 DNSBL 提供方。** Spamhaus 拒绝来自多个公共解析器的查询，而默认的 `DNSBL_LIST` 包含两个 Spamhaus 区域。BunkerWeb 不会将拒绝视为命中列表，也不记录任何日志，因此这些列表此时什么也拦不住。请用 `dig +short 2.0.0.127.zen.spamhaus.org @<resolver>` 测试：可用的解析器会返回以 `127.0.0.` 开头的地址。参见 [Spamhaus 返回码](https://www.spamhaus.org/resource-hub/dnsbl/using-our-public-mirrors-check-your-return-codes-now/?utm_source=external-docs&utm_medium=cta&utm_campaign=bunkerweb-docs)。
+
+### 在 BunkerWeb 旁运行缓存解析器
+
+缓存解析器不会加快某个地址的首次查询。它在同一问题再次出现时有帮助：重载之后、BunkerWeb 自身缓存的一小时过后，或来自第二个实例时。
+
+- **Docker 和 All-in-one：** 按照[使用 dnsmasq](#dnsmasq) 操作。其中的示例保留 Docker 内置解析器作为上游。
+- **Linux：** 按照[使用 dnsmasq](#dnsmasq) 操作，然后在 `/etc/dnsmasq.conf` 中添加 `cache-size=10000`（默认 150 条）并重启 dnsmasq。
+- **Kubernetes：** 让 `DNS_RESOLVERS` 保持指向集群 DNS Service。[NodeLocal DNSCache](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/?utm_source=external-docs&utm_medium=cta&utm_campaign=bunkerweb-docs) 在每个节点上增加一个缓存，其文档说明了何时客户端必须改用节点本地地址。其默认清单最多将反向应答保留 30 秒。
+
+### 用 IP 列表代替名称
+
+多家爬虫运营方以 JSON 形式公布其地址段。Scheduler 通过 `*_IP_URLS` 设置下载这些文件，匹配地址无需 DNS 查询。
+
+| 运营方      | 公布的地址段                                                                                                                                                                                                                                                                                                                                                                      | 替代的后缀                           |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| Google 爬虫 | [common-crawlers.json](https://developers.google.com/static/crawling/ipranges/common-crawlers.json), [special-crawlers.json](https://developers.google.com/static/crawling/ipranges/special-crawlers.json) ([验证方法](https://developers.google.com/crawling/docs/crawlers-fetchers/verify-google-requests?utm_source=external-docs&utm_medium=cta&utm_campaign=bunkerweb-docs)) | `.googlebot.com`, 部分 `.google.com` |
+| Bing        | [bingbot.json](https://www.bing.com/toolbox/bingbot.json) (IPv4)                                                                                                                                                                                                                                                                                                                  | `.search.msn.com`                    |
+| Yahoo       | [common-crawlers.json](https://s.yimg.com/bo/crawling/ipranges/common-crawlers.json) (IPv4)                                                                                                                                                                                                                                                                                       | `.crawl.yahoo.net`                   |
+| OpenAI      | [gptbot.json](https://openai.com/gptbot.json), [searchbot.json](https://openai.com/searchbot.json), [chatgpt-user.json](https://openai.com/chatgpt-user.json) (IPv4)                                                                                                                                                                                                              | 无                                   |
+| Anthropic   | [bots.json](https://claude.com/crawling/bots.json) (IPv4)                                                                                                                                                                                                                                                                                                                         | 无                                   |
+| Perplexity  | [perplexitybot.json](https://www.perplexity.ai/perplexitybot.json), [perplexity-user.json](https://www.perplexity.ai/perplexity-user.json) (IPv4)                                                                                                                                                                                                                                 | 无                                   |
+
+`#ipv4Prefix&ipv6Prefix` 片段只保留这两个键下的值：
+
+```conf
+WHITELIST_IP_URLS=https://developers.google.com/static/crawling/ipranges/common-crawlers.json#ipv4Prefix&ipv6Prefix https://developers.google.com/static/crawling/ipranges/special-crawlers.json#ipv4Prefix&ipv6Prefix https://www.bing.com/toolbox/bingbot.json#ipv4Prefix&ipv6Prefix https://s.yimg.com/bo/crawling/ipranges/common-crawlers.json#ipv4Prefix&ipv6Prefix
+WHITELIST_URLS_REFRESH_INTERVAL=24h
+```
+
+!!! warning "白名单中的地址会跳过安全检查"
+    只添加您愿意不经任何检查直接放行的客户端地址段。不要添加 Google 的 `goog.json` 或用户触发抓取器的文件：它们覆盖的范围远超爬虫。
+
+对于 Censys，可以用其[公布的自治系统](https://docs.censys.com/docs/opt-out-of-data-collection?utm_source=external-docs&utm_medium=cta&utm_campaign=bunkerweb-docs)代替名称，无需 DNS 查询：`BLACKLIST_ASN=398324 398705 398722`。对于 Shodan，这里没有可提供的地址段，因此拦截它依赖 `.shodan.io`。
+
+仅靠 IP 列表并不能停止查询：只要插件的反向 DNS 列表不为空，不在任何列表中的地址仍会被查询。
+
+### 关闭反向 DNS
+
+如果查询的开销超过这些规则带来的价值，请在每个服务上清空列表：只要有一个列表非空，就会发送查询。
+
+```conf
+WHITELIST_RDNS=
+BLACKLIST_RDNS=
+```
+
+同时让 `GREYLIST_RDNS`、`ANTIBOT_IGNORE_RDNS` 和 `*_RDNS_URLS` 设置保持为空。您将失去：
+
+- 默认搜索引擎和服务的自动白名单。它们不会被拦截，但会像任何客户端一样经过您的安全检查。Google、Bing 和 Yahoo 可以用上面的 IP 列表恢复，`WHITELIST_ASN` 保留其默认条目；
+- 按名称对 Shodan 的拦截，以及对 Censys 的拦截（除非您设置了 `BLACKLIST_ASN`）。
 
 ## 自定义配置 {#custom-configurations}
 
@@ -1216,6 +1319,13 @@ systemctl status systemd-resolved
     - 扫描失败或无法读取文件夹的某一部分时，不会改动任何内容：文件和数据库记录保持原样。
 
     当 `USE_MODSECURITY_GLOBAL_CRS=yes` 时，服务子文件夹中的 `modsec-crs`、`crs-plugins-before` 和 `crs-plugins-after` 文件不会被加载。Scheduler 会将它们保留在磁盘和数据库中（处于未激活状态），并在您关闭全局 CRS 后重新加载。
+
+!!! info "您的异常阈值优先于安全级别模板"
+    `low`、`medium` 和 `high` 模板只替换 Core Rule Set 的默认值。您在 `modsec-crs`、`modsec` 或 `crs-plugins-*` 自定义配置中，或通过 CRS 插件设置的异常分数阈值（对于 `high`，还包括检测偏执级别）优先生效。入站阈值和出站阈值相互独立：您未设置的那一个保留模板的值。
+
+    有一种情况无法与“未设置”区分：在模板自身配置之前加载的 `modsec` 配置（全局配置，或名称排序在 `anomaly_score` 之前的服务配置），或在未启用全局 CRS 时的 `crs-plugins-after` 配置，且它设置的正好是 CRS 默认值，即入站阈值 5、出站阈值 4 或检测偏执级别 1。模板仍会替换它。请在 `modsec-crs` 配置中设置此类值，或在名为 `anomaly_score` 的服务 `modsec` 配置中设置，它会替换模板自带的文件。
+
+    `low`、`medium` 和 `high` 模板的规则 ID 已更改：900110 和 900001 变为 9803000 到 9803003（`low`：9803000 和 9803001，`high`：9803002 和 9803003，`medium` 不再有任何规则）。现有的 `SecRuleRemoveById` 必须指向新的 ID。
 
 === "Web UI"
 
@@ -1643,7 +1753,7 @@ BunkerWeb 在 CRS 插件范围的 9,800,000-9,899,999 部分发布自己的规�
 | 9,800,000       | `modsecurity`                | OSS 核心 |
 | 9,801,000       | `antibot`                    | OSS 核心 |
 | 9,802,000       | `ui`                         | OSS 核心 |
-| 9,803,000       | `templates`（API 模板）      | OSS 核心 |
+| 9,803,000       | `templates`（内置模板）      | OSS 核心 |
 | 9,810,000       | `custom_pages`               | PRO 插件 |
 | 9,811,000       | `saml`                       | PRO 插件 |
 | 9,840,000       | `coraza`                     | 外部插件 |

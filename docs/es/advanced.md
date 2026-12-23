@@ -1110,20 +1110,20 @@ Para habilitar systemd-resolved como tu resolutor de DNS en BunkerWeb, establece
     # Crear una red personalizada para la comunicación DNS
     docker network create bw-dns
 
-    # Ejecutar el contenedor dnsmasq usando dockurr/dnsmasq con DNS4EU y Cloudflare DNS
-    # DNS4EU es el resolutor público de la UE (servicio sin filtrado); Cloudflare es el segundo upstream
+    # Ejecutar dnsmasq con el resolutor integrado de Docker (127.0.0.11) como upstream, para que los nombres de contenedor sigan resolviéndose
+    # DNS2 se vacía porque la imagen define un resolutor público por defecto
     docker run -d \
         --name dnsmasq \
         --network bw-dns \
-        -e DNS1="86.54.11.100" \
-        -e DNS2="1.1.1.1" \
-        -p 53:53/udp \
-        -p 53:53/tcp \
+        -e DNS1="127.0.0.11" \
+        -e DNS2="" \
+        -e CACHE_SIZE="10000" \
         --cap-add=NET_ADMIN \
         --restart=always \
         dockurr/dnsmasq
 
     # Ejecutar BunkerWeb Todo en uno con el resolutor de DNS dnsmasq
+    # Los contenedores de sus aplicaciones también deben unirse a bw-dns
     docker run -d \
         --name bunkerweb-aio \
         --network bw-dns \
@@ -1145,19 +1145,17 @@ Para habilitar systemd-resolved como tu resolutor de DNS en BunkerWeb, establece
         image: dockurr/dnsmasq
         container_name: dnsmasq
         environment:
-          # Usando DNS4EU y Cloudflare como resolutores upstream
-          # Primario: 86.54.11.100 (DNS4EU, resolutor público de la UE, sin filtrado)
-          # Secundario: 1.1.1.1 (Cloudflare)
-          DNS1: "86.54.11.100"
-          DNS2: "1.1.1.1"
-        ports:
-          - 53:53/udp
-          - 53:53/tcp
+          # Resolutor integrado de Docker como upstream, para que los nombres de contenedor sigan resolviéndose
+          DNS1: "127.0.0.11"
+          # Vaciado porque la imagen define un resolutor público por defecto
+          DNS2: ""
+          CACHE_SIZE: "10000"
         cap_add:
           - NET_ADMIN
         restart: always
         networks:
           - bw-dns
+          - bw-services # Necesario para resolver los nombres de sus aplicaciones
 
       bunkerweb:
         image: bunkerity/bunkerweb:1.6.20
@@ -1185,6 +1183,111 @@ Para habilitar systemd-resolved como tu resolutor de DNS en BunkerWeb, establece
       bw-dns:
         name: bw-dns
     ```
+
+!!! warning "No publique el puerto 53"
+    BunkerWeb llega a dnsmasq a través de la red de Docker. Publicar el puerto 53 en un host público crea un resolutor abierto.
+
+## DNS inverso y rendimiento DNS {#reverse-dns-performance}
+
+Algunas reglas de acceso identifican a un cliente por el nombre de host que hay detrás de su dirección. Averiguar ese nombre es una consulta DNS (una consulta inversa o PTR) que se ejecuta mientras la petición del cliente espera. Un resolutor lento o inaccesible se manifiesta por tanto como primeras peticiones lentas.
+
+### Cuándo hace BunkerWeb una consulta inversa
+
+| Función   | Ajuste                | Valor por defecto                            | Solo direcciones públicas       |
+| --------- | --------------------- | -------------------------------------------- | ------------------------------- |
+| Whitelist | `WHITELIST_RDNS`      | Una lista de motores de búsqueda y servicios | `WHITELIST_RDNS_GLOBAL` (`yes`) |
+| Blacklist | `BLACKLIST_RDNS`      | `.shodan.io .censys.io`                      | `BLACKLIST_RDNS_GLOBAL` (`yes`) |
+| Greylist  | `GREYLIST_RDNS`       | Vacío                                        | `GREYLIST_RDNS_GLOBAL` (`yes`)  |
+| Antibot   | `ANTIBOT_IGNORE_RDNS` | Vacío                                        | `ANTIBOT_RDNS_GLOBAL` (`yes`)   |
+
+Con los ajustes por defecto, BunkerWeb busca el nombre de cada nueva dirección pública de cliente, porque las listas de la whitelist y de la blacklist no están vacías.
+
+- Un plugin no envía ninguna consulta para una dirección que coincide con su propia lista de IP (`WHITELIST_IP`, `BLACKLIST_IP`, `GREYLIST_IP`, `ANTIBOT_IGNORE_IP`, o las `*_IP_URLS` correspondientes para las tres primeras). `BLACKLIST_IGNORE_IP` no evita la consulta.
+- Una respuesta sirve a todos los plugins y servicios de la instancia durante una hora, sea cual sea el TTL del registro. Además, cada servicio recuerda su veredicto para una dirección durante un máximo de 24 horas.
+- Una recarga vacía estas cachés. Con `USE_REDIS=yes`, las respuestas DNS permanecen en Redis y sobreviven a la recarga.
+- Cuando el nombre termina en uno de sus sufijos, BunkerWeb también resuelve ese nombre para confirmar que apunta de vuelta al cliente, lo que protege contra registros PTR falsificados. La lista de denegación de la blacklist compara solo el nombre.
+
+### Cuánto cuesta
+
+BunkerWeb envía cada consulta una vez y espera un segundo. Una consulta fallida (tiempo agotado, `SERVFAIL`, `REFUSED`) se recuerda durante `DNS_FAILURE_CACHE_TIME` segundos (por defecto `60`, de `1` a `3600`): un tiempo más largo protege las peticiones durante una interrupción y retrasa la recuperación. Varias primeras peticiones simultáneas desde una misma dirección pueden enviar cada una la consulta. Una dirección sin registro PTR es una respuesta normal, que se guarda en caché una hora como un nombre.
+
+El plugin DNSBL, activado por defecto, envía una consulta por cada lista de `DNSBL_LIST` para cada nueva dirección pública, además de la consulta inversa.
+
+### Encontrar las consultas en los registros
+
+Los fallos aparecen con el valor por defecto `LOG_LEVEL=notice` y nombran el resolutor:
+
+```text
+error while doing reverse DNS query for 203.0.113.10 : failed to receive reply from UDP server 192.0.2.53:53: timeout
+```
+
+También las decisiones tomadas a partir de un nombre:
+
+```text
+denied access from blacklist : IP is blacklisted (info : rDNS .shodan.io)
+whitelist returned status 0 : IP is whitelisted (info : rDNS .googlebot.com)
+```
+
+Con `LOG_LEVEL=info`, verá además las lecturas de caché de `rdns_<address>`. Para ver cada consulta con su tiempo de respuesta, active el registro de consultas en su resolutor.
+
+### Elegir los resolutores
+
+`DNS_RESOLVERS` (por defecto `127.0.0.11`) lo usan NGINX y los plugins de seguridad.
+
+- **Una segunda dirección no es un respaldo.** Cada consulta de un plugin de seguridad elige un resolutor de la lista y no prueba otro si no obtiene respuesta. Con un resolutor caído de dos, cabe esperar que se agote el tiempo en aproximadamente la mitad de las consultas.
+- **Todas las entradas deben dar las mismas respuestas.** No mezcle un resolutor que conoce sus nombres internos con uno público.
+- **Permita también TCP en el puerto 53.** Las respuestas grandes se reintentan por TCP.
+- **Cuide la privacidad.** Las consultas inversas y DNSBL envían las direcciones de sus visitantes al resolutor. Los resolutores que configura la instalación en Linux son públicos.
+- **Cuide los proveedores DNSBL.** Spamhaus rechaza las consultas de varios resolutores públicos, y la lista `DNSBL_LIST` por defecto contiene dos zonas de Spamhaus. BunkerWeb no trata un rechazo como una inclusión en la lista y no registra nada, así que esas listas no bloquean nada. Compruébelo con `dig +short 2.0.0.127.zen.spamhaus.org @<resolver>`: un resolutor que funciona devuelve direcciones que empiezan por `127.0.0.`. Consulte los [códigos de retorno de Spamhaus](https://www.spamhaus.org/resource-hub/dnsbl/using-our-public-mirrors-check-your-return-codes-now/?utm_source=external-docs&utm_medium=cta&utm_campaign=bunkerweb-docs).
+
+### Ejecutar un resolutor con caché junto a BunkerWeb
+
+Un resolutor con caché no acelera la primera consulta de una dirección. Ayuda cuando la misma pregunta vuelve: después de una recarga, después de la hora de la caché propia de BunkerWeb, o desde una segunda instancia.
+
+- **Docker y All-in-one:** siga [Usando dnsmasq](#usando-dnsmasq). Sus ejemplos mantienen el resolutor integrado de Docker como upstream.
+- **Linux:** siga [Usando dnsmasq](#usando-dnsmasq), añada después `cache-size=10000` a `/etc/dnsmasq.conf` (por defecto son 150 entradas) y reinicie dnsmasq.
+- **Kubernetes:** mantenga `DNS_RESOLVERS` en el Service DNS del clúster. [NodeLocal DNSCache](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/?utm_source=external-docs&utm_medium=cta&utm_campaign=bunkerweb-docs) añade una caché en cada nodo, y su página indica cuándo los clientes deben usar en su lugar la dirección local del nodo. Su manifiesto estándar conserva las respuestas inversas 30 segundos como máximo.
+
+### Usar listas de IP en lugar de nombres
+
+Varios operadores de crawlers publican sus rangos de direcciones en JSON. El scheduler descarga estos archivos mediante los ajustes `*_IP_URLS`, y comparar una dirección no requiere ninguna consulta DNS.
+
+| Operador           | Rangos publicados                                                                                                                                                                                                                                                                                                                                                                       | Sustituye al sufijo                      |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Crawlers de Google | [common-crawlers.json](https://developers.google.com/static/crawling/ipranges/common-crawlers.json), [special-crawlers.json](https://developers.google.com/static/crawling/ipranges/special-crawlers.json) ([cómo verificar](https://developers.google.com/crawling/docs/crawlers-fetchers/verify-google-requests?utm_source=external-docs&utm_medium=cta&utm_campaign=bunkerweb-docs)) | `.googlebot.com`, parte de `.google.com` |
+| Bing               | [bingbot.json](https://www.bing.com/toolbox/bingbot.json) (IPv4)                                                                                                                                                                                                                                                                                                                        | `.search.msn.com`                        |
+| Yahoo              | [common-crawlers.json](https://s.yimg.com/bo/crawling/ipranges/common-crawlers.json) (IPv4)                                                                                                                                                                                                                                                                                             | `.crawl.yahoo.net`                       |
+| OpenAI             | [gptbot.json](https://openai.com/gptbot.json), [searchbot.json](https://openai.com/searchbot.json), [chatgpt-user.json](https://openai.com/chatgpt-user.json) (IPv4)                                                                                                                                                                                                                    | Ninguno                                  |
+| Anthropic          | [bots.json](https://claude.com/crawling/bots.json) (IPv4)                                                                                                                                                                                                                                                                                                                               | Ninguno                                  |
+| Perplexity         | [perplexitybot.json](https://www.perplexity.ai/perplexitybot.json), [perplexity-user.json](https://www.perplexity.ai/perplexity-user.json) (IPv4)                                                                                                                                                                                                                                       | Ninguno                                  |
+
+El fragmento `#ipv4Prefix&ipv6Prefix` conserva solo los valores bajo estas dos claves:
+
+```conf
+WHITELIST_IP_URLS=https://developers.google.com/static/crawling/ipranges/common-crawlers.json#ipv4Prefix&ipv6Prefix https://developers.google.com/static/crawling/ipranges/special-crawlers.json#ipv4Prefix&ipv6Prefix https://www.bing.com/toolbox/bingbot.json#ipv4Prefix&ipv6Prefix https://s.yimg.com/bo/crawling/ipranges/common-crawlers.json#ipv4Prefix&ipv6Prefix
+WHITELIST_URLS_REFRESH_INTERVAL=24h
+```
+
+!!! warning "Una dirección en la whitelist se salta las comprobaciones de seguridad"
+    Añada solo los rangos de los clientes que quiera dejar pasar sin ninguna comprobación. No añada el archivo `goog.json` de Google ni los de los fetchers activados por usuarios: cubren mucho más que los crawlers.
+
+Para Censys, sus [sistemas autónomos publicados](https://docs.censys.com/docs/opt-out-of-data-collection?utm_source=external-docs&utm_medium=cta&utm_campaign=bunkerweb-docs) sustituyen al nombre sin ninguna consulta DNS: `BLACKLIST_ASN=398324 398705 398722`. Para Shodan no hay rangos que dar aquí, así que bloquearlo depende de `.shodan.io`.
+
+Las listas de IP por sí solas no detienen las consultas: una dirección que no está en ninguna lista se sigue consultando mientras la lista de DNS inverso del plugin no esté vacía.
+
+### Desactivar el DNS inverso
+
+Si las consultas cuestan más de lo que le aportan las reglas, vacíe las listas en todos los servicios: basta una lista no vacía para enviar la consulta.
+
+```conf
+WHITELIST_RDNS=
+BLACKLIST_RDNS=
+```
+
+Deje también vacíos `GREYLIST_RDNS`, `ANTIBOT_IGNORE_RDNS` y los ajustes `*_RDNS_URLS`. Perderá:
+
+- la inclusión automática en la whitelist de los motores de búsqueda y servicios por defecto. No se bloquean, pero ahora pasan por sus comprobaciones de seguridad como cualquier cliente. Google, Bing y Yahoo se pueden recuperar con las listas de IP anteriores, y `WHITELIST_ASN` conserva su entrada por defecto;
+- el bloqueo de Shodan por nombre, y el de Censys salvo que defina `BLACKLIST_ASN`.
 
 ## Configuraciones personalizadas {#custom-configurations}
 
@@ -1216,6 +1319,13 @@ Algunas integraciones proporcionan formas más convenientes de aplicar configura
     - Un análisis que falla o que no puede leer una parte de la carpeta no cambia nada: los archivos y las filas de la base de datos se mantienen.
 
     Cuando `USE_MODSECURITY_GLOBAL_CRS=yes`, los archivos `modsec-crs`, `crs-plugins-before` y `crs-plugins-after` de una subcarpeta de servicio no se cargan. El scheduler los conserva en disco y en la base de datos, inactivos, y los vuelve a cargar cuando desactiva el CRS global.
+
+!!! info "Sus umbrales de anomalía prevalecen sobre las plantillas de nivel de seguridad"
+    Las plantillas `low`, `medium` y `high` solo sustituyen el valor por defecto del Core Rule Set. Un umbral de puntuación de anomalía, o con `high` un nivel de paranoia de detección, que usted defina en una configuración personalizada `modsec-crs`, `modsec` o `crs-plugins-*`, o mediante un plugin CRS, prevalece. Los umbrales de entrada y de salida son independientes: el que no defina conserva el valor de la plantilla.
+
+    Hay un caso que no se puede distinguir de «no definido»: una configuración `modsec` cargada antes que la de la plantilla (una global, o una de servicio cuyo nombre se ordene antes que `anomaly_score`), o sin CRS global una `crs-plugins-after`, que establezca exactamente el valor por defecto del CRS, es decir, un umbral de entrada de 5, un umbral de salida de 4 o un nivel de paranoia de detección de 1. La plantilla lo sustituye igualmente. Defina un valor así en una configuración `modsec-crs`, o en una configuración `modsec` de servicio llamada `anomaly_score`, que reemplaza el propio archivo de la plantilla.
+
+    Los IDs de regla de las plantillas `low`, `medium` y `high` han cambiado: 900110 y 900001 pasan a ser de 9803000 a 9803003 (`low`: 9803000 y 9803001, `high`: 9803002 y 9803003, `medium` ya no tiene ninguna regla). Un `SecRuleRemoveById` existente debe nombrar los nuevos IDs.
 
 === "Interfaz de usuario web"
 
@@ -1645,7 +1755,7 @@ Cada componente tiene un bloque de 1.000 IDs. Dentro de un bloque, `000`-`099` e
 | 9.800.000       | `modsecurity`                                | Núcleo OSS                |
 | 9.801.000       | `antibot`                                    | Núcleo OSS                |
 | 9.802.000       | `ui`                                         | Núcleo OSS                |
-| 9.803.000       | `templates` (plantilla API)                  | Núcleo OSS                |
+| 9.803.000       | `templates` (plantillas integradas)          | Núcleo OSS                |
 | 9.810.000       | `custom_pages`                               | Plugin PRO                |
 | 9.811.000       | `saml`                                       | Plugin PRO                |
 | 9.840.000       | `coraza`                                     | Plugin externo            |
