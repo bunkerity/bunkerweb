@@ -289,7 +289,7 @@ Helfen Sie mir, BunkerWeb <Version> mit <Integration> zum Schutz meiner Anwendun
 
         **Auf der Instanz aufbewahrte Sicherung.** Meldet der Fehler eines Push `swap failed and the restore failed too`, behält die Instanz höchstens zwei Kopien je Ziel: `/var/tmp/bunkerweb/backup_<name>.first` (die älteste) und `/var/tmp/bunkerweb/backup_<name>.last` (die neueste). Kopieren Sie, was Sie brauchen, und löschen Sie sie danach: Sie können private Schlüssel enthalten. Meldet der Fehler `until a push succeeds` oder das Log der Instanz `an earlier push to <path> never finished` (ein NGINX-Worker wurde mitten in einem Push beendet), liegt der Inhalt von vor diesem Push in `/var/tmp/bunkerweb/backup_<name>.unfinished`. Der nächste erfolgreiche Push in diesen Ordner entfernt ihn; kopieren Sie ihn vorher, wenn Sie ihn brauchen. Auch er kann private Schlüssel enthalten.
 
-        **Reload während eines Push abgelehnt.** Von der ersten Datei eines Push bis zu dem Reload, mit dem dieser Push sie lädt, lehnt eine Instanz andere Reloads ab, und die API antwortet `409` mit `a configuration push is running, try again`. Mit der Konfiguration ist alles in Ordnung: Senden Sie die Anfrage nach dem Push erneut. Wurde der Worker während des Push beendet oder vom Netz getrennt, nimmt die Instanz 5 Minuten nach der letzten empfangenen Datei wieder Reloads an.
+        **Reload während eines Push abgelehnt.** Von der ersten Datei eines Push bis zu dem Reload, mit dem dieser Push sie lädt, lehnt eine Instanz andere Reloads ab, und die API antwortet mit `409` und `a configuration push is running, try again`. Mit der Konfiguration ist alles in Ordnung: Senden Sie die Anfrage nach dem Push erneut. Wurde der Worker während des Push beendet oder vom Netz getrennt, nimmt die Instanz 5 Minuten nach der letzten empfangenen Datei wieder Reloads an.
 
 === "Docker Autoconf"
 
@@ -603,7 +603,7 @@ Sie können sich nun mit dem während des Einrichtungsassistenten erstellten Adm
 
     Die Schaltfläche öffnet eine Seite mit vier Schritten:
 
-    1. **Dienst**: Geben Sie den **Servername** ein (eine oder mehrere Domains, durch Leerzeichen getrennt; die erste gibt dem Dienst seinen Namen). Sie können auch einen vorhandenen **Upstream** wählen, an den Anfragen unter `/` weitergeleitet werden (legen Sie ihn zuerst unter **Konfigurieren → Upstreams** an), sowie **Weiterleitungen**.
+    1. **Dienst**: Füllen Sie das Feld **Servername** aus (eine oder mehrere Domains, durch Leerzeichen getrennt; die erste gibt dem Dienst seinen Namen). Sie können auch einen vorhandenen **Upstream** wählen, an den Anfragen unter `/` weitergeleitet werden (legen Sie ihn zuerst unter **Konfigurieren → Upstreams** an), sowie **Weiterleitungen**.
     2. **Vorlagen**: Klicken Sie für jede anzuwendende Vorlage auf **Ebene hinzufügen**, oder lassen Sie die Liste leer.
     3. **Zertifikat**: Wählen Sie **Vorhandenes**, **Automatisch** (Let's Encrypt oder ZeroSSL), **Hochladen** oder **Keines**.
     4. **Prüfen**: Prüfen Sie den Dienst und klicken Sie dann auf **Entwurf erstellen**.

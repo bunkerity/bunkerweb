@@ -202,7 +202,7 @@
     新默认值：
 
     - 对 mTLS 保护的服务或路径发起的明文 HTTP 请求会被重定向到 HTTPS（`MTLS_HTTP_POLICY=redirect`）。如果前面的代理终止 TLS 并转发明文 HTTP，该重定向会形成循环：请在该服务上设置 `MTLS_HTTP_POLICY=allow`。此后 BunkerWeb 会在没有客户端证书的情况下处理这些请求，因此必须由代理校验证书。`MTLS_URL` 路径在明文 HTTP 下仍被拒绝。
-    - `mtls` 在 `whitelist` 之前运行：在 mTLS 要求证书的地方，白名单客户端也需要证书。如果您自行设置了 `PLUGINS_ORDER_ACCESS`，请将 `mtls` 放在 `ssl` 之后。
+    - `mtls` 在 `whitelist` 之前运行：在 mTLS 要求证书的地方，白名单客户端也需要证书。如果您自行设置了 `PLUGINS_ORDER_ACCESS`，请将 `mtls` 紧接着放在 `ssl` 之后。
     - 缺少或无效的客户端证书不再计入 Bad Behavior 封禁（`MTLS_COUNT_BAD_BEHAVIOR=no`）。
 
 !!! warning "默认访问日志记录已通过的登录名，而不是客户端发送的名称"

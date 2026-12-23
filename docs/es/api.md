@@ -595,16 +595,16 @@ Vuelva a enviar la petición con `remove_crowdsec_decisions: true`, `confirmed: 
 
 Estas rutas envían una petición a cada instancia registrada. Cuando no se alcanza una instancia, la respuesta añade `unreachable` (los nombres de host) y `message`. Una instancia no se alcanza cuando la petición falla o cuando su puerto de API guardado no se puede usar.
 
-| Rutas | Respuesta cuando falta una instancia |
+| Rutas | Respuesta cuando no se alcanza una instancia |
 | --- | --- |
-| `GET /instances/ping`, `GET /bans/instances` | `502`. La respuesta sigue siendo un mapa por nombre de host, y un host que falta indica `{"status": "error", "msg": "Instance not reached"}`. |
+| `GET /instances/ping`, `GET /bans/instances` | `502`. La respuesta sigue siendo un mapa por nombre de host, y un host no alcanzado indica `{"status": "error", "msg": "Instance not reached"}`. |
 | `POST /instances/reload`, `POST /instances/stop`, `POST /bans` (`/bans/ban`), `POST /bans/unban`, `DELETE /bans` | `502` con `status: "error"`. |
 | `GET /web-cache/status`, `GET /web-cache/metrics`, `GET /metrics/timings` | `207` cuando algunas instancias respondieron, `503` cuando ninguna lo hizo. |
-| `POST /web-cache/purge` | `207` cuando algunas instancias tuvieron éxito, `503` cuando ninguna. Un host que falta cuenta como `skipped`. |
+| `POST /web-cache/purge` | `207` cuando algunas instancias tuvieron éxito, `503` cuando ninguna. Un host no alcanzado cuenta como `skipped`. |
 
 Con la lista de instancias vacía no se alcanza ninguna: las dos primeras filas responden `502` y las demás `503`. Un ban o un desban se guarda en la base de datos antes de enviarse, y la sincronización de bans lo aplica después a las instancias que no lo recibieron.
 
-`POST /instances/reload` y `POST /instances/{hostname}/reload` responden `409` en lugar de `502`, con `Not reloaded on <hosts>: a configuration push is running, try again` (o `a configuration swap is in progress`), cuando todas las instancias que no recargaron solo estaban ocupadas. La configuración no tiene ningún problema: vuelva a enviar la petición.
+`POST /instances/reload` y `POST /instances/{hostname}/reload` responden `409` en lugar de `502`, con `Not reloaded on <hosts>: a configuration push is running, try again` (o `a configuration swap is in progress`), cuando todas las instancias que no recargaron solo estaban ocupadas. La configuración no tiene ningún problema: vuelve a enviar la petición.
 
 ## Comportamiento operativo
 

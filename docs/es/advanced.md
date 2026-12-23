@@ -1209,13 +1209,13 @@ El método para aplicar configuraciones personalizadas depende de la integració
 Algunas integraciones proporcionan formas más convenientes de aplicar configuraciones, como el uso de [Configs](https://docs.docker.com/engine/swarm/configs/) en Docker Swarm o [ConfigMap](https://kubernetes.io/docs/concepts/configuration/configmap/) en Kubernetes. Estas opciones ofrecen enfoques más sencillos para gestionar y aplicar configuraciones.
 
 !!! info "Archivos de configuración manuales y el marcador `.bw-managed`"
-    El scheduler guarda en la base de datos los archivos `.conf` que usted escribe en `/etc/bunkerweb/configs` (`/data/configs` en el volumen de los contenedores). Conserve el archivo oculto `.bw-managed` que crea ahí, y manténgalo con la carpeta cuando la mueva o la restaure.
+    El scheduler guarda en la base de datos los archivos `.conf` que escribes en `/etc/bunkerweb/configs` (`/data/configs` en el volumen de los contenedores). Conserva el archivo oculto `.bw-managed` que crea ahí, y mantenlo con la carpeta cuando la muevas o la restaures.
 
-    - Para eliminar la última configuración manual, borre su archivo `.conf` y después recargue o reinicie el scheduler: la configuración guardada se elimina.
-    - Una configuración guardada solo se elimina si el scheduler sabe que esta carpeta contenía su archivo (el marcador y su registro en `/var/lib/bunkerweb`). En un volumen nuevo, tras restaurar la base de datos o sin ese registro, la configuración se conserva y su archivo se vuelve a escribir. Borre de nuevo el archivo y recargue para eliminarla.
+    - Para eliminar la última configuración manual, borra su archivo `.conf` y después recarga o reinicia el scheduler: la configuración guardada se elimina.
+    - Una configuración guardada solo se elimina si el scheduler sabe que esta carpeta contenía su archivo (el marcador y su registro en `/var/lib/bunkerweb`). En un volumen nuevo, tras restaurar la base de datos o sin ese registro, la configuración se conserva y su archivo se vuelve a escribir. Borra de nuevo el archivo y recarga para eliminarla.
     - Un recorrido que no puede leer una carpeta no elimina nada.
     - Un archivo de cero bytes sigue siendo una configuración.
-    - No ponga un punto en el nombre antes de `.conf`: use letras, cifras, `_` y `-`. Un archivo como `my.rule.conf` no se guarda en la base de datos y el scheduler registra una advertencia, pero NGINX lo sigue cargando donde lee esta carpeta (Linux, all-in-one). Cámbiele el nombre. Una configuración ya guardada con un nombre así se conserva: su archivo es `my.rule.conf`, que sustituye a la copia `my.conf` que escribió una versión anterior.
+    - No pongas un punto en el nombre antes de `.conf`: usa letras, cifras, `_` y `-`. Un archivo como `my.rule.conf` no se guarda en la base de datos y el scheduler registra una advertencia, pero NGINX lo sigue cargando donde lee esta carpeta (Linux, all-in-one). Cámbiale el nombre. Una configuración ya guardada con un nombre así se conserva: su archivo es `my.rule.conf`, que sustituye a la copia `my.conf` que escribió una versión anterior.
 
 === "Interfaz de usuario web"
 
@@ -1588,11 +1588,11 @@ Puedes habilitar la carga global de CRS estableciendo `USE_MODSECURITY_GLOBAL_CR
 
 ### Uso de memoria con CRS por servicio
 
-Con el CRS cargado por servicio, que es la configuración predeterminada, NGINX mantiene una copia de las reglas para cada servicio: cuente con unos 30 MiB por servicio con las reglas predeterminadas. Una recarga necesita más durante un tiempo, porque la configuración antigua y la nueva están en memoria a la vez: prevea al menos el triple de ese total, además del resto de BunkerWeb.
+Con el CRS cargado por servicio, que es la configuración predeterminada, NGINX mantiene una copia de las reglas para cada servicio: cuenta con unos 30 MiB por servicio con las reglas predeterminadas. Una recarga necesita más durante un tiempo, porque la configuración antigua y la nueva están en memoria a la vez: prevé al menos el triple de ese total, además del resto de BunkerWeb.
 
 Medido en una compilación de prueba compuesta solo por NGINX, ModSecurity y el CRS (5 servicios, 8 workers, ningún otro componente de BunkerWeb): entre 185 y 270 MiB en uso, y picos de recarga entre 470 y 550 MiB. Estas cifras corresponden a 20 recargas; después suben lentamente (pico de 1,6 GiB tras 200) hasta un reinicio.
 
-Si no cabe, cargue el CRS globalmente. Una instancia de BunkerWeb con 8 workers usaba entonces unos 190 MiB para 10 servicios y 250 MiB para 50, y una recarga se mantenía por debajo de 800 MiB.
+Si no cabe, carga el CRS globalmente. Una instancia de BunkerWeb con 8 workers usaba entonces unos 190 MiB para 10 servicios y 250 MiB para 50, y una recarga se mantenía por debajo de 800 MiB.
 
 ### Ajustar max_allowed_packet para MariaDB/MySQL
 
@@ -2869,7 +2869,7 @@ LOG_LEVEL=notice
 LOG_LEVEL_1=error
 ```
 
-**Campo de usuario del log de acceso por defecto:** el `LOG_FORMAT` por defecto imprime `$bw_log_user`, el nombre que aceptó un plugin de inicio de sesión (auth basic y plugins de inicio de sesión PRO como LDAP, OpenID Connect o SAML). Vale `-` cuando nada autenticó la petición, cuando el nombre contiene algo distinto de letras, cifras y `. @ + _ % -`, o cuando supera los 256 caracteres. El nombre es un dato personal: aplique a los logs de acceso sus reglas de conservación y privacidad. Use `$bw_log_user` en un `LOG_FORMAT` propio para imprimir el mismo valor, y escriba `$$bw_log_user` en un archivo Docker Compose. `$remote_user` es el texto en bruto que envió el cliente, que cualquiera puede elegir.
+**Campo de usuario del log de acceso por defecto:** el `LOG_FORMAT` por defecto imprime `$bw_log_user`, el nombre que aceptó un plugin de inicio de sesión (auth basic y plugins de inicio de sesión PRO como LDAP, OpenID Connect o SAML). Vale `-` cuando nada autenticó la petición, cuando el nombre contiene algo distinto de letras, cifras y `. @ + _ % -`, o cuando supera los 256 caracteres. El nombre es un dato personal: aplica a los logs de acceso tus reglas de conservación y privacidad. Usa `$bw_log_user` en un `LOG_FORMAT` propio para imprimir el mismo valor, y escribe `$$bw_log_user` en un archivo Docker Compose. `$remote_user` es el texto en bruto que envió el cliente, que cualquiera puede elegir.
 
 ### Retención de los archivos de registro {#log-file-retention}
 

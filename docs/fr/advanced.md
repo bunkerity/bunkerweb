@@ -1215,7 +1215,7 @@ Certaines intégrations offrent des moyens plus pratiques d'appliquer des config
     - Une configuration enregistrée n'est supprimée que si le scheduler sait que ce dossier contenait son fichier (le marqueur, et sa trace sous `/var/lib/bunkerweb`). Sur un volume neuf, après une restauration de la base de données ou sans cette trace, la configuration est conservée et son fichier est réécrit. Effacez à nouveau le fichier, puis rechargez pour la supprimer.
     - Une analyse qui ne peut pas lire un dossier ne supprime rien.
     - Un fichier de zéro octet reste une configuration.
-    - Ne mettez pas de point dans le nom avant `.conf` : utilisez des lettres, des chiffres, `_` et `-`. Un fichier comme `my.rule.conf` n'est pas enregistré dans la base de données et le scheduler écrit un avertissement, mais NGINX le charge toujours là où il lit ce dossier (Linux, all-in-one). Renommez-le. Une configuration déjà enregistrée sous un tel nom est conservée : son fichier est `my.rule.conf`, qui remplace la copie `my.conf` écrite par une version antérieure.
+    - Ne mettez pas de point dans le nom avant `.conf` : utilisez des lettres, des chiffres, `_` et `-`. Un fichier comme `my.rule.conf` n'est pas enregistré dans la base de données et le scheduler écrit un avertissement, mais NGINX le charge quand même là où il lit ce dossier (Linux, all-in-one). Renommez-le. Une configuration déjà enregistrée sous un tel nom est conservée : son fichier est `my.rule.conf`, qui remplace la copie `my.conf` écrite par une version antérieure.
 
 === "Interface utilisateur Web"
 

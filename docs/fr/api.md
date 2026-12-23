@@ -574,14 +574,14 @@ Renvoyez la requête avec `remove_crowdsec_decisions: true`, `confirmed: true` e
 
 Ces routes envoient une requête à chaque instance enregistrée. Quand une instance n'est pas atteinte, la réponse ajoute `unreachable` (les noms d'hôte) et `message`. Une instance n'est pas atteinte quand la requête échoue, ou quand son port d'API enregistré est inutilisable.
 
-| Routes | Réponse quand une instance est manquée |
+| Routes | Réponse quand une instance n'est pas atteinte |
 | --- | --- |
-| `GET /instances/ping`, `GET /bans/instances` | `502`. La réponse reste une table par nom d'hôte, et un hôte manqué indique `{"status": "error", "msg": "Instance not reached"}`. |
+| `GET /instances/ping`, `GET /bans/instances` | `502`. La réponse reste une table par nom d'hôte, et un hôte non atteint indique `{"status": "error", "msg": "Instance not reached"}`. |
 | `POST /instances/reload`, `POST /instances/stop`, `POST /bans` (`/bans/ban`), `POST /bans/unban`, `DELETE /bans` | `502` avec `status: "error"`. |
 | `GET /web-cache/status`, `GET /web-cache/metrics`, `GET /metrics/timings` | `207` quand certaines instances ont répondu, `503` quand aucune. |
-| `POST /web-cache/purge` | `207` quand certaines instances ont réussi, `503` quand aucune. Un hôte manqué compte dans `skipped`. |
+| `POST /web-cache/purge` | `207` quand certaines instances ont réussi, `503` quand aucune. Un hôte non atteint compte dans `skipped`. |
 
-Avec une liste d'instances vide, aucune instance n'est atteinte : les deux premières lignes répondent `502`, les autres `503`. Un ban ou un débannissement est enregistré dans la base de données avant l'envoi, et la synchronisation des bans l'applique ensuite aux instances qui l'ont manqué.
+Avec une liste d'instances vide, aucune instance n'est atteinte : les deux premières lignes répondent `502`, les autres `503`. Un ban ou un débannissement est enregistré dans la base de données avant l'envoi, et la synchronisation des bans l'applique ensuite aux instances qui ne l'ont pas reçu.
 
 `POST /instances/reload` et `POST /instances/{hostname}/reload` répondent `409` au lieu de `502`, avec `Not reloaded on <hosts>: a configuration push is running, try again` (ou `a configuration swap is in progress`), quand toutes les instances non rechargées étaient seulement occupées. La configuration n'est pas en cause : renvoyez la demande.
 

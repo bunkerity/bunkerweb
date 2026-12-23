@@ -580,12 +580,12 @@ Senden Sie die Anfrage erneut mit `remove_crowdsec_decisions: true`, `confirmed:
 
 Diese Routen senden eine Anfrage an jede registrierte Instanz. Wird eine Instanz nicht erreicht, enthält die Antwort zusätzlich `unreachable` (die Hostnamen) und `message`. Eine Instanz gilt als nicht erreicht, wenn die Anfrage fehlschlägt oder ihr gespeicherter API-Port unbrauchbar ist.
 
-| Routen | Antwort, wenn eine Instanz fehlt |
+| Routen | Antwort, wenn eine Instanz nicht erreicht wird |
 | --- | --- |
-| `GET /instances/ping`, `GET /bans/instances` | `502`. Die Antwort bleibt eine Zuordnung nach Hostname, und ein fehlender Host lautet `{"status": "error", "msg": "Instance not reached"}`. |
+| `GET /instances/ping`, `GET /bans/instances` | `502`. Die Antwort bleibt eine Zuordnung nach Hostname, und für einen nicht erreichten Host steht dort `{"status": "error", "msg": "Instance not reached"}`. |
 | `POST /instances/reload`, `POST /instances/stop`, `POST /bans` (`/bans/ban`), `POST /bans/unban`, `DELETE /bans` | `502` mit `status: "error"`. |
 | `GET /web-cache/status`, `GET /web-cache/metrics`, `GET /metrics/timings` | `207`, wenn einige Instanzen geantwortet haben, `503`, wenn keine geantwortet hat. |
-| `POST /web-cache/purge` | `207`, wenn einige Instanzen erfolgreich waren, `503`, wenn keine. Ein fehlender Host zählt als `skipped`. |
+| `POST /web-cache/purge` | `207`, wenn einige Instanzen erfolgreich waren, `503`, wenn keine. Ein nicht erreichter Host zählt als `skipped`. |
 
 Bei leerer Instanzliste wird keine Instanz erreicht: Die ersten beiden Zeilen antworten mit `502`, die anderen mit `503`. Eine Sperre oder Entsperrung wird vor dem Senden in der Datenbank gespeichert, und die Sperrsynchronisation wendet sie später auf die Instanzen an, die sie verpasst haben.
 
