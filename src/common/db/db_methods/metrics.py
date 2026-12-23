@@ -256,6 +256,12 @@ def _build_baseline_row(request_id: str, record: Dict[str, Any], instance_hostna
 _SELF_SERVED_REASONS = ("crowdsec", "workflows", "antibot")
 
 
+def _status_code(value: str) -> Optional[int]:
+    """A status term as the integer the column holds, or ``None``: PostgreSQL refuses text and anything past 32 bits."""
+    value = value.strip()
+    return int(value) if value.isdecimal() and len(value) <= 9 else None
+
+
 def _blocking_clause():
     """A row where the request was actually stopped, or would have been outside ``detect``.
 
@@ -297,14 +303,16 @@ def _filter_conditions(search: str = "", filters: Optional[Dict[str, List[str]]]
     if search:
         like = f"%{search}%"
         clauses = [col.ilike(like) for col in _SEARCH_COLUMNS]
-        token = search.strip()
-        if token.isdigit():
-            clauses.append(Requests.status == int(token))
+        status = _status_code(search)
+        if status is not None:
+            clauses.append(Requests.status == status)
         conditions.append(or_(*clauses))
     if filters:
         for field, values in filters.items():
             col = _FACET_COLUMNS.get(field)
             if col is not None and values:
+                if col is Requests.status:
+                    values = [code for code in map(_status_code, values) if code is not None]  # none left: no row
                 conditions.append(col.in_(values))
     return conditions
 
