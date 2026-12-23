@@ -1,0 +1,57 @@
+src/api/app/routers/configs.py
+  s_7580304c5255fa::t_e31c6d7c4df9e1 13,243-244,263
+src/api/app/routers/resource_groups.py
+  s_7580304c5255fa::t_f54230e707c8f6 10,34,140,148
+src/api/app/routers/services.py
+  s_9a8f2758796f40::t_1f51b7deee4932 47,345-346,498,556,562,657
+src/api/app/routers/ui_caller.py
+  s_7580304c5255fa::t_d997167e99b024 1-15
+src/api/app/schemas.py
+  s_7580304c5255fa::t_35e51a55e545f0 220,227,237
+src/ui/app/api_client.py
+  s_0becacdf357817::t_b4b313be49e1a3 321,323,331,373,597
+src/ui/app/templates/configs.html
+  s_7580304c5255fa::t_d184a850a9da9d 160
+tests/ui/services.yml
+  s_7580304c5255fa::t_73f1c30f9525d5 92
+tests/unit/api/conftest.py
+  s_7580304c5255fa::t_7b83fe525398c2 40,43-45
+tests/unit/api/test_created_method.py
+  s_7580304c5255fa::t_4a0bbb9f407b3d 1-101
+tests/unit/api/test_reportable_config.py
+  s_7580304c5255fa::t_9f66e181484fc9 81-84
+tests/unit/ui/test_ui_resource_groups.py
+  s_7580304c5255fa::t_e10eb56a56aa29 105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0161aa8a3fbfb42dfa306693a69c65e845e9a44c",
+  "prompts": {},
+  "sessions": {
+    "s_0becacdf357817": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "40b7edf5-c67b-44eb-99bd-3210f21b734b",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_7580304c5255fa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8cff6dd0-4c03-4b09-a288-3f32a6000cd2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_9a8f2758796f40": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e0034fcb-10c6-4835-a48c-ce8d7308b935",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
