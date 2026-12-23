@@ -62,15 +62,15 @@ class JobExecutor:
                 spec.loader.exec_module(module)
             return 0
         except Exception as exc:
-            return self._fail(f"Job '{name}' failed: {exc}", f"Job '{name}' failed: {row_kind(exc)}")
+            return self._fail(f"Job '{name}' failed: {exc}", f"Job '{name}' failed: {row_kind(exc)}", exc_info=True)
         finally:
             for import_path in reversed(inserted_paths):
                 if import_path in sys.path:
                     sys.path.remove(import_path)
 
-    def _fail(self, message: str, row: str) -> int:
+    def _fail(self, message: str, row: str, *, exc_info: bool = False) -> int:
         """Log the failure and keep `row` (the same failure without a path or an exception message), so the caller can record it against the job run."""
-        self.logger.error(message)
+        self.logger.error(message, exc_info=exc_info)
         self.last_error = row
         return 2
 

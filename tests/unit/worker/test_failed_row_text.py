@@ -143,6 +143,8 @@ def test_a_job_that_raises_stores_its_type_and_errno_name_and_the_log_keeps_the_
     assert ex.run({"name": "boom", "path": str(plugin), "file": "boom.py"}) == 2
     assert ex.last_error == f"Job 'boom' failed: {cause}"
     assert "hunter2" in caplog.text, "the worker log keeps the raw exception"
+    assert "Traceback (most recent call last)" in caplog.text
+    assert str(plugin / "jobs" / "boom.py") in caplog.text
 
 
 def test_every_site_that_sets_last_error_is_covered_here():
