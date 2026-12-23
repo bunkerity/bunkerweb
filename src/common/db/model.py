@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-from datetime import datetime
+from datetime import datetime, timezone
 from json import dumps, loads
 from typing import Any, ClassVar, List, Optional
 from sqlalchemy import (
@@ -20,8 +20,11 @@ from sqlalchemy import (
     UnicodeText,
     false,
     true,
+    type_coerce,
 )
 from sqlalchemy.dialects.mysql import MEDIUMTEXT
+from sqlalchemy.ext.compiler import compiles
+from sqlalchemy.sql.functions import FunctionElement
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, validates
 from sqlalchemy.schema import UniqueConstraint
 
@@ -75,6 +78,53 @@ UPSTREAM_METHODS = ("round_robin", "least_conn", "ip_hash")
 UPSTREAM_PROTOCOLS = ("http", "grpc", "stream")
 
 
+class _StoredInstant(FunctionElement):
+    """A `UTCDateTime` column as a SELECT reads it.
+
+    A PostgreSQL schema older than 1.6 keeps some of them as TIMESTAMP WITHOUT TIME ZONE, holding the wall time of the
+    server's zone. Every write and comparison already goes through that zone (the bound value is TIMESTAMP WITH TIME
+    ZONE), so the read casts it back the same way. A cast rather than `SET TIME ZONE`: rows written before the upgrade
+    keep their instant, and it holds behind a transaction pooler.
+    """
+
+    inherit_cache = True
+
+
+@compiles(_StoredInstant)
+def _read_as_is(element: _StoredInstant, compiler: Any, **kw: Any) -> str:
+    return compiler.process(element.clauses, **kw)
+
+
+@compiles(_StoredInstant, "postgresql")
+def _read_with_zone(element: _StoredInstant, compiler: Any, **kw: Any) -> str:
+    return f"CAST({compiler.process(element.clauses, **kw)} AS TIMESTAMP WITH TIME ZONE)"
+
+
+class UTCDateTime(TypeDecorator):
+    """A timestamp stored as its UTC instant, whatever the TZ of the component that writes it.
+
+    SQLite, MariaDB and MySQL keep no offset: their drivers store the wall time they are handed.
+    A naive value, written or read back, is UTC.
+    """
+
+    impl = DateTime(timezone=True)  # same column type as before: no schema change
+    cache_ok = True
+
+    def column_expression(self, column: Any) -> Any:
+        return type_coerce(_StoredInstant(column), self)
+
+    def process_bind_param(self, value: Any, dialect: Any) -> Any:
+        if not isinstance(value, datetime):
+            return value
+        return value.astimezone(timezone.utc) if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+    def process_result_value(self, value: Optional[datetime], dialect: Any) -> Optional[datetime]:
+        if value is None:
+            return None
+        # PostgreSQL answers in the server's zone: a date-only value (`pro_expire`) would show the day before west of UTC.
+        return value.astimezone(timezone.utc) if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+
 class Base(DeclarativeBase):
     """SQLAlchemy 2.0 declarative base.
 
@@ -97,7 +147,7 @@ class Plugins(Base):
     data: Mapped[Optional[bytes]] = mapped_column(LargeBinary(length=(2**32) - 1), default=None, nullable=True)
     checksum: Mapped[Optional[str]] = mapped_column(String(128), default=None, nullable=True)
     config_changed: Mapped[Optional[bool]] = mapped_column(Boolean, default=False, nullable=True, index=True)
-    last_config_change: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_config_change: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true(), nullable=False)
     # Optional display icon (1.7). Convention: "@file/<name>" -> allowlisted icon file the plugin
     # ships (core: auto-detected in its own dir, served off disk from CORE_PLUGINS_ROOT/<id>/<name>;
@@ -199,8 +249,8 @@ class Services(Base):
     id: Mapped[str] = mapped_column(String(256), primary_key=True)
     method: Mapped[str] = mapped_column(METHODS_ENUM, nullable=False)
     is_draft: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
-    creation_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    last_update: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    creation_date: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
+    last_update: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
 
     settings: Mapped[List["Services_settings"]] = relationship("Services_settings", back_populates="service", cascade="all")
     custom_configs: Mapped[List["Custom_configs"]] = relationship("Custom_configs", back_populates="service", cascade="all")
@@ -276,7 +326,7 @@ class Jobs_cache(Base):
     )
     file_name: Mapped[str] = mapped_column(String(256), nullable=False)
     data: Mapped[Optional[bytes]] = mapped_column(LargeBinary(length=(2**32) - 1), nullable=True)
-    last_update: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_update: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
     checksum: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
 
     job: Mapped["Jobs"] = relationship("Jobs", back_populates="cache")
@@ -289,8 +339,8 @@ class Jobs_runs(Base):
     id: Mapped[int] = mapped_column(Integer, Identity(start=1, increment=1), primary_key=True)
     job_name: Mapped[str] = mapped_column(String(128), ForeignKey("bw_jobs.name", onupdate="cascade", ondelete="cascade"), nullable=False, index=True)
     success: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True, default=False)
-    start_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    end_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    start_date: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
+    end_date: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
     # Why the failure happened, when it did. Without it the UI can only say "failed -- check Jobs",
     # because a run row otherwise carries no message at all and the reason lives only in the
     # worker's stdout. Nullable and free-form on purpose: a successful run has nothing to say, and
@@ -323,7 +373,7 @@ class Requests(Base):
     id: Mapped[int] = mapped_column(Integer, Identity(start=1, increment=1), primary_key=True)
     request_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     instance_hostname: Mapped[str] = mapped_column(String(256), nullable=False, default="", index=True)
-    date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    date: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, index=True)
     # "http", "tcp" or "udp". Defaulted rather than enumerated: a new L4 protocol must not need a
     # schema change on four engines, and rows written by an instance that predates this column
     # land as HTTP, which is what they were.
@@ -351,7 +401,7 @@ class Requests(Base):
     bytes_sent: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
     bytes_received: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
     session_time: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
 
 
 class Baseline(Base):
@@ -379,7 +429,7 @@ class Baseline(Base):
     id: Mapped[int] = mapped_column(Integer, Identity(start=1, increment=1), primary_key=True)
     request_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     instance_hostname: Mapped[str] = mapped_column(String(256), nullable=False, default="", index=True)
-    date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    date: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, index=True)
     server_name: Mapped[str] = mapped_column(String(256), nullable=False, default="", index=True)
     method: Mapped[str] = mapped_column(String(16), nullable=False, default="")
     # Templated in Lua (ids collapsed to <n>/<uuid>/<hex>) before it ever reaches here: a raw
@@ -401,7 +451,7 @@ class Baseline(Base):
     asn_number: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     ip_version: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     user_agent: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
 
 
 class Bans(Base):
@@ -441,10 +491,10 @@ class Bans(Base):
     reason: Mapped[str] = mapped_column(String(256), nullable=False, default="")
     reason_data: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     country: Mapped[str] = mapped_column(String(16), nullable=False, default="")
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
     created_by: Mapped[str] = mapped_column(String(256), nullable=False, default="")
-    expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
-    revoked_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    expires_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
+    revoked_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True, index=True)
     revoked_by: Mapped[Optional[str]] = mapped_column(String(256), nullable=True)
 
 
@@ -476,20 +526,20 @@ class Instances(Base):
     type: Mapped[str] = mapped_column(INSTANCE_TYPE_ENUM, nullable=False, default="static")
     status: Mapped[str] = mapped_column(INSTANCE_STATUS_ENUM, nullable=False, default="loading")
     method: Mapped[str] = mapped_column(METHODS_ENUM, nullable=False, default="manual")
-    creation_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    last_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    creation_date: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
+    last_seen: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
     # Per-instance control-plane→instance credential (opaque API token), encrypted at
     # rest with the shared AES-256-GCM keyring (certificate_utils); the hostname is the
     # AAD. Nullable: rows without one fall back to the global API_TOKEN when dialing.
     credential_ciphertext: Mapped[Optional[bytes]] = mapped_column(LargeBinary(length=(2**32) - 1), nullable=True)
     credential_nonce: Mapped[Optional[bytes]] = mapped_column(LargeBinary(12), nullable=True)
     credential_key_id: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
-    credential_updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    credential_updated_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
     # Set when an admin revokes the credential, cleared by the next successful redemption.
     # Sticky on purpose: the revocation NULLs the credential columns above, so without this the
     # row is indistinguishable from "never enrolled" and the dial falls back to the global
     # API_TOKEN the instance is supposed to have stopped accepting.
-    credential_revoked_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    credential_revoked_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
     # Per-instance TLS trust for control-plane dials: "off" keeps today's behavior
     # (unverified + silent HTTP fallback); "pinned" requires the presented leaf's
     # SHA-256 to equal tls_fingerprint and disables the HTTPS→HTTP downgrade.
@@ -506,7 +556,7 @@ class Instances(Base):
     enroll_code_state: Mapped[str] = mapped_column(String(16), nullable=False, default="none", server_default="none")
     # SHA-512 hex digest of the join code; the code itself is returned once and never stored.
     enroll_token_hash: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
-    enroll_token_expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    enroll_token_expires_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
     # Failed redemptions against the current code; the code is burned when it reaches the cap.
     enroll_failures: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
 
@@ -530,8 +580,8 @@ class Templates(Base):
     name: Mapped[str] = mapped_column(String(256), unique=True, nullable=False)
     plugin_id: Mapped[Optional[str]] = mapped_column(String(64), ForeignKey("bw_plugins.id", onupdate="cascade", ondelete="cascade"), nullable=True, index=True)
     method: Mapped[str] = mapped_column(METHODS_ENUM, nullable=False, default="manual")
-    creation_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    last_update: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    creation_date: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
+    last_update: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
 
     plugin: Mapped[Optional["Plugins"]] = relationship("Plugins", back_populates="templates")
     steps: Mapped[List["Template_steps"]] = relationship("Template_steps", back_populates="template", cascade="all")
@@ -597,8 +647,8 @@ class ResourceGroups(Base):
     description: Mapped[Optional[str]] = mapped_column(LargeText, nullable=True, default="")
     method: Mapped[str] = mapped_column(METHODS_ENUM, nullable=False, default="ui")
     plugin_id: Mapped[Optional[str]] = mapped_column(String(64), ForeignKey("bw_plugins.id", onupdate="cascade", ondelete="cascade"), nullable=True, index=True)
-    creation_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    last_update: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    creation_date: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
+    last_update: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
 
     plugin: Mapped[Optional["Plugins"]] = relationship("Plugins", back_populates="resource_groups")
     entries: Mapped[List["ResourceGroup_entries"]] = relationship("ResourceGroup_entries", back_populates="group", cascade="all")
@@ -653,8 +703,8 @@ class Resources(Base):
     type: Mapped[str] = mapped_column(String(64), nullable=False)
     name: Mapped[str] = mapped_column(String(256), nullable=False)
     description: Mapped[Optional[str]] = mapped_column(LargeText, nullable=True, default="")
-    creation_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    last_update: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    creation_date: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
+    last_update: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
 
     certificate: Mapped[Optional["Certificates"]] = relationship("Certificates", back_populates="resource", cascade="all, delete-orphan", uselist=False)
     redirect: Mapped[Optional["Redirects"]] = relationship("Redirects", back_populates="resource", cascade="all, delete-orphan", uselist=False)
@@ -687,14 +737,14 @@ class Certificates(Base):
     serial_number: Mapped[str] = mapped_column(String(128), nullable=False)
     fingerprint: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     key_type: Mapped[str] = mapped_column(String(64), nullable=False)
-    valid_from: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    valid_to: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    valid_from: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
+    valid_to: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, index=True)
     renewal_metadata: Mapped[str] = mapped_column(LargeText, nullable=False, default="{}")
-    last_renewal: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
-    next_renewal: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_renewal: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
+    next_renewal: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
     last_error: Mapped[Optional[str]] = mapped_column(LargeText, nullable=True, default="")
     revoked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
-    revoked_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    revoked_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
 
     resource: Mapped["Resources"] = relationship("Resources", back_populates="certificate")
 
@@ -791,7 +841,7 @@ class ResourceAttachments(Base):
     # most engines NULL never equals NULL, which would silently allow duplicate certificate
     # attachments on one service.
     match_path: Mapped[str] = mapped_column(String(256), nullable=False, default="", server_default="")
-    creation_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    creation_date: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
 
     resource: Mapped["Resources"] = relationship("Resources", back_populates="attachments")
     service: Mapped["Services"] = relationship("Services", back_populates="resource_attachments")
@@ -805,29 +855,29 @@ class Metadata(Base):
     is_initialized: Mapped[bool] = mapped_column(Boolean, nullable=False)
     is_pro: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     pro_license: Mapped[Optional[str]] = mapped_column(String(128), default="", nullable=True)
-    pro_expire: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    pro_expire: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
     pro_status: Mapped[str] = mapped_column(PRO_STATUS_ENUM, default="invalid", nullable=False)
     pro_services: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     non_draft_services: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     pro_overlapped: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    last_pro_check: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_pro_check: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
     first_config_saved: Mapped[bool] = mapped_column(Boolean, nullable=False)
     autoconf_loaded: Mapped[Optional[bool]] = mapped_column(Boolean, default=False, nullable=True)
     scheduler_first_start: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
     custom_configs_changed: Mapped[Optional[bool]] = mapped_column(Boolean, default=False, nullable=True)
-    last_custom_configs_change: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_custom_configs_change: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
     external_plugins_changed: Mapped[Optional[bool]] = mapped_column(Boolean, default=False, nullable=True)
-    last_external_plugins_change: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_external_plugins_change: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
     pro_plugins_changed: Mapped[Optional[bool]] = mapped_column(Boolean, default=False, nullable=True)
-    last_pro_plugins_change: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_pro_plugins_change: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
     instances_changed: Mapped[Optional[bool]] = mapped_column(Boolean, default=False, nullable=True)
-    last_instances_change: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_instances_change: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
     certificates_changed: Mapped[Optional[bool]] = mapped_column(Boolean, default=False, nullable=True)
-    last_certificates_change: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_certificates_change: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
     # One-shot marker for `cleanup_template_polluted_global_values`: NULL means the sweep has
     # never completed a pass, a timestamp means it has and must not run again. A datetime rather
     # than a boolean — same single column, no server_default, and it answers "when" for support.
-    template_values_cleaned_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    template_values_cleaned_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
     reload_ui_plugins: Mapped[Optional[bool]] = mapped_column(Boolean, default=False, nullable=True)
     force_pro_update: Mapped[Optional[bool]] = mapped_column(Boolean, default=False, nullable=True)
     failover: Mapped[Optional[bool]] = mapped_column(Boolean, default=None, nullable=True)
@@ -896,8 +946,8 @@ class Users(Base):
     # and a per-process counter lets the same code be replayed on a neighbour.
     totp_last_counter: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
 
-    creation_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    update_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    creation_date: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
+    update_date: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
 
     roles: Mapped[List["RolesUsers"]] = relationship("RolesUsers", back_populates="user", cascade="all")
     recovery_codes: Mapped[List["UserRecoveryCodes"]] = relationship("UserRecoveryCodes", back_populates="user", cascade="all")
@@ -919,7 +969,7 @@ class Roles(Base):
 
     name: Mapped[str] = mapped_column(String(64), primary_key=True)
     description: Mapped[str] = mapped_column(String(256), nullable=False)
-    update_datetime: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    update_datetime: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
 
     users: Mapped[List["RolesUsers"]] = relationship("RolesUsers", back_populates="role", cascade="all")
     permissions: Mapped[List["RolesPermissions"]] = relationship("RolesPermissions", back_populates="role", cascade="all")
@@ -970,8 +1020,8 @@ class UserWebauthnCredentials(Base):
     device_type: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)  # single_device / multi_device
     backed_up: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     name: Mapped[str] = mapped_column(String(256), nullable=False)
-    creation_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    last_used: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    creation_date: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
+    last_used: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
 
     user: Mapped["Users"] = relationship("Users", back_populates="webauthn_credentials")
 
@@ -1003,8 +1053,8 @@ class UserSessions(Base):
     user_name: Mapped[str] = mapped_column(String(256), ForeignKey("bw_ui_users.username", onupdate="cascade", ondelete="cascade"), nullable=False, index=True)
     ip: Mapped[str] = mapped_column(String(39), nullable=False)
     user_agent: Mapped[Optional[str]] = mapped_column(Text, nullable=True, default="")
-    creation_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    last_activity: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    creation_date: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
+    last_activity: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
 
     user: Mapped["Users"] = relationship("Users", back_populates="sessions")
 
@@ -1018,7 +1068,7 @@ class UserLoginFailures(Base):
     # No foreign key on purpose: a failed login for an unknown username is counted too, so a lock never tells whether the user exists
     username: Mapped[str] = mapped_column(String(256), nullable=False, index=True)
     ip: Mapped[str] = mapped_column(String(45), nullable=False, index=True)
-    failure_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    failure_date: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, index=True)
 
 
 class UserPreferences(Base):
@@ -1153,8 +1203,8 @@ class API_users(Base):
     password: Mapped[str] = mapped_column(String(60), nullable=False)
     method: Mapped[str] = mapped_column(METHODS_ENUM, nullable=False, default="manual")
     admin: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    creation_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    update_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    creation_date: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
+    update_date: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
 
     permissions: Mapped[List["API_permissions"]] = relationship("API_permissions", back_populates="user", cascade="all, delete-orphan")
 
@@ -1168,7 +1218,7 @@ class API_permissions(Base):
     resource_id: Mapped[Optional[str]] = mapped_column(String(256), nullable=True)
     permission: Mapped[str] = mapped_column(String(512), nullable=False)
     granted: Mapped[bool] = mapped_column(Boolean, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
 
     user: Mapped["API_users"] = relationship("API_users", back_populates="permissions")

@@ -56,7 +56,7 @@ def test_columns_types_nullability_and_indexes_match_dev():
     def shape(table):
         columns = {
             column.name: (
-                type(column.type).__name__,
+                type(getattr(column.type, "impl_instance", column.type)).__name__,  # `UTCDateTime` is a DateTime column
                 getattr(column.type, "length", None),
                 getattr(column.type, "timezone", None),
                 column.nullable,

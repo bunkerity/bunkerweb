@@ -15,8 +15,8 @@ read time, so no request-hot-path change is needed here.
 
 from datetime import datetime
 
-from model import Base  # type: ignore  # shared SQLAlchemy declarative base
-from sqlalchemy import DateTime, Identity, Index, Integer, String
+from model import Base, UTCDateTime  # type: ignore  # shared SQLAlchemy declarative base
+from sqlalchemy import Identity, Index, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.schema import UniqueConstraint
 
@@ -31,11 +31,11 @@ class BunkernetStats(Base):
     )
 
     id: Mapped[int] = mapped_column(Integer, Identity(start=1, increment=1), primary_key=True)
-    bucket: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    bucket: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, index=True)
     # "" = deployment-level metric (shared blocklist / single BunkerNet identity);
     # a hostname = per-instance metric (e.g. connectivity).
     instance_hostname: Mapped[str] = mapped_column(String(256), nullable=False, default="", index=True)
     # reports_sent | reports_pending | blocklist_size | registered | connected
     metric: Mapped[str] = mapped_column(String(32), nullable=False)
     value: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)

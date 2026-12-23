@@ -28,7 +28,7 @@ def _floor_hour(value: Optional[datetime] = None) -> datetime:
     value = value or datetime.now().astimezone()
     if value.tzinfo is None:
         value = value.replace(tzinfo=timezone.utc)
-    return value.replace(minute=0, second=0, microsecond=0)
+    return value.astimezone(timezone.utc).replace(minute=0, second=0, microsecond=0)
 
 
 class DatabaseBunkernetMixin(DatabaseMixinBase):
