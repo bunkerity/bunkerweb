@@ -377,3 +377,45 @@ def test_the_recheck_worker_marks_autoconf_loaded_after_it_applies():
     controller.apply_config.assert_called_once_with(force=True)
     controller._logger.error.assert_not_called()
     assert controller._loaded is True
+
+
+@pytest.mark.parametrize("failing", ["_update_settings", "get_services", "apply_config"])
+def test_an_event_lost_to_an_api_restart_is_applied_by_the_recheck_worker(failing):
+    controller = _controller()
+    answers = [RuntimeError("503 from the API"), True if failing == "apply_config" else None]
+    setattr(controller, failing, Mock(side_effect=answers if failing != "get_services" else [answers[0], []]))
+
+    _run(controller, [{"Type": "container"}])
+    assert getattr(controller, failing).call_count == 1, "the loop itself must not spin on a failing API"
+
+    _recheck_once(controller)
+
+    assert controller.apply_config.call_args_list[-1].kwargs == {"force": False}
+    controller._set_autoconf_loaded.assert_called_once_with()
+
+    controller.apply_config.reset_mock()
+    _recheck_once(controller)
+    controller.apply_config.assert_not_called()
+
+
+def test_a_refused_apply_is_retried_by_the_recheck_worker():
+    controller = _controller()
+    controller.apply_config = Mock(side_effect=[False, True])
+    _run(controller, [{"Type": "container"}])
+
+    _recheck_once(controller)
+
+    assert controller.apply_config.call_count == 2
+    controller._set_autoconf_loaded.assert_called_once_with()
+
+
+def test_a_retry_that_reads_what_is_already_applied_writes_nothing():
+    controller = _controller()
+    controller._update_settings = Mock(side_effect=[RuntimeError("503 from the API"), None])
+    _run(controller, [{"Type": "container"}])
+    controller.update_needed.return_value = False
+
+    _recheck_once(controller)
+
+    controller.update_needed.assert_called_once()
+    controller.apply_config.assert_not_called()

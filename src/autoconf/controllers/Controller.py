@@ -53,6 +53,9 @@ class HoldTimeLock:
 
 
 class Controller(Config):
+    # A Docker or Swarm event that could not be read or written: no other event reports it, the settings recheck worker does it.
+    _retry_event = False
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._reverse_proxy_suffix_start = 1
@@ -256,7 +259,8 @@ class Controller(Config):
                     if self.have_to_wait():
                         continue
                     self._update_settings()
-                    if not self.settings_changed() and not self.has_pending_work():
+                    forced = self.settings_changed() or self.has_pending_work()
+                    if not forced and not self._retry_event:
                         continue
 
                     self._logger.info(
@@ -275,7 +279,12 @@ class Controller(Config):
                     if self.have_to_wait():
                         continue
 
-                    if self.apply_config(force=True):
+                    if not forced and not self.update_needed(self._instances, self._services, self._configs, self._extra_config):
+                        self._retry_event = False
+                        continue
+
+                    if self.apply_config(force=forced):
+                        self._retry_event = False
                         self._set_autoconf_loaded()
                         self._logger.info("Successfully re-applied autoconf configuration after settings change 🚀")
                     else:
@@ -351,6 +360,7 @@ class Controller(Config):
                                     if locked:
                                         lock.release()
                                         locked = False
+                                    self._retry_event = False
                                     applied = True
                                     continue
 
@@ -361,13 +371,15 @@ class Controller(Config):
                                     continue
 
                                 self._logger.info(f"Batched {label} event(s), deploying configuration...")
-                                if not self.apply_config():
+                                self._retry_event = not self.apply_config()
+                                if self._retry_event:
                                     self._logger.error("Error while deploying new configuration")
                                 else:
                                     self._logger.info("Successfully deployed new configuration 🚀")
                                     self._set_autoconf_loaded()
                                 applied = True
                     except BaseException:
+                        self._retry_event = True
                         self._logger.error(f"Exception while processing {label} event{error_suffix} :\n{format_exc()}")
                     finally:
                         if applied and not listening_logged:
