@@ -440,6 +440,7 @@
 - [BUGFIX] `worker`: the files of a job that ends while another reload is running for more than 5 minutes are now sent to the instances. The reload request expired before it was read, and the files stayed on the worker until a later push.
 - [BUGFIX] `worker`: a cache archive that cannot be extracted no longer empties its folder on the worker: the previous files are kept. The CRS plugins and their list change together or not at all.
 - [BUGFIX] `worker`: a plugin or cache file that the worker could not write is named on the job run and the change stays pending, instead of being reported as applied.
+- [BUGFIX] `worker`: when the instances cannot be read from the database, or all of them are down, the worker no longer sends to the names in `BUNKERWEB_INSTANCES` without their port, credential and TLS pin. The push stays owed.
 - [BUGFIX] `scheduler`: a configuration render no longer truncates `variables.env` mid-write, so an instance cannot read a half-written file.
 - [BUGFIX] `api`: a failed plugin or export download carries the reason the API states, instead of the bare status with the body thrown away.
 - [BUGFIX] `installer`: a Docker upgrade is verified by image identity, health and stability, and .env is read last-wins as Compose reads it.

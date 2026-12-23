@@ -52,6 +52,31 @@ def test_when_no_row_is_usable_the_environment_fallback_is_not_used(monkeypatch)
     assert TASKS._get_apis(Mock()) is None
 
 
+def test_a_failed_read_of_the_rows_is_not_an_empty_fleet(monkeypatch):
+    db = Mock()
+    db.get_instances.side_effect = RuntimeError("database is gone")
+    monkeypatch.setattr(TASKS, "get_worker_db", lambda: db)
+    monkeypatch.setenv("BUNKERWEB_INSTANCES", "bw-1")
+    logger = Mock()
+
+    assert TASKS._get_apis(logger) is None
+    assert any("database is gone" in str(call) for call in logger.error.call_args_list)
+
+
+def test_with_every_row_down_the_environment_is_not_dialled(monkeypatch):
+    _db(monkeypatch, [{**_row("bw-1"), "status": "down"}])
+    monkeypatch.setenv("BUNKERWEB_INSTANCES", "bw-1")
+
+    assert TASKS._get_apis(Mock()) is None
+
+
+def test_with_no_row_at_all_the_environment_is_the_fleet(monkeypatch):
+    _db(monkeypatch, [])
+    monkeypatch.setenv("BUNKERWEB_INSTANCES", "bw-1")
+
+    assert [api.endpoint for api in TASKS._get_apis(Mock()).apis] == ["http://bw-1:5000/"]
+
+
 def _round(tmp_path, monkeypatch, *, unusable, redis, during_send=None):
     instance = _instance("bw-1")
     push = Push(tmp_path, monkeypatch, [instance])

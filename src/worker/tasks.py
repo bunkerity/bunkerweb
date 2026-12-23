@@ -63,18 +63,21 @@ def _get_apis(logger=None):
     from ApiCaller import ApiCaller  # type: ignore
 
     # Primary source: registered instances in the DB (filters out hosts marked
-    # "down"). Falls back to BUNKERWEB_INSTANCES env for the standalone /
-    # diagnostic mode documented in src/worker/CLAUDE.md.
+    # "down"). Falls back to BUNKERWEB_INSTANCES env only without a database handle, or when
+    # the table holds no row at all (the standalone / diagnostic mode).
     db = get_worker_db()
     token = _api_token(db, logger)
     if db is not None:
         try:
-            db_instances = [inst for inst in db.get_instances(with_credential=True) if inst.get("status") != "down"]
-        except Exception:
-            db_instances = []
-        if db_instances:
+            rows = db.get_instances(with_credential=True)
+        except Exception as exc:
+            # A failed read is not an empty fleet: None leaves the push owed.
+            if logger is not None:
+                logger.error(f"Could not read the instances from the database, sending nothing: {exc}")
+            return None
+        if rows:
             # A row with an unusable API port (logged) is kept apart: the others are served and the round does not count the push as delivered (`bw_unusable`).
-            pairs = [(inst, API.try_from_instance(inst, token=token, logger=logger)) for inst in db_instances]
+            pairs = [(inst, API.try_from_instance(inst, token=token, logger=logger)) for inst in rows if inst.get("status") != "down"]
             usable = [(inst, api) for inst, api in pairs if api is not None]
             if not usable:
                 # Never the environment fallback: the rows are the fleet, and a bare name would be dialled without its port, credential or pin.
@@ -723,7 +726,7 @@ def _copy_cache_for_recovery(capture: Optional[Capture], logger):
 
 def _round_destinations(apis, owner: Optional[Owner] = None, logger=None) -> list:
     """The `(instance row, api)` pairs the round sends to: whatever the list is built from (Rule B). The rows of the database list when the caller carries them, else a row made of the hostname of each
-    api (the `BUNKERWEB_INSTANCES` fallback, which can name a host registered earlier, in a database outage). A destination is armed (`_begin_round`) but only a target (`_recovery_targets`: identity
+    api (the `BUNKERWEB_INSTANCES` fallback, which can name a host whose record was kept after its row was deleted). A destination is armed (`_begin_round`) but only a target (`_recovery_targets`: identity
     validated) is ever promoted or put back, so a fallback host is left pending after a confirmed reload."""
     rows = getattr(apis, "bw_instances", None)
     if isinstance(rows, list):
@@ -2070,12 +2073,9 @@ def execute_job(self, job_data: dict) -> dict:
         #
         # "Nobody to ship it to" and "the resolution itself broke" are different operator problems,
         # so they do not get the same words. Note how narrow the second one is: a database that
-        # *refuses* never reaches it -- `_get_apis` swallows that inside its own try, falls through
-        # to BUNKERWEB_INSTANCES and returns None, so a refusing DB is still reported as an empty
-        # fleet (deliberate: from here the two are indistinguishable, and the operator's next step
-        # is the same). `resolution_failed` means `_get_apis` itself raised: a failed
-        # `from API import API`, an
-        # `ApiCaller()` that will not construct.
+        # *refuses* never reaches it -- `_get_apis` logs it and returns None itself, so it is still
+        # reported as no reachable instance. `resolution_failed` means `_get_apis` raised: a failed
+        # `from API import API`, or an `ApiCaller()` that will not construct.
         said, recorded = (
             ("the BunkerWeb instances could not be resolved", "could not resolve any reachable instance")
             if resolution_failed

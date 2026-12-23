@@ -261,10 +261,9 @@ class TestTheApisAreResolvedAfterTheJob:
         import or a malformed instance row leaves nothing to look for in a fleet that may be
         perfectly healthy.
 
-        Deliberately narrow: a database that *refuses* is swallowed inside `_get_apis` (its own
-        `except Exception: db_instances = []`), falls through to `BUNKERWEB_INSTANCES` and returns
-        None, so it still reads as an empty fleet. Only a raise that escapes `_get_apis` gets this
-        wording.
+        Deliberately narrow: a database that *refuses* is logged inside `_get_apis`, which returns
+        None, so it still reads as no reachable instance. Only a raise that escapes `_get_apis` gets
+        this wording.
         """
         monkeypatch.setattr(TASKS, "_get_apis", Mock(side_effect=RuntimeError("db is gone")))
         monkeypatch.setattr(TASKS, "_request_reload_debounced", Mock())
