@@ -91,15 +91,29 @@
             </thead>
             <tbody>
                 {% for service in services %}
+                    {% set aliases = service_aliases.get(service['id'], []) %}
                     <tr>
                         <td></td>
                         <td></td>
-                        <td>
-                            <a href="{{ url_for("services") }}/{{ service['id'] }}"
-                               class="d-flex align-items-center"
-                               data-bs-toggle="tooltip"
-                               data-bs-placement="bottom"
-                               data-bs-original-title="{% if is_readonly %}View{% else %}Edit{% endif %} service {{ service['id'] }}"><i class="bx bx-{% if is_readonly %}show{% else %}edit{% endif %} bx-xs"></i>&nbsp;{{ service["id"] }}</a>
+                        {# DataTables reads data-search from the first row to decide for the column, so every row sets it #}
+                        <td data-search="{{ ([service['id']] + aliases)|join(' ') }}">
+                            <div class="d-flex align-items-center">
+                                <a href="{{ url_for("services") }}/{{ service['id'] }}"
+                                   class="d-flex align-items-center"
+                                   data-bs-toggle="tooltip"
+                                   data-bs-placement="bottom"
+                                   data-bs-original-title="{% if is_readonly %}View{% else %}Edit{% endif %} service {{ service['id'] }}"><i class="bx bx-{% if is_readonly %}show{% else %}edit{% endif %} bx-xs"></i>&nbsp;{{ service["id"] }}</a>
+                                {% if aliases %}
+                                    <span class="service-aliases badge rounded-pill bg-label-secondary ms-2"
+                                          role="img"
+                                          tabindex="0"
+                                          aria-label="{{ aliases|join(', ') }}"
+                                          data-count="{{ aliases|length }}"
+                                          data-bs-toggle="tooltip"
+                                          data-bs-placement="bottom"
+                                          data-bs-original-title="{{ aliases|join(', ') }}"></span>
+                                {% endif %}
+                            </div>
                         </td>
                         <td>
                             {% if service['is_draft'] %}

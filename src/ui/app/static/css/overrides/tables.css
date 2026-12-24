@@ -55,6 +55,16 @@ div.dtsp-panesContainer {
   width: 100%;
 }
 
+/* The count is drawn here and not in the cell text, so the copy, CSV and Excel exports keep the bare
+   service name. Bootstrap hides an empty badge. */
+.badge.service-aliases {
+  display: inline-block;
+}
+
+.service-aliases::after {
+  content: "+" attr(data-count);
+}
+
 table.dataTable input.dt-select-checkbox {
   width: 14px;
   height: 14px;

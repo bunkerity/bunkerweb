@@ -58,6 +58,21 @@ def _first_service_id(value: object) -> str:
     return next(iter(str(value or "").split()), "")
 
 
+def _service_aliases(service_ids: List[str]) -> Dict[str, List[str]]:
+    """The other server names of each service that has some, in ``SERVER_NAME`` order. The service ID is not repeated."""
+    config = DB.get_config(with_drafts=True, filtered_settings=("SERVER_NAME",))
+    aliases = {}
+    for service_id in service_ids:
+        names = config.get(f"{service_id}_SERVER_NAME")
+        # Outside multisite there is no per-service key: the global list names the only service.
+        if names is None and len(service_ids) == 1:
+            names = config.get("SERVER_NAME")
+        others = [name for name in dict.fromkeys(str(names or "").split()) if name != service_id]
+        if others:
+            aliases[service_id] = others
+    return aliases
+
+
 def _settings_catalog() -> dict:
     settings = BW_CONFIG.get_plugins_settings()
     return settings if isinstance(settings, dict) else {}
@@ -139,9 +154,11 @@ def parse_services_export(content: str) -> Tuple[Dict[str, Dict[str, str]], List
 @login_required
 def services_page():
     services_with_configs = sorted({config["service_id"] for config in DB.get_custom_configs(with_drafts=True, with_data=False) if config.get("service_id")})
+    db_services = DB.get_services(with_drafts=True)
     return render_template(
         "services.html",
-        services=DB.get_services(with_drafts=True),
+        services=db_services,
+        service_aliases=_service_aliases([service["id"] for service in db_services]),
         templates=DB.get_templates(),
         services_with_configs=services_with_configs,
     )
