@@ -21,7 +21,7 @@ This directory contains translation files for the BunkerWeb UI. Below is a summa
 | ru.json | AI (Google:Gemini-2.5-pro)    | AI (Google:Gemini-3-pro) |
 | tl.json | Manual (@Cleverguns)          | Manual (@Cleverguns)     |
 | tr.json | Manual (@wiseweb-works)       | Manual (@wiseweb-works)  |
-| tw.json | AI (Google:Gemini-2.5-pro)    | AI (Google:Gemini-3-pro) |
+| tw.json | AI (Google:Gemini-2.5-pro)    | AI (Meta:Muse Spark)    |
 | ur.json | AI (Google:Gemini-2.5-pro)    | AI (Google:Gemini-3-pro) |
 | zh.json | AI (Google:Gemini-2.5-pro)    | AI (Google:Gemini-3-pro) |
 
