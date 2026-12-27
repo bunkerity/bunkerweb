@@ -1728,8 +1728,8 @@
     "auto_lets_encrypt": "Se deve solicitar automaticamente um certificado Let's Encrypt.",
     "button": {
       "ban_ip": "Bloquear este endereço IP",
-      "convert_config_to_draft": "Convert Config {{name}} to Draft",
-      "convert_config_to_online": "Convert Config {{name}} to Online",
+      "convert_config_to_draft": "Converter a configuração {{name}} em rascunho",
+      "convert_config_to_online": "Colocar a configuração {{name}} online",
       "convert_service_to_draft": "Converter Serviço {{name}} para Rascunho",
       "convert_service_to_online": "Converter Serviço {{name}} para Online",
       "crowdsec_unban_unavailable": "As credenciais de gerenciamento do CrowdSec estão ausentes ou a instância de origem não está disponível",
