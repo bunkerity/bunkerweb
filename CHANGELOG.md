@@ -77,6 +77,7 @@
 - [BUGFIX] `letsencrypt`: renewals of certificates issued with an older Python path use the scheduler's Python again.
 - [BUGFIX] `limit`: `USE_LIMIT_REQ=no` is honoured when `USE_LIMIT_REQ_GLOBAL` is on.
 - [BUGFIX] `metrics`: the stored User-Agent is cut at 512 bytes, like the URL.
+- [BUGFIX] `modsecurity`: a reload uses less memory.
 - [BUGFIX] `modsecurity`: configuration checks and reloads run faster on Alpine with per-service CRS. (Fixes #4086)
 - [BUGFIX] `modsecurity`: your anomaly thresholds and detection paranoia level now win over the `low`, `medium` and `high` templates, including existing custom configs.
 - [BUGFIX] `modsecurity`: template rule IDs 900110 and 900001 became 9803000 to 9803003 (`medium` has none left). Update any `SecRuleRemoveById`.
