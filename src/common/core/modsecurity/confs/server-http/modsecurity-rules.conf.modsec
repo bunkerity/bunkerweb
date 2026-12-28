@@ -210,8 +210,9 @@ include /etc/nginx/{{ service_id }}/modsec-crs/*.conf
 
 # Auto update allowed methods (Generated from ALLOWED_METHODS)
 # CRS 4.31+ compares whole |METHOD| entries, CRS 3 a space-separated list
+# Own ID instead of the CRS setup ID 900200: a user's SecRuleRemoveById 900200 must not remove BunkerWeb's list
 SecAction \
- "id:900200,\
+ "id:9800400,\
   phase:1,\
   nolog,\
   pass,\

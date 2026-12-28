@@ -2,7 +2,7 @@
 
 BunkerWeb owns 9,800,000-9,899,999 (CRS plugin range). OSS core uses one 1,000-ID block per component:
 modsecurity 9,800,000, antibot 9,801,000, ui 9,802,000, api template 9,803,000. The CRS setup overrides
-(900001, 900110, 900200, 900230, 900990) are the sanctioned crs-setup pattern and keep their IDs.
+(900001, 900110, 900230, 900990) are the sanctioned crs-setup pattern and keep their IDs.
 1-99,999 is local-use only and 1,000,000-8,999,999 belongs to other vendors, so nothing shipped may sit there.
 
 The per-service UI and API exclusions declare ``phase:1`` explicitly, like their global-mode twins. libmodsecurity v3
@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 CORE = Path(__file__).resolve().parents[3] / "src" / "common" / "core"
-CRS_SETUP_IDS = {900001, 900110, 900200, 900230, 900990}
+CRS_SETUP_IDS = {900001, 900110, 900230, 900990}
 BLOCKS = {
     "modsecurity": 9800000,
     "antibot": 9801000,

@@ -1720,7 +1720,7 @@ BLACKLIST_RDNS=
 
 ### ModSecurity 规则 ID {#modsecurity-rule-ids}
 
-每条 ModSecurity 规则都有一个数字 ID，ModSecurity 不会加载两条 ID 相同的规则：重新加载会以 `Rule id: N is duplicated` 中止。BunkerWeb、OWASP 核心规则集（CRS）、CRS 插件和您自己的规则共用同一个 ID 空间，因此每个所有者都有一个保留范围。
+每条 ModSecurity 规则都有一个数字 ID，ModSecurity 不会加载两条 ID 相同的 `SecRule`：重新加载会以 `Rule id: N is duplicated` 中止。它不检查 `SecAction` 的 ID。BunkerWeb、OWASP 核心规则集（CRS）、CRS 插件和您自己的规则共用同一个 ID 空间，因此每个所有者都有一个保留范围。
 
 **其他方保留的范围**
 
@@ -1766,7 +1766,7 @@ BunkerWeb 在 CRS 插件范围的 9,800,000-9,899,999 部分发布自己的规�
 - 为您自己的规则使用 1 到 99,999 之间的 ID，且不与您其他自定义配置中的 ID 重复。BunkerWeb 在此范围内不发布任何规则。
 - 将运行时排除项（`ctl:ruleRemoveById`、`ctl:ruleRemoveByTag`、`ctl:ruleRemoveTargetById` 等）写入 `modsec-crs` 类型的自定义配置（在 CRS 之前加载），并使用 `phase:1,pass,t:none,nolog`。运行时排除项必须不晚于它所针对的规则执行。
 - 将启动时排除项（`SecRuleRemoveById`、`SecRuleRemoveByTag`、`SecRuleUpdateTargetById` 和 `SecRuleUpdateTargetByTag`）写入 `modsec` 类型的自定义配置（在 CRS 之后加载）。
-- 不要重新定义 BunkerWeb 已经设置的 CRS 设置规则：`900200`（允许的方法，来自 `ALLOWED_METHODS` 设置）和 `900230`（允许的 HTTP 版本，在 CRS 版本 3 上启用 HTTP/3 时设置）。使用相同 ID 的第二条规则会使重新加载以 `Rule id: N is duplicated` 中止。
+- 不要重复设置 BunkerWeb 已经设置的内容：允许的方法（规则 `9800400`，请使用 `ALLOWED_METHODS`），以及在 CRS 版本 3 上启用 HTTP/3 时允许的 HTTP 版本（规则 `900230`）。两者都是 `SecAction`，因此使用相同 ID 的第二条规则不会报错，并且 BunkerWeb 的值优先于您在 `modsec-crs` 中设置的值。
 
 **1.6.18 中更改的 ID**
 

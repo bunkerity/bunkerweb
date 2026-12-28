@@ -1721,7 +1721,7 @@ Some integrations provide more convenient ways to apply configurations, such as 
 
 ### ModSecurity rule IDs {#modsecurity-rule-ids}
 
-Every ModSecurity rule has a numeric ID, and ModSecurity refuses to load two rules with the same ID: the reload stops with `Rule id: N is duplicated`. BunkerWeb, the OWASP Core Rule Set (CRS), the CRS plugins and your own rules share one ID space, so each owner has a reserved range.
+Every ModSecurity rule has a numeric ID, and ModSecurity refuses to load two `SecRule` directives with the same ID: the reload stops with `Rule id: N is duplicated`. It does not check the ID of a `SecAction`. BunkerWeb, the OWASP Core Rule Set (CRS), the CRS plugins and your own rules share one ID space, so each owner has a reserved range.
 
 **Ranges reserved by others**
 
@@ -1767,7 +1767,7 @@ The [bunkerweb-templates](https://github.com/bunkerity/bunkerweb-templates) proj
 - Give your own rules an ID from 1 to 99,999 that no other custom configuration of yours uses. BunkerWeb ships no rule in that range.
 - Write runtime exclusions (`ctl:ruleRemoveById`, `ctl:ruleRemoveByTag`, `ctl:ruleRemoveTargetById` and the like) in a `modsec-crs` custom configuration, which is loaded before the CRS, with `phase:1,pass,t:none,nolog`. A runtime exclusion must run no later than the rule it targets.
 - Write startup exclusions (`SecRuleRemoveById`, `SecRuleRemoveByTag`, `SecRuleUpdateTargetById` and `SecRuleUpdateTargetByTag`) in a `modsec` custom configuration, which is loaded after the CRS.
-- Do not redefine a CRS setup rule that BunkerWeb already sets: `900200` (allowed methods, from the `ALLOWED_METHODS` setting) and `900230` (allowed HTTP versions, set with HTTP/3 on CRS version 3). A second rule with the same ID stops the reload with `Rule id: N is duplicated`.
+- Do not set again what BunkerWeb already sets: the allowed methods (rule `9800400`, use `ALLOWED_METHODS`) and, with HTTP/3 on CRS version 3, the allowed HTTP versions (rule `900230`). Both are `SecAction`, so a second rule with the same ID raises no error, and BunkerWeb's value wins over your `modsec-crs` one.
 
 **IDs changed in 1.6.18**
 
