@@ -2,7 +2,7 @@
 from copy import deepcopy
 from itertools import chain
 from re import DOTALL, error as RegexError, escape, search
-from typing import Any, Dict, Iterable, List, Optional, Set, Tuple, Union
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Set, Tuple, Union
 
 from model import Global_values, Services, Services_settings, Settings, Template_settings  # type: ignore
 
@@ -17,7 +17,7 @@ from ports import port_list_setting  # type: ignore
 
 from sqlalchemy import join, select
 from sqlalchemy.exc import OperationalError, ProgrammingError
-from sqlalchemy.orm import scoped_session
+from sqlalchemy.orm import scoped_session, selectinload
 
 from .common import DatabaseMixinBase, canonicalize_setting_value, retry_on_transient_db_errors
 
@@ -27,6 +27,11 @@ class InheritedValue(str):
 
     def __reduce__(self):  # copies and pickles as a plain string
         return str, (str(self),)
+
+
+def may_collate_to(name: str, known: Mapping[str, Any]) -> bool:
+    """MariaDB and MySQL compare ids without case, accents or trailing spaces: a name a once-read map misses can still match there."""
+    return not name.isascii() or name.rstrip().upper() in known
 
 
 class DatabaseConfigReadMixin(DatabaseMixinBase):
@@ -40,8 +45,22 @@ class DatabaseConfigReadMixin(DatabaseMixinBase):
         multisite: bool = False,
         session: Optional[scoped_session] = None,
         extra_services: Optional[List[str]] = None,
+        settings_cache: Optional[Dict[str, Settings]] = None,
     ) -> Tuple[bool, str]:
-        """Check if the setting exists in the database, if it's valid and if the value is valid"""
+        """Check if the setting exists in the database, if it's valid and if the value is valid
+
+        A caller validating many keys in one transaction passes the same empty ``settings_cache`` dict to every call: the first
+        one fills it with every setting and its options. Never keep it beyond that transaction.
+        """
+
+        def find_setting(session: scoped_session, name: str) -> Optional[Settings]:
+            if settings_cache is not None:
+                if not settings_cache:
+                    query = select(Settings).options(selectinload(Settings.selects), selectinload(Settings.multiselects))
+                    settings_cache.update((row.id, row) for row in session.scalars(query))
+                if name in settings_cache or not may_collate_to(name, settings_cache):
+                    return settings_cache.get(name)
+            return session.scalars(select(Settings).filter_by(id=name).limit(1)).first()
 
         def check_setting(session: scoped_session, setting: str, value: Optional[str], multisite: bool = False) -> Tuple[bool, str]:
             try:
@@ -50,18 +69,18 @@ class DatabaseConfigReadMixin(DatabaseMixinBase):
                     setting = setting.rsplit("_", 1)[0]
                     multiple = True
 
-                db_setting = session.scalars(select(Settings).filter_by(id=setting).limit(1)).first()
+                db_setting = find_setting(session, setting)
 
                 if not db_setting:
                     for service in extra_services or []:
                         if setting.startswith(f"{service}_"):
-                            db_setting = session.scalars(select(Settings).filter_by(id=setting.replace(f"{service}_", "")).limit(1)).first()
+                            db_setting = find_setting(session, setting.replace(f"{service}_", ""))
                             break
 
                     if not db_setting:
                         for service in session.execute(select(Services.id)):
                             if setting.startswith(f"{service.id}_"):
-                                db_setting = session.scalars(select(Settings).filter_by(id=setting.replace(f"{service.id}_", "")).limit(1)).first()
+                                db_setting = find_setting(session, setting.replace(f"{service.id}_", ""))
                                 multisite = True
                                 break
 
@@ -774,6 +793,7 @@ class DatabaseConfigReadMixin(DatabaseMixinBase):
         services = []
         config = self.get_config(methods=methods, with_drafts=with_drafts)
         service_names = config["SERVER_NAME"]["value"].split() if methods else config["SERVER_NAME"].split()
+        prefixes = tuple(f"{s}_" for s in service_names)
         for service in service_names:
             service_settings = []
             tmp_config = config.copy()
@@ -783,7 +803,7 @@ class DatabaseConfigReadMixin(DatabaseMixinBase):
                     setting = key.replace(f"{service}_", "")
                     service_settings.append(setting)
                     tmp_config[setting] = tmp_config.pop(key)
-                elif any(key.startswith(f"{s}_") for s in service_names):
+                elif key.startswith(prefixes):
                     tmp_config.pop(key)
                 elif key not in service_settings:
                     tmp_config[key] = (

@@ -7,7 +7,7 @@ from datetime import datetime
 from itertools import chain
 from functools import wraps
 from hashlib import sha256
-from typing import Any, Dict, List, Optional, Set, Tuple, Union
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple, Union
 
 from model import (  # type: ignore
     Custom_configs,
@@ -53,7 +53,7 @@ from .common import (
     transaction_lost,
 )
 from .services import SERVICE_LOCK_ERROR
-from .config_read import InheritedValue
+from .config_read import InheritedValue, may_collate_to
 from .locations import (
     TransactionLocationConfig,
     location_settings_changed,
@@ -103,6 +103,8 @@ class _SaveConfigContext:
     # Set once the one statement that locks the services of the save has run: a row the save needs after that is a divergence
     # from the dry run, never locked late (see ``_UncoveredServiceLock``).
     services_lock_closed: bool = False
+    # setting id -> plugin id, read on first use (see ``_sc_plugin_id``).
+    plugin_ids: Optional[Dict[str, str]] = None
     # Set by the rename, draft and hard-delete steps; the flag row is written once, after the last Services row is locked.
     custom_configs_changed: bool = False
     # The fleet's members of each port list, ``{group: {key: value}}``, read once per pass by ``_sc_collect_multisite_data``
@@ -826,6 +828,8 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
             # actually stored still closes the PUT /global_settings/config bypass, and costs one
             # config read instead of one validation round trip per key.
             known_templates: Optional[Set[str]] = None
+            # Filled by the first validation; local, so a retried save reads it again.
+            settings_cache: Dict[str, Settings] = {}
             refuse_templates = method in ("ui", "api") if refuse_unknown_templates is None else refuse_unknown_templates
             for key, value in config.items():
                 if key == "DATABASE_URI":
@@ -843,6 +847,7 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                     multisite=is_service_setting,
                     session=session,
                     extra_services=list(service_ids),
+                    settings_cache=settings_cache,
                 )
                 if not success:
                     return f"Invalid setting {key}: {error}"
@@ -1489,11 +1494,8 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                 if should_delete:
                     global_settings_to_delete.append(db_global_config)
                     # Get plugin ID with safer query and null checking
-                    plugin_query = session.execute(select(Settings.plugin_id).filter_by(id=db_global_config.setting_id).limit(1)).first()
-                    if plugin_query:
-                        plugin_id = plugin_query.plugin_id
-                        if plugin_id:
-                            changed_plugins.add(plugin_id)
+                    if plugin_id := self._sc_plugin_id(session, ctx, db_global_config.setting_id):
+                        changed_plugins.add(plugin_id)
 
                     # Handle special SERVER_NAME case
                     if key == "SERVER_NAME":
@@ -1585,11 +1587,8 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                     service_settings_to_delete.append(db_service_config)
                     service_method_to_delete[db_service_config.service_id] += 1
                     # Get plugin ID with safer query and null checking
-                    plugin_query = session.execute(select(Settings.plugin_id).filter_by(id=db_service_config.setting_id).limit(1)).first()
-                    if plugin_query:
-                        plugin_id = plugin_query.plugin_id
-                        if plugin_id:
-                            changed_plugins.add(plugin_id)
+                    if plugin_id := self._sc_plugin_id(session, ctx, db_service_config.setting_id):
+                        changed_plugins.add(plugin_id)
 
                     # Handle special SERVER_NAME case
                     if key in (
@@ -1927,15 +1926,40 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
         return service_configs, global_config
 
     @staticmethod
-    def _sc_load_select_options(session, setting_ids: Optional[Set[str]] = None) -> Dict[str, List[str]]:
+    def _sc_plugin_id(session, ctx: _SaveConfigContext, setting_id: str) -> Optional[str]:
+        if ctx.plugin_ids is None:
+            ctx.plugin_ids = dict(session.execute(select(Settings.id, Settings.plugin_id)).all())
+        if setting_id in ctx.plugin_ids:
+            return ctx.plugin_ids[setting_id]
+        return session.execute(select(Settings.plugin_id).filter_by(id=setting_id).limit(1)).scalar()
+
+    @staticmethod
+    def _sc_stored_globals(session, setting_ids) -> Tuple[Dict[Tuple[str, Optional[int]], Any], Callable[[str, int], Any]]:
+        """Read the stored global rows once, for a pass that writes none before it ends: ``(rows, lookup)``.
+
+        MariaDB and MySQL compare ``setting_id`` by collation (case, accents, trailing spaces). For a key, or once a stored row,
+        that is not spelt like a setting id, only the server knows what matches, so ``lookup`` still asks it.
+        """
+        query = select(
+            Global_values.setting_id, Global_values.suffix, Global_values.value, Global_values.file_name, Global_values.method, Global_values.is_draft
+        )
+        rows = {(row.setting_id, row.suffix): row for row in session.execute(query)}
+        exact = all(setting_id in setting_ids for setting_id, _ in rows)
+
+        def lookup(setting_id: str, suffix: int) -> Any:
+            if exact and setting_id in setting_ids:
+                return rows.get((setting_id, suffix))
+            return session.execute(query.filter_by(setting_id=setting_id, suffix=suffix).limit(1)).first()
+
+        return rows, lookup
+
+    @staticmethod
+    def _sc_load_select_options(session) -> Dict[str, List[str]]:
         """Map setting_id -> flat list of canonical option values (select + multiselect),
         used to casefold-canonicalize case-insensitive selects on store (A3)."""
         options: Dict[str, List[str]] = {}
         sel_q = select(Selects.setting_id, Selects.value).order_by(Selects.order)
         msel_q = select(Multiselects.setting_id, Multiselects.value).order_by(Multiselects.order)
-        if setting_ids is not None:
-            sel_q = sel_q.filter(Selects.setting_id.in_(setting_ids))
-            msel_q = msel_q.filter(Multiselects.setting_id.in_(setting_ids))
         for row in session.execute(sel_q):
             options.setdefault(row.setting_id, []).append(row.value or "")
         for row in session.execute(msel_q):
@@ -2376,6 +2400,8 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
         global_template_settings = merge_template_settings(ctx.templates, global_template_ids)
         alive_slots = _compute_anchored_slots(ctx, global_config, global_template_settings, self.SUFFIX_RX) | _compute_template_slots(ctx, global_template_ids)
 
+        _, stored_global = self._sc_stored_globals(session, ctx.settings_dict)
+
         for original_key, value in global_config.items():
             suffix = 0
             key = deepcopy(original_key)
@@ -2396,11 +2422,7 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                 setting.get("case_insensitive", False),
             )
 
-            global_value = session.execute(
-                select(Global_values.value, Global_values.file_name, Global_values.method, Global_values.is_draft)
-                .filter_by(setting_id=key, suffix=suffix)
-                .limit(1)
-            ).first()
+            global_value = stored_global(key, suffix)
             method_can_update = bool(
                 global_value
                 and self._methods_are_compatible(
@@ -2592,9 +2614,12 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
         # must still be persisted or the whole user-declared slot vanishes.
         # Assumes multiple-setting defaults are non-NULL strings (true for every core plugin); a
         # NULL default would need _empty_if_none normalisation to match the per-key check below.
-        nm_multiple = {
-            s.id: (self._empty_if_none(s.default), s.multiple) for s in session.execute(select(Settings.id, Settings.default, Settings.multiple)).all()
-        }
+        setting_query = select(
+            Settings.id, Settings.default, Settings.multiple, Settings.plugin_id, Settings.type, Settings.separator, Settings.case_insensitive
+        )
+        nm_settings = {s.id: s for s in session.execute(setting_query)}
+        nm_multiple = {s.id: (self._empty_if_none(s.default), s.multiple) for s in nm_settings.values()}
+        nm_options = self._sc_load_select_options(session)
         nm_template_slots = set()  # (group, suffix) kept alive by the template -> must not be persisted
         for ts_setting_id, ts_suffix in nm_template_defaults:
             if ts_suffix > 0 and nm_multiple.get(ts_setting_id, (None, None))[1]:
@@ -2612,9 +2637,9 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
             if anchor_value != anchor_default:
                 nm_anchored_slots.add((nm_multiple[anchor_base][1], anchor_suffix))
 
+        nm_globals, nm_global = self._sc_stored_globals(session, nm_settings)
         stored_globals = {
-            (f"{row.setting_id}_{row.suffix}" if row.suffix else row.setting_id): row.value or ""
-            for row in session.execute(select(Global_values.setting_id, Global_values.suffix, Global_values.value).filter_by(is_draft=False))
+            (f"{row.setting_id}_{row.suffix}" if row.suffix else row.setting_id): row.value or "" for row in nm_globals.values() if not row.is_draft
         }
         collided = _colliding_template_keys(ctx.config, stored_globals, nm_template_defaults, {key: group for key, (_, group) in nm_multiple.items()})
 
@@ -2627,24 +2652,14 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                 suffix = int(key.split("_")[-1])
                 key = key[: -len(str(suffix)) - 1]
 
-            setting = session.execute(
-                select(
-                    Settings.default,
-                    Settings.plugin_id,
-                    Settings.type,
-                    Settings.separator,
-                    Settings.case_insensitive,
-                )
-                .filter_by(id=key)
-                .limit(1)
-            ).first()
+            setting = nm_settings.get(key)
+            if not setting and may_collate_to(key, nm_settings):
+                setting = session.execute(setting_query.filter_by(id=key).limit(1)).first()
 
             if not setting:
                 continue
 
-            options = None
-            if setting.type in ("select", "multiselect"):
-                options = self._sc_load_select_options(session, {key}).get(key)
+            options = nm_options.get(key) if setting.type in ("select", "multiselect") else None
 
             value = _canonicalize_stored_value(
                 setting.type,
@@ -2654,11 +2669,7 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                 setting.case_insensitive,
             )
 
-            global_value = session.execute(
-                select(Global_values.value, Global_values.file_name, Global_values.method, Global_values.is_draft)
-                .filter_by(setting_id=key, suffix=suffix)
-                .limit(1)
-            ).first()
+            global_value = nm_global(key, suffix)
             method_can_update = bool(
                 global_value
                 and self._methods_are_compatible(
@@ -2775,4 +2786,4 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                 if model is Services_settings:
                     row_filter["service_id"] = row.service_id
                 to_delete.append({"model": model, "filter": row_filter})
-                changed_plugins.add(session.execute(select(Settings.plugin_id).filter_by(id=row.setting_id)).scalar())
+                changed_plugins.add(self._sc_plugin_id(session, ctx, row.setting_id))
