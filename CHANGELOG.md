@@ -116,7 +116,8 @@
 - [LINUX] Fedora 44 and 45 packages require NGINX 1.30.9, which replaced 1.30.8 in Fedora's repositories.
 - [LINUX] The Fedora and RHEL packages depend on `util-linux`, whose `setpriv` the services use to run steps as `nginx`.
 - [MISC] `headers`: the default `Permissions-Policy` denies `cross-origin-storage`, `monetization` and `tool-composition`, and drops `tools`, which Chromium removed.
-- [DEPS] Updated lua-resty-session to v4.5.0
+- [DEPS] Updated lua-resty-session to v4.5.1
+- [DEPS] Updated lua-resty-openssl to v1.10.1 and lualogging to v1.8.3
 - [DEPS] Updated lua-resty-mlcache to v2.8.0 (the cache starts cold once) and headers-more-nginx-module to v0.42
 - [DEPS] Updated Zstandard to v1.6.0 and Mbed TLS to v4.3.0
 - [DEPS] `crowdsec`: the Lua bouncer is revendored from lua-cs-bouncer at commit 26314ef0 (2026-12-02), with its changes listed in `lib/UPSTREAM.md`.

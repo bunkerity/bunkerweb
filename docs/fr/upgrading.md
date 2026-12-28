@@ -31,6 +31,8 @@ Le `LOG_FORMAT` par défaut affiche désormais `$bw_log_user` là où il afficha
         SecRule REQUEST_BASENAME "@streq flake.lock" "id:1000,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=920440"
         ```
 
+- **SAML PRO avec sessions Redis :** une connexion en cours pendant la mise à niveau échoue une fois et doit être relancée.
+
 ### Changements pouvant bloquer une mise à niveau vers 1.6.19
 
 Vérifiez ces points avant de mettre à niveau depuis 1.6.18 ou une version antérieure :

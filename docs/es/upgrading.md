@@ -31,6 +31,8 @@ El `LOG_FORMAT` predeterminado ahora imprime `$bw_log_user` donde antes imprimí
         SecRule REQUEST_BASENAME "@streq flake.lock" "id:1000,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=920440"
         ```
 
+- **SAML PRO con sesiones en Redis:** un inicio de sesión en curso durante la actualización falla una vez y debe iniciarse de nuevo.
+
 ### Cambios que pueden afectar a la actualización a 1.6.19
 
 Revisa estos puntos antes de actualizar desde 1.6.18 o una versión anterior:

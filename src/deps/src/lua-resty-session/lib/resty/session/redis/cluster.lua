@@ -1,5 +1,5 @@
 ---
--- Redis Cluster backend for session library
+-- Redis Cluster backend for the session library.
 --
 -- @module resty.session.redis.cluster
 
@@ -60,10 +60,10 @@ metatable.__index = metatable
 -- @tparam string value session value
 -- @tparam number ttl session ttl
 -- @tparam number current_time current time
--- @tparam[opt] string old_key old session id
--- @tparam string stale_ttl stale ttl
+-- @tparam[opt] string old_key storage key of the old session
+-- @tparam number stale_ttl stale ttl
 -- @tparam[opt] table metadata table of metadata
--- @treturn true|nil ok
+-- @treturn string|table|nil `"OK"`, or the pipeline results when `old_key` or `metadata` is given
 -- @treturn string error message
 function metatable:set(...)
   return exec(self, SET, ...)
@@ -108,6 +108,7 @@ end
 -- @function instance:get
 -- @tparam string name cookie name
 -- @tparam string key session key
+-- @tparam number current_time current time
 -- @treturn string|nil session data
 -- @treturn string error message
 function metatable:get(...)
@@ -121,8 +122,9 @@ end
 -- @function instance:delete
 -- @tparam string name cookie name
 -- @tparam string key session key
--- @tparam[opt] table metadata session meta data
--- @treturn boolean|nil session data
+-- @tparam number current_time current time
+-- @tparam[opt] table metadata session metadata
+-- @treturn number|table|nil number of deleted keys, or the pipeline results when `metadata` is given
 -- @treturn string error message
 function metatable:delete(...)
   return exec(self, UNLINK, ...)
@@ -134,10 +136,10 @@ end
 --
 -- @function instance:read_metadata
 -- @tparam string name cookie name
--- @tparam string audience session key
--- @tparam string subject session key
+-- @tparam string audience session audience
+-- @tparam string subject session subject
 -- @tparam number current_time current time
--- @treturn table|nil session metadata
+-- @treturn table|nil session storage keys mapped to their expiry times, as returned by Redis (the sorted set scores as strings)
 -- @treturn string error message
 function metatable:read_metadata(...)
   return exec(self, READ_METADATA, ...)
@@ -153,33 +155,34 @@ local storage = {}
 
 
 ---
--- Redis Cluster storage backend configuration
--- @field prefix Prefix for the keys stored in redis.
--- @field suffix Suffix for the keys stored in redis.
--- @field name Redis cluster name.
--- @field nodes Redis cluster nodes.
--- @field lock_zone Shared dictionary name for locks.
--- @field lock_prefix Shared dictionary name prefix for lock.
--- @field max_redirections Maximum retry attempts for redirection.
--- @field max_connection_attempts Maximum retry attempts for connection.
--- @field max_connection_timeout Maximum connection timeout in total among the retries.
--- @field username The database username to authenticate.
--- @field password Password for authentication.
--- @field connect_timeout Controls the default timeout value used in TCP/unix-domain socket object's `connect` method.
--- @field send_timeout controls The default timeout value used in TCP/unix-domain socket object's `send` method.
--- @field read_timeout controls The default timeout value used in TCP/unix-domain socket object's `receive` method.
+-- Redis Cluster storage backend configuration.
+-- @field prefix The prefix for the keys stored in redis.
+-- @field suffix The suffix for the keys stored in redis.
+-- @field name The Redis cluster name.
+-- @field nodes The Redis cluster nodes.
+-- @field lock_zone The shared dictionary name for locks.
+-- @field lock_prefix The shared dictionary name prefix for the lock.
+-- @field max_redirections The maximum retry attempts for redirection.
+-- @field max_connection_attempts The maximum retry attempts for connection.
+-- @field max_connection_timeout The maximum connection timeout in total among the retries.
+-- @field username The database username to authenticate with.
+-- @field password The password for authentication.
+-- @field force_auth When `true`, authenticate also the connections that are reused from the connection pool (by default, only new connections are authenticated). This is passed to resty-redis-cluster.
+-- @field connect_timeout Controls the default timeout value used in the TCP/unix-domain socket object's `connect` method.
+-- @field send_timeout Controls the default timeout value used in the TCP/unix-domain socket object's `send` method.
+-- @field read_timeout Controls the default timeout value used in the TCP/unix-domain socket object's `receive` method.
 -- @field keepalive_timeout Controls the default maximal idle time of the connections in the connection pool.
 -- @field pool A custom name for the connection pool being used.
 -- @field pool_size The size of the connection pool.
--- @field backlog A queue size to use when the connection pool is full (configured with @pool_size).
+-- @field backlog The queue size to use when the connection pool is full (configured with @pool_size).
 -- @field ssl Enable SSL (defaults to `false`).
--- @field ssl_verify Verify server certificate (defaults to `nil`).
+-- @field ssl_verify Verify the server certificate (defaults to `nil`).
 -- @field server_name The server name for the new TLS extension Server Name Indication (SNI).
 -- @table configuration
 
 
 ---
--- Cluster Nodes
+-- Cluster Nodes.
 --
 -- An array of cluster nodes.
 --
@@ -187,9 +190,9 @@ local storage = {}
 
 
 ---
--- Cluster Node
--- @field ip The IP address to connect (defaults to `"127.0.0.1"`).
--- @field port The port to connect (defaults to `6379`).
+-- Cluster Node.
+-- @field ip The IP address to connect to (required).
+-- @field port The port to connect to (required).
 -- @table node
 
 

@@ -1,5 +1,5 @@
 ---
--- MySQL / MariaDB backend for session library
+-- MySQL / MariaDB backend for the session library.
 --
 -- The values are quoted with `ngx.quote_sql_str`, which escapes with
 -- backslashes, so the server must not run with the `NO_BACKSLASH_ESCAPES` SQL
@@ -16,7 +16,7 @@
 ---
 -- Sessions table.
 --
--- Database table that stores session data.
+-- The database table that stores the session data.
 --
 -- @usage
 -- CREATE TABLE IF NOT EXISTS sessions (
@@ -145,10 +145,10 @@ end
 -- @tparam string value session value
 -- @tparam number ttl session ttl
 -- @tparam number current_time current time
--- @tparam[opt] string old_key old session id
--- @tparam string stale_ttl stale ttl
+-- @tparam[opt] string old_key storage key of the old session
+-- @tparam number stale_ttl stale ttl
 -- @tparam[opt] table metadata table of metadata
--- @treturn true|nil ok
+-- @treturn table|nil query result
 -- @treturn string error message
 function metatable:set(name, key, value, ttl, current_time, old_key, stale_ttl, metadata)
   local table = self.table
@@ -247,6 +247,7 @@ end
 -- @function instance:get
 -- @tparam string name cookie name
 -- @tparam string key session key
+-- @tparam number current_time current time
 -- @treturn string|nil session data
 -- @treturn string error message
 function metatable:get(name, key, current_time) -- luacheck: ignore
@@ -275,8 +276,9 @@ end
 -- @function instance:delete
 -- @tparam string name cookie name
 -- @tparam string key session key
--- @tparam[opt] table metadata session meta data
--- @treturn boolean|nil session data
+-- @tparam number current_time current time
+-- @tparam[opt] table metadata session metadata
+-- @treturn table|nil query result
 -- @treturn string error message
 function metatable:delete(name, key, current_time, metadata) -- luacheck: ignore
   SQL:reset():putf(DELETE, self.table, quote(key))
@@ -294,10 +296,10 @@ end
 --
 -- @function instance:read_metadata
 -- @tparam string name cookie name
--- @tparam string audience session key
--- @tparam string subject session key
+-- @tparam string audience session audience
+-- @tparam string subject session subject
 -- @tparam number current_time current time
--- @treturn table|nil session metadata
+-- @treturn table|nil session storage keys mapped to their expiry times, as returned by the database (the `DATETIME` values as strings)
 -- @treturn string error message
 function metatable:read_metadata(name, audience, subject, current_time) -- luacheck: ignore
   local res = {}
@@ -325,26 +327,26 @@ local storage = {}
 
 
 ---
--- Postgres storage backend configuration
--- @field host The host to connect (defaults to `"127.0.0.1"`).
--- @field port The port to connect (defaults to `3306`).
+-- MySQL / MariaDB storage backend configuration.
+-- @field host The host to connect to (defaults to `"127.0.0.1"`).
+-- @field port The port to connect to (defaults to `3306`).
 -- @field socket The socket file to connect to (defaults to `nil`).
--- @field username The database username to authenticate (defaults to `nil`).
--- @field password Password for authentication, may be required depending on server configuration.
+-- @field username The database username to authenticate with (defaults to `nil`).
+-- @field password The password for authentication, which may be required depending on the server configuration.
 -- @field charset The character set used on the MySQL connection (defaults to `"ascii"`).
--- @field database The database name to connect.
--- @field table_name Name of database table to which to store session data (defaults to `"sessions"`).
--- @field table_name_meta Name of database meta data table to which to store session meta data (defaults to `"sessions_meta"`).
+-- @field database The database name to connect to.
+-- @field table The name of the database table in which to store the session data (defaults to `"sessions"`).
+-- @field table_meta The name of the database metadata table in which to store the session metadata (defaults to the `table` name with a `_meta` suffix, e.g. `"sessions_meta"`).
 -- @field max_packet_size The upper limit for the reply packets sent from the MySQL server (defaults to 1 MB).
--- @field connect_timeout Controls the default timeout value used in TCP/unix-domain socket object's `connect` method.
--- @field send_timeout Controls the default timeout value used in TCP/unix-domain socket object's `send` method.
--- @field read_timeout Controls the default timeout value used in TCP/unix-domain socket object's `receive` method.
+-- @field connect_timeout Controls the default timeout value used in the TCP/unix-domain socket object's `connect` method.
+-- @field send_timeout Controls the default timeout value used in the TCP/unix-domain socket object's `send` method.
+-- @field read_timeout Controls the default timeout value used in the TCP/unix-domain socket object's `receive` method.
 -- @field keepalive_timeout Controls the default maximal idle time of the connections in the connection pool.
 -- @field pool A custom name for the connection pool being used.
 -- @field pool_size The size of the connection pool.
--- @field backlog A queue size to use when the connection pool is full (configured with @pool_size).
+-- @field backlog The queue size to use when the connection pool is full (configured with @pool_size).
 -- @field ssl Enable SSL (defaults to `false`).
--- @field ssl_verify Verify server certificate (defaults to `nil`).
+-- @field ssl_verify Verify the server certificate (defaults to `nil`).
 -- @table configuration
 
 

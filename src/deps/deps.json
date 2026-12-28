@@ -126,9 +126,9 @@
     },
     {
       "id": "lua-resty-openssl",
-      "name": "lua-resty-openssl v1.10.0",
+      "name": "lua-resty-openssl v1.10.1",
       "url": "https://github.com/fffonion/lua-resty-openssl.git",
-      "commit": "532e753201edf68274a3da33664fe8d7bccc5418",
+      "commit": "a7bbbb672ec72dc2166a713d6b2863901a0172cd",
       "post_install": "rm -r src/deps/src/lua-resty-openssl/t"
     },
     {
@@ -160,9 +160,9 @@
     },
     {
       "id": "lua-resty-session",
-      "name": "lua-resty-session v4.5.0",
+      "name": "lua-resty-session v4.5.1",
       "url": "https://github.com/bungle/lua-resty-session.git",
-      "commit": "560663f4e060b59baa2e920563a08610bf4765b2",
+      "commit": "16283b8836cf18997a6d30a2573ad583a3a175e7",
       "post_install": "rm -r src/deps/src/lua-resty-session/t"
     },
     {
@@ -215,9 +215,9 @@
     },
     {
       "id": "lualogging",
-      "name": "lualogging v1.8.2",
+      "name": "lualogging v1.8.3",
       "url": "https://github.com/lunarmodules/lualogging.git",
-      "commit": "465c994788f1bc18fca950934fa5ec9a909f496c",
+      "commit": "9301d41302537f7c78527de94fade81696816d2b",
       "post_install": "rm -r src/deps/src/lualogging/tests"
     },
     {

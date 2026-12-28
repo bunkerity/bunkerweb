@@ -991,4 +991,47 @@ describe("Session", function()
       end)
     end)
   end)
+
+  describe("configuration overrides the defaults of init", function()
+    local store = {
+      set = function() return true end,
+      get = function() return nil end,
+      add = function() return true end,
+    }
+
+    after_each(function()
+      session.init({})
+    end)
+
+    it("storage \"cookie\" overrides the storage of init", function()
+      session.init({ storage = store })
+      assert.equal(store, session.new().storage)
+      assert.is_nil(session.new({ storage = "cookie" }).storage)
+    end)
+
+    it("storage false overrides the storage of init", function()
+      session.init({ storage = store })
+      assert.is_nil(session.new({ storage = false }).storage)
+    end)
+
+    it("storage \"cookie\" and false in init use cookie sessions", function()
+      session.init({ storage = "cookie" })
+      assert.is_nil(session.new().storage)
+      session.init({ storage = false })
+      assert.is_nil(session.new().storage)
+    end)
+
+    it("revocation false overrides the revocation of init", function()
+      session.init({ revocation = store })
+      assert.equal(store, session.new().revocation)
+      assert.is_nil(session.new({ revocation = false }).revocation)
+    end)
+
+    it("an empty bind does not bind the session", function()
+      local s = session.new({ bind = {} })
+      assert.equal(0, s.flags)
+      s:set_subject("john")
+      assert.is_true(s:save())
+    end)
+  end)
 end)

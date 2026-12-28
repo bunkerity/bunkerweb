@@ -31,6 +31,8 @@ The default `LOG_FORMAT` now prints `$bw_log_user` where it printed `$remote_use
         SecRule REQUEST_BASENAME "@streq flake.lock" "id:1000,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=920440"
         ```
 
+- **PRO SAML with Redis sessions:** a login in progress during the upgrade fails once and has to be started again.
+
 ### Changes that can break an upgrade to 1.6.19
 
 Check these before upgrading from 1.6.18 or earlier:

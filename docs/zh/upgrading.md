@@ -31,6 +31,8 @@
         SecRule REQUEST_BASENAME "@streq flake.lock" "id:1000,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=920440"
         ```
 
+- **使用 Redis 会话的 PRO SAML：** 升级期间正在进行的登录会失败一次，需要重新发起。
+
 ### 可能导致升级到 1.6.19 失败的变更
 
 从 1.6.18 或更早版本升级之前，请先检查以下几点：
