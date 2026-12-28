@@ -30,7 +30,7 @@ DbName = Annotated[str, Field(max_length=256, pattern=r"^[^\x00]*$")]
 
 def _check_method(value: Optional[str]) -> Optional[str]:
     """A method outside the column's enum: SQLite stores it, and then the rows can no longer be read."""
-    if value and value not in METHODS_ENUM.enums:
+    if value is not None and value not in METHODS_ENUM.enums:
         raise ValueError(f"method must be one of {', '.join(METHODS_ENUM.enums)}")
     return value
 
@@ -806,10 +806,13 @@ class BulkUpdateInstancesRequest(BaseModel):
     @field_validator("instances")
     @classmethod
     def _readable_rows(cls, rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        # A row without a hostname is skipped; one with a hostname is read with its environment.
         for row in rows:
+            if row.get("hostname") is not None and not (isinstance(row["hostname"], str) and isinstance(row.get("env"), dict)):
+                raise ValueError("each instance needs a string hostname and an env mapping")
             # SQLite stores a value outside these enums, and then no instance can be read.
             for name in ("type", "status", "method", "tls_mode"):
-                if row.get(name) and row[name] not in Instances.__table__.columns[name].type.enums:
+                if row.get(name) is not None and row[name] not in Instances.__table__.columns[name].type.enums:
                     raise ValueError(f"{name} of an instance must be one of {', '.join(Instances.__table__.columns[name].type.enums)}")
         return rows
 

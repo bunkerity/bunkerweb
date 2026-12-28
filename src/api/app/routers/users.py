@@ -4,7 +4,9 @@ from typing import Annotated, Any, List, Optional, Union
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
-from pydantic import AfterValidator, BaseModel, Field, field_validator
+from pydantic import AfterValidator, BaseModel, BeforeValidator, Field, field_validator
+
+from ip_identity import normalize_ip  # type: ignore
 
 from ..auth.guard import guard
 from ..utils import USER_PASSWORD_RX, gen_password_hash, get_db, is_bcrypt_hash, password_exceeds_bcrypt_limit
@@ -62,8 +64,16 @@ class UpdateUserRequest(BaseModel):
     language: Optional[Language] = None
 
 
+def _canonical_ip(value: Any) -> Any:
+    """One spelling per address: an IPv6 one with a dotted IPv4 tail can be 45 characters, its canonical text at most 39."""
+    try:
+        return normalize_ip(value)
+    except ValueError:
+        return value
+
+
 class LoginRequest(BaseModel):
-    ip: str = Field(max_length=39)
+    ip: Annotated[str, BeforeValidator(_canonical_ip), Field(max_length=39)]
     user_agent: str
 
 
@@ -259,7 +269,7 @@ def create_user(req: CreateUserRequest) -> JSONResponse:
         admin=req.admin,
     )
     if ret:
-        code = 400 if "already exists" in ret or "read-only" in ret or ret.startswith("Invalid") else 500
+        code = 400 if "already exists" in ret or "read-only" in ret or "doesn't exist" in ret or ret.startswith("Invalid") else 500
         return JSONResponse(status_code=code, content={"status": "error", "message": ret})
     return JSONResponse(status_code=201, content={"status": "success"})
 
@@ -339,7 +349,7 @@ def delete_user_sessions(username: Username, keep_session_id: Optional[DbInt] = 
     """Delete a user's sessions, keeping only ``keep_session_id`` (all of them when omitted)."""
     ret = get_db().delete_ui_user_old_sessions(username, keep_session_id=keep_session_id)
     if ret:
-        return JSONResponse(status_code=500, content={"status": "error", "message": ret})
+        return JSONResponse(status_code=404 if "doesn't exist" in ret else 500, content={"status": "error", "message": ret})
     return JSONResponse(status_code=200, content={"status": "success"})
 
 
@@ -357,7 +367,7 @@ def mark_user_login(username: Username, req: LoginRequest) -> JSONResponse:
     """Mark a login event and return a session ID."""
     ret = get_db().mark_ui_user_login(username, datetime.now().astimezone(), req.ip, req.user_agent)
     if isinstance(ret, str):
-        return JSONResponse(status_code=500, content={"status": "error", "message": ret})
+        return JSONResponse(status_code=404 if "doesn't exist" in ret else 500, content={"status": "error", "message": ret})
     return JSONResponse(status_code=200, content={"status": "success", "session_id": ret})
 
 
@@ -366,7 +376,7 @@ def refresh_recovery_codes(username: Username, req: RecoveryCodesRefreshRequest)
     """Regenerate recovery codes for a user."""
     ret = get_db().refresh_ui_user_recovery_codes(username, req.codes)
     if ret:
-        return JSONResponse(status_code=500, content={"status": "error", "message": ret})
+        return JSONResponse(status_code=404 if "doesn't exist" in ret else 500, content={"status": "error", "message": ret})
     return JSONResponse(status_code=200, content={"status": "success"})
 
 

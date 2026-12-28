@@ -108,7 +108,7 @@ def bulk_update_instances(req: BulkUpdateInstancesRequest) -> JSONResponse:
     """
     db = get_db()
     if err := db.update_instances(req.instances, req.method, changed=req.changed):
-        code = 400 if "read-only" in err else 500
+        code = 400 if "read-only" in err or err.startswith("Invalid instance hostname") else 500
         return JSONResponse(status_code=code, content={"status": "error", "message": err})
     return JSONResponse(status_code=200, content={"status": "success"})
 
@@ -365,7 +365,7 @@ def update_instance_status(hostname: str, payload: InstanceStatusRequest) -> JSO
     """
     ret = get_db().update_instance(hostname, payload.status)
     if ret:
-        return JSONResponse(status_code=500, content={"status": "error", "message": str(ret)})
+        return JSONResponse(status_code=404 if "does not exist" in ret else 500, content={"status": "error", "message": str(ret)})
     return JSONResponse(status_code=200, content={"status": "success"})
 
 

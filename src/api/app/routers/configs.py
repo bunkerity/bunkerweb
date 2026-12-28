@@ -474,4 +474,6 @@ def delete_config(
     """Delete a single UI/API-managed custom config."""
     s_id = None if service in (None, "", "global") else service
     # config_type is already normalized by Pydantic
+    if err := validate_config_name(name.strip()):
+        return JSONResponse(status_code=422, content={"status": "error", "message": err})
     return delete_configs(ConfigsDeleteRequest(configs=[ConfigKey(service=s_id or "global", type=config_type, name=name)]))

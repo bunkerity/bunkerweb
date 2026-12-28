@@ -47,3 +47,24 @@ def _real_validate_port():
     scope: dict = {"Optional": Optional}
     exec(compile(ast.Module(body=[function], type_ignores=[]), str(path), "exec"), scope)  # noqa: S102
     return scope["_validate_port"]
+
+
+@pytest.mark.parametrize("model", [schemas.InstanceCreateRequest, schemas.InstanceUpdateRequest])
+def test_an_empty_method_is_refused_and_none_means_not_supplied(model):
+    row = {"hostname": "bw-1"} if model is schemas.InstanceCreateRequest else {}
+    assert model(**row, method=None).method is None
+
+    with pytest.raises(ValidationError):
+        model(**row, method="")
+
+
+@pytest.mark.parametrize("column", ["type", "status", "method", "tls_mode"])
+def test_the_bulk_update_refuses_an_empty_enum_value(column):
+    def build(**row):
+        return schemas.BulkUpdateInstancesRequest(instances=[{"hostname": "bw-1", "env": {}, **row}], method="autoconf")
+
+    build()
+    build(**{column: None})
+
+    with pytest.raises(ValidationError):
+        build(**{column: ""})

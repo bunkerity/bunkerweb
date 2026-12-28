@@ -1,5 +1,5 @@
 from os import getenv
-from typing import List, Optional, Union
+from typing import List, Literal, Optional, Union
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
@@ -92,7 +92,7 @@ def check_readonly() -> JSONResponse:
 
 class CheckedChangesRequest(BaseModel):
     changes: Optional[List[str]] = None
-    plugins_changes: Optional[Union[str, List[str]]] = None
+    plugins_changes: Optional[Union[Literal["all"], List[str]]] = None
     value: bool = False
 
 
