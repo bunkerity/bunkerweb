@@ -70,6 +70,10 @@ RC1_1_6_16_VERSION = RC1_1_6_16_TAG.lstrip("v")
 FINAL_1_6_15_TAG = "v1.6.15"
 FINAL_1_6_15_VERSION = FINAL_1_6_15_TAG.lstrip("v")
 
+# The newest release of the 1.6 line, the one most operators upgrade from.
+FINAL_1_6_20_TAG = "v1.6.20"
+FINAL_1_6_20_VERSION = FINAL_1_6_20_TAG.lstrip("v")
+
 
 def baseline_metadata(tag=None):
     """`model.py` as it was at `tag` (the 1.6.13 baseline by default), loaded under its own `Base`.

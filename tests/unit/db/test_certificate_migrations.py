@@ -14,10 +14,10 @@ from db.alembic_baseline import ALEMBIC, BASELINE_VERSION, baseline_metadata, re
 
 FIXED_DT = datetime(2024, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
 HEADS = {
-    "sqlite": "a94dab85c4e3",
-    "mariadb": "b8da3e7aac02",
-    "mysql": "820dea21bc01",
-    "postgresql": "f1115a603604",
+    "sqlite": "b8a1854fea3f",
+    "mariadb": "899e81ff254e",
+    "mysql": "1ef49e1f8bc4",
+    "postgresql": "6c111c1b3cae",
 }
 
 

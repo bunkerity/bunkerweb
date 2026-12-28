@@ -1,8 +1,8 @@
 """Upgrade to version 1.7.0~alpha
 
-Revision ID: a94dab85c4e3
-Revises: 8ce60ebc52b7
-Create Date: 2026-11-05 16:01:01.101625
+Revision ID: b8a1854fea3f
+Revises: c56acad91aa9
+Create Date: 2026-12-23 09:40:13.108404
 
 """
 
@@ -14,8 +14,8 @@ from sqlalchemy.dialects import mysql
 import model
 
 # revision identifiers, used by Alembic.
-revision: str = "a94dab85c4e3"
-down_revision: Union[str, None] = "8ce60ebc52b7"
+revision: str = "b8a1854fea3f"
+down_revision: Union[str, None] = "c56acad91aa9"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
@@ -36,10 +36,10 @@ def upgrade() -> None:
         sa.Column("reason", sa.String(length=256), nullable=False),
         sa.Column("reason_data", sa.Text(), nullable=True),
         sa.Column("country", sa.String(length=16), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("created_at", model.UTCDateTime(timezone=True), nullable=False),
         sa.Column("created_by", sa.String(length=256), nullable=False),
-        sa.Column("expires_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("revoked_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("expires_at", model.UTCDateTime(timezone=True), nullable=True),
+        sa.Column("revoked_at", model.UTCDateTime(timezone=True), nullable=True),
         sa.Column("revoked_by", sa.String(length=256), nullable=True),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("ip", "ban_scope", "service_id", name="uq_bw_bans_ip_scope_service"),
@@ -54,7 +54,7 @@ def upgrade() -> None:
         sa.Column("id", sa.Integer(), sa.Identity(always=False, start=1, increment=1), nullable=False),
         sa.Column("request_id", sa.String(length=64), nullable=False),
         sa.Column("instance_hostname", sa.String(length=256), nullable=False),
-        sa.Column("date", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("date", model.UTCDateTime(timezone=True), nullable=False),
         sa.Column("server_name", sa.String(length=256), nullable=False),
         sa.Column("method", sa.String(length=16), nullable=False),
         sa.Column("uri", sa.Text(), nullable=False),
@@ -74,7 +74,7 @@ def upgrade() -> None:
         sa.Column("asn_number", sa.Integer(), nullable=True),
         sa.Column("ip_version", sa.Integer(), nullable=True),
         sa.Column("user_agent", sa.Text(), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("created_at", model.UTCDateTime(timezone=True), nullable=False),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("instance_hostname", "request_id", name="uq_bw_metrics_baseline_instance_request"),
     )
@@ -91,7 +91,7 @@ def upgrade() -> None:
         sa.Column("id", sa.Integer(), sa.Identity(always=False, start=1, increment=1), nullable=False),
         sa.Column("request_id", sa.String(length=64), nullable=False),
         sa.Column("instance_hostname", sa.String(length=256), nullable=False),
-        sa.Column("date", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("date", model.UTCDateTime(timezone=True), nullable=False),
         sa.Column("protocol", sa.String(length=8), server_default="http", nullable=False),
         sa.Column("ip", sa.String(length=39), nullable=False),
         sa.Column("country", sa.String(length=16), nullable=False),
@@ -110,7 +110,7 @@ def upgrade() -> None:
         sa.Column("bytes_sent", sa.BigInteger(), nullable=True),
         sa.Column("bytes_received", sa.BigInteger(), nullable=True),
         sa.Column("session_time", sa.Float(), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("created_at", model.UTCDateTime(timezone=True), nullable=False),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("instance_hostname", "request_id", name="uq_bw_metrics_requests_instance_request"),
     )
@@ -132,8 +132,8 @@ def upgrade() -> None:
         sa.Column("type", sa.String(length=64), nullable=False),
         sa.Column("name", sa.String(length=256), nullable=False),
         sa.Column("description", sa.Text().with_variant(mysql.MEDIUMTEXT(), "mariadb").with_variant(mysql.MEDIUMTEXT(), "mysql"), nullable=True),
-        sa.Column("creation_date", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("last_update", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("creation_date", model.UTCDateTime(timezone=True), nullable=False),
+        sa.Column("last_update", model.UTCDateTime(timezone=True), nullable=False),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("type", "name"),
     )
@@ -151,14 +151,14 @@ def upgrade() -> None:
         sa.Column("serial_number", sa.String(length=128), nullable=False),
         sa.Column("fingerprint", sa.String(length=64), nullable=False),
         sa.Column("key_type", sa.String(length=64), nullable=False),
-        sa.Column("valid_from", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("valid_to", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("valid_from", model.UTCDateTime(timezone=True), nullable=False),
+        sa.Column("valid_to", model.UTCDateTime(timezone=True), nullable=False),
         sa.Column("renewal_metadata", sa.Text().with_variant(mysql.MEDIUMTEXT(), "mariadb").with_variant(mysql.MEDIUMTEXT(), "mysql"), nullable=False),
-        sa.Column("last_renewal", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("next_renewal", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("last_renewal", model.UTCDateTime(timezone=True), nullable=True),
+        sa.Column("next_renewal", model.UTCDateTime(timezone=True), nullable=True),
         sa.Column("last_error", sa.Text().with_variant(mysql.MEDIUMTEXT(), "mariadb").with_variant(mysql.MEDIUMTEXT(), "mysql"), nullable=True),
         sa.Column("revoked", sa.Boolean(), server_default=sa.text("0"), nullable=False),
-        sa.Column("revoked_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("revoked_at", model.UTCDateTime(timezone=True), nullable=True),
         sa.ForeignKeyConstraint(["resource_id"], ["bw_resources.id"], onupdate="cascade", ondelete="cascade"),
         sa.PrimaryKeyConstraint("resource_id"),
         sa.UniqueConstraint("fingerprint"),
@@ -184,7 +184,7 @@ def upgrade() -> None:
         sa.Column("service_id", sa.String(length=256), nullable=False),
         sa.Column("is_primary", sa.Boolean(), server_default=sa.text("0"), nullable=False),
         sa.Column("match_path", sa.String(length=256), server_default="", nullable=False),
-        sa.Column("creation_date", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("creation_date", model.UTCDateTime(timezone=True), nullable=False),
         sa.ForeignKeyConstraint(["resource_id"], ["bw_resources.id"], onupdate="cascade", ondelete="cascade"),
         sa.ForeignKeyConstraint(["service_id"], ["bw_services.id"], onupdate="cascade", ondelete="cascade"),
         sa.PrimaryKeyConstraint("id"),
@@ -201,8 +201,8 @@ def upgrade() -> None:
         sa.Column("description", sa.Text().with_variant(mysql.MEDIUMTEXT(), "mariadb").with_variant(mysql.MEDIUMTEXT(), "mysql"), nullable=True),
         sa.Column("method", sa.Enum("api", "ui", "scheduler", "autoconf", "manual", "wizard", "download", name="methods_enum"), nullable=False),
         sa.Column("plugin_id", sa.String(length=64), nullable=True),
-        sa.Column("creation_date", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("last_update", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("creation_date", model.UTCDateTime(timezone=True), nullable=False),
+        sa.Column("last_update", model.UTCDateTime(timezone=True), nullable=False),
         sa.ForeignKeyConstraint(["plugin_id"], ["bw_plugins.id"], onupdate="cascade", ondelete="cascade"),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("name"),
@@ -225,8 +225,8 @@ def upgrade() -> None:
         sa.Column("device_type", sa.String(length=32), nullable=True),
         sa.Column("backed_up", sa.Boolean(), nullable=False),
         sa.Column("name", sa.String(length=256), nullable=False),
-        sa.Column("creation_date", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("last_used", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("creation_date", model.UTCDateTime(timezone=True), nullable=False),
+        sa.Column("last_used", model.UTCDateTime(timezone=True), nullable=True),
         sa.ForeignKeyConstraint(["user_name"], ["bw_ui_users.username"], onupdate="cascade", ondelete="cascade"),
         sa.PrimaryKeyConstraint("id"),
     )
@@ -349,13 +349,13 @@ def upgrade() -> None:
         batch_op.add_column(sa.Column("credential_ciphertext", sa.LargeBinary(length=4294967295), nullable=True))
         batch_op.add_column(sa.Column("credential_nonce", sa.LargeBinary(length=12), nullable=True))
         batch_op.add_column(sa.Column("credential_key_id", sa.String(length=128), nullable=True))
-        batch_op.add_column(sa.Column("credential_updated_at", sa.DateTime(timezone=True), nullable=True))
-        batch_op.add_column(sa.Column("credential_revoked_at", sa.DateTime(timezone=True), nullable=True))
+        batch_op.add_column(sa.Column("credential_updated_at", model.UTCDateTime(timezone=True), nullable=True))
+        batch_op.add_column(sa.Column("credential_revoked_at", model.UTCDateTime(timezone=True), nullable=True))
         batch_op.add_column(sa.Column("tls_mode", sa.Enum("off", "pinned", name="instance_tls_mode_enum"), server_default="off", nullable=False))
         batch_op.add_column(sa.Column("tls_fingerprint", sa.String(length=64), nullable=True))
         batch_op.add_column(sa.Column("enroll_code_state", sa.String(length=16), server_default="none", nullable=False))
         batch_op.add_column(sa.Column("enroll_token_hash", sa.String(length=128), nullable=True))
-        batch_op.add_column(sa.Column("enroll_token_expires_at", sa.DateTime(timezone=True), nullable=True))
+        batch_op.add_column(sa.Column("enroll_token_expires_at", model.UTCDateTime(timezone=True), nullable=True))
         batch_op.add_column(sa.Column("enroll_failures", sa.Integer(), server_default="0", nullable=False))
 
     with op.batch_alter_table("bw_jobs_runs", schema=None) as batch_op:
@@ -363,8 +363,8 @@ def upgrade() -> None:
 
     with op.batch_alter_table("bw_metadata", schema=None) as batch_op:
         batch_op.add_column(sa.Column("certificates_changed", sa.Boolean(), nullable=True))
-        batch_op.add_column(sa.Column("last_certificates_change", sa.DateTime(timezone=True), nullable=True))
-        batch_op.add_column(sa.Column("template_values_cleaned_at", sa.DateTime(timezone=True), nullable=True))
+        batch_op.add_column(sa.Column("last_certificates_change", model.UTCDateTime(timezone=True), nullable=True))
+        batch_op.add_column(sa.Column("template_values_cleaned_at", model.UTCDateTime(timezone=True), nullable=True))
         batch_op.add_column(
             sa.Column("certificate_keyring", sa.Text().with_variant(mysql.MEDIUMTEXT(), "mariadb").with_variant(mysql.MEDIUMTEXT(), "mysql"), nullable=True)
         )
@@ -450,7 +450,7 @@ def upgrade() -> None:
 
     with op.batch_alter_table("bw_ui_users", schema=None) as batch_op:
         batch_op.alter_column("admin", existing_type=sa.Boolean(), server_default=None, existing_nullable=False)
-        batch_op.alter_column("creation_date", existing_type=sa.DateTime(timezone=True), server_default=None, existing_nullable=False)
+        batch_op.alter_column("creation_date", existing_type=model.UTCDateTime(timezone=True), server_default=None, existing_nullable=False)
         batch_op.alter_column("language", existing_type=sa.String(length=2), server_default=None, existing_nullable=False)
         batch_op.alter_column(
             "method",
@@ -459,7 +459,7 @@ def upgrade() -> None:
             existing_nullable=False,
         )
         batch_op.alter_column("theme", existing_type=sa.Enum("light", "dark", name="themes_enum"), server_default=None, existing_nullable=False)
-        batch_op.alter_column("update_date", existing_type=sa.DateTime(timezone=True), server_default=None, existing_nullable=False)
+        batch_op.alter_column("update_date", existing_type=model.UTCDateTime(timezone=True), server_default=None, existing_nullable=False)
 
     # ### end Alembic commands ###
 
@@ -467,9 +467,11 @@ def upgrade() -> None:
 def downgrade() -> None:
     # ### commands auto generated by Alembic - please adjust! ###
     # Revert the version in bw_metadata
-    op.execute("UPDATE bw_metadata SET version = '1.6.18~rc3' WHERE id = 1")
+    op.execute("UPDATE bw_metadata SET version = '1.6.20' WHERE id = 1")
     with op.batch_alter_table("bw_ui_users", schema=None) as batch_op:
-        batch_op.alter_column("update_date", existing_type=sa.DateTime(timezone=True), server_default=sa.text("(CURRENT_TIMESTAMP)"), existing_nullable=False)
+        batch_op.alter_column(
+            "update_date", existing_type=model.UTCDateTime(timezone=True), server_default=sa.text("(CURRENT_TIMESTAMP)"), existing_nullable=False
+        )
 
     with op.batch_alter_table("bw_ui_users", schema=None) as batch_op:
         batch_op.alter_column("theme", existing_type=sa.Enum("light", "dark", name="themes_enum"), server_default=sa.text("'light'"), existing_nullable=False)
@@ -486,7 +488,9 @@ def downgrade() -> None:
         batch_op.alter_column("language", existing_type=sa.String(length=2), server_default=sa.text("'en'"), existing_nullable=False)
 
     with op.batch_alter_table("bw_ui_users", schema=None) as batch_op:
-        batch_op.alter_column("creation_date", existing_type=sa.DateTime(timezone=True), server_default=sa.text("(CURRENT_TIMESTAMP)"), existing_nullable=False)
+        batch_op.alter_column(
+            "creation_date", existing_type=model.UTCDateTime(timezone=True), server_default=sa.text("(CURRENT_TIMESTAMP)"), existing_nullable=False
+        )
 
     with op.batch_alter_table("bw_ui_users", schema=None) as batch_op:
         batch_op.alter_column("admin", existing_type=sa.Boolean(), server_default=sa.text("'0'"), existing_nullable=False)

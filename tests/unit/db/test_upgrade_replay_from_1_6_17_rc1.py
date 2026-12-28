@@ -1,8 +1,8 @@
-"""Replay real 1.6.17~rc1, 1.6.17 and 1.6.18~rc3 databases with chunked archives and large caches.
+"""Replay real 1.6.17~rc1 to 1.6.20 databases with chunked archives and large caches.
 
 Each start uses its tagged model and the scheduler's filename-based version lookup. Every row and
 chunk must survive, readers must return the same bytes, and a second upgrade must change nothing.
-The rc3 start also carries login-failure rows checked before create_all can mask a missing table.
+Every start from 1.6.18~rc3 on also carries login-failure rows, checked before create_all can mask a missing table.
 Deleted normalization stamps exercise each scheduler's actual stamp command on an old SQLite schema.
 """
 
@@ -89,7 +89,10 @@ def _config(db_engine):
     return config
 
 
-@pytest.fixture(params=[(TAG, VERSION), ("v1.6.17", "1.6.17"), ("v1.6.18-rc3", "1.6.18~rc3")], ids=["rc1", "stable", "rc3"])
+@pytest.fixture(
+    params=[(TAG, VERSION), ("v1.6.17", "1.6.17"), ("v1.6.18-rc3", "1.6.18~rc3"), ("v1.6.18", "1.6.18"), ("v1.6.19", "1.6.19"), ("v1.6.20", "1.6.20")],
+    ids=["rc1", "stable", "rc3", "1.6.18", "1.6.19", "1.6.20"],
+)
 def upgraded(db_engine, tmp_path, monkeypatch, quiet_logger, request):
     tag, version = request.param
     uri = product_uri(db_engine, tmp_path)
@@ -102,7 +105,11 @@ def upgraded(db_engine, tmp_path, monkeypatch, quiet_logger, request):
     assert "bw_blob_chunks" in inspect(engine).get_table_names(), "the 1.6.17~rc1 baseline must already carry the chunk table"
     _seed(engine, tag, version)
     with engine.connect() as conn:
-        failures = conn.execute(text("SELECT id, username, ip, failure_date FROM bw_ui_login_failures ORDER BY id")).all() if version == "1.6.18~rc3" else None
+        failures = (
+            conn.execute(text("SELECT id, username, ip, failure_date FROM bw_ui_login_failures ORDER BY id")).all()
+            if inspect(engine).has_table("bw_ui_login_failures")
+            else None
+        )
     engine.dispose()
 
     config = _config(db_engine)
