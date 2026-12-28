@@ -67,7 +67,7 @@
       },
       "MODSECURITY_SEC_REQUEST_BODY_LIMIT_ACTION": {
         "label": "SecRequestBodyLimitAction",
-        "help": "ModSecurity'nin SecRequestBodyLimitAction yönergesi. Reject, gövde limitini aşan istekler için HTTP 413 döndürür. ProcessPartial yalnızca limit içindeki kısmı inceler ve isteğin tamamını arka uca iletir (büyük dosya yüklemeleri için kullanışlıdır, ancak JSON veya form verisi gibi dosya olmayan içerik türleri için WAF kapsamını azaltır)."
+        "help": "ModSecurity'nin SecRequestBodyLimitAction yönergesi. Reject, gövde limitini aşan istekler için HTTP 403 döndürür. ProcessPartial yalnızca limit içindeki kısmı inceler ve isteğin tamamını arka uca iletir (büyük dosya yüklemeleri için kullanışlıdır, ancak JSON veya form verisi gibi dosya olmayan içerik türleri için WAF kapsamını azaltır)."
       }
     }
   }

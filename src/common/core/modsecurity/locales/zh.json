@@ -67,7 +67,7 @@
       },
       "MODSECURITY_SEC_REQUEST_BODY_LIMIT_ACTION": {
         "label": "SecRequestBodyLimitAction",
-        "help": "ModSecurity 的 SecRequestBodyLimitAction 指令。Reject 会为超出请求体限制的请求返回 HTTP 413。ProcessPartial 仅检查限制范围内的部分,并将完整请求转发给后端(适合大文件上传,但会降低对 JSON 或表单数据等非文件内容类型的 WAF 覆盖率)。"
+        "help": "ModSecurity 的 SecRequestBodyLimitAction 指令。Reject 会为超出请求体限制的请求返回 HTTP 403。ProcessPartial 仅检查限制范围内的部分,并将完整请求转发给后端(适合大文件上传,但会降低对 JSON 或表单数据等非文件内容类型的 WAF 覆盖率)。"
       }
     }
   }

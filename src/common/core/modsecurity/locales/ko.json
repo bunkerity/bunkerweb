@@ -67,7 +67,7 @@
       },
       "MODSECURITY_SEC_REQUEST_BODY_LIMIT_ACTION": {
         "label": "SecRequestBodyLimitAction",
-        "help": "ModSecurity의 SecRequestBodyLimitAction 지시어입니다. Reject는 본문 제한을 초과하는 요청에 대해 HTTP 413을 반환합니다. ProcessPartial은 제한 범위 내의 부분만 검사하고 전체 요청을 백엔드로 전달합니다(대용량 파일 업로드에 유용하지만, JSON이나 폼 데이터와 같은 비파일 콘텐츠 유형에 대한 WAF 커버리지는 줄어듭니다)."
+        "help": "ModSecurity의 SecRequestBodyLimitAction 지시어입니다. Reject는 본문 제한을 초과하는 요청에 대해 HTTP 403을 반환합니다. ProcessPartial은 제한 범위 내의 부분만 검사하고 전체 요청을 백엔드로 전달합니다(대용량 파일 업로드에 유용하지만, JSON이나 폼 데이터와 같은 비파일 콘텐츠 유형에 대한 WAF 커버리지는 줄어듭니다)."
       }
     }
   }

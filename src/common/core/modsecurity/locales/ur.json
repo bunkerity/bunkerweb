@@ -67,7 +67,7 @@
       },
       "MODSECURITY_SEC_REQUEST_BODY_LIMIT_ACTION": {
         "label": "SecRequestBodyLimitAction",
-        "help": "ModSecurity کی SecRequestBodyLimitAction ڈائریکٹو۔ Reject باڈی کی حد سے تجاوز کرنے والی درخواستوں کے لیے HTTP 413 لوٹاتا ہے۔ ProcessPartial صرف حد کے اندر موجود حصے کا معائنہ کرتا ہے اور مکمل درخواست بیک اینڈ کو بھیجتا ہے (بڑی فائل اپ لوڈز کے لیے مفید، لیکن JSON یا فارم ڈیٹا جیسے غیر فائل مواد کی اقسام کے لیے WAF کوریج کم کرتا ہے)۔"
+        "help": "ModSecurity کی SecRequestBodyLimitAction ڈائریکٹو۔ Reject باڈی کی حد سے تجاوز کرنے والی درخواستوں کے لیے HTTP 403 لوٹاتا ہے۔ ProcessPartial صرف حد کے اندر موجود حصے کا معائنہ کرتا ہے اور مکمل درخواست بیک اینڈ کو بھیجتا ہے (بڑی فائل اپ لوڈز کے لیے مفید، لیکن JSON یا فارم ڈیٹا جیسے غیر فائل مواد کی اقسام کے لیے WAF کوریج کم کرتا ہے)۔"
       }
     }
   }

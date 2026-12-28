@@ -67,7 +67,7 @@
       },
       "MODSECURITY_SEC_REQUEST_BODY_LIMIT_ACTION": {
         "label": "SecRequestBodyLimitAction",
-        "help": "Dyrektywa SecRequestBodyLimitAction ModSecurity. Reject zwraca HTTP 413 dla żądań przekraczających limit treści. ProcessPartial sprawdza tylko część mieszczącą się w limicie i przekazuje pełne żądanie do backendu (przydatne przy dużych przesyłanych plikach, ale zmniejsza pokrycie WAF dla typów treści innych niż pliki, jak JSON czy dane formularza)."
+        "help": "Dyrektywa SecRequestBodyLimitAction ModSecurity. Reject zwraca HTTP 403 dla żądań przekraczających limit treści. ProcessPartial sprawdza tylko część mieszczącą się w limicie i przekazuje pełne żądanie do backendu (przydatne przy dużych przesyłanych plikach, ale zmniejsza pokrycie WAF dla typów treści innych niż pliki, jak JSON czy dane formularza)."
       }
     }
   }

@@ -67,7 +67,7 @@
       },
       "MODSECURITY_SEC_REQUEST_BODY_LIMIT_ACTION": {
         "label": "SecRequestBodyLimitAction",
-        "help": "توجيه SecRequestBodyLimitAction الخاص بـ ModSecurity. يُرجع Reject رمز HTTP 413 للطلبات التي تتجاوز حد النص. يفحص ProcessPartial الجزء ضمن الحد فقط ويُحيل الطلب الكامل إلى الخلفية (مفيد لتحميلات الملفات الكبيرة، لكنه يقلل من تغطية WAF لأنواع المحتوى غير الملفية مثل JSON أو بيانات النماذج)."
+        "help": "توجيه SecRequestBodyLimitAction الخاص بـ ModSecurity. يُرجع Reject رمز HTTP 403 للطلبات التي تتجاوز حد النص. يفحص ProcessPartial الجزء ضمن الحد فقط ويُحيل الطلب الكامل إلى الخلفية (مفيد لتحميلات الملفات الكبيرة، لكنه يقلل من تغطية WAF لأنواع المحتوى غير الملفية مثل JSON أو بيانات النماذج)."
       }
     }
   }

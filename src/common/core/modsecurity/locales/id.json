@@ -67,7 +67,7 @@
       },
       "MODSECURITY_SEC_REQUEST_BODY_LIMIT_ACTION": {
         "label": "SecRequestBodyLimitAction",
-        "help": "Direktif SecRequestBodyLimitAction dari ModSecurity. Reject mengembalikan HTTP 413 untuk permintaan yang melebihi batas body. ProcessPartial hanya memeriksa bagian dalam batas dan meneruskan permintaan lengkap ke backend (berguna untuk unggahan file besar, tetapi mengurangi cakupan WAF untuk tipe konten non-file seperti JSON atau data formulir)."
+        "help": "Direktif SecRequestBodyLimitAction dari ModSecurity. Reject mengembalikan HTTP 403 untuk permintaan yang melebihi batas body. ProcessPartial hanya memeriksa bagian dalam batas dan meneruskan permintaan lengkap ke backend (berguna untuk unggahan file besar, tetapi mengurangi cakupan WAF untuk tipe konten non-file seperti JSON atau data formulir)."
       }
     }
   }

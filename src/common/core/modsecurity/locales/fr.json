@@ -67,7 +67,7 @@
       },
       "MODSECURITY_SEC_REQUEST_BODY_LIMIT_ACTION": {
         "label": "SecRequestBodyLimitAction",
-        "help": "Directive SecRequestBodyLimitAction de ModSecurity. Reject renvoie un HTTP 413 pour les requêtes dépassant la limite de corps. ProcessPartial n'inspecte que la portion comprise dans la limite et transmet la requête complète au backend (utile pour les téléversements de fichiers volumineux, mais réduit la couverture du WAF pour les types de contenu non-fichiers comme JSON ou les données de formulaire)."
+        "help": "Directive SecRequestBodyLimitAction de ModSecurity. Reject renvoie un HTTP 403 pour les requêtes dépassant la limite de corps. ProcessPartial n'inspecte que la portion comprise dans la limite et transmet la requête complète au backend (utile pour les téléversements de fichiers volumineux, mais réduit la couverture du WAF pour les types de contenu non-fichiers comme JSON ou les données de formulaire)."
       }
     }
   }

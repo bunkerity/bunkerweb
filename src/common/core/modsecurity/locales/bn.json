@@ -67,7 +67,7 @@
       },
       "MODSECURITY_SEC_REQUEST_BODY_LIMIT_ACTION": {
         "label": "SecRequestBodyLimitAction",
-        "help": "ModSecurity-এর SecRequestBodyLimitAction নির্দেশিকা। Reject বডি সীমা অতিক্রমকারী অনুরোধের জন্য HTTP 413 ফেরত দেয়। ProcessPartial শুধুমাত্র সীমার মধ্যে থাকা অংশ পরিদর্শন করে এবং সম্পূর্ণ অনুরোধ ব্যাকএন্ডে পাঠায় (বড় ফাইল আপলোডের জন্য উপযোগী, তবে JSON বা ফর্ম ডেটার মতো নন-ফাইল কনটেন্ট টাইপের জন্য WAF কভারেজ কমিয়ে দেয়)।"
+        "help": "ModSecurity-এর SecRequestBodyLimitAction নির্দেশিকা। Reject বডি সীমা অতিক্রমকারী অনুরোধের জন্য HTTP 403 ফেরত দেয়। ProcessPartial শুধুমাত্র সীমার মধ্যে থাকা অংশ পরিদর্শন করে এবং সম্পূর্ণ অনুরোধ ব্যাকএন্ডে পাঠায় (বড় ফাইল আপলোডের জন্য উপযোগী, তবে JSON বা ফর্ম ডেটার মতো নন-ফাইল কনটেন্ট টাইপের জন্য WAF কভারেজ কমিয়ে দেয়)।"
       }
     }
   }

@@ -67,7 +67,7 @@
       },
       "MODSECURITY_SEC_REQUEST_BODY_LIMIT_ACTION": {
         "label": "SecRequestBodyLimitAction",
-        "help": "ModSecurity का SecRequestBodyLimitAction निर्देश। Reject बॉडी सीमा से अधिक अनुरोधों के लिए HTTP 413 लौटाता है। ProcessPartial केवल सीमा के भीतर के हिस्से का निरीक्षण करता है और पूरे अनुरोध को बैकएंड को भेजता है (बड़ी फ़ाइल अपलोड के लिए उपयोगी, लेकिन JSON या फ़ॉर्म डेटा जैसे गैर-फ़ाइल सामग्री प्रकारों के लिए WAF कवरेज को कम करता है)।"
+        "help": "ModSecurity का SecRequestBodyLimitAction निर्देश। Reject बॉडी सीमा से अधिक अनुरोधों के लिए HTTP 403 लौटाता है। ProcessPartial केवल सीमा के भीतर के हिस्से का निरीक्षण करता है और पूरे अनुरोध को बैकएंड को भेजता है (बड़ी फ़ाइल अपलोड के लिए उपयोगी, लेकिन JSON या फ़ॉर्म डेटा जैसे गैर-फ़ाइल सामग्री प्रकारों के लिए WAF कवरेज को कम करता है)।"
       }
     }
   }

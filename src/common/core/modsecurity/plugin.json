@@ -165,7 +165,7 @@
     "MODSECURITY_SEC_REQUEST_BODY_LIMIT_ACTION": {
       "context": "multisite",
       "default": "Reject",
-      "help": "SecRequestBodyLimitAction directive of ModSecurity. Reject returns HTTP 413 for requests exceeding the body limit. ProcessPartial inspects only the portion within the limit and forwards the full request to the backend (useful for large file uploads, but reduces WAF coverage for non-file content types like JSON or form data).",
+      "help": "SecRequestBodyLimitAction directive of ModSecurity. Reject returns HTTP 403 for requests exceeding the body limit. ProcessPartial inspects only the portion within the limit and forwards the full request to the backend (useful for large file uploads, but reduces WAF coverage for non-file content types like JSON or form data).",
       "id": "modsecurity-sec-request-body-limit-action",
       "label": "SecRequestBodyLimitAction",
       "regex": "^(Reject|ProcessPartial)$",

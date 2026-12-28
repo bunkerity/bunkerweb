@@ -67,7 +67,7 @@
       },
       "MODSECURITY_SEC_REQUEST_BODY_LIMIT_ACTION": {
         "label": "SecRequestBodyLimitAction",
-        "help": "SecRequestBodyLimitAction directive ng ModSecurity. Ang Reject ay nagbabalik ng HTTP 413 para sa mga request na lumagpas sa body limit. Sinusuri lang ng ProcessPartial ang bahaging nasa loob ng limit at ipinapasa ang buong request sa backend (kapaki-pakinabang para sa malalaking file upload, pero binabawasan ang saklaw ng WAF para sa mga content type na hindi file tulad ng JSON o form data)."
+        "help": "SecRequestBodyLimitAction directive ng ModSecurity. Ang Reject ay nagbabalik ng HTTP 403 para sa mga request na lumagpas sa body limit. Sinusuri lang ng ProcessPartial ang bahaging nasa loob ng limit at ipinapasa ang buong request sa backend (kapaki-pakinabang para sa malalaking file upload, pero binabawasan ang saklaw ng WAF para sa mga content type na hindi file tulad ng JSON o form data)."
       }
     }
   }
