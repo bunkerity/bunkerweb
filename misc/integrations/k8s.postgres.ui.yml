@@ -488,7 +488,8 @@ spec:
   resources:
     requests:
       storage: 5Gi
-  volumeName: pv-bunkerweb
+  # No volumeName: the default StorageClass provisions the volume. A claim you already have, bound
+  # to a volume you created yourself, needs its volumeName line kept.
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress

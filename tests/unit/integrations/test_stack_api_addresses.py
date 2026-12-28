@@ -122,6 +122,20 @@ def test_every_component_reaches_the_api_and_the_broker_of_its_stack(name):
     assert not problems, f"{name}: " + "; ".join(problems)
 
 
+def test_a_volume_claim_names_only_a_volume_the_stack_creates():
+    """A claim bound by name to a volume nobody creates stays Pending, and its database never starts."""
+    pinned = []
+    for path in sorted(ROOT.glob("misc/integrations/k8s.*.yml")):
+        documents = list(filter(None, yaml.safe_load_all(path.read_text(encoding="utf-8"))))
+        volumes = {document["metadata"]["name"] for document in documents if document["kind"] == "PersistentVolume"}
+        pinned += [
+            f"{path.name}: {document['spec']['volumeName']}"
+            for document in documents
+            if document["kind"] == "PersistentVolumeClaim" and document["spec"].get("volumeName") not in (None, *volumes)
+        ]
+    assert not pinned, f"claims bound to a volume the file does not create: {pinned}"
+
+
 def test_the_quickstart_yaml_parses():
     """A block `docker compose` or `kubectl` refuses once pasted, a tab-indented one for instance."""
     broken = []
