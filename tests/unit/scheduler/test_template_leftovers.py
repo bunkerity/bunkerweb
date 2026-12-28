@@ -143,8 +143,9 @@ def test_operator_file_is_still_imported(sched_main, source, db, relative, conte
 
 
 @pytest.mark.parametrize("lost", [None, "{", "[]"], ids=["missing", "truncated", "wrong-shape"])
-def test_without_a_usable_record_the_file_is_imported(sched_main, source, db, record, lost):
+def test_without_a_usable_record_the_file_is_imported(sched_main, source, db, record, lost, monkeypatch):
     generate(sched_main, "app1.example.com")
+    monkeypatch.setattr(sched_main, "WRITTEN_CONFIGS", {})  # a new process only has the record on disk
     record.unlink() if lost is None else record.write_text(lost)
 
     sched_main.check_configs_changes()

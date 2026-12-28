@@ -73,6 +73,10 @@ RUN = True
 # Set by the SIGHUP handler, consumed by the main loop: rescan /etc/bunkerweb/configs
 # before it gets regenerated from the database.
 RELOAD_SCAN_CONFIGS = False
+# Set with it, cleared by the scan: tells a new reload from a refused scan waiting for its backoff.
+RELOAD_REQUESTED = Event()
+# Relative path and checksum of each custom config file the folder and the database last agreed on.
+WRITTEN_CONFIGS: Dict[str, str] = {}
 SCHEDULER: Optional[JobScheduler] = None
 SCHEDULER_LOCK = Lock()
 
@@ -364,6 +368,7 @@ def handle_reload(signum, frame):
                 return
 
             RELOAD_SCAN_CONFIGS = True
+            RELOAD_REQUESTED.set()
             cmd_env = build_cmd_env()
 
             proc = subprocess_run(
@@ -633,6 +638,7 @@ def generate_custom_configs(configs: Optional[List[Dict[str, Any]]] = None, *, o
 
     record = template_configs_record()
     written = {}
+    WRITTEN_CONFIGS.clear()
     # Dropped before any file changes: an interrupted generation must not leave a record that claims someone else's file.
     with suppress(OSError):
         record.unlink()
@@ -674,7 +680,9 @@ def generate_custom_configs(configs: Optional[List[Dict[str, Any]]] = None, *, o
                 if custom_config["data"] or custom_config.get("method") == "manual":
                     tmp_path = custom_config_path(original_path, custom_config)
                     tmp_path.parent.mkdir(parents=True, exist_ok=True)
-                    _write_atomic(tmp_path, custom_config_file_data(custom_config["data"]))
+                    content = custom_config_file_data(custom_config["data"])
+                    _write_atomic(tmp_path, content)
+                    WRITTEN_CONFIGS[tmp_path.relative_to(original_path).as_posix()] = bytes_hash(content, algorithm="sha256")
                     desired_perms = S_IRUSR | S_IWUSR | S_IRGRP  # 0o640
                     if tmp_path.stat().st_mode & 0o777 != desired_perms:
                         tmp_path.chmod(desired_perms)
@@ -1378,8 +1386,10 @@ def check_configs_changes(*, generate: bool = True) -> Optional[bool]:
     LOGGER.info("Checking if there are any changes in custom configs ...")
     custom_configs = []
     db_configs = cast(List[Dict[str, Any]], SCHEDULER.db.get_custom_configs())
-    # A template's file outlives the service's use of it: imported back, it would stay in force as a manual config.
-    written = read_template_configs_record()
+    # A file as last agreed is no edit, though the database may have moved on since: its row wins, and without a row it
+    # is not imported (a template's file outlives the service's use of it). A file the user did change still wins.
+    written = read_template_configs_record() | WRITTEN_CONFIGS
+    scanned: Dict[str, str] = {}
     changes = False
 
     def scan_error(error: OSError) -> None:
@@ -1396,8 +1406,13 @@ def check_configs_changes(*, generate: bool = True) -> Optional[bool]:
                     LOGGER.warning(f"Custom config file {file} is not in the correct path, skipping ...")
                     continue
 
-                content = file.read_text(encoding="utf-8")
+                # Read once: an edit between two reads would be recorded as agreed, yet not imported.
+                raw = file.read_bytes()
+                content = raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
                 value: Union[str, bytes] = content
+                relative = file.relative_to(CUSTOM_CONFIGS_PATH).as_posix()
+                scanned[relative] = bytes_hash(raw, algorithm="sha256")
+                unchanged = written.get(relative) == scanned[relative]
                 service_id = file.parent.name if file.parent.name not in CUSTOM_CONFIGS_DIRS else None
                 config_type = file.parent.parent.name if service_id else file.parent.name
 
@@ -1418,13 +1433,20 @@ def check_configs_changes(*, generate: bool = True) -> Optional[bool]:
                         stored_data = db_conf.get("data")
                         if isinstance(stored_data, bytes):
                             projected = custom_config_file_data(stored_data)
-                            # read_text uses universal newline handling.
-                            if content.encode("utf-8") == projected.replace(b"\r\n", b"\n").replace(b"\r", b"\n"):
+                            # The content was read with universal newlines.
+                            if unchanged or content.encode("utf-8") == projected.replace(b"\r\n", b"\n").replace(b"\r", b"\n"):
                                 value = stored_data
                         break
 
-                leftover = written.get(file.relative_to(CUSTOM_CONFIGS_PATH).as_posix()) == bytes_hash(file.read_bytes(), algorithm="sha256")
-                if from_template or (not in_db and (leftover or content.startswith("# CREATED BY ENV"))):
+                if unchanged and not in_db:
+                    # A row hidden since (a draft, or a draft service) still exists: the manual replace below must keep it.
+                    rows = SCHEDULER.db.get_custom_configs(with_drafts=True)
+                    hidden = next((row for row in rows if row["method"] == "manual" and custom_config_path(CUSTOM_CONFIGS_PATH, row) == file), None)
+                    if hidden:
+                        custom_configs.append({"value": hidden["data"], "exploded": (service_id, config_type, file.stem), "is_draft": bool(hidden["is_draft"])})
+                        continue
+
+                if from_template or (not in_db and (unchanged or content.startswith("# CREATED BY ENV"))):
                     saving = False
                     changes = not from_template
 
@@ -1445,8 +1467,8 @@ def check_configs_changes(*, generate: bool = True) -> Optional[bool]:
 
     changes = changes or {hash(dict_to_frozenset(d)) for d in custom_configs} != {hash(dict_to_frozenset(d)) for d in db_configs}
 
+    saved = True
     if changes:
-        saved = True
         try:
             if not custom_configs and manual_configs:
                 err = SCHEDULER.db.save_custom_configs(custom_configs, "manual", allow_empty_manual=True)
@@ -1467,11 +1489,29 @@ def check_configs_changes(*, generate: bool = True) -> Optional[bool]:
         if not saved and not SCHEDULER.db.readonly:
             return None
 
+    # Imported: a UI change made to one of these before the folder is regenerated must not be undone either.
+    if saved:
+        WRITTEN_CONFIGS.clear()
+        WRITTEN_CONFIGS.update(scanned)
+
     if generate:
+        scan_new_reloads()
         generate_custom_configs(SCHEDULER.db.get_custom_configs())
 
     mark_custom_configs_managed()
     return changes
+
+
+def scan_new_reloads() -> None:
+    """Before the folder is regenerated, import what a reload announced since the last scan."""
+    global RELOAD_SCAN_CONFIGS
+    # One pass per signal; a refused scan stays pending for the main loop.
+    while RELOAD_REQUESTED.is_set() and not SCHEDULER.db.readonly:
+        RELOAD_REQUESTED.clear()
+        RELOAD_SCAN_CONFIGS = False
+        if check_configs_changes(generate=False) is None:
+            RELOAD_SCAN_CONFIGS = True
+            return
 
 
 HEALTHCHECK_TAG = "healthcheck"
@@ -2420,6 +2460,9 @@ def main() -> None:
                 try:
                     # SIGHUP: re-read /etc/bunkerweb/configs before the folder gets regenerated
                     # from the database, otherwise a manual edit is reverted on every reload.
+                    if RELOAD_REQUESTED.is_set():
+                        RELOAD_REQUESTED.clear()
+                        configs_rescan_at, configs_rescan_delay = None, PENDING_RETRY_DELAY
                     if RELOAD_SCAN_CONFIGS and (configs_rescan_at is None or monotonic() >= configs_rescan_at):
                         RELOAD_SCAN_CONFIGS = False
                         configs_rescan_at = None
@@ -2472,6 +2515,10 @@ def main() -> None:
                         raise Exception(f"An error occurred when checking for changes in the database : {db_metadata}")
 
                     errors = 0  # the stop limit counts consecutive failed ticks
+
+                    # A reload landed during this tick: scan the folder before acting on what its config saver flagged.
+                    if RELOAD_REQUESTED.is_set():
+                        continue
 
                     changes = {
                         "pro_plugins_changed": db_metadata["pro_plugins_changed"],
@@ -2593,6 +2640,9 @@ def main() -> None:
                     SCHEDULER.apis = build_instance_apis()
 
                 if CONFIGS_NEED_GENERATION:
+                    if RELOAD_REQUESTED.is_set():
+                        configs_rescan_at, configs_rescan_delay = None, PENDING_RETRY_DELAY
+                        scan_new_reloads()
                     generate_custom_configs(SCHEDULER.db.get_custom_configs(), send=False)
 
                 if PLUGINS_NEED_GENERATION:

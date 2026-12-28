@@ -96,18 +96,18 @@ def test_read_error_does_not_overwrite_edits_or_delete_rows(sched_main, manual_s
     add_custom_config_row(db, name="only", data=b"# retained")
     path = put(manual_source, "http/only.conf", "# unsaved edit")
     (manual_source / MARKER).touch()
-    read = type(path).read_text
+    read = type(path).read_bytes
 
     def deny(file, *args, **kwargs):
         if file == path:
             raise PermissionError(13, "read denied", str(file))
         return read(file, *args, **kwargs)
 
-    monkeypatch.setattr(type(path), "read_text", deny)
+    monkeypatch.setattr(type(path), "read_bytes", deny)
     with caplog.at_level(logging.WARNING):
         assert sched_main.check_configs_changes() is False
     assert db.get_custom_config("http", "only")["data"] == b"# retained"
-    assert path.read_bytes() == b"# unsaved edit"
+    assert path.read_text() == "# unsaved edit"
     assert "read denied" in caplog.text
 
 

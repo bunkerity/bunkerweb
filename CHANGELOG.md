@@ -91,6 +91,7 @@
 - [BUGFIX] `scheduler`: a custom config without a final newline no longer breaks the ModSecurity file loaded after it. Thanks to @RF1705 for the fix.
 - [BUGFIX] `scheduler`: an instance keeps its HTTPS settings when the API HTTP port changes.
 - [BUGFIX] `scheduler`: from this version, restarts no longer save unused template files as `manual` configs (the upgrade from 1.6.20 still can). Delete any by hand.
+- [BUGFIX] `scheduler`: a reload no longer undoes files just changed in `/etc/bunkerweb/configs` when it can read the folder and save them.
 - [BUGFIX] `templates`: a template's custom configurations are applied when `MULTISITE` is `no`.
 - [BUGFIX] `ui`: the delete preview shows health badges for instances with dotted hostnames. (Fixes #4265)
 - [BUGFIX] `ui`: delete and conversion previews handle punctuation in config and service names. (Fixes #4265)
