@@ -1,0 +1,23 @@
+CHANGELOG.md
+  s_d65d5b1b3b84ca::t_5fd1edab7699e7 90
+src/ui/utils/gunicorn.conf.py
+  s_d65d5b1b3b84ca::t_a3becc96bad002 12,165-166,168-169,171-200,207-215,557-558,565,567,569-574
+tests/unit/ui/test_gunicorn_api_wait.py
+  s_d65d5b1b3b84ca::t_752e31438742e7 1-137
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1ae18f05ccbee297e8c3be27c20b452d2cdc2f1e",
+  "prompts": {},
+  "sessions": {
+    "s_d65d5b1b3b84ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aac4b35c-c504-4cc4-8b1a-f11043b832da",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
