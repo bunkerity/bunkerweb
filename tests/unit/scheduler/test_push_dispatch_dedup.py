@@ -165,17 +165,16 @@ def test_an_unreadable_run_record_falls_back_to_the_grace(harness, scheduler_mai
     assert scheduler.dispatched == ["push-configs"]
 
 
-def test_the_slow_retry_still_fires_every_twentieth_pass(harness, scheduler_main, monkeypatch):  # noqa: F811
-    """A push that keeps failing before it marks anything down: the guard must not silence the every-20th retry."""
+def test_the_healthcheck_re_dispatches_one_pending_change_once(harness, scheduler_main, monkeypatch):  # noqa: F811
+    """A push that keeps failing before it marks anything down: later tries belong to the re-arm, which spaces them out."""
     _api, scheduler = _install(harness, scheduler_main, monkeypatch)
     monkeypatch.setattr(scheduler_main, "old_changes", PENDING_CHANGES, raising=False)
     _dispatched(scheduler_main, monkeypatch, 3600)
 
-    for _ in range(scheduler_main.PENDING_REDISPATCH_SLOW_RETRY_EVERY):
+    for _ in range(45):
         _pass(scheduler_main)
 
-    # the first pass, then the 20th
-    assert scheduler.dispatched == ["push-configs", "push-configs"]
+    assert scheduler.dispatched == ["push-configs"]
 
 
 def test_a_different_change_is_not_held_back_by_a_push_for_the_previous_one(harness, scheduler_main, monkeypatch):  # noqa: F811

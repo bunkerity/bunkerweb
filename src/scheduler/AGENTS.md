@@ -89,6 +89,7 @@ Not here. The worker keeps the last accepted files and puts them back when an in
 The inner loop reads the metadata through the API every second (every 3 s when read-only) and reacts to `pro_plugins_changed` / `external_plugins_changed` (write plugins, run every once-job, push), `custom_configs_changed` (write custom configs, push), `plugins_config_changed` (re-run the once-jobs of those plugins and push; no filter when a plugin changed in the same tick), `instances_changed` (rewrite files, push) and `certificates_changed` (`deploy-certificates` only). Changes are timestamped to avoid reprocessing.
 
 - The baseline adopted after the start pass keeps the certificate timestamp read **before** the jobs were dispatched, so a certificate raised by one of them is deployed at the next poll.
+- **Re-arm.** Flags still raised `APPLY_RETRY_INTERVAL` (300 s) after a dispatch are dispatched again. While `push-configs` runs keep ending and leaving the same change pending (a plugin or cache file the worker cannot write) the wait grows: 5, then 10 minutes, no longer because job-driven cache pushes are held meanwhile. A new change goes out at once and starts the waits over; with no run on record (broker down, worker killed) the wait stays at 5 minutes. The healthcheck adds one dispatch per pending episode, no periodic ones.
 - The reload block runs inside the loop's error budget: an API that answers 503 while a change is read is retried, and the scheduler stops only after six consecutive failures.
 
 ## Commands

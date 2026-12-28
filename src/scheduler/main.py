@@ -144,18 +144,22 @@ LOADING_INSTANCES: Dict[Tuple[str, str], int] = {}
 # one attempt every N passes. Retrying is not free -- see the comment in healthcheck_job.
 LOADING_FAST_RETRIES = 3
 LOADING_SLOW_RETRY_EVERY = 20
-# Consecutive healthchecks that found pending changes on a reachable, non-loading fleet, and the
-# rate the re-dispatch drops to after the first. Same shape and the same reason as the loading
-# retries above: the first observation is almost always a push that deferred and only needs
-# re-dispatching, but a push that keeps failing *before* it can mark anything down is not
-# self-limiting. push-configs exits 2 at the render step on a broken template or custom config
-# (`Aborting push: NGINX config rendering failed`), which is upstream of both the per-instance
-# upload and the failover marking -- so every status stays "up", nothing reports loading, and the
-# flags stay raised. Unbounded, that would re-run a full materialize + ProcessPoolExecutor render
-# of the whole config tree on the heavy queue every HEALTHCHECK_INTERVAL, ten times more often
-# than the 300s re-arm it is meant to improve on.
+# Set once the healthcheck found pending changes on a reachable, non-loading fleet and re-dispatched them,
+# until they are applied. Once only: that first observation is almost always a push that deferred, while a
+# push that keeps failing *before* it can mark anything down is not self-limiting. push-configs exits 2 at
+# the render step on a broken template or custom config (`Aborting push: NGINX config rendering failed`),
+# which is upstream of both the per-instance upload and the failover marking -- so every status stays
+# "up", nothing reports loading, and the flags stay raised. Further tries are the re-arm's (APPLY_RETRY).
 PENDING_REDISPATCH_PASSES = 0
-PENDING_REDISPATCH_SLOW_RETRY_EVERY = 20
+# While push-configs keeps running and leaving one change pending (a plugin or cache file the worker cannot
+# write), the re-arm waits twice as long from the second try: these multiples of APPLY_RETRY_INTERVAL (5 then 10
+# minutes by default), never past APPLY_RETRY_MAX or the interval itself when it is longer. Kept that short because
+# the worker holds every job-driven cache push meanwhile (_push_configs_in_flight) and this process never hears of
+# it: the longest wait is also how late a renewed certificate or security list can reach the instances.
+APPLY_RETRY_STEPS = (1, 2)
+APPLY_RETRY_MAX = 600
+# (retry_key of the pending change, how many runs ended and left it pending)
+APPLY_RETRY: Tuple[Optional[str], int] = (None, 0)
 # A push-configs this process dispatched for the pending flags is "in flight" for this long, unless a run
 # of the job has ended since. A push takes 14 to 54 s on a loaded host, so 120 s covers a slow one, and it
 # bounds how long a push that was really lost (worker killed, message dropped) waits for the healthcheck
@@ -761,8 +765,40 @@ def generate_external_plugins(original_path: Union[Path, str] = EXTERNAL_PLUGINS
         _MANAGED_PLUGIN_DIRS[original_path] = managed_dirs
 
 
-def apply_rearm_due(changes: dict, last_dispatch, now) -> bool:
+def retry_key(changes: dict) -> str:
+    """The raised flags and their watermarks. A watermark whose flag was cleared again must not restart the waits."""
+    return repr([(flag, changes[flag], changes.get(f"last_{flag.removesuffix('_changed')}_change")) for flag in PENDING_CHANGE_FLAGS if changes.get(flag)])
+
+
+def apply_retry_delay(changes: dict) -> int:
+    """Seconds after a dispatch before the re-arm tries these pending changes again (see APPLY_RETRY)."""
+    key, runs = APPLY_RETRY
+    step = APPLY_RETRY_STEPS[min(runs, len(APPLY_RETRY_STEPS) - 1)] if key == retry_key(changes) else APPLY_RETRY_STEPS[0]
+    return min(APPLY_RETRY_INTERVAL * step, max(APPLY_RETRY_MAX, APPLY_RETRY_INTERVAL))
+
+
+def note_apply_retry(changes: dict, dispatched: datetime) -> None:
+    """Called when the re-arm fires: lengthen the next wait if a push did run since `dispatched`, and say so.
+
+    With no run on record (broker down, worker killed) the wait stays as it is, so the change goes out soon
+    after the job path is back.
+    """
+    global APPLY_RETRY
+    run = push_run_since(dispatched)
+    key = retry_key(changes)
+    APPLY_RETRY = (key, (APPLY_RETRY[1] if APPLY_RETRY[0] == key else 0) + bool(run))
+    reason = f"the last push-configs run: {run.get('error') or 'no reason recorded'}" if run else "no push-configs run ended since the dispatch"
+    delay = apply_retry_delay(changes)
+    LOGGER.warning(
+        f"Configuration changes are still pending, {reason}. Dispatching again; if they stay pending the next try is in "
+        f"{f'{delay // 60} minutes' if delay >= 120 else f'{delay} seconds'}, a new change is applied at once."
+    )
+
+
+def apply_rearm_due(changes: dict, last_dispatch, now, delay: Optional[int] = None) -> bool:
     """Whether the APPLY_RETRY_INTERVAL re-arm should forget the baseline and dispatch again.
+
+    `delay` is apply_retry_delay(changes), APPLY_RETRY_INTERVAL when not given.
 
     Never for the configuration a failover already rejected (FAILED_PUSH_FINGERPRINT): that one stays
     pending with every instance up, and re-arming it would re-push it every interval. The hold lasts
@@ -771,7 +807,7 @@ def apply_rearm_due(changes: dict, last_dispatch, now) -> bool:
     return (
         has_pending_changes(changes)
         and last_dispatch is not None
-        and (now - last_dispatch).total_seconds() >= APPLY_RETRY_INTERVAL
+        and (now - last_dispatch).total_seconds() >= (delay or APPLY_RETRY_INTERVAL)
         and not failed_push_holds(push_fingerprint(changes), now)
     )
 
@@ -811,6 +847,17 @@ def pending_changes_or_none() -> Optional[dict]:
         return None
 
 
+def push_run_since(dispatched: datetime) -> Optional[dict]:
+    """The newest push-configs run when it ended after `dispatched`, else None (also when it cannot be read)."""
+    try:
+        run = API_CLIENT.get_last_job_run("push-configs")
+        if run and datetime.fromisoformat(run["end_date"]) >= dispatched:
+            return run
+    except BaseException as e:
+        HEALTHCHECK_LOGGER.debug(f"Could not read the last push-configs run: {e}")
+    return None
+
+
 def push_already_owed(changes: dict) -> bool:
     """Whether a push-configs for these pending flags is already on its way, so the healthcheck must not add another.
 
@@ -830,13 +877,7 @@ def push_already_owed(changes: dict) -> bool:
     dispatched, fingerprint = LAST_PUSH_DISPATCH
     if fingerprint != push_fingerprint(changes) or (datetime.now().astimezone() - dispatched).total_seconds() >= PUSH_INFLIGHT_GRACE:
         return False
-    try:
-        last_run = API_CLIENT.get_last_job_run("push-configs")
-        if last_run and datetime.fromisoformat(last_run["end_date"]) >= dispatched:
-            return False
-    except BaseException as e:
-        HEALTHCHECK_LOGGER.debug(f"Could not read the last push-configs run: {e}")
-    return True
+    return push_run_since(dispatched) is None
 
 
 def failover_retry_is_pointless() -> bool:
@@ -988,8 +1029,8 @@ def healthcheck_job():
         #     pending flags (it is loading precisely because the push never landed), and the
         #     branch above deliberately backs that off to one attempt every
         #     LOADING_SLOW_RETRY_EVERY passes because each dispatch is a full render + upload +
-        #     fleet reload. Without this clause that backoff is dead: `recovered` is False on the
-        #     passes it skips, so this branch would re-dispatch on every one of them.
+        #     fleet reload. Without this clause `recovered` is False on the passes it skips, and
+        #     this branch would add a dispatch of its own on one of them.
         #   not readonly -- `run_single` logs an error and returns True on a read-only database
         #     without queueing anything, so the flags can never clear; re-dispatching would emit
         #     a warning and an error every pass, forever.
@@ -1004,24 +1045,15 @@ def healthcheck_job():
                     LAST_PUSH_DISPATCH = None  # applied: nothing is in flight for flags that are clear
                 elif (
                     changes is not None
+                    and not PENDING_REDISPATCH_PASSES
                     and not failed_push_holds(push_fingerprint(changes))
-                    # Only the first pass: the every-20th retry is already ten minutes apart and deliberate
-                    and not (PENDING_REDISPATCH_PASSES == 0 and push_already_owed(changes))
+                    and not push_already_owed(changes)
                 ):
                     # A fingerprint equal to the failover-recovery one is the rejected configuration the instance now
-                    # stays `up` with: re-pushing it here (every 20th pass included) would loop as the failover did.
-                    PENDING_REDISPATCH_PASSES += 1
-                    if PENDING_REDISPATCH_PASSES == 1:
-                        HEALTHCHECK_LOGGER.warning("Changes are still pending while every instance is up; re-dispatching push-configs ...")
-                        recovered = True
-                    elif PENDING_REDISPATCH_PASSES % PENDING_REDISPATCH_SLOW_RETRY_EVERY == 0:
-                        HEALTHCHECK_LOGGER.error(
-                            f"Changes have been pending for {PENDING_REDISPATCH_PASSES} consecutive healthchecks with every instance up. "
-                            "The push is failing before it can mark an instance down -- a broken template or custom config would do "
-                            "this -- so retrying at the full rate would re-render the whole configuration every pass; re-dispatching "
-                            "once now, but this needs an operator."
-                        )
-                        recovered = True
+                    # stays `up` with: re-pushing it here would loop as the failover did.
+                    PENDING_REDISPATCH_PASSES = 1
+                    HEALTHCHECK_LOGGER.warning("Changes are still pending while every instance is up; re-dispatching push-configs ...")
+                    recovered = True
             except BaseException as e:
                 HEALTHCHECK_LOGGER.error(f"Exception while checking for pending changes: {e}")
 
@@ -1603,6 +1635,8 @@ if __name__ == "__main__":
             # See refresh_instance_statuses.
             success = refresh_instance_statuses()
 
+            dispatch_started = datetime.now().astimezone()
+
             # Read before the jobs go out, for the baseline adopted below.
             before_dispatch = None if old_changes else API_CLIENT.get_metadata()
 
@@ -1923,13 +1957,11 @@ if __name__ == "__main__":
                     # job failed to render, or it skipped on a lease it could not take. None of
                     # those produce a new timestamp, so the dedup above would sit on them
                     # forever. Forgetting what we last saw makes the next poll treat the pending
-                    # flags as new and dispatch again.
-                    # ponytail: fixed interval, no backoff -- add one only if flapping shows up.
-                    if apply_rearm_due(changes, last_dispatch, datetime.now().astimezone()):
-                        LOGGER.warning(
-                            f"Configuration changes are still pending {APPLY_RETRY_INTERVAL}s after the last dispatch, "
-                            "so the apply has not been confirmed. Dispatching again ..."
-                        )
+                    # flags as new and dispatch again. The wait grows while runs keep leaving
+                    # them pending (apply_retry_delay).
+                    # Not on a tick that found a change: that one is dispatched now, and the runs before it were not for it.
+                    if not NEED_RELOAD and apply_rearm_due(changes, last_dispatch, datetime.now().astimezone(), apply_retry_delay(changes)):
+                        note_apply_retry(changes, dispatch_started)
                         old_changes = {}
                         last_dispatch = None
                 except BaseException:

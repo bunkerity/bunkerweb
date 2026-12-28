@@ -68,7 +68,7 @@ def test_recovery_from_down_is_never_skipped(harness, scheduler_main):  # noqa: 
 
 def test_the_hold_survives_the_instance_staying_up(harness, scheduler_main):  # noqa: F811
     """After the failover -> up edge the instance stays `up` while the rejected config stays pending: the
-    pending-changes fallback (including its every-20th-pass slow retry) must not re-push it either."""
+    pending-changes fallback must not re-push it either."""
     api, scheduler = harness(FAILOVER, UP, metadata=PENDING_CHANGES)
 
     _pass(scheduler_main)

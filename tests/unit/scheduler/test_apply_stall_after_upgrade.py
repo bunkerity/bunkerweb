@@ -269,12 +269,12 @@ def test_a_push_that_keeps_failing_backs_off(install, scheduler_main):
     """
     _api, scheduler = install([{"hostname": "bw", "status": "up"}], {"bw": "up"}, metadata=PENDING)
 
-    for _ in range(scheduler_main.PENDING_REDISPATCH_SLOW_RETRY_EVERY):
+    for _ in range(45):
         scheduler_main.HEALTHCHECK_EVENT.clear()
         scheduler_main.healthcheck_job()
 
-    # The first observation, plus exactly one when the streak reaches the slow interval.
-    assert len(scheduler.dispatched) == 2
+    # The first observation only: the re-arm of the polling loop owns the later tries and spaces them out.
+    assert len(scheduler.dispatched) == 1
 
 
 def test_the_backoff_resets_once_the_changes_land(install, scheduler_main):
