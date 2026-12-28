@@ -2710,6 +2710,12 @@ function log_stack () {
         if echo "$containers" | grep -qx "crowdsec" ; then
             log "UTILS" "ℹ️ " "🦙 Showing CrowdSec logs ..."
             docker compose -f tests/misc/docker/crowdsec.yml logs
+            # A ban that never came leaves no trace in that log: show what reached the file CrowdSec tails, and how
+            # far the lines got (read, parsed, poured to a bucket, alert).
+            docker compose -f tests/misc/docker/crowdsec.yml exec -T crowdsec sh -c 'cscli metrics; cscli alerts list; wc -l /var/log/bunkerweb/*.log
+                grep -shE "\"GET /(admin|manager|phpmyadmin|pma|wp-admin|wp-login) " /var/log/bunkerweb/bunkerweb.log /var/log/bunkerweb/access.log | tail -n 40'
+            # CrowdSec only gets what UDP syslog delivered: RcvbufErrors above 0 means lines were dropped on the way
+            docker exec syslog grep '^Udp:' /proc/net/snmp
         fi
     fi
 
