@@ -232,6 +232,13 @@ jobs:
           args="$(bash tests/scripts/minikube-ports.sh)"
           [ -n "$args" ] || { echo "::error::minikube-ports.sh produced no --ports flags"; exit 1; }
           printf 'args=%s\n' "$args" >> "$GITHUB_OUTPUT"
+      - name: Unload the MySQL AppArmor profile of the runner
+        # The runner image installs mysql-server. Its profile attaches to /usr/sbin/mysqld by path, so also to the
+        # `mysql:9` process inside the minikube node, whose stop signals are then refused: the pod stays Terminating.
+        if: needs.setup.outputs.integration == 'Kubernetes'
+        run: |
+          profile=/etc/apparmor.d/usr.sbin.mysqld
+          if [ -f "$profile" ]; then sudo apparmor_parser -R "$profile" || echo "::warning::could not unload $profile"; fi
       - name: Set up Minikube
         if: needs.setup.outputs.integration == 'Kubernetes'
         uses: medyagh/setup-minikube@cea33675329b799adccc9526aa5daccc26cd5052 # v0.0.19
