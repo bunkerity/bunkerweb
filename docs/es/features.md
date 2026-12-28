@@ -2303,6 +2303,11 @@ Una concesión es un bloqueo ordinario de BunkerWeb: tiene el motivo `crowdsec`,
     x-bw-env: &bw-env
       # Usamos un ancla para evitar repetir la misma configuración para ambos servicios
       API_WHITELIST_IP: "127.0.0.0/8 10.20.30.0/24" # Asegúrese de establecer el rango de IP correcto para que el planificador pueda enviar la configuración a la instancia
+      # Todos los componentes se autentican con este token. Defina el suyo.
+      API_TOKEN: "changeme"
+      API_URL: "http://bw-api:8888"
+      CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
+      DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Recuerde establecer una contraseña más segura para la base de datos
 
     services:
       bunkerweb:
@@ -2328,7 +2333,6 @@ Una concesión es un bloqueo ordinario de BunkerWeb: tiene el motivo `crowdsec`,
         environment:
           <<: *bw-env
           BUNKERWEB_INSTANCES: "bunkerweb" # Asegúrese de establecer el nombre de instancia correcto
-          DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Recuerde establecer una contraseña más segura para la base de datos
           SERVER_NAME: ""
           MULTISITE: "yes"
           USE_CROWDSEC: "yes"
@@ -2341,6 +2345,37 @@ Una concesión es un bloqueo ordinario de BunkerWeb: tiene el motivo `crowdsec`,
         networks:
           - bw-universe
           - bw-db
+
+      bw-api:
+        image: bunkerity/bunkerweb-api:1.7.0-alpha
+        environment:
+          <<: *bw-env
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+          - bw-db
+
+      bw-worker:
+        image: bunkerity/bunkerweb-worker:1.7.0-alpha
+        volumes:
+          - bw-worker-storage:/data
+        environment:
+          <<: *bw-env
+          BUNKERWEB_INSTANCES: "bunkerweb"
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+          - bw-db
+
+      bw-jobs-broker:
+        image: valkey/valkey:8-alpine
+        # noeviction y appendonly: un broker que desaloja o se reinicia no debe perder los jobs en cola.
+        command: ["valkey-server", "--save", "", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+        volumes:
+          - bw-jobs-broker-data:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
 
       bw-db:
         image: mariadb:11
@@ -2390,6 +2425,8 @@ Una concesión es un bloqueo ordinario de BunkerWeb: tiene el motivo `crowdsec`,
 
     volumes:
       bw-data:
+      bw-worker-storage:
+      bw-jobs-broker-data:
       bw-storage:
       bw-logs:
       cs-data:

@@ -37,8 +37,10 @@ Choisissez la saveur adaptée à votre environnement.
     x-bw-env: &bw-env
       # On utilise une ancre pour éviter de répéter les mêmes réglages
       API_WHITELIST_IP: "127.0.0.0/8 10.20.30.0/24" # Renseignez la plage IP correcte pour que le scheduler envoie la config à l’instance (API interne BunkerWeb)
-      # Optionnel : définir un token API et le refléter dans les deux conteneurs (API interne BunkerWeb)
-      API_TOKEN: ""
+      # Chaque composant s'authentifie avec ce jeton. Définissez le vôtre.
+      API_TOKEN: "changeme"
+      API_URL: "http://bw-api:8888"
+      CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
       DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Mettez un mot de passe DB plus solide
 
     services:
@@ -84,12 +86,33 @@ Choisissez la saveur adaptée à votre environnement.
           <<: *bw-env
           API_USERNAME: "admin"
           API_PASSWORD: "Str0ng&P@ss!"
-          # API_TOKEN: "admin-override-token" # optionnel
           FORWARDED_ALLOW_IPS: "127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16" # Attention : à n’utiliser que si le reverse proxy est l’unique accès
           API_ROOT_PATH: "/"
         networks:
           - bw-universe
           - bw-db
+
+      bw-worker:
+        image: bunkerity/bunkerweb-worker:1.7.0-alpha
+        volumes:
+          - bw-worker-storage:/data
+        environment:
+          <<: *bw-env
+          BUNKERWEB_INSTANCES: "bunkerweb"
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+          - bw-db
+
+      bw-jobs-broker:
+        image: valkey/valkey:8-alpine
+        # noeviction et appendonly : un broker qui évince ou redémarre ne doit pas perdre les jobs en file.
+        command: ["valkey-server", "--save", "", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+        volumes:
+          - bw-jobs-broker-data:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
 
       bw-db:
         image: mariadb:11
@@ -122,6 +145,8 @@ Choisissez la saveur adaptée à votre environnement.
 
     volumes:
       bw-data:
+      bw-worker-storage:
+      bw-jobs-broker-data:
       bw-storage:
       redis-data:
 

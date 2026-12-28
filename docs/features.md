@@ -2378,6 +2378,11 @@ Follow one of the environment-specific guides below so the CrowdSec agent ingest
     x-bw-env: &bw-env
       # We use an anchor to avoid repeating the same settings for both services
       API_WHITELIST_IP: "127.0.0.0/8 10.20.30.0/24" # Make sure to set the correct IP range so the scheduler can send the configuration to the instance
+      # Every component authenticates with this token. Set your own.
+      API_TOKEN: "changeme"
+      API_URL: "http://bw-api:8888"
+      CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
+      DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Remember to set a stronger password for the database
 
     services:
       bunkerweb:
@@ -2403,7 +2408,6 @@ Follow one of the environment-specific guides below so the CrowdSec agent ingest
         environment:
           <<: *bw-env
           BUNKERWEB_INSTANCES: "bunkerweb" # Make sure to set the correct instance name
-          DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Remember to set a stronger password for the database
           SERVER_NAME: ""
           MULTISITE: "yes"
           USE_CROWDSEC: "yes"
@@ -2416,6 +2420,37 @@ Follow one of the environment-specific guides below so the CrowdSec agent ingest
         networks:
           - bw-universe
           - bw-db
+
+      bw-api:
+        image: bunkerity/bunkerweb-api:1.7.0-alpha
+        environment:
+          <<: *bw-env
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+          - bw-db
+
+      bw-worker:
+        image: bunkerity/bunkerweb-worker:1.7.0-alpha
+        volumes:
+          - bw-worker-storage:/data
+        environment:
+          <<: *bw-env
+          BUNKERWEB_INSTANCES: "bunkerweb"
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+          - bw-db
+
+      bw-jobs-broker:
+        image: valkey/valkey:8-alpine
+        # noeviction and appendonly: an evicting or restarted broker must not drop queued jobs.
+        command: ["valkey-server", "--save", "", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+        volumes:
+          - bw-jobs-broker-data:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
 
       bw-db:
         image: mariadb:11
@@ -2465,6 +2500,8 @@ Follow one of the environment-specific guides below so the CrowdSec agent ingest
 
     volumes:
       bw-data:
+      bw-worker-storage:
+      bw-jobs-broker-data:
       bw-storage:
       bw-logs:
       cs-data:

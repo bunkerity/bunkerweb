@@ -178,6 +178,11 @@ CrowdSec 是一种现代的开源安全引擎，它基于行为分析和社区�
     x-bw-env: &bw-env
       # 我们使用一个锚点来避免在两个服务中重复相同的设置
       API_WHITELIST_IP: "127.0.0.0/8 10.20.30.0/24" # 确保设置正确的 IP 范围，以便调度器可以将配置发送到实例
+      # 所有组件都使用此令牌进行认证。请设置您自己的令牌。
+      API_TOKEN: "changeme"
+      API_URL: "http://bw-api:8888"
+      CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
+      DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # 记得为数据库设置一个更强的密码
 
     services:
       bunkerweb:
@@ -203,7 +208,6 @@ CrowdSec 是一种现代的开源安全引擎，它基于行为分析和社区�
         environment:
           <<: *bw-env
           BUNKERWEB_INSTANCES: "bunkerweb" # 确保设置正确的实例名称
-          DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # 记得为数据库设置一个更强的密码
           SERVER_NAME: ""
           MULTISITE: "yes"
           USE_CROWDSEC: "yes"
@@ -216,6 +220,37 @@ CrowdSec 是一种现代的开源安全引擎，它基于行为分析和社区�
         networks:
           - bw-universe
           - bw-db
+
+      bw-api:
+        image: bunkerity/bunkerweb-api:1.7.0-alpha
+        environment:
+          <<: *bw-env
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+          - bw-db
+
+      bw-worker:
+        image: bunkerity/bunkerweb-worker:1.7.0-alpha
+        volumes:
+          - bw-worker-storage:/data
+        environment:
+          <<: *bw-env
+          BUNKERWEB_INSTANCES: "bunkerweb"
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+          - bw-db
+
+      bw-jobs-broker:
+        image: valkey/valkey:8-alpine
+        # noeviction 和 appendonly：broker 淘汰数据或重启时不得丢失排队中的任务。
+        command: ["valkey-server", "--save", "", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+        volumes:
+          - bw-jobs-broker-data:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
 
       bw-db:
         image: mariadb:11
@@ -265,6 +300,8 @@ CrowdSec 是一种现代的开源安全引擎，它基于行为分析和社区�
 
     volumes:
       bw-data:
+      bw-worker-storage:
+      bw-jobs-broker-data:
       bw-storage:
       bw-logs:
       cs-data:

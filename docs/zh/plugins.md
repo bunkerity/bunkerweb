@@ -267,6 +267,12 @@ EXTERNAL_PLUGIN_URLS=https://github.com/bunkerity/bunkerweb-plugins/archive/refs
                   value: "yes"
                 - name: "DATABASE_URI"
                   value: "mariadb+pymysql://bunkerweb:changeme@svc-bunkerweb-db:3306/db"
+                - name: API_URL
+                  value: "http://svc-bunkerweb-api.default.svc.cluster.local:8888"
+                - name: API_TOKEN
+                  value: "changeme"
+                - name: CELERY_BROKER_URL
+                  value: "redis://svc-bunkerweb-jobs-broker.default.svc.cluster.local:6379/0"
               volumeMounts:
                 - mountPath: "/data/plugins"
                   name: vol-plugins

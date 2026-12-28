@@ -38,7 +38,7 @@ gateway_api = getenv("KUBERNETES_GATEWAY_MODE", "no").lower() == "yes"
 kubernetes = gateway_api or getenv("KUBERNETES_MODE", "no").lower() == "yes"
 docker_host = getenv("DOCKER_HOST", "unix:///var/run/docker.sock")
 wait_retry_interval = getenv("WAIT_RETRY_INTERVAL", "5")
-api_url = getenv("API_URL", "http://bw-api:5000")
+api_url = getenv("API_URL", "http://bw-api:8888")
 api_token = getenv("API_TOKEN", "")
 
 if not api_token:

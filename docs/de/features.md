@@ -2290,6 +2290,11 @@ Ein Lease ist eine gewöhnliche BunkerWeb-Sperre: Sie hat den Grund `crowdsec`, 
     x-bw-env: &bw-env
       # Wir verwenden einen Anker, um die Wiederholung derselben Parameter für beide Dienste zu vermeiden
       API_WHITELIST_IP: "127.0.0.0/8 10.20.30.0/24" # Stellen Sie sicher, dass Sie den richtigen IP-Bereich festlegen, damit der Scheduler die Konfiguration an die Instanz senden kann
+      # Jede Komponente authentifiziert sich mit diesem Token. Setzen Sie Ihren eigenen.
+      API_TOKEN: "changeme"
+      API_URL: "http://bw-api:8888"
+      CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
+      DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Vergessen Sie nicht, ein stärkeres Datenbankpasswort festzulegen
 
     services:
       bunkerweb:
@@ -2315,7 +2320,6 @@ Ein Lease ist eine gewöhnliche BunkerWeb-Sperre: Sie hat den Grund `crowdsec`, 
         environment:
           <<: *bw-env
           BUNKERWEB_INSTANCES: "bunkerweb" # Stellen Sie sicher, dass Sie den richtigen Instanznamen festlegen
-          DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Vergessen Sie nicht, ein stärkeres Datenbankpasswort festzulegen
           SERVER_NAME: ""
           MULTISITE: "yes"
           USE_CROWDSEC: "yes"
@@ -2328,6 +2332,37 @@ Ein Lease ist eine gewöhnliche BunkerWeb-Sperre: Sie hat den Grund `crowdsec`, 
         networks:
           - bw-universe
           - bw-db
+
+      bw-api:
+        image: bunkerity/bunkerweb-api:1.7.0-alpha
+        environment:
+          <<: *bw-env
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+          - bw-db
+
+      bw-worker:
+        image: bunkerity/bunkerweb-worker:1.7.0-alpha
+        volumes:
+          - bw-worker-storage:/data
+        environment:
+          <<: *bw-env
+          BUNKERWEB_INSTANCES: "bunkerweb"
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+          - bw-db
+
+      bw-jobs-broker:
+        image: valkey/valkey:8-alpine
+        # noeviction und appendonly: Ein verdrängender oder neu gestarteter Broker darf keine wartenden Jobs verlieren.
+        command: ["valkey-server", "--save", "", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+        volumes:
+          - bw-jobs-broker-data:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
 
       bw-db:
         image: mariadb:11
@@ -2377,6 +2412,8 @@ Ein Lease ist eine gewöhnliche BunkerWeb-Sperre: Sie hat den Grund `crowdsec`, 
 
     volumes:
       bw-data:
+      bw-worker-storage:
+      bw-jobs-broker-data:
       bw-storage:
       bw-logs:
       cs-data:

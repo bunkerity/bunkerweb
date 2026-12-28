@@ -258,7 +258,7 @@ EOL
     trap - EXIT
 
     # API connection settings. On Linux the API binds 127.0.0.1:8888 (see
-    # bunkerweb-api.sh: LISTEN_ADDR/LISTEN_PORT defaults) — the bw-api:5000 default
+    # bunkerweb-api.sh: LISTEN_ADDR/LISTEN_PORT defaults) — the bw-api:8888 default
     # baked into main.py is container-only. The scheduler and API share API_TOKEN
     # (sourced from variables.env) so the scheduler's Bearer auth matches the API guard.
     : "${API_URL:=http://127.0.0.1:8888}"

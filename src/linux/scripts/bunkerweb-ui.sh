@@ -125,7 +125,7 @@ start() {
     export PYTHONPATH="${BW_PYTHONPATH}:/usr/share/bunkerweb/ui"
 
     # The UI reads everything through the API. On Linux the API binds 127.0.0.1:8888
-    # (see bunkerweb-api.sh); the bw-api:5000 default baked into the UI is container-only.
+    # (see bunkerweb-api.sh); the bw-api:8888 default baked into the UI is container-only.
     # A value from ui.env or variables.env (exported above) wins. API_TOKEN comes from
     # variables.env, where postinstall.sh provisions it.
     : "${API_URL:=http://127.0.0.1:8888}"

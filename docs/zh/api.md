@@ -37,8 +37,10 @@ BunkerWeb API 是用于管理实例、服务、封禁、插件、任务和自定
     x-bw-env: &bw-env
       # 使用锚点避免在多个服务重复相同配置
       API_WHITELIST_IP: "127.0.0.0/8 10.20.30.0/24" # 设置正确的 IP 范围以便调度器把配置推到实例（内部 BunkerWeb API）
-      # 可选：设置 API token 并在两个容器中保持一致（内部 BunkerWeb API）
-      API_TOKEN: ""
+      # 所有组件都使用此令牌进行认证。请设置您自己的令牌。
+      API_TOKEN: "changeme"
+      API_URL: "http://bw-api:8888"
+      CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
       DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # 请使用更强的数据库密码
 
     services:
@@ -84,12 +86,33 @@ BunkerWeb API 是用于管理实例、服务、封禁、插件、任务和自定
           <<: *bw-env
           API_USERNAME: "admin"
           API_PASSWORD: "Str0ng&P@ss!"
-          # API_TOKEN: "admin-override-token" # 可选
           FORWARDED_ALLOW_IPS: "127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16" # 小心使用：仅在 reverse proxy 为唯一入口时开启
           API_ROOT_PATH: "/"
         networks:
           - bw-universe
           - bw-db
+
+      bw-worker:
+        image: bunkerity/bunkerweb-worker:1.7.0-alpha
+        volumes:
+          - bw-worker-storage:/data
+        environment:
+          <<: *bw-env
+          BUNKERWEB_INSTANCES: "bunkerweb"
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+          - bw-db
+
+      bw-jobs-broker:
+        image: valkey/valkey:8-alpine
+        # noeviction 和 appendonly：broker 淘汰数据或重启时不得丢失排队中的任务。
+        command: ["valkey-server", "--save", "", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+        volumes:
+          - bw-jobs-broker-data:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
 
       bw-db:
         image: mariadb:11
@@ -122,6 +145,8 @@ BunkerWeb API 是用于管理实例、服务、封禁、插件、任务和自定
 
     volumes:
       bw-data:
+      bw-worker-storage:
+      bw-jobs-broker-data:
       bw-storage:
       redis-data:
 

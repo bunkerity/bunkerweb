@@ -30,7 +30,7 @@ DB = RetiredDB()
 DATA = UIData(Path(sep, "var", "tmp", "bunkerweb").joinpath("ui_data.json"))
 
 API_CLIENT = ApiClient(
-    base_url=getenv("API_URL", "http://bw-api:5000"),
+    base_url=getenv("API_URL", "http://bw-api:8888"),
     api_token=getenv("API_TOKEN", ""),
 )
 

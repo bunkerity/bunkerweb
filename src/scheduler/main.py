@@ -1131,7 +1131,7 @@ if __name__ == "__main__":
             dotenv_env = parse_env_file(tmp_variables_path)
 
         # Initialize API client
-        api_url = getenv("API_URL", dotenv_env.get("API_URL", "http://bw-api:5000"))
+        api_url = getenv("API_URL", dotenv_env.get("API_URL", "http://bw-api:8888"))
         api_token = getenv("API_TOKEN", dotenv_env.get("API_TOKEN", ""))
         API_CLIENT = SchedulerApiClient(api_url, api_token)
 

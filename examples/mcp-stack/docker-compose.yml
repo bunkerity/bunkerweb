@@ -1,9 +1,10 @@
 x-bw-env:
   &bw-env # We use an anchor to avoid repeating the same settings for both services
   API_WHITELIST_IP: "127.0.0.0/8 10.20.30.0/24" # Make sure to set the correct IP range so the scheduler can send the configuration to the instance (internal BunkerWeb API)
-  # Optional: set an API token and mirror it in both containers (internal BunkerWeb API)
-  # WARNING: Leave empty only for local development. Always set a token in production.
-  API_TOKEN: ""
+  # Every component authenticates with this token, and bw-mcp must send the same one. Set your own.
+  API_TOKEN: "my-bearer-token-for-mcp"
+  API_URL: "http://bw-api:8888"
+  CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0" # Celery broker shared by the scheduler, bw-api and bw-worker
   DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Remember to set a stronger password for the database
 
 services:
@@ -30,7 +31,6 @@ services:
       MULTISITE: "yes"
       USE_REDIS: "yes"
       REDIS_HOST: "redis"
-      CELERY_BROKER_URL: "redis://redis:6379/0" # Celery broker shared with bw-api and bw-worker
       DISABLE_DEFAULT_SERVER: "yes"
       AUTO_LETS_ENCRYPT: "yes"
       api.example.com_USE_TEMPLATE: "api"
@@ -50,11 +50,9 @@ services:
       <<: *bw-env
       # API_USERNAME: "admin"
       # API_PASSWORD: "Str0ng&P@ss!"
-      API_TOKEN: "my-bearer-token-for-mcp" # optional
       API_WHITELIST_IPS: "127.0.0.0/8 10.20.30.0/24" # bw-api uses API_WHITELIST_IPS (plural), not the anchor's API_WHITELIST_IP
       FORWARDED_ALLOW_IPS: "127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16" # Be careful with this setting; only use it if you are sure that the reverse proxy is the only way to access the API
       API_ROOT_PATH: "/"
-      CELERY_BROKER_URL: "redis://redis:6379/0" # The API dispatches jobs to the worker via this broker
     networks:
       - bw-universe
       - bw-db
@@ -64,16 +62,27 @@ services:
     image: bunkerity/bunkerweb-worker:1.7.0-alpha
     depends_on:
       - bw-db
-      - redis
+      - bw-jobs-broker
     environment:
       <<: *bw-env
-      CELERY_BROKER_URL: "redis://redis:6379/0"
       BUNKERWEB_INSTANCES: "bunkerweb"
       WORKER_CONCURRENCY: "2"
     restart: "unless-stopped"
     networks:
       - bw-universe
       - bw-db
+
+  bw-jobs-broker:
+    image: valkey/valkey:8-alpine
+    # noeviction on purpose: a broker that evicts under memory pressure drops queued
+    # jobs on the floor, and nothing upstream would notice.
+    # appendonly on purpose: a broker restart must not vaporise queued jobs.
+    command: ["valkey-server", "--save", "", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - bw-jobs-broker-data:/data
+    restart: "unless-stopped"
+    networks:
+      - bw-universe
 
   bw-mcp:
     image: bunkerity/bunkerweb-mcp:0.2.0
@@ -134,6 +143,7 @@ volumes:
   bw-data:
   bw-storage:
   redis-data:
+  bw-jobs-broker-data:
 
 networks:
   bw-universe:

@@ -32,7 +32,7 @@ Also exported: `CONFIG_TASKS_EXECUTOR` (a 4-worker ThreadPoolExecutor), the plug
 
 ### API client (`app/api_client.py`)
 
-`ApiClient` extends `BaseApiClient` (`common/utils/base_api_client.py`) and is the single entry point for UI↔API traffic. Configured from `API_URL` (default `http://bw-api:5000`) and `API_TOKEN`. Low-level `_get`/`_post`/`_patch`/`_put`/`_delete`/`_raw_request` come from the base, plus a `readonly` property reflecting the API state; domain methods are grouped by resource. Errors are `ApiClientError` (carries `status_code`) and `ApiUnavailableError`, both re-exported from `app.api_client`; routes map them to user-facing flashes via `handle_error()` / `error_message()` in `app/routes/utils.py`.
+`ApiClient` extends `BaseApiClient` (`common/utils/base_api_client.py`) and is the single entry point for UI↔API traffic. Configured from `API_URL` (default `http://bw-api:8888`) and `API_TOKEN`. Low-level `_get`/`_post`/`_patch`/`_put`/`_delete`/`_raw_request` come from the base, plus a `readonly` property reflecting the API state; domain methods are grouped by resource. Errors are `ApiClientError` (carries `status_code`) and `ApiUnavailableError`, both re-exported from `app.api_client`; routes map them to user-facing flashes via `handle_error()` / `error_message()` in `app/routes/utils.py`.
 
 ### Async task flow
 
@@ -104,7 +104,7 @@ Dev compose mounts `app/`, `utils/` and `main.py` read-only, so a restart picks 
 | Variable                                                | Default              | Purpose                                                               |
 | ------------------------------------------------------- | -------------------- | --------------------------------------------------------------------- |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD`                     | —                    | Initial admin credentials                                             |
-| `API_URL`                                               | `http://bw-api:5000` | API base URL — all UI data flows through it                           |
+| `API_URL`                                               | `http://bw-api:8888` | API base URL — all UI data flows through it                           |
 | `API_TOKEN`                                             | —                    | Shared secret for authenticating to the API (required in dev compose) |
 | `DATABASE_URI`                                          | sqlite               | Used indirectly via the API; the UI does not connect                  |
 | `FLASK_SECRET`                                          | generated            | Session signing key                                                   |

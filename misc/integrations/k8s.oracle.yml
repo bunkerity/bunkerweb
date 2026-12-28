@@ -132,6 +132,8 @@ spec:
               value: "yes"
             - name: "DATABASE_URI"
               value: "oracle://bunkerweb:changeme@svc-bunkerweb-db:1521?service_name=FREEPDB1"
+            - name: API_URL
+              value: "http://svc-bunkerweb-api.default.svc.cluster.local:8888"
             - name: API_TOKEN
               value: "changeme"
           # failureThreshold x periodSeconds must clear the scheduler's APPLY_RETRY_INTERVAL
@@ -210,6 +212,8 @@ spec:
               value: "http://svc-bunkerweb-api.default.svc.cluster.local:8888"
             - name: API_TOKEN
               value: "changeme"
+            - name: CELERY_BROKER_URL
+              value: "redis://svc-bunkerweb-jobs-broker.default.svc.cluster.local:6379/0"
 ---
 apiVersion: apps/v1
 kind: Deployment

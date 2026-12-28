@@ -15,7 +15,7 @@ This example deploys BunkerWeb with its MCP server, giving AI assistants full ma
 docker compose up -d
 ```
 
-That brings up BunkerWeb, the scheduler, the API, the MCP server, the database, Redis and a Celery **worker**. The worker is required: the scheduler dispatches jobs through the API to the worker queue, so without it `jobs_run` requests are accepted and never execute.
+That brings up BunkerWeb, the scheduler, the API, the MCP server, the database, Redis, the job broker and a Celery **worker**. The worker is required: the scheduler dispatches jobs through the API to the worker queue, so without it `jobs_run` requests are accepted and never execute.
 
 Then point the assistant at the MCP server. Configure the assistant **after** the stack is running.
 

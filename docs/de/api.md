@@ -37,8 +37,10 @@ Wählen Sie die Variante, die zu Ihrer Umgebung passt.
     x-bw-env: &bw-env
       # Wir nutzen einen Anker, um dieselben Einstellungen nicht doppelt zu schreiben
       API_WHITELIST_IP: "127.0.0.0/8 10.20.30.0/24" # Korrekte IP-Range setzen, damit der Scheduler die Konfiguration an die Instanz senden kann (interne BunkerWeb API)
-      # Optional: API-Token setzen und in beiden Containern spiegeln (interne BunkerWeb API)
-      API_TOKEN: ""
+      # Jede Komponente authentifiziert sich mit diesem Token. Setzen Sie Ihren eigenen.
+      API_TOKEN: "changeme"
+      API_URL: "http://bw-api:8888"
+      CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
       DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Stärkeres Datenbank-Passwort setzen
 
     services:
@@ -84,12 +86,33 @@ Wählen Sie die Variante, die zu Ihrer Umgebung passt.
           <<: *bw-env
           API_USERNAME: "admin"
           API_PASSWORD: "Str0ng&P@ss!"
-          # API_TOKEN: "admin-override-token" # optional
           FORWARDED_ALLOW_IPS: "127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16" # Vorsicht: nur setzen, wenn sicher nur der Reverse Proxy Zugriff hat
           API_ROOT_PATH: "/"
         networks:
           - bw-universe
           - bw-db
+
+      bw-worker:
+        image: bunkerity/bunkerweb-worker:1.7.0-alpha
+        volumes:
+          - bw-worker-storage:/data
+        environment:
+          <<: *bw-env
+          BUNKERWEB_INSTANCES: "bunkerweb"
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+          - bw-db
+
+      bw-jobs-broker:
+        image: valkey/valkey:8-alpine
+        # noeviction und appendonly: Ein verdrängender oder neu gestarteter Broker darf keine wartenden Jobs verlieren.
+        command: ["valkey-server", "--save", "", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+        volumes:
+          - bw-jobs-broker-data:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
 
       bw-db:
         image: mariadb:11
@@ -122,6 +145,8 @@ Wählen Sie die Variante, die zu Ihrer Umgebung passt.
 
     volumes:
       bw-data:
+      bw-worker-storage:
+      bw-jobs-broker-data:
       bw-storage:
       redis-data:
 

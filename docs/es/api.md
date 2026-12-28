@@ -37,8 +37,10 @@ Elige el sabor que encaje con tu entorno.
     x-bw-env: &bw-env
       # Usamos un ancla para no repetir ajustes entre servicios
       API_WHITELIST_IP: "127.0.0.0/8 10.20.30.0/24" # Ajusta el rango IP correcto para que el scheduler envíe la config a la instancia (API interna de BunkerWeb)
-      # Opcional: define un token y refléjalo en ambos contenedores (API interna de BunkerWeb)
-      API_TOKEN: ""
+      # Todos los componentes se autentican con este token. Defina el suyo.
+      API_TOKEN: "changeme"
+      API_URL: "http://bw-api:8888"
+      CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
       DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Usa una contraseña más fuerte para la base de datos
 
     services:
@@ -84,12 +86,33 @@ Elige el sabor que encaje con tu entorno.
           <<: *bw-env
           API_USERNAME: "admin"
           API_PASSWORD: "Str0ng&P@ss!"
-          # API_TOKEN: "admin-override-token" # opcional
           FORWARDED_ALLOW_IPS: "127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16" # Cuidado: solo úsalo si el reverse proxy es la única vía
           API_ROOT_PATH: "/"
         networks:
           - bw-universe
           - bw-db
+
+      bw-worker:
+        image: bunkerity/bunkerweb-worker:1.7.0-alpha
+        volumes:
+          - bw-worker-storage:/data
+        environment:
+          <<: *bw-env
+          BUNKERWEB_INSTANCES: "bunkerweb"
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+          - bw-db
+
+      bw-jobs-broker:
+        image: valkey/valkey:8-alpine
+        # noeviction y appendonly: un broker que desaloja o se reinicia no debe perder los jobs en cola.
+        command: ["valkey-server", "--save", "", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+        volumes:
+          - bw-jobs-broker-data:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
 
       bw-db:
         image: mariadb:11
@@ -122,6 +145,8 @@ Elige el sabor que encaje con tu entorno.
 
     volumes:
       bw-data:
+      bw-worker-storage:
+      bw-jobs-broker-data:
       bw-storage:
       redis-data:
 

@@ -491,7 +491,7 @@ fi
 # The scheduler and autoconf both hard-require the bundled API. Whenever either runs
 # in the AIO, enable the API service (if not already) and point API_URL/API_TOKEN at
 # the local instance so the scheduler does not fall back to the multi-container
-# default (http://bw-api:5000) and loop forever on "API not ready".
+# default (http://bw-api:8888) and loop forever on "API not ready".
 if [ "${SERVICE_SCHEDULER}" = "yes" ] || [ "${AUTOCONF_MODE}" = "yes" ]; then
 	# Enable the API service if not already enabled
 	if [ "${SERVICE_API}" != "yes" ]; then

@@ -124,6 +124,6 @@ Multi-stage Dockerfile; the final image runs as the `autoconf` user (UID 101). T
 | `KUBERNETES_DOMAIN_NAME`                | `cluster.local`               | Cluster domain                                        |
 | `KUBERNETES_SERVICE_PROTOCOL`           | `http`                        | Protocol for backend service URLs                     |
 | `KUBERNETES_REVERSE_PROXY_SUFFIX_START` | `1`                           | Starting index for numbered reverse-proxy settings    |
-| `API_URL`                               | `http://bw-api:5000`          | API base URL                                          |
+| `API_URL`                               | `http://bw-api:8888`          | API base URL                                          |
 | `API_TOKEN`                             | (empty)                       | Bearer token                                          |
 | `API_ERROR_TIMEOUT`                     | `60`                          | Seconds of consecutive API failures before escalation |

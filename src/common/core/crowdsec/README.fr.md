@@ -178,6 +178,11 @@ Un bail est un bannissement BunkerWeb ordinaire : il a pour motif `crowdsec`, il
     x-bw-env: &bw-env
       # Nous utilisons une ancre pour éviter de répéter les mêmes paramètres pour les deux services
       API_WHITELIST_IP: "127.0.0.0/8 10.20.30.0/24" # Assurez-vous de définir la bonne plage IP pour que le planificateur puisse envoyer la configuration à l'instance
+      # Chaque composant s'authentifie avec ce jeton. Définissez le vôtre.
+      API_TOKEN: "changeme"
+      API_URL: "http://bw-api:8888"
+      CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
+      DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # N'oubliez pas de définir un mot de passe plus fort pour la base de données
 
     services:
       bunkerweb:
@@ -203,7 +208,6 @@ Un bail est un bannissement BunkerWeb ordinaire : il a pour motif `crowdsec`, il
         environment:
           <<: *bw-env
           BUNKERWEB_INSTANCES: "bunkerweb" # Assurez-vous de définir le nom correct de l'instance
-          DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # N'oubliez pas de définir un mot de passe plus fort pour la base de données
           SERVER_NAME: ""
           MULTISITE: "yes"
           USE_CROWDSEC: "yes"
@@ -216,6 +220,37 @@ Un bail est un bannissement BunkerWeb ordinaire : il a pour motif `crowdsec`, il
         networks:
           - bw-universe
           - bw-db
+
+      bw-api:
+        image: bunkerity/bunkerweb-api:1.7.0-alpha
+        environment:
+          <<: *bw-env
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+          - bw-db
+
+      bw-worker:
+        image: bunkerity/bunkerweb-worker:1.7.0-alpha
+        volumes:
+          - bw-worker-storage:/data
+        environment:
+          <<: *bw-env
+          BUNKERWEB_INSTANCES: "bunkerweb"
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+          - bw-db
+
+      bw-jobs-broker:
+        image: valkey/valkey:8-alpine
+        # noeviction et appendonly : un broker qui évince ou redémarre ne doit pas perdre les jobs en file.
+        command: ["valkey-server", "--save", "", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+        volumes:
+          - bw-jobs-broker-data:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
 
       bw-db:
         image: mariadb:11
@@ -265,6 +300,8 @@ Un bail est un bannissement BunkerWeb ordinaire : il a pour motif `crowdsec`, il
 
     volumes:
       bw-data:
+      bw-worker-storage:
+      bw-jobs-broker-data:
       bw-storage:
       bw-logs:
       cs-data:

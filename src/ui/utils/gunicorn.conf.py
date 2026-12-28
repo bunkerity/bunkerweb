@@ -170,7 +170,7 @@ def _wait_for_api(logger, max_retries=30, delay=2):
     API responds or we exhaust retries.
     """
     client = BaseApiClient(
-        base_url=getenv("API_URL", "http://bw-api:5000"),
+        base_url=getenv("API_URL", "http://bw-api:8888"),
         api_token=getenv("API_TOKEN", ""),
         timeout=5,
         logger_name="UI.STARTUP",
