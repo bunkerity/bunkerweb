@@ -78,10 +78,9 @@ esac
 
 # `/reload`'s own HTTP response only proves nginx picked the new configuration up
 # (`confirm_reload()` returns once the old worker generation has exited); the marker itself is
-# cleared by init-worker-lua.conf's `ready_work`, which the new worker schedules on a
-# `timer_at(5, ...)` rather than running inline -- so "ok" can legitimately still be a few
-# seconds away here. A bounded poll is the correct read of that, not a race against a slow CI
-# box: 30 x 1s comfortably clears the 5s timer with margin.
+# cleared by init-worker-lua.conf, which the new worker does from a short timer rather than
+# inline -- so "ok" can legitimately still be a moment away here. A bounded poll is the correct
+# read of that, not a race against a slow CI box: 30 x 1s leaves a wide margin.
 after=""
 settled=0
 for _ in $(seq 1 30); do
@@ -92,8 +91,8 @@ for _ in $(seq 1 30); do
 		break
 		;;
 	*'"msg":"reloading"'*)
-		# The settle loop can be the only place that catches the marker's 5s tail
-		# (`timer_at(5, ready_work)`'s removal of it) if the poll loop above broke on the
+		# The settle loop can be the only place that catches the marker's tail (its removal by
+		# the new worker's timer) if the poll loop above broke on the
 		# reload PID exiting before it ever sampled "reloading" itself.
 		seen_reloading=1
 		;;

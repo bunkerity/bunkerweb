@@ -140,7 +140,7 @@ def test_the_shipped_handler_actually_acts_on_the_verdict():
     handler = re.search(r"^local function reload_locked\(test_arg, started, answer_budget\).*?^end$", src, re.M | re.S)
     assert handler, "the POST /reload handler is gone from api.lua"
     body = handler.group(0)
-    assert "confirm_reload(token, started, answer_budget)" in body, "POST /reload no longer confirms the reload it signalled"
+    assert "confirm_reload(token, started, answer_budget, previous)" in body, "POST /reload no longer confirms the reload it signalled"
     assert re.search(r"if not reloaded then.*?HTTP_INTERNAL_SERVER_ERROR", body, re.S), "an unconfirmed reload no longer answers an error"
 
 
@@ -157,7 +157,7 @@ def test_the_reloading_marker_is_created_before_the_signal():
     body = handler.group(0)
     marker = body.find('open("/var/tmp/bunkerweb_reloading", "w")')
     hup = body.find('"HUP"')
-    confirm = body.find("= confirm_reload(token, started, answer_budget)")
+    confirm = body.find("= confirm_reload(token, started, answer_budget, previous)")
     assert marker != -1 and hup != -1 and confirm != -1, "marker write, HUP signal or confirm_reload missing from the handler"
     assert marker < hup < confirm, "the reloading marker must be written before the HUP signal (its remover is the new cycle's worker init)"
 
@@ -233,3 +233,33 @@ def test_the_timeout_answer_is_recognised_by_the_control_plane_as_unconfirmed_no
     _, detail = waited(1)
     assert is_unconfirmed_reply("reload failed: " + detail)
     assert not is_unconfirmed_reply("config check failed: nginx: [emerg] boom")
+
+
+# The new workers are ready from the start; the replaced generation 4 reports that it was told to stop after RETIRED
+# seconds (nil: never).
+RETIRE_HARNESS = """
+local now = 1000
+local RETIRED = %s
+ngx = { now = function() return now end, update_time = function() end, sleep = function(d) now = now + d end }
+shared = { internalstore = { get = function(_, key)
+    if key == "misc_ready_current" then return "ok" end
+    if key == "retired_generation_4" and RETIRED and now >= 1000 + RETIRED then return "ok" end
+end } }
+read_reload_marker = function() return nil end
+logger = { log = function() end }
+RELOAD_CONFIRM_TIMEOUT = 2
+%s
+local ok, detail = confirm_reload("current", nil, nil, "4")
+print(tostring(ok) .. "|" .. (now - 1000) .. "|" .. detail)
+"""
+
+
+@pytest.mark.parametrize("retired, low, high", [("0.3", 0.3, 0.4), ("nil", 2.0, 2.1)])
+def test_readiness_alone_does_not_confirm_while_the_old_workers_still_accept(retired, low, high):
+    script = RETIRE_HARNESS % (retired, real_function("confirm_reload"))
+    result = subprocess.run(["lua", "-e", script], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    ok, spent, _ = result.stdout.strip().split("|", 2)
+    # A generation that never reports does not turn a ready reload into a failure: it is confirmed at the deadline.
+    assert ok == "true"
+    assert low <= float(spent) <= high, spent

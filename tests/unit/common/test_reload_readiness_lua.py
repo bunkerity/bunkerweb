@@ -157,3 +157,140 @@ else
 end
 """
     run_lua(script % (marker, token, loading, body))
+
+
+# The real init_worker block with a periodic timer. `init_workers` of the probe lets the cached clock go stale, as a slow
+# phase does; DURING runs inside its init_worker().
+EARLY_HARNESS = r"""
+local data, marker = {}, "current"
+local timers, periodic, fresh, runs = {}, nil, false, 0
+local probe = {
+    init_workers = function() fresh = false; return { ret = true, msg = "ok" } end,
+    init_worker = function()
+        runs = runs + 1
+        if DURING then DURING() end
+        return { ret = true, msg = "ok" }
+    end,
+}
+local store = {
+    get = function(_, key)
+        if key == "plugins_order" then return { init_workers = { "probe" }, init_worker = { "probe" }, timer = {} } end
+        if data[key] then return data[key] end
+        return nil, "not found"
+    end,
+    set = function(_, key, value) data[key] = value; return true end,
+}
+local dict = {
+    get = function(_, key) return data[key] end,
+    set = function(_, key, value) data[key] = value; return true end,
+    add = function(_, key, value) if data[key] ~= nil then return false, "exists" end; data[key] = value; return true end,
+    delete = function(_, key) data[key] = nil end,
+}
+package.loaded["bunkerweb.reload_marker_token"] = "current"
+package.loaded["bunkerweb.reload_generation_seq"] = 7
+package.preload["bunkerweb.helpers"] = function() return {
+    require_plugin = function() return probe end,
+    new_plugin = function() return true, probe end,
+    call_plugin = function(obj, method) return true, obj[method](obj) end,
+} end
+package.preload["bunkerweb.utils"] = function() return {
+    get_variable = function(key) if key == "IS_LOADING" then return "no" end; return "info" end,
+} end
+package.preload["bunkerweb.logger"] = function() return { new = function() return { log = function() end } end } end
+package.preload["bunkerweb.datastore"] = function() return { new = function() return store end } end
+-- A lock that never blocks: only the block's own guard can keep a worker from entering the work twice.
+package.preload["resty.lock"] = function() return {
+    new = function() return { lock = function() return 0 end, unlock = function() return true end } end,
+} end
+ngx = {
+    ERR = 1, INFO = 2, WARN = 3, NOTICE = 4, config = { subsystem = "http" }, shared = { internalstore = dict },
+    update_time = function() fresh = true end, now = function() return 0 end,
+    worker = { id = function() return 0 end, pid = function() return 1 end, exiting = function() return false end },
+    timer = {
+        at = function(delay, callback) timers[#timers + 1] = { delay = delay, fn = callback, fresh = fresh }; return true end,
+        every = function(delay, callback) periodic = { delay = delay, fn = callback }; return true end,
+    },
+}
+io.open = function() if marker then return { read = function() return marker end, close = function() end } end end
+os.remove = function() marker = nil; return true end
+local function init_worker()
+%s
+end
+init_worker()
+assert(periodic and periodic.delay == 5, "the recurrent work must stay every 5 s")
+local early
+for _, timer in ipairs(timers) do
+    if timer.delay < periodic.delay then assert(not early, "one early timer only"); early = timer end
+end
+assert(early, "readiness waits for the first periodic tick")
+"""
+
+
+def run_early(body, during="nil"):
+    source = (ROOT / "src/common/confs/init-worker-lua.conf").read_text()
+    block = source.split("init_worker_by_lua_block {", 1)[1].rsplit("\n}", 1)[0]
+    run_lua(f"local DURING\n{EARLY_HARNESS % block}\n{body}")
+
+
+def test_readiness_does_not_wait_for_the_first_periodic_tick():
+    run_early("""
+-- Above the 100 ms after which the master signals the old workers, and far below the periodic tick.
+assert(early.delay >= 0.5 and early.delay <= 1, early.delay)
+assert(early.fresh, "the delay was counted from a stale cached time")
+assert(marker == "current" and data.serving_ready_7 == nil, "confirmed before the old workers were signalled")
+early.fn(false)
+assert(data.misc_ready_current == "ok" and data.serving_ready_7 == "ok" and marker == nil, "not confirmed")
+periodic.fn(false)
+assert(runs == 1, "init_worker() ran " .. runs .. " times")
+""")
+
+
+def test_an_exiting_worker_confirms_nothing_from_its_early_timer():
+    run_early("""
+early.fn(true)
+assert(runs == 0 and data.misc_ready_current == nil and marker == "current")
+""")
+
+
+def test_a_periodic_tick_during_a_slow_init_worker_neither_repeats_it_nor_confirms():
+    run_early("""
+DURING = function()
+    DURING = nil
+    periodic.fn(false)
+    assert(data.misc_ready_current == nil and marker == "current", "confirmed while init_worker() was still running")
+end
+early.fn(false)
+assert(runs == 1, "init_worker() ran " .. runs .. " times in one worker")
+assert(data.misc_ready_current == "ok" and marker == nil)
+""")
+
+
+@pytest.mark.parametrize("loading", ["no", "yes"])
+def test_a_worker_told_to_stop_reports_its_generation_before_any_readiness(loading):
+    # NGINX runs the pending timers of a worker it told to stop with premature=true. A loading generation has no
+    # periodic timer of its own and is the one the first real reload replaces.
+    source = (ROOT / "src/common/confs/init-worker-lua.conf").read_text()
+    block = source.split("init_worker_by_lua_block {", 1)[1].rsplit("\n}", 1)[0]
+    harness = (EARLY_HARNESS % block).split("init_worker()\nassert(periodic", 1)[0]
+    harness = harness.replace('if key == "IS_LOADING" then return "no" end', f'if key == "IS_LOADING" then return "{loading}" end')
+    harness = harness.replace("every = function(delay, callback) periodic =", "every = function(delay, callback) every[#every + 1] = callback; periodic =")
+    run_lua(f"""
+local DURING
+local every = {{}}
+{harness}
+-- Four workers of one generation, each running the block and then told to stop.
+ngx.worker.count = function() return 4 end
+dict.incr = function(_, key, value, init) data[key] = (data[key] or init) + value; return data[key] end
+for _ = 1, 4 do init_worker() end
+assert(data.retired_generation_7 == nil, "a running worker reported itself stopped")
+local told = {{}}
+for _, callback in ipairs(every) do callback(false) end
+assert(data.retired_generation_7 == nil, "a tick of a running worker counted as a stop")
+for i, callback in ipairs(every) do
+    callback(true)
+    told[#told + 1] = data.retired_generation_7 or "-"
+end
+-- The periodic 5 s timers of the loaded generation are in `every` too: only the last report may set the flag.
+assert(data.retired_generation_7 == "ok", "the replaced generation never reports that it was told to stop")
+assert(told[1] == "-" and told[3] == "-", "reported before the last worker was told to stop: " .. table.concat(told, ","))
+""")

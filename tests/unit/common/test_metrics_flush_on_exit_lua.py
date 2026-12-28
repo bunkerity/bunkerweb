@@ -181,6 +181,7 @@ ngx.timer = {
         return true
     end,
 }
+ngx.update_time = function() end
 VARS.IS_LOADING, VARS.TIMERS_LOG_LEVEL = "no", "info"
 
 local worker = new_worker(1)
@@ -538,6 +539,7 @@ assert(#calls == 0, "a tick ran after the worker started exiting: " .. table.con
 def test_timer_registration_retries_with_capped_backoff_without_repeating_readiness():
     run(
         """
+fire(0.6)                                        -- the early readiness timer
 fire(0)
 for _, delay in ipairs({10, 20, 30, 30}) do fire(delay) end
 assert(periodic and #timers == 0)

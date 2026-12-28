@@ -6,7 +6,7 @@ structure -- so there is one LRU per Lua VM, which is one per nginx worker. What
 
 There are two init hooks and only one of them does:
 
-    init_worker()    init-worker-lua.conf:244, inside a 5s timer, gated on the shared `misc_ready`
+    init_worker()    init-worker-lua.conf, inside a timer, gated on the shared `misc_ready`
                      flag under `worker_lock` -> runs ONCE PER INSTANCE
     init_workers()   init-worker-lua.conf:52, in `init_worker_by_lua*`, ungated -> once per worker
 

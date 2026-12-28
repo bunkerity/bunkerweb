@@ -34,6 +34,7 @@ local RESERVED_SERVICE_NAMES = {
 -- local run = shell.run
 local NOTICE = ngx.NOTICE
 local ERR = ngx.ERR
+local WARN = ngx.WARN
 local HTTP_OK = ngx.HTTP_OK
 local HTTP_INTERNAL_SERVER_ERROR = ngx.HTTP_INTERNAL_SERVER_ERROR
 local HTTP_BAD_REQUEST = ngx.HTTP_BAD_REQUEST
@@ -93,9 +94,10 @@ local PUBLICATION_TTL = 300
 -- configuration.
 local PUBLICATION_BUSY = "a configuration swap is still in progress: a configuration push is running, try again"
 -- How long confirm_reload() waits for the new workers to publish readiness, counted from the HUP.
--- Readiness comes from a timer delayed by five seconds (init-worker-lua.conf), after which ONE worker
+-- Readiness comes from a short timer of the new workers (init-worker-lua.conf), after which ONE worker
 -- runs every plugin's init_worker() under a lock the others queue on. Measured on a loaded 16-worker host
--- (2026-11-20, bw17): 7 to 9 s for a normal reload, and 10.3, 12.4, 14.3 and 30.5 s for four slow ones.
+-- (2026-11-20, bw17), when that timer waited five seconds: 7 to 9 s for a normal reload, and 10.3, 12.4,
+-- 14.3 and 30.5 s for four slow ones.
 -- At 10 s a normal reload had one second of margin and three of those four were reported as failures
 -- although nginx had switched to the new configuration. 20 s covers all but the 30 s outlier.
 -- The ceiling is the callers' 30 s read budget (see SWAP_WAIT_TIMEOUT above): a verdict written after the
@@ -403,7 +405,12 @@ end
 -- `started` is when the request began (before the swap lock queue). The wait ends when RELOAD_CONFIRM_TIMEOUT is
 -- spent or when the answer budget (started + RELOAD_ANSWER_BUDGET) is, whichever comes first, so the answer still
 -- fits the caller's read budget. Without `started` the wait is the full RELOAD_CONFIRM_TIMEOUT.
-local function confirm_reload(token, started, answer_budget)
+--
+-- Ready new workers do not mean the old ones stopped accepting: the master signals them 100 ms after it forked ALL new
+-- ones. `previous` is the generation serving when the reload was asked, and its workers report that they were told to
+-- stop (init-worker-lua.conf). Not this worker's own exiting(): a reload queued behind another runs in a worker that
+-- the first one already stopped. A report that never comes delays the answer to the deadline, it does not refuse it.
+local function confirm_reload(token, started, answer_budget, previous)
 	ngx.update_time()
 	local limit = RELOAD_CONFIRM_TIMEOUT
 	if started then
@@ -412,18 +419,24 @@ local function confirm_reload(token, started, answer_budget)
 	limit = math.max(limit, 0)
 	local deadline = ngx.now() + limit
 	local ready_key = "misc_ready_" .. token
+	local retired_key = previous and "retired_generation_" .. previous
 	while true do
-		if shared.internalstore:get(ready_key) == "ok" then
+		local ready = shared.internalstore:get(ready_key) == "ok"
+		if not ready and read_reload_marker() ~= token then
+			-- Readiness can land between the first read and the marker's removal.
+			ready = shared.internalstore:get(ready_key) == "ok"
+			if not ready then
+				return false, "initialization did not confirm readiness"
+			end
+		end
+		if ready and (not retired_key or shared.internalstore:get(retired_key) == "ok") then
 			return true, "new workers confirmed readiness"
 		end
-		if read_reload_marker() ~= token then
-			-- Readiness can land between the first read and the marker's removal.
-			if shared.internalstore:get(ready_key) == "ok" then
+		if ngx.now() >= deadline then
+			if ready then
+				logger:log(WARN, "the replaced workers did not report that they are stopping")
 				return true, "new workers confirmed readiness"
 			end
-			return false, "initialization did not confirm readiness"
-		end
-		if ngx.now() >= deadline then
 			return false, "timed out waiting for new workers after " .. math.floor(limit + 0.5) .. "s"
 		end
 		ngx.sleep(0.05)
@@ -868,6 +881,10 @@ local function reload_locked(test_arg, started, answer_budget)
 	-- Before the signal: the cycle it starts must find the ticket, and is recognised by beginning after it.
 	keep_reload_ticket(token)
 
+	-- Read before the signal: afterwards the record names the new generation.
+	local serving = shared.internalstore:get("serving_generation")
+	local previous = type(serving) == "string" and serving:match("^(%d+)\t") or nil
+
 	-- Reload Nginx
 	logger:log(NOTICE, "Reloading Nginx")
 	-- Send HUP signal to master process
@@ -903,7 +920,7 @@ local function reload_locked(test_arg, started, answer_budget)
 	end
 
 	-- The signal landing says nothing about the reload succeeding : see confirm_reload().
-	local reloaded, detail = confirm_reload(token, started, answer_budget)
+	local reloaded, detail = confirm_reload(token, started, answer_budget, previous)
 	if not reloaded then
 		clear_reload_marker(token)
 		logger:log(ERR, "Nginx reload was not confirmed : " .. detail)
