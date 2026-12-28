@@ -9,7 +9,7 @@ from stat import S_IRUSR, S_IWUSR
 from subprocess import call
 from sys import exit, maxsize, path as sys_path
 from tempfile import mkstemp
-from time import sleep
+from time import monotonic, sleep
 from traceback import format_exc
 
 for deps_path in [join(sep, "usr", "share", "bunkerweb", *paths) for paths in (("deps", "python"), ("utils",), ("api",), ("db",))]:
@@ -162,30 +162,57 @@ if UI_SSL_ENABLED and UI_SSL_CERTFILE and UI_SSL_KEYFILE:
         ca_certs = UI_SSL_CA_CERTS
 
 
-def _wait_for_api(logger, max_retries=30, delay=2):
-    """Create an API client and wait for the API to be available.
+def _retry_api(logger, client, probe, delay=2):
+    """Call ``probe()`` until no API error comes out of it, however long that takes, and return its result.
 
-    The API service may not be ready when the UI gunicorn starts. This function
-    creates a BaseApiClient and retries the /ping endpoint with backoff until the
-    API responds or we exhaust retries.
+    It never gives up: the API of a first install or a long migration can need many minutes, and a refused token or
+    address can be repaired on the API side alone. The temporary UI keeps serving the starting page meanwhile.
     """
+    started = monotonic()
+    next_report = 0.0
+    client._logger.disabled = True  # the client logs every failed attempt; the lines below carry the cause
+    try:
+        while True:
+            try:
+                return probe()
+            except ApiClientError as e:
+                cause = f"HTTP {e.status_code}: {e}"
+            except ApiUnavailableError as e:
+                cause = str(e)
+            waited = monotonic() - started
+            if waited >= next_report:
+                if waited < 60:
+                    logger.info(f"Waiting for the API at {client.base_url}: {cause}")
+                    next_report = min(waited + 10, 60)
+                else:
+                    logger.error(
+                        f"Still waiting for the API at {client.base_url} after {int(waited)} seconds: {cause}. Check API_URL and API_TOKEN "
+                        "(and API_WHITELIST_IPS on the API for a 403). The web UI starts by itself once the API answers."
+                    )
+                    next_report = waited + 300
+            # Slower after the first minute: a refused call is also a line in the API log
+            sleep(delay if waited < 60 else 10)
+    finally:
+        client._logger.disabled = False
+
+
+def _wait_for_api(logger):
+    """Create an API client and wait until the API answers an authenticated call about an initialized database."""
     client = BaseApiClient(
         base_url=getenv("API_URL", "http://bw-api:8888"),
         api_token=getenv("API_TOKEN", ""),
         timeout=5,
         logger_name="UI.STARTUP",
     )
-    with client.expect_errors():
-        for attempt in range(max_retries):
-            try:
-                client.ping()
-                logger.info("API connection established")
-                return client
-            except (ApiClientError, ApiUnavailableError):
-                if attempt < max_retries - 1:
-                    logger.info(f"Waiting for API... (attempt {attempt + 1}/{max_retries})")
-                    sleep(delay)
-    raise RuntimeError(f"Could not connect to API after {max_retries} attempts")
+
+    def database_initialized():
+        # /metadata and not /ping: /ping skips authentication, so a refused token would pass it
+        if not client._request("GET", "/metadata", retry=False).get("metadata", {}).get("is_initialized"):
+            raise ApiUnavailableError("the API does not report an initialized database yet")
+
+    _retry_api(logger, client, database_initialized)
+    logger.info("API connection established")
+    return client
 
 
 def _wait_for_first_config(api_client, logger, max_retries=30, delay=2) -> bool:
@@ -527,66 +554,24 @@ def on_starting(server):
         ERROR_FILE.write_text(message, encoding="utf-8")
         exit(1)
 
-    # Connect to the API service (with retry/backoff — API may not be ready yet)
-    try:
-        api_client = _wait_for_api(LOGGER)
-    except RuntimeError as e:
-        message = str(e)
-        LOGGER.critical(message)
-        ERROR_FILE.write_text(message, encoding="utf-8")
-        exit(1)
-
-    # Wait for the database to be initialized (via API metadata endpoint)
-    current_time = datetime.now().astimezone()
-    db_initialized = False
-    while not db_initialized:
-        if (datetime.now().astimezone() - current_time).total_seconds() > 60:
-            message = "Timed out while waiting for the database to be initialized."
-            LOGGER.error(message)
-            ERROR_FILE.write_text(message, encoding="utf-8")
-            exit(1)
-
-        try:
-            metadata_resp = api_client._get("/metadata")
-            db_metadata = metadata_resp.get("metadata", {})
-            if db_metadata.get("is_initialized"):
-                db_initialized = True
-                continue
-            LOGGER.warning("Database is not initialized, retrying in 5s ...")
-        except (ApiClientError, ApiUnavailableError) as e:
-            LOGGER.warning(f"Could not check metadata: {e}, retrying in 5s ...")
-        sleep(5)
+    # Wait for the API service and its database, however long they take
+    api_client = _wait_for_api(LOGGER)
 
     # NOTE: UI role bootstrapping (admin, writer, reader) is handled by the API service.
     # The API's Database.initialize() creates the default roles and permissions during
     # database initialization. No role creation is needed here.
 
     # Fetch the admin user via API
-    ADMIN_USER = None
-    current_time = datetime.now().astimezone()
-    admin_fetch_done = False
-    while not admin_fetch_done:
-        if (datetime.now().astimezone() - current_time).total_seconds() > 60:
-            message = "Timed out while waiting for the admin user."
-            LOGGER.error(message)
-            ERROR_FILE.write_text(message, encoding="utf-8")
-            exit(1)
-
+    def admin_user():
         try:
-            resp = api_client._get("/users", params={"auth": "true"})
-            ADMIN_USER = resp.get("user")
-            admin_fetch_done = True
+            return api_client._request("GET", "/users", params={"auth": "true"}, retry=False).get("user")
         except ApiClientError as e:
-            if e.status_code == 404:
-                # No admin user exists yet — that's valid, we may create one below
-                ADMIN_USER = None
-                admin_fetch_done = True
-            else:
-                LOGGER.debug(f"Couldn't get the admin user: {e}")
-                sleep(1)
-        except ApiUnavailableError as e:
-            LOGGER.debug(f"Couldn't get the admin user: {e}")
-            sleep(1)
+            if e.status_code == 404:  # No admin user exists yet — that's valid, we may create one below
+                return None
+            raise
+
+    # The API may go away again (restart, rolling upgrade): same unbounded wait
+    ADMIN_USER = _retry_api(LOGGER, api_client, admin_user)
 
     # The API answers in JSON, so the stored hash arrives as a str while bcrypt only speaks
     # bytes. Normalising here rather than at each use: `check_password` below raised
