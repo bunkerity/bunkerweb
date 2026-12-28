@@ -1,0 +1,23 @@
+src/common/core/crowdsec/lib/bouncer.lua
+  s_c662d74eec92c8::t_65da7e2c70171b 515-521
+src/common/core/crowdsec/lib/decision_cache.lua
+  s_c662d74eec92c8::t_ca936e46559aa4 42-48,80,82-86,93
+tests/unit/common/test_crowdsec_stream_deletions_lua.py
+  s_c662d74eec92c8::t_6b629e2408f037 1-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "26f8133a8548f87f383be03ca1162c63adfef504",
+  "prompts": {},
+  "sessions": {
+    "s_c662d74eec92c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "798202f6-988d-4f51-9834-5f6d1ce612bb",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
