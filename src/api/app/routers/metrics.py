@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-from typing import Any, Dict, List
+from typing import Annotated, Any, Dict, List
 from re import fullmatch
 from urllib.parse import unquote
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
+from pydantic import Field
 
 from ApiCaller import unreachable_details  # type: ignore
 
@@ -13,6 +14,9 @@ from ..deps import get_instances_api_caller
 from ..utils import get_db
 
 router = APIRouter(prefix="/metrics", tags=["metrics"])
+
+# A page offset or size the database can take: PostgreSQL refuses one past its integers.
+DbInt = Annotated[int, Field(le=2**31 - 1)]
 
 
 def _merge_timing(accumulator: Dict[str, float], sample: Dict[str, Any]) -> Dict[str, float]:
@@ -121,8 +125,8 @@ def query_metrics_timings(api_caller=Depends(get_instances_api_caller)) -> JSONR
 
 @router.get("/requests", dependencies=[Depends(guard)])
 def query_metrics_requests(
-    start: int = 0,
-    length: int = 10,
+    start: DbInt = 0,
+    length: DbInt = 10,
     search: str = "",
     order_column: str = "date",
     order_dir: str = "desc",

@@ -66,7 +66,7 @@ def _masked_refusal(settings: Optional[Dict[str, Any]]) -> Optional[JSONResponse
 
 class TemplateCreateRequest(BaseModel):
     id: str
-    name: str
+    name: str = Field(max_length=256)
     plugin_id: Optional[str] = None
     settings: Dict[str, Any] = Field(default_factory=dict)
     steps: List[Dict[str, Any]] = Field(default_factory=list)
@@ -76,7 +76,7 @@ class TemplateCreateRequest(BaseModel):
 
 class TemplateUpdateRequest(BaseModel):
     plugin_id: Optional[str] = None
-    name: Optional[str] = None
+    name: Optional[str] = Field(None, max_length=256)
     settings: Optional[Dict[str, Any]] = None
     steps: Optional[List[Dict[str, Any]]] = None
     configs: Optional[List[Dict[str, Any]]] = None

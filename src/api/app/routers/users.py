@@ -4,7 +4,7 @@ from typing import Annotated, Any, List, Optional, Union
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
-from pydantic import AfterValidator, BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field, field_validator
 
 from ..auth.guard import guard
 from ..utils import USER_PASSWORD_RX, gen_password_hash, get_db, is_bcrypt_hash, password_exceeds_bcrypt_limit
@@ -24,15 +24,29 @@ Username = Annotated[str, AfterValidator(_decode_username)]
 # ── Schemas ─────────────────────────────────────────────────────────
 
 
+def _fits_bcrypt(code: str) -> str:
+    if password_exceeds_bcrypt_limit(code):
+        raise ValueError("a recovery code holds at most 72 bytes")
+    return code
+
+
+# The widths are the columns' (`model.py`): PostgreSQL refuses a longer value or a number past 32 bits, SQLite stores them.
+DB_INT_MAX = 2**31 - 1
+DbInt = Annotated[int, Field(ge=-DB_INT_MAX - 1, le=DB_INT_MAX)]
+Name = Annotated[str, Field(max_length=256)]
+Language = Annotated[str, Field(max_length=2)]
+RecoveryCode = Annotated[str, AfterValidator(_fits_bcrypt)]
+
+
 class CreateUserRequest(BaseModel):
-    username: str
+    username: Name
     password: str
     roles: List[str] = Field(default_factory=lambda: ["reader"])
-    email: Optional[str] = None
+    email: Optional[Name] = None
     theme: str = "light"
-    language: str = "en"
-    totp_secret: Optional[str] = None
-    totp_recovery_codes: Optional[List[str]] = None
+    language: Language = "en"
+    totp_secret: Optional[Name] = None
+    totp_recovery_codes: Optional[List[RecoveryCode]] = None
     method: str = "manual"
     admin: bool = False
 
@@ -40,36 +54,41 @@ class CreateUserRequest(BaseModel):
 class UpdateUserRequest(BaseModel):
     password: Optional[str] = None
     theme: Optional[str] = None
-    old_username: Optional[str] = None
-    email: Optional[str] = None
-    totp_secret: Optional[str] = None
-    totp_recovery_codes: Optional[List[str]] = None
+    old_username: Optional[Name] = None
+    email: Optional[Name] = None
+    totp_secret: Optional[Name] = None
+    totp_recovery_codes: Optional[List[RecoveryCode]] = None
     method: Optional[str] = None
-    language: Optional[str] = None
+    language: Optional[Language] = None
 
 
 class LoginRequest(BaseModel):
-    ip: str
+    ip: str = Field(max_length=39)
     user_agent: str
+
+
+# Cut to the column, not refused: the key only counts failures, and the UI refuses every login its throttle cannot check.
+# pydantic reads the validator's signature, which `operator.itemgetter` has none of.
+ThrottleUsername = Annotated[str, Field(max_length=1024), AfterValidator(lambda username: username[:256])]  # noqa: FURB118
 
 
 class LoginThrottleCheckRequest(BaseModel):
     # The UI owns the policy (LOGIN_* settings live in its environment) and sends it along with the keys.
-    username: str = Field(max_length=1024)
+    username: ThrottleUsername
     ip: str = Field(max_length=45)
-    max_attempts: int = Field(ge=1)
-    window: int = Field(ge=1)
-    lockout: int = Field(ge=1)
+    max_attempts: int = Field(ge=1, le=DB_INT_MAX)
+    window: int = Field(ge=1, le=DB_INT_MAX)
+    lockout: int = Field(ge=1, le=DB_INT_MAX)
 
 
 class LoginThrottleFailureRequest(BaseModel):
-    username: str = Field(max_length=1024)
+    username: ThrottleUsername
     ip: str = Field(max_length=45)
-    retention: int = Field(ge=1)
+    retention: int = Field(ge=1, le=DB_INT_MAX)
 
 
 class LoginThrottleClearRequest(BaseModel):
-    username: str = Field(max_length=1024)
+    username: ThrottleUsername
 
 
 class RecoveryCodeUseRequest(BaseModel):
@@ -78,11 +97,11 @@ class RecoveryCodeUseRequest(BaseModel):
 
 class TotpUseRequest(BaseModel):
     totp_secret: str
-    counter: int
+    counter: int = Field(ge=-(2**63), le=2**63 - 1)
 
 
 class RecoveryCodesRefreshRequest(BaseModel):
-    codes: List[str]
+    codes: List[RecoveryCode]
 
 
 class UpdatePreferencesRequest(BaseModel):
@@ -92,23 +111,31 @@ class UpdatePreferencesRequest(BaseModel):
 
 
 class AccessRequest(BaseModel):
-    session_id: int
+    session_id: DbInt
 
 
 class CreateWebauthnCredentialRequest(BaseModel):
-    credential_id: str
-    user_handle: str
+    credential_id: str = Field(max_length=512)
+    user_handle: str = Field(max_length=128)
     public_key: str
-    name: str
-    sign_count: int = 0
+    name: Name
+    sign_count: DbInt = 0
     transports: Optional[List[str]] = None
-    device_type: Optional[str] = None
+    device_type: Optional[str] = Field(None, max_length=32)
     backed_up: bool = False
+
+    @field_validator("transports")
+    @classmethod
+    def _transports_fit(cls, value: Optional[List[str]]) -> Optional[List[str]]:
+        # Stored as one comma-joined column.
+        if value and len(",".join(value)) > 128:
+            raise ValueError("transports hold at most 128 characters in all")
+        return value
 
 
 class UpdateWebauthnCredentialRequest(BaseModel):
-    name: Optional[str] = None
-    sign_count: Optional[int] = None
+    name: Optional[Name] = None
+    sign_count: Optional[DbInt] = None
     last_used: Optional[datetime] = None
 
 
@@ -294,7 +321,7 @@ def update_user(username: Username, req: UpdateUserRequest) -> JSONResponse:
 
 
 @router.get("/{username}/sessions", dependencies=[Depends(guard)])
-def get_user_sessions(username: Username, current_session_id: Optional[int] = None) -> JSONResponse:
+def get_user_sessions(username: Username, current_session_id: Optional[DbInt] = None) -> JSONResponse:
     """List active sessions for a user."""
     sessions = get_db().get_ui_user_sessions(username, current_session_id)
 
@@ -308,7 +335,7 @@ def get_user_sessions(username: Username, current_session_id: Optional[int] = No
 
 
 @router.delete("/{username}/sessions", dependencies=[Depends(guard)])
-def delete_user_sessions(username: Username, keep_session_id: Optional[int] = None) -> JSONResponse:
+def delete_user_sessions(username: Username, keep_session_id: Optional[DbInt] = None) -> JSONResponse:
     """Delete a user's sessions, keeping only ``keep_session_id`` (all of them when omitted)."""
     ret = get_db().delete_ui_user_old_sessions(username, keep_session_id=keep_session_id)
     if ret:
@@ -317,7 +344,7 @@ def delete_user_sessions(username: Username, keep_session_id: Optional[int] = No
 
 
 @router.delete("/{username}/sessions/{session_id}", dependencies=[Depends(guard)])
-def delete_user_session(username: Username, session_id: int) -> JSONResponse:
+def delete_user_session(username: Username, session_id: DbInt) -> JSONResponse:
     """Delete one session row of a user, once that session has ended (the UI calls it at logout)."""
     ret = get_db().delete_ui_user_session(username, session_id)
     if ret:
@@ -460,7 +487,7 @@ def get_user_preferences(username: Username, key: str) -> JSONResponse:
 
 
 @router.patch("/{username}/preferences/{key}", dependencies=[Depends(guard)])
-def update_user_preferences(username: Username, key: str, req: UpdatePreferencesRequest) -> JSONResponse:
+def update_user_preferences(username: Username, key: Name, req: UpdatePreferencesRequest) -> JSONResponse:
     """Set one of a user's stored preferences."""
     ret = get_db().set_ui_user_preference(username, key, req.value)
     if ret:

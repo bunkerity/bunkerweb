@@ -11,7 +11,7 @@ from pydantic import (
 from typing import Optional, List, Dict, Union, Literal, Annotated, Any
 
 from ip_identity import normalize_ip  # type: ignore
-from model import METHODS_ENUM, Instances  # type: ignore
+from model import METHODS_ENUM, Instances, Jobs, Plugins, Settings  # type: ignore
 from urllib.parse import urlsplit
 
 from custom_configs_validation import (  # type: ignore  # noqa: F401
@@ -22,12 +22,25 @@ from custom_configs_validation import (  # type: ignore  # noqa: F401
     validate_name as validate_config_name,
 )
 
+# What the columns behind the request values hold (`model.py`): PostgreSQL refuses more, SQLite stores it.
+DB_INT_MAX = 2**31 - 1
+# No NUL either: a ban body may arrive as a string of JSON, which the entry check of the request does not decode.
+DbName = Annotated[str, Field(max_length=256, pattern=r"^[^\x00]*$")]
+
 
 def _check_method(value: Optional[str]) -> Optional[str]:
     """A method outside the column's enum: SQLite stores it, and then the rows can no longer be read."""
     if value and value not in METHODS_ENUM.enums:
         raise ValueError(f"method must be one of {', '.join(METHODS_ENUM.enums)}")
     return value
+
+
+def _check_widths(table: type, row: Dict[str, Any], owner: str) -> None:
+    """Refuse a string of a free-form row that is wider than the column of ``table`` it goes to."""
+    for column in table.__table__.columns:
+        value, width = row.get(column.name), getattr(column.type, "length", None)
+        if width and isinstance(value, str) and len(value) > width:
+            raise ValueError(f"{column.name} of {owner} is longer than {width} characters")
 
 
 # Accepted config types - Literal includes both underscore and hyphen variants for OpenAPI docs.
@@ -77,9 +90,9 @@ ConfigType = Annotated[ConfigTypeLiteral, BeforeValidator(_normalize_and_validat
 
 class BanRequest(BaseModel):
     ip: str
-    exp: int = Field(86400, description="Expiration in seconds (0 means permanent)")
-    reason: str = Field("api", description="Reason for ban")
-    service: Optional[str] = Field(None, description="Service name if service-specific ban")
+    exp: int = Field(86400, le=DB_INT_MAX, description="Expiration in seconds (0 means permanent)")
+    reason: DbName = Field("api", description="Reason for ban")
+    service: Optional[DbName] = Field(None, description="Service name if service-specific ban")
 
     @field_validator("ip")
     @classmethod
@@ -99,7 +112,7 @@ class BanRequest(BaseModel):
 
 class UnbanRequest(BaseModel):
     ip: str
-    service: Optional[str] = Field(None, description="Service name if service-specific unban")
+    service: Optional[DbName] = Field(None, description="Service name if service-specific unban")
     remove_crowdsec_decisions: bool = Field(False, description="CrowdSec lease only: also delete the CrowdSec decisions behind the ban")
     confirmed: bool = Field(False, description="CrowdSec lease only: the caller reviewed the decisions that will be deleted")
     decision_keys: Optional[List[str]] = Field(None, description="CrowdSec lease only: keys of the reviewed decisions, as returned by the preview")
@@ -830,6 +843,24 @@ class UpdateExternalPluginsRequest(BaseModel):
     preserve_ids: List[str] = Field(default_factory=list)
 
     model_config = ConfigDict(populate_by_name=True)
+
+    @field_validator("plugins")
+    @classmethod
+    def _fit_their_columns(cls, plugins: list) -> list:
+        for plugin in plugins:
+            if not isinstance(plugin, dict):
+                continue
+            owner = f"plugin {str(plugin.get('id'))[:64]!r}"
+            _check_widths(Plugins, plugin, owner)
+            settings, jobs = plugin.get("settings"), plugin.get("jobs")
+            for name, setting in settings.items() if isinstance(settings, dict) else ():
+                if isinstance(setting, dict):
+                    # The manifest's key is the column ``id``, its ``id`` is the column ``name``.
+                    _check_widths(Settings, setting | {"id": name, "name": setting.get("id")}, owner)
+            for job in jobs if isinstance(jobs, list) else ():
+                if isinstance(job, dict):
+                    _check_widths(Jobs, job | {"file_name": job.get("file")}, owner)
+        return plugins
 
 
 # Plugins (enable/disable a single plugin)
