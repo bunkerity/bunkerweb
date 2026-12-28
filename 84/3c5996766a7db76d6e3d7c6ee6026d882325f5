@@ -1,0 +1,25 @@
+tests/unit/db/alembic_baseline.py
+  s_c662d74eec92c8::t_86f132317c2df8 189-190
+tests/unit/fixtures/engines.py
+  s_c662d74eec92c8::t_292f410941dddf 11,76-78
+tests/unit/linux/test_scheduler_wrapper_version_update.py
+  s_c662d74eec92c8::t_8f3773c212e0ac 3-4,16,55-56,73
+tests/unit/push_configs/test_unusable_row_rearm.py
+  s_c662d74eec92c8::t_f4b803571b6063 71-72,74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "843c5996766a7db76d6e3d7c6ee6026d882325f5",
+  "prompts": {},
+  "sessions": {
+    "s_c662d74eec92c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "798202f6-988d-4f51-9834-5f6d1ce612bb",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
