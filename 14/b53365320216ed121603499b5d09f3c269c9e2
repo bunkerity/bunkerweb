@@ -1,0 +1,129 @@
+CHANGELOG.md
+  s_c662d74eec92c8::t_e404201be9dd85 40,58,62-75,106,108,126,150-152,293,479,560,585,614-615,622,661-662
+docs/advanced.md
+  s_c662d74eec92c8::t_8f2f992f3faa87 743-744,1227,1636
+docs/api.md
+  s_c662d74eec92c8::t_696bd3b3b98296 615-616
+docs/concepts.md
+  s_c662d74eec92c8::t_200b2a32245967 297-308
+docs/de/advanced.md
+  s_c662d74eec92c8::t_5691698eae0061 741-742,1225,1635
+docs/de/api.md
+  s_c662d74eec92c8::t_e27cdae71b1b89 624-625
+docs/de/concepts.md
+  s_c662d74eec92c8::t_beea14230d32fa 297-308
+docs/de/features.md
+  s_c662d74eec92c8::t_efdecc41eebac2 159,2574,5106,6476-6477
+docs/de/integrations.md
+  s_c662d74eec92c8::t_92af22af2115ea 1924,1931-1932,3142,4054-4055
+docs/de/upgrading.md
+  s_c662d74eec92c8::t_af5aec6c4ffaca 10,377-385,449-452
+docs/de/web-ui.md
+  s_c662d74eec92c8::t_3e2bbbb4ee017b 410
+docs/es/advanced.md
+  s_c662d74eec92c8::t_70ca6e51064e58 741-742,1225,1635
+docs/es/api.md
+  s_c662d74eec92c8::t_6553ed354c996d 639-640
+docs/es/concepts.md
+  s_c662d74eec92c8::t_f94756472f362c 301-312
+docs/es/features.md
+  s_c662d74eec92c8::t_ca44807940285a 159,2589,5142,6513-6514
+docs/es/integrations.md
+  s_c662d74eec92c8::t_1a5e671fe36b42 1923,1930-1931,3121,4030-4031
+docs/es/upgrading.md
+  s_c662d74eec92c8::t_242aef67516f7e 10,372-380,442-445
+docs/es/web-ui.md
+  s_c662d74eec92c8::t_fbec2e6671c700 398
+docs/features.md
+  s_c662d74eec92c8::t_829a3d53a16c5e 230,2664,5202,6558-6559
+docs/fr/advanced.md
+  s_c662d74eec92c8::t_4ffb88b5e52601 741-742,1225,1634
+docs/fr/api.md
+  s_c662d74eec92c8::t_8b88c929603285 618-619
+docs/fr/concepts.md
+  s_c662d74eec92c8::t_7e5f36fefcf36b 293-304
+docs/fr/features.md
+  s_c662d74eec92c8::t_3ef52f8e4038ea 159,2504,4981,6297-6298
+docs/fr/integrations.md
+  s_c662d74eec92c8::t_84e8eae752d03f 1905,1912-1913,3096,3997-3998
+docs/fr/upgrading.md
+  s_c662d74eec92c8::t_c4e0e8b9ea4283 10,324-332,373-376
+docs/fr/web-ui.md
+  s_c662d74eec92c8::t_6b9a8b4d399967 382
+docs/integrations.md
+  s_c662d74eec92c8::t_7e79714ae6c926 1915,1922-1923,3110,4032-4033
+docs/upgrading.md
+  s_c662d74eec92c8::t_926492ce91ca80 10,381-389,450-453
+docs/web-ui.md
+  s_c662d74eec92c8::t_b4f2b9b09978ec 393
+docs/zh/advanced.md
+  s_c662d74eec92c8::t_9e1737db0046cf 741-742,1225,1633
+docs/zh/api.md
+  s_c662d74eec92c8::t_fae7f5713fd546 618-619
+docs/zh/concepts.md
+  s_c662d74eec92c8::t_b491616760444b 293-304
+docs/zh/features.md
+  s_c662d74eec92c8::t_73be2df87fc3b9 161,2513,5029,6384-6385
+docs/zh/integrations.md
+  s_c662d74eec92c8::t_107d6e90a9c976 1907,1914-1915,3080,3978-3979
+docs/zh/upgrading.md
+  s_c662d74eec92c8::t_b5a36755f4ee9b 10,291-299,333-336
+docs/zh/web-ui.md
+  s_c662d74eec92c8::t_891a2d71f94152 380
+src/common/README.de.md
+  s_c662d74eec92c8::t_a29ed6cdd76b01 150
+src/common/README.es.md
+  s_c662d74eec92c8::t_52848e1213a39e 150
+src/common/README.fr.md
+  s_c662d74eec92c8::t_3f20bed9b1ac90 150
+src/common/README.md
+  s_c662d74eec92c8::t_3a8097f2c3b61d 221
+src/common/README.zh.md
+  s_c662d74eec92c8::t_58ae96ea89e630 152
+src/common/core/crowdsec/README.de.md
+  s_c662d74eec92c8::t_ad698a8cd82914 462
+src/common/core/crowdsec/README.es.md
+  s_c662d74eec92c8::t_365288657515e3 460
+src/common/core/crowdsec/README.fr.md
+  s_c662d74eec92c8::t_be2640aaa83fbd 464
+src/common/core/crowdsec/README.md
+  s_c662d74eec92c8::t_45cf1ac886003a 466
+src/common/core/crowdsec/README.zh.md
+  s_c662d74eec92c8::t_c2aa8e3d2f4bb6 464
+src/common/core/modsecurity/README.de.md
+  s_c662d74eec92c8::t_2fd81dd6f0da06 41
+src/common/core/modsecurity/README.es.md
+  s_c662d74eec92c8::t_83d71a1fe2b7f6 41
+src/common/core/modsecurity/README.fr.md
+  s_c662d74eec92c8::t_01278f49a3919f 41
+src/common/core/modsecurity/README.md
+  s_c662d74eec92c8::t_c770ebb2b09b21 41
+src/common/core/modsecurity/README.zh.md
+  s_c662d74eec92c8::t_243e77a6d99254 41
+src/common/core/reverseproxy/README.de.md
+  s_c662d74eec92c8::t_d369c7781f423b 211-212
+src/common/core/reverseproxy/README.es.md
+  s_c662d74eec92c8::t_e01f63c80335a3 211-212
+src/common/core/reverseproxy/README.fr.md
+  s_c662d74eec92c8::t_8a05dca373ee63 211-212
+src/common/core/reverseproxy/README.md
+  s_c662d74eec92c8::t_d2822209bce3da 211-212
+src/common/core/reverseproxy/README.zh.md
+  s_c662d74eec92c8::t_af7e4e457b75ea 211-212
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "14b53365320216ed121603499b5d09f3c269c9e2",
+  "prompts": {},
+  "sessions": {
+    "s_c662d74eec92c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "798202f6-988d-4f51-9834-5f6d1ce612bb",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
