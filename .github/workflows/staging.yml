@@ -117,11 +117,10 @@ jobs:
   # row either way. This is the real-artifact test gate the legacy harness used to provide —
   # see tests/README.md "The legacy harness (deleted)" for what it recovers and what it does
   # not (real domains / real Let's Encrypt certs: not portable at all with the current
-  # framework, see below — NOT because there is "no self-hosted fleet". There is one:
-  # integration-tests.yml's `setup` job runs on `[self-hosted, fireactions]` for every arm,
-  # staging included. The actually-dead thing is the `bw-docker`/`bw-autoconf`/`bw-linux`
-  # runner labels the now-orphaned ansible playbooks (tests/ansible/, no caller left) used
-  # to register — nothing in this repo references those labels any more).
+  # framework, see below). Every job runs on GitHub-hosted runners. The
+  # `bw-docker`/`bw-autoconf`/`bw-linux` runner labels the now-orphaned ansible playbooks
+  # (tests/ansible/, no caller left) used to register are dead: nothing in this repo
+  # references those labels any more.
   parse-tests-core:
     runs-on: ubuntu-latest
     steps:

@@ -29,7 +29,7 @@ on:
 
 jobs:
   setup:
-    runs-on: [self-hosted, fireactions]
+    runs-on: ubuntu-latest
     outputs:
       integration: ${{ steps.setup.outputs.integration }}
       architecture: ${{ steps.setup.outputs.architecture }}
@@ -204,7 +204,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Compute Minikube resources
         # `cpus: max` / `memory: max` make minikube claim 100% of the runner's RAM,
-        # leaving no headroom for the host. On the fireactions microVMs this makes
+        # leaving no headroom for the host. On a small runner this makes
         # the kic node container fail to provision (minikube exit code 80). Instead,
         # auto-discover the runner's resources and reserve overhead, so the same
         # config works on any flavor without hardcoding the VM size.

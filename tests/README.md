@@ -459,9 +459,8 @@ pipeline that ran them; it briefly ran nothing (wave 10) and was itself deleted 
 once `staging.yml` grew its own `parse-tests-*` / `run-*-tests-*` jobs (the same pattern
 `1.7-dev.yml`/`dev.yml` already used) instead of calling out to a separate reusable file.
 `staging-create-infra.yml` and `staging-delete-infra.yml` — the terraform+ansible jobs that
-provisioned the legacy harness's self-hosted runners — went with it too. This is **not**
-because the framework has no self-hosted runners at all: `integration-tests.yml`'s `setup`
-job runs on `[self-hosted, fireactions]` for every arm, `staging.yml` included. It is because
+provisioned the legacy harness's self-hosted runners — went with it too. Every job of the
+current framework runs on GitHub-hosted runners, `staging.yml` included, and
 the specific `bw-docker`/`bw-autoconf`/`bw-linux` labels the now-orphaned `tests/ansible/`
 playbooks registered (their only caller, `tests/create.sh`, has no workflow left that runs
 it) are referenced nowhere in the current framework — nothing routes a test to them,
