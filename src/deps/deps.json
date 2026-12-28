@@ -243,16 +243,16 @@
     },
     {
       "id": "modsecurity",
-      "name": "ModSecurity v3.0.18",
+      "name": "ModSecurity v3.0.19",
       "url": "https://github.com/owasp-modsecurity/ModSecurity.git",
-      "commit": "98f35453fc7e555bf7e2a1ed663e4b908bbada55",
+      "commit": "3e7c72a5da28805b9b39b1f08da86eebe4b48aa1",
       "post_install": "patch_modsecurity() { local file=\"src/deps/src/modsecurity/$1\" diff=\"src/deps/misc/$2.patch\"; patch --reverse --dry-run --force --silent --fuzz=0 \"$file\" \"$diff\" >/dev/null 2>&1 || patch --forward --batch --no-backup-if-mismatch --fuzz=0 \"$file\" \"$diff\"; }; rm -rf src/deps/src/modsecurity/others/libinjection src/deps/src/modsecurity/others/mbedtls src/deps/src/modsecurity/bindings/python src/deps/src/modsecurity/test/test-cases/secrules-language-tests && patch_modsecurity configure.ac modsecurity && patch_modsecurity src/transaction.cc modsecurity-transaction-cc && patch_modsecurity headers/modsecurity/transaction.h modsecurity-transaction-h && patch_modsecurity src/utils/system.cc modsecurity-system-cc"
     },
     {
       "id": "modsecurity-nginx",
-      "name": "ModSecurity-nginx v1.0.5",
+      "name": "ModSecurity-nginx v1.0.6",
       "url": "https://github.com/owasp-modsecurity/ModSecurity-nginx.git",
-      "commit": "8fc992d721b82261831f986d76187aa57d84ec95",
+      "commit": "a09a58221eff802d6afd61665fa248cc20a74152",
       "post_install": "rm -r src/deps/src/modsecurity-nginx/tests && patch --forward src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_log.c src/deps/misc/modsecurity-nginx-log.patch || rm src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_log.c.orig src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_log.c.rej && patch --forward src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_module.c src/deps/misc/modsecurity-nginx-module.patch || rm src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_module.c.orig src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_module.c.rej && patch --forward src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_module.c src/deps/misc/modsecurity-nginx-reload-memory.patch || rm src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_module.c.orig src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_module.c.rej && patch --forward src/deps/src/modsecurity-nginx/config src/deps/misc/modsecurity-nginx-config.patch || rm src/deps/src/modsecurity-nginx/config.orig src/deps/src/modsecurity-nginx/config.rej && patch --forward src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_access.c src/deps/misc/modsecurity-nginx-http3.patch || rm src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_access.c.orig src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_access.c.rej"
     },
     {

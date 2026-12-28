@@ -48,6 +48,10 @@
 
 namespace modsecurity {
 
+/* Messages kept and logged per multiMatch rule and transaction. */
+static constexpr size_t kMultiMatchMessageLimit = 100;
+
+
 using operators::Operator;
 using actions::Action;
 using variables::Variable;
@@ -544,12 +548,54 @@ void RuleWithActions::performLogging(Transaction *trans,
         }
     } else {
         if (hasMultimatch() && isItToBeLogged) {
-            /* warn */
-            trans->m_rulesMessages.push_back(ruleMessage);
+            /* The client chooses how many values match a multiMatch rule,
+             * so the messages of one rule are bounded: at most
+             * kMultiMatchMessageLimit are kept and logged, then one more
+             * says that further matches are not logged. The rule's other
+             * actions still run for every match. The messages of the rule
+             * being evaluated are the last ones in the list, so counting
+             * from the end stops after at most the limit plus one. A chained
+             * rule logs with the message of its chain starter, so messages
+             * are counted by the starter: a chain shares one limit.
+             */
+            size_t logged = 0;
+            for (auto it = trans->m_rulesMessages.crbegin();
+                it != trans->m_rulesMessages.crend()
+                && &it->m_rule == &ruleMessage.m_rule
+                && logged <= kMultiMatchMessageLimit; ++it) {
+                logged++;
+            }
 
-            /* error */
-            if (!ruleMessage.m_isDisruptive) {
-                trans->serverLog(ruleMessage);
+            if (logged < kMultiMatchMessageLimit) {
+                /* warn */
+                trans->m_rulesMessages.push_back(ruleMessage);
+
+                /* error */
+                if (!ruleMessage.m_isDisruptive) {
+                    trans->serverLog(ruleMessage);
+                }
+            } else if (logged == kMultiMatchMessageLimit) {
+                RuleMessage last(ruleMessage);
+                last.m_message = "Further matches of this rule are not "
+                    "logged (" + std::to_string(kMultiMatchMessageLimit)
+                    + " messages per rule).";
+                last.m_data.clear();
+                last.m_match.clear();
+                last.m_reference.clear();
+                last.m_tags.clear();
+                for (actions::Tag *a : ruleMessage.m_rule.m_actionsTag) {
+                    if (!a->hasMacro()) {
+                        last.m_tags.push_back(a->getName(trans));
+                    }
+                }
+
+                /* warn */
+                trans->m_rulesMessages.push_back(last);
+
+                /* error */
+                if (!last.m_isDisruptive) {
+                    trans->serverLog(last);
+                }
             }
 
             ruleMessage.reset(false);

@@ -21,6 +21,7 @@ namespace modsecurity::actions::transformations {
 
 bool CompressWhitespace::transform(std::string &value, const Transaction *trans) const {
     bool inWhiteSpace = false;
+    bool rewritten = false;
 
     auto d = value.data();
 
@@ -30,6 +31,9 @@ bool CompressWhitespace::transform(std::string &value, const Transaction *trans)
                 continue;
             } else {
                 inWhiteSpace = true;
+                if (c != ' ') {
+                    rewritten = true;
+                }
                 *d++ = ' ';
             }
         } else {
@@ -39,7 +43,7 @@ bool CompressWhitespace::transform(std::string &value, const Transaction *trans)
     }
 
     const auto new_len = d - value.c_str();
-    const auto changed = new_len != value.length();
+    const auto changed = rewritten || new_len != value.length();
     value.resize(new_len);
     return changed;
 }

@@ -1,0 +1,128 @@
+[
+  {
+    "type": "tfn",
+    "name": "cssDecode",
+    "input": "aler\\\nt(1)",
+    "ret": 1,
+    "output": "alert(1)"
+  },
+  {
+    "type": "tfn",
+    "name": "cssDecode",
+    "input": "aler\\\r\nt(1)",
+    "ret": 1,
+    "output": "alert(1)"
+  },
+  {
+    "type": "tfn",
+    "name": "cssDecode",
+    "input": "aler\\\rt(1)",
+    "ret": 1,
+    "output": "alert(1)"
+  },
+  {
+    "type": "tfn",
+    "name": "cssDecode",
+    "input": "aler\\\ft(1)",
+    "ret": 1,
+    "output": "alert(1)"
+  },
+  {
+    "type": "tfn",
+    "name": "cssDecode",
+    "input": "aler\\\r\n\nt(1)",
+    "ret": 1,
+    "output": "aler\nt(1)"
+  },
+  {
+    "type": "tfn",
+    "name": "cssDecode",
+    "input": "aler\\\r",
+    "ret": 1,
+    "output": "aler"
+  },
+  {
+    "type": "tfn",
+    "name": "cssDecode",
+    "input": "a\rb\fc\\x",
+    "ret": 1,
+    "output": "a\rb\fcx"
+  },
+  {
+    "type": "tfn",
+    "name": "cssDecode",
+    "input": "a\\\u0019b",
+    "ret": 1,
+    "output": "a\u0019b"
+  },
+  {
+    "type": "tfn",
+    "name": "cssDecode",
+    "input": "\\41\u0019b",
+    "ret": 1,
+    "output": "A\u0019b"
+  },
+  {
+    "type": "tfn",
+    "name": "cssDecode",
+    "input": "aler\\74\r\n(1)",
+    "ret": 1,
+    "output": "alert(1)"
+  },
+  {
+    "type": "tfn",
+    "name": "cssDecode",
+    "input": "u\\72\rl(",
+    "ret": 1,
+    "output": "url("
+  },
+  {
+    "type": "tfn",
+    "name": "cssDecode",
+    "input": "@\\69\r\nmport",
+    "ret": 1,
+    "output": "@import"
+  },
+  {
+    "type": "tfn",
+    "name": "cssDecode",
+    "input": "\\41\r\r",
+    "ret": 1,
+    "output": "A\r"
+  },
+  {
+    "type": "tfn",
+    "name": "cssDecode",
+    "input": "\\41\r\n\n",
+    "ret": 1,
+    "output": "A\n"
+  },
+  {
+    "type": "tfn",
+    "name": "cssDecode",
+    "input": "\\41\r",
+    "ret": 1,
+    "output": "A"
+  },
+  {
+    "type": "tfn",
+    "name": "cssDecode",
+    "input": "a\\\\\r\nb",
+    "ret": 1,
+    "output": "a\\\r\nb"
+  },
+  {
+    "type": "tfn",
+    "name": "cssDecode",
+    "input": "a\\\\\fb",
+    "ret": 1,
+    "output": "a\\\fb"
+  },
+  {
+    "type": "tfn",
+    "name": "cssDecode",
+    "input": "ab\\\f",
+    "ret": 1,
+    "output": "ab"
+  }
+]

@@ -1,0 +1,417 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multiMatch message cap :: 150 matches: 100 messages and one summary",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?a0=x&a1=x&a2=x&a3=x&a4=x&a5=x&a6=x&a7=x&a8=x&a9=x&a10=x&a11=x&a12=x&a13=x&a14=x&a15=x&a16=x&a17=x&a18=x&a19=x&a20=x&a21=x&a22=x&a23=x&a24=x&a25=x&a26=x&a27=x&a28=x&a29=x&a30=x&a31=x&a32=x&a33=x&a34=x&a35=x&a36=x&a37=x&a38=x&a39=x&a40=x&a41=x&a42=x&a43=x&a44=x&a45=x&a46=x&a47=x&a48=x&a49=x&a50=x&a51=x&a52=x&a53=x&a54=x&a55=x&a56=x&a57=x&a58=x&a59=x&a60=x&a61=x&a62=x&a63=x&a64=x&a65=x&a66=x&a67=x&a68=x&a69=x&a70=x&a71=x&a72=x&a73=x&a74=x&a75=x&a76=x&a77=x&a78=x&a79=x&a80=x&a81=x&a82=x&a83=x&a84=x&a85=x&a86=x&a87=x&a88=x&a89=x&a90=x&a91=x&a92=x&a93=x&a94=x&a95=x&a96=x&a97=x&a98=x&a99=x&a100=x&a101=x&a102=x&a103=x&a104=x&a105=x&a106=x&a107=x&a108=x&a109=x&a110=x&a111=x&a112=x&a113=x&a114=x&a115=x&a116=x&a117=x&a118=x&a119=x&a120=x&a121=x&a122=x&a123=x&a124=x&a125=x&a126=x&a127=x&a128=x&a129=x&a130=x&a131=x&a132=x&a133=x&a134=x&a135=x&a136=x&a137=x&a138=x&a139=x&a140=x&a141=x&a142=x&a143=x&a144=x&a145=x&a146=x&a147=x&a148=x&a149=x",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "error_log": "(?s)\\A(?:(?>(?:(?!\\[id \"1\"\\]).)*)\\[id \"1\"\\]){101}(?>(?:(?!\\[id \"1\"\\]).)*)\\z"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS \"@rx x\" \"id:1,phase:1,pass,log,multiMatch,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multiMatch message cap :: 150 matches: the summary says further matches are not logged",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?a0=x&a1=x&a2=x&a3=x&a4=x&a5=x&a6=x&a7=x&a8=x&a9=x&a10=x&a11=x&a12=x&a13=x&a14=x&a15=x&a16=x&a17=x&a18=x&a19=x&a20=x&a21=x&a22=x&a23=x&a24=x&a25=x&a26=x&a27=x&a28=x&a29=x&a30=x&a31=x&a32=x&a33=x&a34=x&a35=x&a36=x&a37=x&a38=x&a39=x&a40=x&a41=x&a42=x&a43=x&a44=x&a45=x&a46=x&a47=x&a48=x&a49=x&a50=x&a51=x&a52=x&a53=x&a54=x&a55=x&a56=x&a57=x&a58=x&a59=x&a60=x&a61=x&a62=x&a63=x&a64=x&a65=x&a66=x&a67=x&a68=x&a69=x&a70=x&a71=x&a72=x&a73=x&a74=x&a75=x&a76=x&a77=x&a78=x&a79=x&a80=x&a81=x&a82=x&a83=x&a84=x&a85=x&a86=x&a87=x&a88=x&a89=x&a90=x&a91=x&a92=x&a93=x&a94=x&a95=x&a96=x&a97=x&a98=x&a99=x&a100=x&a101=x&a102=x&a103=x&a104=x&a105=x&a106=x&a107=x&a108=x&a109=x&a110=x&a111=x&a112=x&a113=x&a114=x&a115=x&a116=x&a117=x&a118=x&a119=x&a120=x&a121=x&a122=x&a123=x&a124=x&a125=x&a126=x&a127=x&a128=x&a129=x&a130=x&a131=x&a132=x&a133=x&a134=x&a135=x&a136=x&a137=x&a138=x&a139=x&a140=x&a141=x&a142=x&a143=x&a144=x&a145=x&a146=x&a147=x&a148=x&a149=x",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "error_log": "\\[id \"1\"\\].*Further matches of this rule are not logged \\(100 messages per rule\\)\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS \"@rx x\" \"id:1,phase:1,pass,log,multiMatch,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multiMatch message cap :: 100 matches: all logged, no summary",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?a0=x&a1=x&a2=x&a3=x&a4=x&a5=x&a6=x&a7=x&a8=x&a9=x&a10=x&a11=x&a12=x&a13=x&a14=x&a15=x&a16=x&a17=x&a18=x&a19=x&a20=x&a21=x&a22=x&a23=x&a24=x&a25=x&a26=x&a27=x&a28=x&a29=x&a30=x&a31=x&a32=x&a33=x&a34=x&a35=x&a36=x&a37=x&a38=x&a39=x&a40=x&a41=x&a42=x&a43=x&a44=x&a45=x&a46=x&a47=x&a48=x&a49=x&a50=x&a51=x&a52=x&a53=x&a54=x&a55=x&a56=x&a57=x&a58=x&a59=x&a60=x&a61=x&a62=x&a63=x&a64=x&a65=x&a66=x&a67=x&a68=x&a69=x&a70=x&a71=x&a72=x&a73=x&a74=x&a75=x&a76=x&a77=x&a78=x&a79=x&a80=x&a81=x&a82=x&a83=x&a84=x&a85=x&a86=x&a87=x&a88=x&a89=x&a90=x&a91=x&a92=x&a93=x&a94=x&a95=x&a96=x&a97=x&a98=x&a99=x",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "error_log": "(?s)\\A(?!.*Further matches)\\A(?:(?>(?:(?!\\[id \"1\"\\]).)*)\\[id \"1\"\\]){100}(?>(?:(?!\\[id \"1\"\\]).)*)\\z"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS \"@rx x\" \"id:1,phase:1,pass,log,multiMatch,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multiMatch message cap :: 50 matches: unchanged",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?a0=x&a1=x&a2=x&a3=x&a4=x&a5=x&a6=x&a7=x&a8=x&a9=x&a10=x&a11=x&a12=x&a13=x&a14=x&a15=x&a16=x&a17=x&a18=x&a19=x&a20=x&a21=x&a22=x&a23=x&a24=x&a25=x&a26=x&a27=x&a28=x&a29=x&a30=x&a31=x&a32=x&a33=x&a34=x&a35=x&a36=x&a37=x&a38=x&a39=x&a40=x&a41=x&a42=x&a43=x&a44=x&a45=x&a46=x&a47=x&a48=x&a49=x",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "error_log": "(?s)\\A(?!.*Further matches)\\A(?:(?>(?:(?!\\[id \"1\"\\]).)*)\\[id \"1\"\\]){50}(?>(?:(?!\\[id \"1\"\\]).)*)\\z"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS \"@rx x\" \"id:1,phase:1,pass,log,multiMatch,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multiMatch message cap :: actions still run for every match",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?a0=x&a1=x&a2=x&a3=x&a4=x&a5=x&a6=x&a7=x&a8=x&a9=x&a10=x&a11=x&a12=x&a13=x&a14=x&a15=x&a16=x&a17=x&a18=x&a19=x&a20=x&a21=x&a22=x&a23=x&a24=x&a25=x&a26=x&a27=x&a28=x&a29=x&a30=x&a31=x&a32=x&a33=x&a34=x&a35=x&a36=x&a37=x&a38=x&a39=x&a40=x&a41=x&a42=x&a43=x&a44=x&a45=x&a46=x&a47=x&a48=x&a49=x&a50=x&a51=x&a52=x&a53=x&a54=x&a55=x&a56=x&a57=x&a58=x&a59=x&a60=x&a61=x&a62=x&a63=x&a64=x&a65=x&a66=x&a67=x&a68=x&a69=x&a70=x&a71=x&a72=x&a73=x&a74=x&a75=x&a76=x&a77=x&a78=x&a79=x&a80=x&a81=x&a82=x&a83=x&a84=x&a85=x&a86=x&a87=x&a88=x&a89=x&a90=x&a91=x&a92=x&a93=x&a94=x&a95=x&a96=x&a97=x&a98=x&a99=x&a100=x&a101=x&a102=x&a103=x&a104=x&a105=x&a106=x&a107=x&a108=x&a109=x&a110=x&a111=x&a112=x&a113=x&a114=x&a115=x&a116=x&a117=x&a118=x&a119=x&a120=x&a121=x&a122=x&a123=x&a124=x&a125=x&a126=x&a127=x&a128=x&a129=x&a130=x&a131=x&a132=x&a133=x&a134=x&a135=x&a136=x&a137=x&a138=x&a139=x&a140=x&a141=x&a142=x&a143=x&a144=x&a145=x&a146=x&a147=x&a148=x&a149=x",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS \"@rx x\" \"id:1,phase:1,pass,log,multiMatch,t:none,setvar:tx.n=+1\"",
+      "SecRule TX:n \"@eq 150\" \"id:2,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "resource": "pcre2",
+    "title": "multiMatch message cap :: each rule has its own limit",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?a0=x&a1=x&a2=x&a3=x&a4=x&a5=x&a6=x&a7=x&a8=x&a9=x&a10=x&a11=x&a12=x&a13=x&a14=x&a15=x&a16=x&a17=x&a18=x&a19=x&a20=x&a21=x&a22=x&a23=x&a24=x&a25=x&a26=x&a27=x&a28=x&a29=x&a30=x&a31=x&a32=x&a33=x&a34=x&a35=x&a36=x&a37=x&a38=x&a39=x&a40=x&a41=x&a42=x&a43=x&a44=x&a45=x&a46=x&a47=x&a48=x&a49=x&a50=x&a51=x&a52=x&a53=x&a54=x&a55=x&a56=x&a57=x&a58=x&a59=x&a60=x&a61=x&a62=x&a63=x&a64=x&a65=x&a66=x&a67=x&a68=x&a69=x&a70=x&a71=x&a72=x&a73=x&a74=x&a75=x&a76=x&a77=x&a78=x&a79=x&a80=x&a81=x&a82=x&a83=x&a84=x&a85=x&a86=x&a87=x&a88=x&a89=x&a90=x&a91=x&a92=x&a93=x&a94=x&a95=x&a96=x&a97=x&a98=x&a99=x&a100=x&a101=x&a102=x&a103=x&a104=x&a105=x&a106=x&a107=x&a108=x&a109=x&a110=x&a111=x&a112=x&a113=x&a114=x&a115=x&a116=x&a117=x&a118=x&a119=x&a120=x&a121=x&a122=x&a123=x&a124=x&a125=x&a126=x&a127=x&a128=x&a129=x&a130=x&a131=x&a132=x&a133=x&a134=x&a135=x&a136=x&a137=x&a138=x&a139=x&a140=x&a141=x&a142=x&a143=x&a144=x&a145=x&a146=x&a147=x&a148=x&a149=x",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "error_log": "(?s)\\A(?:(?>(?:(?!\\[id \"1\"\\]).)*)\\[id \"1\"\\]){101}(?>(?:(?!\\[id \"1\"\\]).)*)\\z"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS \"@rx x\" \"id:1,phase:1,pass,log,multiMatch,t:none\"",
+      "SecRule ARGS \"@rx x\" \"id:3,phase:1,pass,log,multiMatch,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "resource": "pcre2",
+    "title": "multiMatch message cap :: each rule has its own limit (second rule)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?a0=x&a1=x&a2=x&a3=x&a4=x&a5=x&a6=x&a7=x&a8=x&a9=x&a10=x&a11=x&a12=x&a13=x&a14=x&a15=x&a16=x&a17=x&a18=x&a19=x&a20=x&a21=x&a22=x&a23=x&a24=x&a25=x&a26=x&a27=x&a28=x&a29=x&a30=x&a31=x&a32=x&a33=x&a34=x&a35=x&a36=x&a37=x&a38=x&a39=x&a40=x&a41=x&a42=x&a43=x&a44=x&a45=x&a46=x&a47=x&a48=x&a49=x&a50=x&a51=x&a52=x&a53=x&a54=x&a55=x&a56=x&a57=x&a58=x&a59=x&a60=x&a61=x&a62=x&a63=x&a64=x&a65=x&a66=x&a67=x&a68=x&a69=x&a70=x&a71=x&a72=x&a73=x&a74=x&a75=x&a76=x&a77=x&a78=x&a79=x&a80=x&a81=x&a82=x&a83=x&a84=x&a85=x&a86=x&a87=x&a88=x&a89=x&a90=x&a91=x&a92=x&a93=x&a94=x&a95=x&a96=x&a97=x&a98=x&a99=x&a100=x&a101=x&a102=x&a103=x&a104=x&a105=x&a106=x&a107=x&a108=x&a109=x&a110=x&a111=x&a112=x&a113=x&a114=x&a115=x&a116=x&a117=x&a118=x&a119=x&a120=x&a121=x&a122=x&a123=x&a124=x&a125=x&a126=x&a127=x&a128=x&a129=x&a130=x&a131=x&a132=x&a133=x&a134=x&a135=x&a136=x&a137=x&a138=x&a139=x&a140=x&a141=x&a142=x&a143=x&a144=x&a145=x&a146=x&a147=x&a148=x&a149=x",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "error_log": "(?s)\\A(?:(?>(?:(?!\\[id \"3\"\\]).)*)\\[id \"3\"\\]){101}(?>(?:(?!\\[id \"3\"\\]).)*)\\z"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS \"@rx x\" \"id:1,phase:1,pass,log,multiMatch,t:none\"",
+      "SecRule ARGS \"@rx x\" \"id:3,phase:1,pass,log,multiMatch,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multiMatch message cap :: a rule without multiMatch is not affected",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?a0=x&a1=x&a2=x&a3=x&a4=x&a5=x&a6=x&a7=x&a8=x&a9=x&a10=x&a11=x&a12=x&a13=x&a14=x&a15=x&a16=x&a17=x&a18=x&a19=x&a20=x&a21=x&a22=x&a23=x&a24=x&a25=x&a26=x&a27=x&a28=x&a29=x&a30=x&a31=x&a32=x&a33=x&a34=x&a35=x&a36=x&a37=x&a38=x&a39=x&a40=x&a41=x&a42=x&a43=x&a44=x&a45=x&a46=x&a47=x&a48=x&a49=x&a50=x&a51=x&a52=x&a53=x&a54=x&a55=x&a56=x&a57=x&a58=x&a59=x&a60=x&a61=x&a62=x&a63=x&a64=x&a65=x&a66=x&a67=x&a68=x&a69=x&a70=x&a71=x&a72=x&a73=x&a74=x&a75=x&a76=x&a77=x&a78=x&a79=x&a80=x&a81=x&a82=x&a83=x&a84=x&a85=x&a86=x&a87=x&a88=x&a89=x&a90=x&a91=x&a92=x&a93=x&a94=x&a95=x&a96=x&a97=x&a98=x&a99=x&a100=x&a101=x&a102=x&a103=x&a104=x&a105=x&a106=x&a107=x&a108=x&a109=x&a110=x&a111=x&a112=x&a113=x&a114=x&a115=x&a116=x&a117=x&a118=x&a119=x&a120=x&a121=x&a122=x&a123=x&a124=x&a125=x&a126=x&a127=x&a128=x&a129=x&a130=x&a131=x&a132=x&a133=x&a134=x&a135=x&a136=x&a137=x&a138=x&a139=x&a140=x&a141=x&a142=x&a143=x&a144=x&a145=x&a146=x&a147=x&a148=x&a149=x",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "error_log": "(?s)\\A(?!.*Further matches)\\A(?:(?>(?:(?!\\[id \"1\"\\]).)*)\\[id \"1\"\\]){1}(?>(?:(?!\\[id \"1\"\\]).)*)\\z"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS \"@rx x\" \"id:1,phase:1,pass,log,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multiMatch message cap :: a chained rule with multiMatch shares the limit of its chain starter",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?a0=x&a1=x&a2=x&a3=x&a4=x&a5=x&a6=x&a7=x&a8=x&a9=x&a10=x&a11=x&a12=x&a13=x&a14=x&a15=x&a16=x&a17=x&a18=x&a19=x&a20=x&a21=x&a22=x&a23=x&a24=x&a25=x&a26=x&a27=x&a28=x&a29=x&a30=x&a31=x&a32=x&a33=x&a34=x&a35=x&a36=x&a37=x&a38=x&a39=x&a40=x&a41=x&a42=x&a43=x&a44=x&a45=x&a46=x&a47=x&a48=x&a49=x&a50=x&a51=x&a52=x&a53=x&a54=x&a55=x&a56=x&a57=x&a58=x&a59=x&a60=x&a61=x&a62=x&a63=x&a64=x&a65=x&a66=x&a67=x&a68=x&a69=x&a70=x&a71=x&a72=x&a73=x&a74=x&a75=x&a76=x&a77=x&a78=x&a79=x&a80=x&a81=x&a82=x&a83=x&a84=x&a85=x&a86=x&a87=x&a88=x&a89=x&a90=x&a91=x&a92=x&a93=x&a94=x&a95=x&a96=x&a97=x&a98=x&a99=x&a100=x&a101=x&a102=x&a103=x&a104=x&a105=x&a106=x&a107=x&a108=x&a109=x&a110=x&a111=x&a112=x&a113=x&a114=x&a115=x&a116=x&a117=x&a118=x&a119=x&a120=x&a121=x&a122=x&a123=x&a124=x&a125=x&a126=x&a127=x&a128=x&a129=x&a130=x&a131=x&a132=x&a133=x&a134=x&a135=x&a136=x&a137=x&a138=x&a139=x&a140=x&a141=x&a142=x&a143=x&a144=x&a145=x&a146=x&a147=x&a148=x&a149=x",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "error_log": "(?s)\\A(?:(?>(?:(?!\\[id \"1\"\\]).)*)\\[id \"1\"\\]){102}(?>(?:(?!\\[id \"1\"\\]).)*)\\z"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_METHOD \"@streq GET\" \"id:1,phase:1,pass,log,chain\"",
+      "SecRule ARGS \"@rx x\" \"multiMatch,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multiMatch message cap :: the summary keeps static tags and drops tags with a macro",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?a0=x&a1=x&a2=x&a3=x&a4=x&a5=x&a6=x&a7=x&a8=x&a9=x&a10=x&a11=x&a12=x&a13=x&a14=x&a15=x&a16=x&a17=x&a18=x&a19=x&a20=x&a21=x&a22=x&a23=x&a24=x&a25=x&a26=x&a27=x&a28=x&a29=x&a30=x&a31=x&a32=x&a33=x&a34=x&a35=x&a36=x&a37=x&a38=x&a39=x&a40=x&a41=x&a42=x&a43=x&a44=x&a45=x&a46=x&a47=x&a48=x&a49=x&a50=x&a51=x&a52=x&a53=x&a54=x&a55=x&a56=x&a57=x&a58=x&a59=x&a60=x&a61=x&a62=x&a63=x&a64=x&a65=x&a66=x&a67=x&a68=x&a69=x&a70=x&a71=x&a72=x&a73=x&a74=x&a75=x&a76=x&a77=x&a78=x&a79=x&a80=x&a81=x&a82=x&a83=x&a84=x&a85=x&a86=x&a87=x&a88=x&a89=x&a90=x&a91=x&a92=x&a93=x&a94=x&a95=x&a96=x&a97=x&a98=x&a99=x&a100=x&a101=x&a102=x&a103=x&a104=x&a105=x&a106=x&a107=x&a108=x&a109=x&a110=x&a111=x&a112=x&a113=x&a114=x&a115=x&a116=x&a117=x&a118=x&a119=x&a120=x&a121=x&a122=x&a123=x&a124=x&a125=x&a126=x&a127=x&a128=x&a129=x&a130=x&a131=x&a132=x&a133=x&a134=x&a135=x&a136=x&a137=x&a138=x&a139=x&a140=x&a141=x&a142=x&a143=x&a144=x&a145=x&a146=x&a147=x&a148=x&a149=x",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "error_log": "Further matches of this rule are not logged \\(100 messages per rule\\)\\.(?:(?!t-ARGS)[^\\n])*\\[tag \"static-tag\"\\](?:(?!t-ARGS)[^\\n])*(?:\\n|$)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS \"@rx x\" \"id:1,phase:1,pass,log,multiMatch,t:none,tag:'static-tag',tag:'t-%{MATCHED_VAR_NAME}'\""
+    ]
+  }
+]

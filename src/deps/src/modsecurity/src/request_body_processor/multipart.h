@@ -18,6 +18,8 @@
 #include <list>
 #include <unordered_map>
 #include <utility>
+#include <vector>
+#include <cstdint>
 
 #ifndef SRC_REQUEST_BODY_PROCESSOR_MULTIPART_H_
 #define SRC_REQUEST_BODY_PROCESSOR_MULTIPART_H_
@@ -30,6 +32,13 @@ namespace RequestBodyProcessor {
 #define MULTIPART_BUF_SIZE 4096
 #define MULTIPART_FORMDATA 1
 #define MULTIPART_FILE 2
+
+#define BOUNDARY_SEARCH_AT_LINE_START 1
+#define BOUNDARY_SEARCH_MID_LINE 2
+/* SecRequestBodyNoFilesLimit when the directive is not set: 1 MiB, the
+ * default of ModSecurity v2.
+ */
+constexpr uint64_t kRequestBodyNoFilesDefaultLimit = 1048576;
 
 
 struct MyHash {
@@ -91,6 +100,7 @@ class MultipartPart {
      : m_type(MULTIPART_FORMDATA),
      m_name(""),
      m_nameOffset(0),
+     m_hasName(false),
      m_value(""),
      m_valueOffset(0),
      m_value_parts(),
@@ -99,6 +109,8 @@ class MultipartPart {
      m_filenameStar(""),
      m_filenameOffset(0),
      m_filenameStarOffset(0),
+     m_hasFilename(false),
+     m_hasFilenameStar(false),
      m_filename_charset(""),
      m_filename_charsetOffset(0),
      m_filename_language(""),
@@ -122,6 +134,8 @@ class MultipartPart {
     /* the name */
     std::string m_name;
     size_t m_nameOffset;
+    // name present in Content-Disposition, even if empty
+    bool m_hasName;
 
     /* variables only, variable value */
     std::string m_value;
@@ -143,6 +157,9 @@ class MultipartPart {
     std::string m_filenameStar; // need to keep track of this for filename* parsing
     size_t m_filenameOffset;
     size_t m_filenameStarOffset;
+    // filename / filename* present in Content-Disposition, even if empty
+    bool m_hasFilename;
+    bool m_hasFilenameStar;
 
     std::string m_filename_charset;
     size_t m_filename_charsetOffset;
@@ -213,12 +230,13 @@ class Multipart {
     static int is_token_char(unsigned char c);
     int multipart_complete(std::string *err);
 
-    /* *filename_param_space is set when "filename" or "filename*" is
-     * followed by whitespace before "=", which crude parsers looking for
-     * "filename=" miss
+    /* *filename_param_space is set when "filename" or "filename*" has
+     * whitespace before or after "=", *name_param_space when "name" has;
+     * crude parsers looking for "filename=" or "name=\"" miss them or read
+     * another value
      */
     int parse_content_disposition(const char *c_d_value, int offset,
-        bool *filename_param_space);
+        bool *filename_param_space, bool *name_param_space);
     bool process(const std::string& data, std::string *err, int offset);
     int process_boundary(int last_part);
     int process_part_header(std::string *error, int offset);
@@ -226,7 +244,22 @@ class Multipart {
 
     void validate_quotes(const char *data, char quote);
 
+    void boundary_search_init();
+    void boundary_search_feed(char c);
+
     size_t m_reqbody_no_files_length;
+    /* A form field was not added to ARGS because SecArgumentsLimit was
+     * reached; the transaction reports it in REQBODY_ERROR, as v2 does.
+     */
+    bool m_arguments_limit_exceeded;
+
+    /* Without SecRequestBodyNoFilesLimit: the bytes of the
+     * MULTIPART_PART_HEADERS name copies, and whether they went over
+     * kRequestBodyNoFilesDefaultLimit.
+     */
+    size_t m_part_headers_name_length;
+    bool m_part_headers_limit_exceeded;
+
     std::list<MultipartPart *> m_parts;
 
     /* Number of parts that are files */
@@ -247,6 +280,21 @@ class Multipart {
     int m_bufleft;
 
     unsigned int m_buf_offset;
+
+    /* Search for "--" followed by the boundary anywhere in the body,
+     * one byte at a time, so that a line longer than the buffer, or a
+     * boundary split across two buffers, is searched too: the pattern,
+     * its failure table (Knuth-Morris-Pratt), the number of pattern
+     * bytes matched so far, the number of bytes of the current line seen
+     * so far, and where in its line a match in the current buffer
+     * started (BOUNDARY_SEARCH_AT_LINE_START and/or
+     * BOUNDARY_SEARCH_MID_LINE).
+     */
+    std::string m_boundary_search_pattern;
+    std::vector<size_t> m_boundary_search_failure;
+    size_t m_boundary_search_matched;
+    size_t m_boundary_search_line_pos;
+    int m_boundary_search_found;
 
     /* line ending status seen immediately before current position.
      * 0 = neither LF nor CR; 1 = prev char CR; 2 = prev char LF alone;
@@ -304,6 +352,7 @@ class Multipart {
     int m_flag_invalid_part;
     int m_flag_invalid_header_folding;
     int m_flag_file_limit_exceeded;
+    int m_flag_nested_multipart;
 
  private:
     std::string m_header;

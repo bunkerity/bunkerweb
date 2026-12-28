@@ -17,9 +17,12 @@
 - [SECURITY] `letsencrypt`: ACME passthrough accepts only exact, query-free HTTP-01 token requests.
 - [SECURITY] `linux`: root no longer follows links in the runtime directories. `tmp.env` is now `nginx:nginx` 660, and an admin link there must be root-owned.
 - [SECURITY] `linux`: an upgrade skips linked env and database files, and keeps its markers in the root-only backup directory instead of `/var/tmp`.
-- [SECURITY] `modsecurity`: update ModSecurity to v3.0.18 and ModSecurity-nginx to v1.0.5, fixing 30 advisories. Inspection now runs in the access phase, after the Lua plugins.
-- [SECURITY] `modsecurity`: with ModSecurity on, files BunkerWeb serves or caches ignore `Range` and lose `Accept-Ranges`; uncached proxied requests still forward `Range`. See the ModSecurity docs.
-- [SECURITY] `modsecurity`: a multipart upload with a malformed or duplicated part header is rejected with 400.
+- [SECURITY] `modsecurity`: update ModSecurity to v3.0.19 and ModSecurity-nginx to v1.0.6 (85 advisories). Inspection now runs after the Lua plugins.
+- [SECURITY] `modsecurity`: with ModSecurity on, static and cached files ignore `Range` and lose `Accept-Ranges`. See the ModSecurity docs.
+- [SECURITY] `modsecurity`: XML with a DTD subset and ambiguous multipart bodies (`.mht` upload, unquoted boundary with `=:/`) now get a 400.
+- [SECURITY] `modsecurity`: a denied request no longer reaches a backend via a named `error_page` or `post_action`. Check custom named error pages.
+- [SECURITY] `modsecurity`: the later `modsecurity_rules` now wins, so `SecRuleEngine Off` in a `server-http` config is ignored. Use type `modsec`.
+- [SECURITY] `modsecurity`: with global CRS, `SecRuleEngine Off` in an `http` custom config now turns inspection off on the default server.
 - [SECURITY] `modsecurity`: in custom rules, regex exclusions only cover their own collection, and phase 2 runs even with `SecRequestBodyAccess Off`.
 - [SECURITY] `nginx2bw`: the backup directory and tarball are owner-only.
 - [SECURITY] `securitytxt`: later access plugins run on services that serve no `security.txt`.

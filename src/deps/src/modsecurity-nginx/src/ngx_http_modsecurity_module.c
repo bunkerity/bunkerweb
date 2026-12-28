@@ -34,6 +34,8 @@ static void *ngx_http_modsecurity_create_main_conf(ngx_conf_t *cf);
 static char *ngx_http_modsecurity_init_main_conf(ngx_conf_t *cf, void *conf);
 static void *ngx_http_modsecurity_create_conf(ngx_conf_t *cf);
 static char *ngx_http_modsecurity_merge_conf(ngx_conf_t *cf, void *parent, void *child);
+static char *ngx_http_modsecurity_set_enable(ngx_conf_t *cf,
+    ngx_command_t *cmd, void *conf);
 static void ngx_http_modsecurity_cleanup_instance(void *data);
 static void ngx_http_modsecurity_cleanup_rules(void *data);
 #if (NGX_HTTP_MODSECURITY_EARLY_HINTS)
@@ -302,12 +304,21 @@ ngx_http_modsecurity_redirect_failed(ngx_http_request_t *r,
  * be processed.  Once the response header is sent neither can be applied,
  * and NGX_ERROR is returned instead.  A negative value therefore means
  * r->header_sent is set.
+ *
+ * A post_action runs the request through the phases again after its
+ * response, with r->header_sent still set from that response.  Nothing is
+ * sent to the client in that pass (ngx_http_send_header() returns at once
+ * for it), so the status is returned there too: it only ends the pass, as
+ * "deny all" does, and its content handler does not get the request.
+ *
+ * A status > 0 is also kept in ctx->intervention_status.
  */
 int
 ngx_http_modsecurity_process_intervention (Transaction *transaction, ngx_http_request_t *r, ngx_int_t early_log)
 {
     int                           rc;
     int                           status;
+    ngx_uint_t                    header_sent;
     size_t                        len;
     u_char                       *url;
     ngx_table_elt_t              *location;
@@ -316,6 +327,8 @@ ngx_http_modsecurity_process_intervention (Transaction *transaction, ngx_http_re
     ModSecurityIntervention       intervention;
 
     dd("processing intervention");
+
+    header_sent = r->header_sent && !r->post_action;
 
     ctx = ngx_http_modsecurity_get_module_ctx(r);
     mcf = ngx_http_get_module_loc_conf(r, ngx_http_modsecurity_module);
@@ -329,7 +342,7 @@ ngx_http_modsecurity_process_intervention (Transaction *transaction, ngx_http_re
         ngx_log_error(NGX_LOG_ERR, r->connection->log, 0,
                       "ModSecurity: no context, configuration or "
                       "transaction to process the intervention");
-        return r->header_sent ? NGX_ERROR : NGX_HTTP_INTERNAL_SERVER_ERROR;
+        return header_sent ? NGX_ERROR : NGX_HTTP_INTERNAL_SERVER_ERROR;
     }
 
     /*
@@ -347,7 +360,17 @@ ngx_http_modsecurity_process_intervention (Transaction *transaction, ngx_http_re
         /* libModSecurity returns a C++ bool here, 0 or 1 */
         ngx_log_error(NGX_LOG_ERR, r->connection->log, 0,
                       "ModSecurity: invalid intervention result %d", rc);
-        status = r->header_sent ? NGX_ERROR : NGX_HTTP_INTERNAL_SERVER_ERROR;
+        status = header_sent ? NGX_ERROR : NGX_HTTP_INTERNAL_SERVER_ERROR;
+        if (status > 0) {
+            /*
+             * as for any status this function returns, see below, and as
+             * for the 500 of ngx_http_modsecurity_redirect_failed(): nginx
+             * answers it with its own page, not an error_page
+             */
+            msc_update_status_code(transaction, status);
+            ctx->intervention_triggered = 1;
+            r->error_page = 1;
+        }
         goto done;
     }
 
@@ -400,12 +423,12 @@ ngx_http_modsecurity_process_intervention (Transaction *transaction, ngx_http_re
                 ngx_log_error(NGX_LOG_ERR, (ngx_log_t *)r->connection->log, 0,
                     "ModSecurity: the redirect URL contains CR or LF, not redirecting");
             }
-            status = r->header_sent
+            status = header_sent
                      ? NGX_ERROR : ngx_http_modsecurity_redirect_failed(r, ctx);
             goto done;
         }
 
-        if (r->header_sent)
+        if (header_sent)
         {
             dd("Headers are already sent. Cannot perform the redirection at this point.");
             status = NGX_ERROR;
@@ -495,7 +518,7 @@ ngx_http_modsecurity_process_intervention (Transaction *transaction, ngx_http_re
             (void) ngx_http_modsecurity_log_handler(r);
         }
 
-        if (r->header_sent)
+        if (header_sent)
         {
             dd("Headers are already sent. Cannot perform the redirection at this point.");
             status = NGX_ERROR;
@@ -519,6 +542,10 @@ ngx_http_modsecurity_process_intervention (Transaction *transaction, ngx_http_re
     status = 0;
 
 done:
+
+    if (status > 0) {
+        ctx->intervention_status = status;
+    }
 
     /*
      * libModSecurity hands out strdup() copies of "url" and "log": the
@@ -556,10 +583,89 @@ ngx_http_modsecurity_cleanup(void *data)
 }
 
 
+/*
+ * Evaluates modsecurity_transaction_id.  A request has one set of numbered
+ * regex captures ($1, $2, ...), left by the regexes run before ModSecurity
+ * starts the transaction (location, server_name, "if" or "rewrite"); that
+ * happens in the access phase, or in the precontent fallback.  A variable
+ * in the id that runs a regex of its own (a "map" with regex keys, for
+ * instance) stores its match in the same set, so a $1 read later by
+ * proxy_pass, alias, proxy_set_header and others would return the map's
+ * capture.  The captures are saved before the id is evaluated and
+ * restored afterwards.  Named captures of the map are variables and are not
+ * affected.
+ */
+static ngx_int_t
+ngx_http_modsecurity_transaction_id(ngx_http_request_t *r,
+    ngx_http_complex_value_t *id, ngx_str_t *value)
+{
+#if (NGX_PCRE)
+    int                        *captures;
+    u_char                     *captures_data;
+    ngx_int_t                   rc;
+    ngx_uint_t                  ncaptures;
+#if defined(nginx_version) && nginx_version >= 1015008
+    ngx_uint_t                  realloc_captures;
+#endif
+    ngx_http_core_main_conf_t  *cmcf;
+
+    captures = r->captures;
+    captures_data = r->captures_data;
+    ncaptures = r->ncaptures;
+#if defined(nginx_version) && nginx_version >= 1015008
+    realloc_captures = r->realloc_captures;
+#endif
+
+    /*
+     * A regex writes its offsets into the vector r->captures points to, in
+     * place, so the vector is copied, not only the pointer.  Without
+     * captures (ncaptures 0, for instance on a new request after a regex
+     * location with groups that did not match) there is nothing in it to
+     * keep, and nothing is copied.  The copy has the full size nginx
+     * allocates (cmcf->ncaptures, see ngx_http_regex_exec()), as it becomes
+     * the request's vector and later regexes write into it.
+     *
+     * Setting r->realloc_captures, as nginx does for cloned subrequests,
+     * would avoid the copy, but a regex that then does not match leaves no
+     * captures for a $1 later in the id (and before nginx 1.31.3, 0cca8e055,
+     * backported to 1.30.4, a stale r->ncaptures over an uninitialized
+     * vector), while nginx itself keeps the request's.  The flag (nginx
+     * 1.15.8 and later) is restored all the same: a cloned subrequest may
+     * share the vector and have set it, and a regex in the id clears it when
+     * it allocates a vector of its own.
+     */
+    if (captures != NULL && ncaptures > 0) {
+        cmcf = ngx_http_get_module_main_conf(r, ngx_http_core_module);
+
+        captures = ngx_palloc(r->pool, cmcf->ncaptures * sizeof(int));
+        if (captures == NULL) {
+            return NGX_ERROR;
+        }
+
+        ngx_memcpy(captures, r->captures, ncaptures * sizeof(int));
+    }
+
+    rc = ngx_http_complex_value(r, id, value);
+
+    r->captures = captures;
+    r->captures_data = captures_data;
+    r->ncaptures = ncaptures;
+#if defined(nginx_version) && nginx_version >= 1015008
+    r->realloc_captures = realloc_captures ? 1 : 0;
+#endif
+
+    return rc;
+#else
+    return ngx_http_complex_value(r, id, value);
+#endif
+}
+
+
 ngx_http_modsecurity_ctx_t *
 ngx_http_modsecurity_create_ctx(ngx_http_request_t *r)
 {
     ngx_str_t                          s;
+    u_char                            *id;
     ngx_pool_cleanup_t                *cln;
     ngx_http_modsecurity_ctx_t        *ctx;
     ngx_http_modsecurity_conf_t       *mcf;
@@ -597,10 +703,24 @@ ngx_http_modsecurity_create_ctx(ngx_http_request_t *r)
     dd("creating transaction with the following rules: '%p' -- ms: '%p'", mcf->rules_set, mmcf->modsec);
 
     if (mcf->transaction_id) {
-        if (ngx_http_complex_value(r, mcf->transaction_id, &s) != NGX_OK) {
+        if (ngx_http_modsecurity_transaction_id(r, mcf->transaction_id, &s)
+            != NGX_OK)
+        {
             return NULL;
         }
-        ctx->modsec_transaction = msc_new_transaction_with_id(mmcf->modsec, mcf->rules_set, (char *) s.data, r->connection->log);
+
+        /*
+         * ngx_http_complex_value() does not NUL-terminate a value that
+         * contains variables, but libmodsecurity takes a C string.
+         */
+        id = ngx_pnalloc(r->pool, s.len + 1);
+        if (id == NULL) {
+            return NULL;
+        }
+        ngx_memcpy(id, s.data, s.len);
+        id[s.len] = '\0';
+
+        ctx->modsec_transaction = msc_new_transaction_with_id(mmcf->modsec, mcf->rules_set, (char *) id, r->connection->log);
 
     } else {
         ctx->modsec_transaction = msc_new_transaction(mmcf->modsec, mcf->rules_set, r->connection->log);
@@ -814,7 +934,7 @@ static ngx_command_t ngx_http_modsecurity_commands[] =  {
   {
     ngx_string("modsecurity"),
     NGX_HTTP_LOC_CONF|NGX_HTTP_SRV_CONF|NGX_HTTP_MAIN_CONF|NGX_CONF_FLAG,
-    ngx_conf_set_flag_slot,
+    ngx_http_modsecurity_set_enable,
     NGX_HTTP_LOC_CONF_OFFSET,
     offsetof(ngx_http_modsecurity_conf_t, enable),
     NULL
@@ -902,10 +1022,55 @@ ngx_module_t ngx_http_modsecurity_module = {
 };
 
 
+/*
+ * Forget the values of the variables of the request body that nginx may
+ * have cached for the request (they are cacheable, and an internal redirect
+ * keeps r->variables), after ngx_http_modsecurity_served_again() dropped the
+ * body: so that an error_page location gets neither the body nor its length
+ * through them.  A value already copied into another variable ("set") keeps
+ * it.
+ */
+void
+ngx_http_modsecurity_flush_body_variables(ngx_http_request_t *r)
+{
+    ngx_uint_t                  i, k;
+    ngx_http_variable_t        *v;
+    ngx_http_core_main_conf_t  *cmcf;
+    static ngx_str_t            names[] = {
+        ngx_string("content_length"),
+        ngx_string("request_body"),
+        ngx_string("request_body_file")
+    };
+
+    /*
+     * Only a variable that the configuration uses is indexed, and only an
+     * indexed one has a cached value: look the names up here, on this rare
+     * path, instead of indexing them at configuration time, which would
+     * make nginx cache them for every request (ngx_http_get_variable()).
+     */
+    cmcf = ngx_http_get_module_main_conf(r, ngx_http_core_module);
+    v = cmcf->variables.elts;
+
+    for (i = 0; i < cmcf->variables.nelts; i++) {
+        for (k = 0; k < sizeof(names) / sizeof(names[0]); k++) {
+            if (v[i].name.len == names[k].len
+                && ngx_strncmp(v[i].name.data, names[k].data,
+                               names[k].len) == 0)
+            {
+                r->variables[i].valid = 0;
+                r->variables[i].not_found = 0;
+                break;
+            }
+        }
+    }
+}
+
+
 static ngx_int_t
 ngx_http_modsecurity_init(ngx_conf_t *cf)
 {
     ngx_http_handler_pt *h_access;
+    ngx_http_handler_pt *h_rewrite;
 #if defined(nginx_version) && nginx_version >= 1013004
     ngx_http_handler_pt *h_precontent;
 #endif
@@ -933,6 +1098,26 @@ ngx_http_modsecurity_init(ngx_conf_t *cf)
         return NGX_ERROR;
     }
     *h_access = ngx_http_modsecurity_access_handler;
+
+    /*
+     * Marks a request that enters a named location after this module has
+     * ended it, see ngx_http_modsecurity_rewrite_handler().  nginx runs the
+     * handlers of a phase in the reverse order of their modules, and this
+     * module always comes after ngx_http_rewrite_module: a static build
+     * lists it with the filter modules, which follow all other HTTP
+     * modules, and ngx_module_order places a dynamic one among the filter
+     * modules too.  The mark is therefore set before "rewrite", "if" or
+     * "return" of the named location run.  A rewrite phase handler of a
+     * third-party filter module listed after this one, or of a dynamic
+     * HTTP module without a module order, runs before it, though.
+     */
+    h_rewrite = ngx_array_push(&cmcf->phases[NGX_HTTP_REWRITE_PHASE].handlers);
+    if (h_rewrite == NULL)
+    {
+        dd("Not able to create a new NGX_HTTP_REWRITE_PHASE handle");
+        return NGX_ERROR;
+    }
+    *h_rewrite = ngx_http_modsecurity_rewrite_handler;
 
 #if defined(nginx_version) && nginx_version >= 1013004
     /*
@@ -1112,6 +1297,7 @@ ngx_http_modsecurity_create_conf(ngx_conf_t *cf)
      */
 
     conf->enable = NGX_CONF_UNSET;
+    conf->enable_in_location = NGX_CONF_UNSET;
     conf->rules_set = msc_create_rules_set();
     conf->pool = cf->pool;
     conf->transaction_id = NGX_CONF_UNSET_PTR;
@@ -1169,6 +1355,31 @@ ngx_http_modsecurity_early_hints_off(ngx_array_t *predicates)
 #endif
 
 
+/*
+ * "modsecurity": also records whether it is set in a location{} (or in a
+ * location{} that encloses this one, through the merge), not only at the
+ * server{} or http{} level, see enable_in_location
+ */
+static char *
+ngx_http_modsecurity_set_enable(ngx_conf_t *cf, ngx_command_t *cmd,
+    void *conf)
+{
+    char                         *rv;
+    ngx_http_modsecurity_conf_t  *mcf = conf;
+
+    rv = ngx_conf_set_flag_slot(cf, cmd, conf);
+    if (rv != NGX_CONF_OK) {
+        return rv;
+    }
+
+    if (cf->cmd_type == NGX_HTTP_LOC_CONF) {
+        mcf->enable_in_location = 1;
+    }
+
+    return NGX_CONF_OK;
+}
+
+
 static char *
 ngx_http_modsecurity_merge_conf(ngx_conf_t *cf, void *parent, void *child)
 {
@@ -1188,6 +1399,7 @@ ngx_http_modsecurity_merge_conf(ngx_conf_t *cf, void *parent, void *child)
         (int) c->enable, (int) p->enable);
 
     ngx_conf_merge_value(c->enable, p->enable, 0);
+    ngx_conf_merge_value(c->enable_in_location, p->enable_in_location, 0);
     ngx_conf_merge_ptr_value(c->transaction_id, p->transaction_id, NULL);
     ngx_conf_merge_value(c->use_error_log, p->use_error_log, 1);
 

@@ -96,7 +96,7 @@
   {
     "enabled": 1,
     "version_min": 300000,
-    "title": "XML request body parser with SecParseXmlIntoArgs On (general entity declaration in the DTD)",
+    "title": "XML request body parser with SecParseXmlIntoArgs On (general entity declaration in the DTD is refused)",
     "resource": "libxml2",
     "client": {
       "ip": "200.249.12.31",
@@ -129,7 +129,8 @@
       ]
     },
     "expected": {
-      "http_code": 403
+      "debug_log": "XML: DTD internal subset is not allowed\\.",
+      "http_code": 200
     },
     "rules": [
       "SecRuleEngine On",
@@ -142,7 +143,7 @@
   {
     "enabled": 1,
     "version_min": 300000,
-    "title": "XML request body parser with SecParseXmlIntoArgs OnlyArgs (general entity declaration in the DTD)",
+    "title": "XML request body parser with SecParseXmlIntoArgs OnlyArgs (general entity declaration in the DTD is refused)",
     "resource": "libxml2",
     "client": {
       "ip": "200.249.12.31",
@@ -175,7 +176,8 @@
       ]
     },
     "expected": {
-      "http_code": 403
+      "debug_log": "XML: DTD internal subset is not allowed\\.",
+      "http_code": 200
     },
     "rules": [
       "SecRuleEngine On",
@@ -188,7 +190,7 @@
   {
     "enabled": 1,
     "version_min": 300000,
-    "title": "XML request body parser with SecParseXmlIntoArgs OnlyArgs (general entity declaration, truncated document)",
+    "title": "XML request body parser with SecParseXmlIntoArgs OnlyArgs (truncated document)",
     "resource": "libxml2",
     "client": {
       "ip": "200.249.12.31",
@@ -204,12 +206,12 @@
         "User-Agent": "curl/7.38.0",
         "Accept": "*/*",
         "Content-Type": "text/xml",
-        "Content-Length": "55"
+        "Content-Length": "22"
       },
       "uri": "/",
       "method": "POST",
       "body": [
-        "<!DOCTYPE order [<!ENTITY a \"\">]><order><comment>attack"
+        "<order><comment>attack"
       ]
     },
     "response": {
@@ -235,7 +237,7 @@
   {
     "enabled": 1,
     "version_min": 300000,
-    "title": "XML request body parser with SecParseXmlIntoArgs OnlyArgs (general entity declaration, mismatched end tag)",
+    "title": "XML request body parser with SecParseXmlIntoArgs OnlyArgs (mismatched end tag)",
     "resource": "libxml2",
     "client": {
       "ip": "200.249.12.31",
@@ -251,12 +253,12 @@
         "User-Agent": "curl/7.38.0",
         "Accept": "*/*",
         "Content-Type": "text/xml",
-        "Content-Length": "62"
+        "Content-Length": "29"
       },
       "uri": "/",
       "method": "POST",
       "body": [
-        "<!DOCTYPE order [<!ENTITY a \"\">]><order><comment>hello</order>"
+        "<order><comment>hello</order>"
       ]
     },
     "response": {
@@ -282,7 +284,7 @@
   {
     "enabled": 1,
     "version_min": 300000,
-    "title": "XML request body parser with SecParseXmlIntoArgs On (general entity declaration, SecArgumentsLimit reached)",
+    "title": "XML request body parser with SecParseXmlIntoArgs On (SecArgumentsLimit reached)",
     "resource": "libxml2",
     "client": {
       "ip": "200.249.12.31",
@@ -298,12 +300,12 @@
         "User-Agent": "curl/7.38.0",
         "Accept": "*/*",
         "Content-Type": "text/xml",
-        "Content-Length": "72"
+        "Content-Length": "39"
       },
       "uri": "/",
       "method": "POST",
       "body": [
-        "<!DOCTYPE order [<!ENTITY a \"\">]><order><a>1</a><b>2</b><c>3</c></order>"
+        "<order><a>1</a><b>2</b><c>3</c></order>"
       ]
     },
     "response": {

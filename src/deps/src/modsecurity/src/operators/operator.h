@@ -174,6 +174,10 @@ class Operator {
     static void reportRegexSearchError(Transaction *transaction,
         const Utils::Regex &re, Utils::RegexResult result,
         const std::string &opName);
+    /* The same for an operator that runs PCRE itself (@verifyCC). */
+    static void reportRegexSearchError(Transaction *transaction,
+        const std::string &pattern, Utils::RegexResult result,
+        const std::string &opName);
 };
 
 }  // namespace operators

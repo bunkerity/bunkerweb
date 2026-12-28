@@ -1,0 +1,226 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Lua m.setvar() stores the value as given (1/5): a value with a NUL byte is stored whole",
+    "resource": "lua",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "My sweet little browser",
+        "Accept": "*/*",
+        "Content-Length": "0"
+      },
+      "uri": "/?v=x%00%3cscript%3ealert(1)",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRuleScript test-cases/data/lua-setvar-literal.lua \"id:1,phase:2,pass\"",
+      "SecRule TX:stored \"@contains <script\" \"id:2,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Lua m.setvar() stores the value as given (2/5): a value starting with - is text",
+    "resource": "lua",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "My sweet little browser",
+        "Accept": "*/*",
+        "Content-Length": "0"
+      },
+      "uri": "/?v=-%3cscript%3ealert(1)",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRuleScript test-cases/data/lua-setvar-literal.lua \"id:1,phase:2,pass\"",
+      "SecRule TX:stored \"@contains <script\" \"id:2,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Lua m.setvar() stores the value as given (3/5): a value with a NUL byte is stored whole in a persistent collection",
+    "resource": "lua",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "My sweet little browser",
+        "Accept": "*/*",
+        "Content-Length": "0"
+      },
+      "uri": "/?v=x%00%3cscript%3ealert(1)",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecAction \"id:1,phase:1,pass,nolog,initcol:ip=%{REMOTE_ADDR}\"",
+      "SecRuleScript test-cases/data/lua-setvar-literal.lua \"id:2,phase:2,pass\"",
+      "SecRule IP:stored \"@contains <script\" \"id:3,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Lua m.setvar() stores the value as given (4/5): a name with a NUL byte is refused",
+    "resource": "lua",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "My sweet little browser",
+        "Accept": "*/*",
+        "Content-Length": "0"
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "debug_log": "m.setvar: The variable name contains a NUL byte"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRuleScript test-cases/data/lua-setvar-literal-name.lua \"id:1,phase:2,pass\"",
+      "SecRule &TX:nul \"@gt 0\" \"id:2,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Lua m.setvar() stores the value as given (5/5): a value with a NUL byte is stored whole in every collection",
+    "resource": "lua",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "My sweet little browser",
+        "Accept": "*/*",
+        "Content-Length": "0"
+      },
+      "uri": "/?v=x%00%3cscript%3ealert(1)",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecAction \"id:1,phase:1,pass,nolog,initcol:ip=%{REMOTE_ADDR},initcol:global=global,initcol:resource=resource,setsid:session,setuid:user\"",
+      "SecRuleScript test-cases/data/lua-setvar-literal-all.lua \"id:2,phase:2,pass\"",
+      "SecRule TX:stored \"@rx ^x\\x00<script\" \"id:3,phase:2,pass,setvar:tx.hits=+1\"",
+      "SecRule IP:stored \"@rx ^x\\x00<script\" \"id:4,phase:2,pass,setvar:tx.hits=+1\"",
+      "SecRule GLOBAL:stored \"@rx ^x\\x00<script\" \"id:5,phase:2,pass,setvar:tx.hits=+1\"",
+      "SecRule RESOURCE:stored \"@rx ^x\\x00<script\" \"id:6,phase:2,pass,setvar:tx.hits=+1\"",
+      "SecRule SESSION:stored \"@rx ^x\\x00<script\" \"id:7,phase:2,pass,setvar:tx.hits=+1\"",
+      "SecRule USER:stored \"@rx ^x\\x00<script\" \"id:8,phase:2,pass,setvar:tx.hits=+1\"",
+      "SecRule TX:hits \"@eq 6\" \"id:9,phase:2,deny,status:403\""
+    ]
+  }
+]

@@ -22,6 +22,7 @@
 #include <array>
 #include <sstream>
 #include <string>
+#include <system_error>
 #include <vector>
 
 #include "src/operators/operator.h"
@@ -144,21 +145,63 @@ bool InspectFile::init(const std::string &param2, std::string *error) {
 }
 
 
+/*
+ * The approver's verdict is the first byte of its output: '1' approves,
+ * anything else rejects (a match). An approver that cannot be started,
+ * whose output cannot be read or that prints nothing has given no verdict;
+ * that does not approve the value either, so it is a match as well. Once
+ * the output has been read to the end, the exit status does not change the
+ * verdict, and a failure to collect it (for example ECHILD in a host that
+ * reaps its children itself) is not an error.
+ */
+namespace {
+bool noVerdict(const Transaction *transaction, const std::string &reason) {
+    ms_dbg_a(transaction, 4, "InspectFile: the approver gave no verdict ("
+        + reason + "); treating the value as rejected.");
+    return true; /* match */
+}
+
+
+bool verdict(const Transaction *transaction, const std::string &res) {
+    if (res.empty()) {
+        return noVerdict(transaction, "no output");
+    }
+    if (res[0] != '1') {
+        return true; /* match */
+    }
+
+    /* no match */
+    return false;
+}
+}  // namespace
+
+
 bool InspectFile::evaluate(Transaction *transaction, const std::string &str) {
     if (m_isScript) {
         return m_lua.run(transaction, str);
     } else {
+        /* An external approver gets the value as one program argument,
+         * which ends at the first NUL byte: it would judge only the part
+         * before it. A value that cannot be handed over whole is not
+         * approved. */
+        if (str.find('\0') != std::string::npos) {
+            ms_dbg_a(transaction, 4, "InspectFile: the value contains a NUL "
+                "byte and cannot be passed whole to the approver; treating "
+                "it as rejected.");
+            return true; /* match */
+        }
+
 #ifndef WIN32
         std::array<int, 2> pipefd = {{-1, -1}};
         if (pipe(pipefd.data()) == -1) {
-            return false;
+            return noVerdict(transaction, "pipe() failed");
         }
 
         posix_spawn_file_actions_t actions;
         if (posix_spawn_file_actions_init(&actions) != 0) {
             close(pipefd[0]);
             close(pipefd[1]);
-            return false;
+            return noVerdict(transaction, "posix_spawn_file_actions_init() failed");
         }
 
         bool action_error = false;
@@ -178,7 +221,7 @@ bool InspectFile::evaluate(Transaction *transaction, const std::string &str) {
             posix_spawn_file_actions_destroy(&actions);
             close(pipefd[0]);
             close(pipefd[1]);
-            return false;
+            return noVerdict(transaction, "posix_spawn file actions failed");
         }
 
         std::vector<std::string> argv_storage;
@@ -203,7 +246,8 @@ bool InspectFile::evaluate(Transaction *transaction, const std::string &str) {
 
         if (spawn_rc != 0) {
             close(pipefd[0]);
-            return false;
+            return noVerdict(transaction, "cannot start " + m_file + ": "
+                + std::generic_category().message(spawn_rc));
         }
 
         std::array<char, 512> buff = {};
@@ -227,27 +271,21 @@ bool InspectFile::evaluate(Transaction *transaction, const std::string &str) {
         int wstatus = 0;
         while (waitpid(pid, &wstatus, 0) == -1) {
             if (errno != EINTR) {
-                return false;
+                break;
             }
         }
 
-        if (read_error || WIFEXITED(wstatus) == 0 || WEXITSTATUS(wstatus) != 0) {
-            return false;
+        if (read_error) {
+            return noVerdict(transaction, "reading the output failed");
         }
 
-        std::string res = s.str();
-        if (res.size() > 1 && res[0] != '1') {
-            return true; /* match */
-        }
-
-        /* no match */
-        return false;
+        return verdict(transaction, s.str());
 #else
         std::wstring executable_path;
         std::wstring argument;
         if (stringToWide(m_file, &executable_path) == false
             || stringToWide(str, &argument) == false) {
-            return false;
+            return noVerdict(transaction, "cannot convert the command line");
         }
 
         SECURITY_ATTRIBUTES security_attributes;
@@ -259,13 +297,13 @@ bool InspectFile::evaluate(Transaction *transaction, const std::string &str) {
         HANDLE child_stdout_write = nullptr;
         if (CreatePipe(&child_stdout_read, &child_stdout_write,
                 &security_attributes, 0) == FALSE) {
-            return false;
+            return noVerdict(transaction, "CreatePipe() failed");
         }
 
         if (SetHandleInformation(child_stdout_read, HANDLE_FLAG_INHERIT, 0) == FALSE) {
             CloseHandle(child_stdout_read);
             CloseHandle(child_stdout_write);
-            return false;
+            return noVerdict(transaction, "SetHandleInformation() failed");
         }
 
         STARTUPINFOW startup_info;
@@ -287,7 +325,7 @@ bool InspectFile::evaluate(Transaction *transaction, const std::string &str) {
                 &process_info) == FALSE) {
             CloseHandle(child_stdout_read);
             CloseHandle(child_stdout_write);
-            return false;
+            return noVerdict(transaction, "cannot start " + m_file);
         }
 
         CloseHandle(child_stdout_write);
@@ -317,30 +355,16 @@ bool InspectFile::evaluate(Transaction *transaction, const std::string &str) {
 
         CloseHandle(child_stdout_read);
 
-        DWORD wait_rc = WaitForSingleObject(process_info.hProcess, INFINITE);
-        if (wait_rc != WAIT_OBJECT_0) {
-            CloseHandle(process_info.hThread);
-            CloseHandle(process_info.hProcess);
-            return false;
-        }
-
-        DWORD exit_code = 1;
-        BOOL got_exit_code = GetExitCodeProcess(process_info.hProcess, &exit_code);
+        WaitForSingleObject(process_info.hProcess, INFINITE);
 
         CloseHandle(process_info.hThread);
         CloseHandle(process_info.hProcess);
 
-        if (read_error || got_exit_code == FALSE || exit_code != 0) {
-            return false;
+        if (read_error) {
+            return noVerdict(transaction, "reading the output failed");
         }
 
-        std::string res = s.str();
-        if (res.size() > 1 && res[0] != '1') {
-            return true; /* match */
-        }
-
-        /* no match */
-        return false;
+        return verdict(transaction, s.str());
 #endif
     }
 }

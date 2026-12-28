@@ -27,6 +27,7 @@
 
 #include "modsecurity/transaction.h"
 #include "modsecurity/rules_set.h"
+#include "src/request_body_processor/argument_budget.h"
 
 
 namespace modsecurity {
@@ -108,6 +109,9 @@ class JSON {
     }
 
  private:
+    /* assigns the error to report and frees yajlError */
+    void setError(std::string *err, unsigned char *yajlError);
+
     std::deque<JSONContainer *> m_containers;
     Transaction *m_transaction;
     yajl_handle m_handle;
@@ -116,6 +120,7 @@ class JSON {
     double m_max_depth;
     int64_t m_current_depth;
     bool m_depth_limit_exceeded;
+    ArgumentBudget m_argument_budget;
 };
 
 

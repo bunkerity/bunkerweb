@@ -97,7 +97,12 @@ std::string uri_decode(const std::string & sSrc) {
     while (pSrc < SRC_LAST_DEC) {
         if (*pSrc == '%') {
             char dec1, dec2;
+            // HEX2DEC is a char table with (char)-1 for a non-hex byte, so
+            // both sides are char; cppcheck 2.23 takes (char)-1 as 255
+            // and reports the comparison as always true.
+            // cppcheck-suppress compareValueOutOfTypeRangeError
             if ((char)-1 != (dec1 = string::HEX2DEC[*(pSrc + 1)])
+                // cppcheck-suppress compareValueOutOfTypeRangeError
                 && (char)-1 != (dec2 = string::HEX2DEC[*(pSrc + 2)])) {
                 *pEnd++ = (dec1 << 4) + dec2;
                 pSrc += 3;

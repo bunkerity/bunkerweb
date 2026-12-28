@@ -1,0 +1,142 @@
+[
+  {
+    "type": "tfn",
+    "name": "base64Decode",
+    "input": "",
+    "output": "",
+    "ret": 0
+  },
+  {
+    "type": "tfn",
+    "name": "base64Decode",
+    "input": "VGVzdENhc2U=",
+    "output": "TestCase",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64Decode",
+    "input": "VGVzdENhc2Ux",
+    "output": "TestCase1",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64Decode",
+    "input": "VGVzdENhc2UxMg==",
+    "output": "TestCase12",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64Decode",
+    "input": "VGVzdABDYXNl",
+    "output": "Test\\u0000Case",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64Decode",
+    "input": "VGVzdENhc2U=\\u0000VGVzdENhc2U=",
+    "output": "TestCase\\x15\\x19\\x5c\\xdd\\x10\\xd8\\x5c\\xd9",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64Decode",
+    "input": "VGVz.dA==",
+    "output": "Test",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64Decode",
+    "input": "VGVz dA==",
+    "output": "Test",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64Decode",
+    "input": "VGVz=dA==",
+    "output": "Test",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64Decode",
+    "input": "VGVzdA",
+    "output": "Test",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64Decode",
+    "input": "VGVzdA=",
+    "output": "Test",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64Decode",
+    "input": "VGVz\\u0000dA==",
+    "output": "Test",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64Decode",
+    "input": "\\u0000VGVzdA==",
+    "output": "Test",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64Decode",
+    "input": "Pj4-Pz8_",
+    "output": ">>\\x0f\\xcf",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64Decode",
+    "input": ".VGVzdA==",
+    "output": "Test",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64Decode",
+    "input": "PHNjcmlwdD4",
+    "output": "<script>",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64Decode",
+    "input": "PHNjcmlwdD4==",
+    "output": "<script>",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64Decode",
+    "input": "PHNjcmlwdD4=x",
+    "output": "<script>1",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64Decode",
+    "input": "-PHNjcmlwdD4=",
+    "output": "<script>",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64Decode",
+    "input": "_PHNjcmlwdD4=",
+    "output": "<script>",
+    "ret": 1
+  }
+]

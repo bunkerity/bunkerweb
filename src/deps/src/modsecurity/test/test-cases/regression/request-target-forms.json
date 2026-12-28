@@ -1,0 +1,1828 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: absolute-form target with a path",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "http://www.example.org/%61dmin/users?x=1",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@streq /admin/users\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule PATH_INFO \"@streq /admin/users\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_BASENAME \"@streq users\" \"id:3,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@streq /admin/users?x=1\" \"id:4,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI_RAW \"@streq http://www.example.org/%61dmin/users?x=1\" \"id:5,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule QUERY_STRING \"@streq x=1\" \"id:6,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule ARGS:x \"@streq 1\" \"id:7,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 7\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: absolute-form target with port and user info",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "https://user@www.example.org:8443/a/b.php",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@streq /a/b.php\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule PATH_INFO \"@streq /a/b.php\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_BASENAME \"@streq b.php\" \"id:3,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@streq /a/b.php\" \"id:4,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 4\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: absolute-form target without a path, query with a slash",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "http://www.example.org?x=/index.php",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@streq /\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule PATH_INFO \"@streq /\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@streq /?x=/index.php\" \"id:3,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule QUERY_STRING \"@streq x=/index.php\" \"id:4,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule ARGS:x \"@streq /index.php\" \"id:5,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 5\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: absolute-form target without a path or query",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "http://www.example.org",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@streq /\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule PATH_INFO \"@streq /\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@streq /\" \"id:3,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 3\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: query-only target is kept as sent",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "?x=a://b/index.php",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule &REQUEST_FILENAME \"@eq 1\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_FILENAME \"@rx ^$\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule PATH_INFO \"@rx ^$\" \"id:3,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule &REQUEST_BASENAME \"@eq 1\" \"id:4,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_BASENAME \"@rx ^$\" \"id:5,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@streq ?x=a://b/index.php\" \"id:6,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI_RAW \"@streq ?x=a://b/index.php\" \"id:7,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule QUERY_STRING \"@streq x=a://b/index.php\" \"id:8,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule ARGS:x \"@streq a://b/index.php\" \"id:9,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 9\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: query-only target meets a negated allow-list",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "?a=b",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"!@beginsWith /public/\" \"id:1,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: query-only OPTIONS target is kept as sent",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "?a=b",
+      "method": "OPTIONS",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@rx ^$\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@streq ?a=b\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 2\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: absolute-form OPTIONS target without a path gets *",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "http://www.example.org?a=b",
+      "method": "OPTIONS",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@streq *\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule PATH_INFO \"@streq *\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@streq *?a=b\" \"id:3,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 3\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: absolute-form target with an upper-case scheme",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "HTTP://WWW.EXAMPLE.ORG/Admin",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@streq /Admin\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@streq /Admin\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_BASENAME \"@streq Admin\" \"id:3,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 3\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: absolute-form target with encoded characters in the path",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "http://www.example.org/%2F%2Fevil/a%3Fb/caf%C3%A9#x?y=1",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@streq ///evil/a?b/café\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule PATH_INFO \"@streq ///evil/a?b/café\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_BASENAME \"@streq café\" \"id:3,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@streq ///evil/a?b/café\" \"id:4,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 4\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: scheme that starts with a digit is not an absolute form",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "1http://www.example.org/admin",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@streq 1http://www.example.org/admin\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@streq 1http://www.example.org/admin\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 2\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: scheme with an invalid character is not an absolute form",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "ht_tp://www.example.org/admin",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@streq ht_tp://www.example.org/admin\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@streq ht_tp://www.example.org/admin\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 2\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: empty scheme is not an absolute form",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "://www.example.org/admin",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@streq ://www.example.org/admin\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@streq ://www.example.org/admin\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 2\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: absolute-form target with an IPv6 authority",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "http://[::1]:8080/x/y?q=1",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@streq /x/y\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@streq /x/y?q=1\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_BASENAME \"@streq y\" \"id:3,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 3\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: origin-form target that starts with two slashes",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "//www.example.org/admin",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@streq //www.example.org/admin\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@streq //www.example.org/admin\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 2\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: asterisk-form target",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "*",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@streq *\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@streq *\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 2\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: authority-form target",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "www.example.org:443",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@streq www.example.org:443\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@streq www.example.org:443\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 2\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: origin-form target with a URL in the query",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/redirect?u=http://www.example.org/admin",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@streq /redirect\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule PATH_INFO \"@streq /redirect\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_BASENAME \"@streq redirect\" \"id:3,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@streq /redirect?u=http://www.example.org/admin\" \"id:4,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 4\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: absolute-form target with a scheme that holds a plus sign",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "svn+ssh://host/x",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@streq /x\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule PATH_INFO \"@streq /x\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_BASENAME \"@streq x\" \"id:3,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@streq /x\" \"id:4,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 4\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: absolute-form target with a scheme that holds a digit",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "h2c://host/x",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@streq /x\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule PATH_INFO \"@streq /x\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_BASENAME \"@streq x\" \"id:3,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@streq /x\" \"id:4,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 4\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: absolute-form target with an empty authority",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "http:///admin",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@streq /admin\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule PATH_INFO \"@streq /admin\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_BASENAME \"@streq admin\" \"id:3,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@streq /admin\" \"id:4,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI_RAW \"@streq http:///admin\" \"id:5,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 5\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: modsecurity.conf-recommended rule 200017 rejects a query-only target",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "?a=b",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_LINE \"@rx ^\\S+ (?:[A-Za-z][A-Za-z0-9+.\\-]*:)?(?:[?#\\s]|$)\" \"id:200017,phase:1,t:none,log,deny,status:400,msg:'Request target without a path'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: modsecurity.conf-recommended rule 200017 passes an origin-form target",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?a=b",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_LINE \"@rx ^\\S+ (?:[A-Za-z][A-Za-z0-9+.\\-]*:)?(?:[?#\\s]|$)\" \"id:200017,phase:1,t:none,log,deny,status:400,msg:'Request target without a path'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: modsecurity.conf-recommended rule 200017 passes an absolute-form target without a path",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "http://www.example.org?a=b",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_LINE \"@rx ^\\S+ (?:[A-Za-z][A-Za-z0-9+.\\-]*:)?(?:[?#\\s]|$)\" \"id:200017,phase:1,t:none,log,deny,status:400,msg:'Request target without a path'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: modsecurity.conf-recommended rule 200017 passes OPTIONS *",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "*",
+      "method": "OPTIONS",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_LINE \"@rx ^\\S+ (?:[A-Za-z][A-Za-z0-9+.\\-]*:)?(?:[?#\\s]|$)\" \"id:200017,phase:1,t:none,log,deny,status:400,msg:'Request target without a path'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: modsecurity.conf-recommended rule 200017 rejects a scheme without an authority",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "http:?a=b",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_LINE \"@rx ^\\S+ (?:[A-Za-z][A-Za-z0-9+.\\-]*:)?(?:[?#\\s]|$)\" \"id:200017,phase:1,t:none,log,deny,status:400,msg:'Request target without a path'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: absolute-form OPTIONS target without a path or query gets *",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "http://www.example.org",
+      "method": "OPTIONS",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@streq *\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule PATH_INFO \"@streq *\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@streq *\" \"id:3,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 3\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: scheme without an authority, followed by a path",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "http:/admin/users",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@streq /admin/users\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule PATH_INFO \"@streq /admin/users\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_BASENAME \"@streq users\" \"id:3,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@streq /admin/users\" \"id:4,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI_RAW \"@streq http:/admin/users\" \"id:5,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 5\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: scheme without an authority meets a path rule",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "http:/admin",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@beginsWith /admin\" \"id:1,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: upper-case scheme without an authority, path and query",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "HTTPS:/admin?x=/y",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@streq /admin\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@streq /admin?x=/y\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule QUERY_STRING \"@streq x=/y\" \"id:3,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 3\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: scheme without an authority, followed by a query",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "http:?a=b",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@rx ^$\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule PATH_INFO \"@rx ^$\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_BASENAME \"@rx ^$\" \"id:3,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@streq ?a=b\" \"id:4,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule ARGS:a \"@streq b\" \"id:5,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 5\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: scheme without an authority and nothing after it",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "http:",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@rx ^$\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule PATH_INFO \"@rx ^$\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@rx ^$\" \"id:3,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI_RAW \"@streq http:\" \"id:4,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 4\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: scheme followed by something other than a slash is kept as sent",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "http:admin",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@streq http:admin\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@streq http:admin\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 2\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: CONNECT authority-form target is kept as sent",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "www.example.org:443",
+      "method": "CONNECT",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@streq www.example.org:443\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@streq www.example.org:443\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 2\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: modsecurity.conf-recommended rule 200017 rejects a scheme without anything after it",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "http:",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_LINE \"@rx ^\\S+ (?:[A-Za-z][A-Za-z0-9+.\\-]*:)?(?:[?#\\s]|$)\" \"id:200017,phase:1,t:none,log,deny,status:400,msg:'Request target without a path'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: modsecurity.conf-recommended rule 200017 rejects a scheme followed by a fragment",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "http:#x",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_LINE \"@rx ^\\S+ (?:[A-Za-z][A-Za-z0-9+.\\-]*:)?(?:[?#\\s]|$)\" \"id:200017,phase:1,t:none,log,deny,status:400,msg:'Request target without a path'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: modsecurity.conf-recommended rule 200017 rejects a fragment-only target",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "#x",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_LINE \"@rx ^\\S+ (?:[A-Za-z][A-Za-z0-9+.\\-]*:)?(?:[?#\\s]|$)\" \"id:200017,phase:1,t:none,log,deny,status:400,msg:'Request target without a path'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: modsecurity.conf-recommended rule 200017 passes a scheme followed by a path",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "http:/admin",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_LINE \"@rx ^\\S+ (?:[A-Za-z][A-Za-z0-9+.\\-]*:)?(?:[?#\\s]|$)\" \"id:200017,phase:1,t:none,log,deny,status:400,msg:'Request target without a path'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: modsecurity.conf-recommended rule 200017 passes an authority-form target",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "www.example.org:443",
+      "method": "CONNECT",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_LINE \"@rx ^\\S+ (?:[A-Za-z][A-Za-z0-9+.\\-]*:)?(?:[?#\\s]|$)\" \"id:200017,phase:1,t:none,log,deny,status:400,msg:'Request target without a path'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: scheme other than http without an authority, followed by a path",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "foo:/admin",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@streq /admin\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@streq /admin\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI_RAW \"@streq foo:/admin\" \"id:3,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 3\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: one-character scheme without an authority and nothing after it",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "a:",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@rx ^$\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@rx ^$\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 2\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Request target forms :: scheme without an authority, followed by a slash only",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "www.example.org",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "http:/",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_FILENAME \"@streq /\" \"id:1,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule PATH_INFO \"@streq /\" \"id:2,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule REQUEST_URI \"@streq /\" \"id:3,phase:1,pass,nolog,setvar:tx.matched=+1\"",
+      "SecRule TX:matched \"@eq 3\" \"id:100,phase:1,deny,status:403,log\""
+    ]
+  }
+]

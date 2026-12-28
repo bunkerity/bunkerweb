@@ -1,0 +1,362 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "RESPONSE_CONTENT_TYPE: whitespace around the media type (1/8) space before ;",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0"
+      },
+      "uri": "/?key=value",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html ; charset=utf-8",
+        "Content-Length": "26"
+      },
+      "body": [
+        "<html><p>LEAKED</p></html>"
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecResponseBodyAccess On",
+      "SecResponseBodyMimeType text/plain text/html",
+      "SecRule RESPONSE_BODY \"@contains LEAKED\" \"id:1,phase:4,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "RESPONSE_CONTENT_TYPE: whitespace around the media type (2/8) tab before ;",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0"
+      },
+      "uri": "/?key=value",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html\t;charset=utf-8",
+        "Content-Length": "26"
+      },
+      "body": [
+        "<html><p>LEAKED</p></html>"
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecResponseBodyAccess On",
+      "SecResponseBodyMimeType text/plain text/html",
+      "SecRule RESPONSE_BODY \"@contains LEAKED\" \"id:1,phase:4,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "RESPONSE_CONTENT_TYPE: whitespace around the media type (3/8) blank after the media type, no parameters",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0"
+      },
+      "uri": "/?key=value",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html ",
+        "Content-Length": "26"
+      },
+      "body": [
+        "<html><p>LEAKED</p></html>"
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecResponseBodyAccess On",
+      "SecResponseBodyMimeType text/plain text/html",
+      "SecRule RESPONSE_BODY \"@contains LEAKED\" \"id:1,phase:4,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "RESPONSE_CONTENT_TYPE: whitespace around the media type (4/8) RESPONSE_CONTENT_TYPE holds the media type",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0"
+      },
+      "uri": "/?key=value",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html ; charset=utf-8",
+        "Content-Length": "26"
+      },
+      "body": [
+        "<html><p>LEAKED</p></html>"
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule RESPONSE_CONTENT_TYPE \"@streq text/html\" \"id:1,phase:3,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "RESPONSE_CONTENT_TYPE: whitespace around the media type (5/8) a type that is not listed",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0"
+      },
+      "uri": "/?key=value",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html ; charset=utf-8",
+        "Content-Length": "26"
+      },
+      "body": [
+        "<html><p>LEAKED</p></html>"
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "debug_log": "Response Content-Type is text/html. It is not marked to be inspected."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecResponseBodyAccess On",
+      "SecResponseBodyMimeType text/plain",
+      "SecRule RESPONSE_BODY \"@contains LEAKED\" \"id:1,phase:4,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "RESPONSE_CONTENT_TYPE: whitespace around the media type (6/8) blank before the media type",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0"
+      },
+      "uri": "/?key=value",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": " text/html;charset=utf-8",
+        "Content-Length": "26"
+      },
+      "body": [
+        "<html><p>LEAKED</p></html>"
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecResponseBodyAccess On",
+      "SecResponseBodyMimeType text/plain text/html",
+      "SecRule RESPONSE_BODY \"@contains LEAKED\" \"id:1,phase:4,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "RESPONSE_CONTENT_TYPE: whitespace around the media type (7/8) tab before the media type",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0"
+      },
+      "uri": "/?key=value",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "\ttext/html;charset=utf-8",
+        "Content-Length": "26"
+      },
+      "body": [
+        "<html><p>LEAKED</p></html>"
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecResponseBodyAccess On",
+      "SecResponseBodyMimeType text/plain text/html",
+      "SecRule RESPONSE_BODY \"@contains LEAKED\" \"id:1,phase:4,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "RESPONSE_CONTENT_TYPE: whitespace around the media type (8/8) a media type of only blanks",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0"
+      },
+      "uri": "/?key=value",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": " ; charset=utf-8",
+        "Content-Length": "26"
+      },
+      "body": [
+        "<html><p>LEAKED</p></html>"
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "debug_log": "Response Content-Type is \\. It is not marked to be inspected\\."
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecResponseBodyAccess On",
+      "SecResponseBodyMimeType text/plain text/html",
+      "SecRule RESPONSE_BODY \"@contains LEAKED\" \"id:1,phase:4,deny,status:403\""
+    ]
+  }
+]

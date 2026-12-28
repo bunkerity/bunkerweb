@@ -31,8 +31,13 @@ class Base64 {
     static bool decode(const std::string& data, std::string *output, bool forgiven);
     static bool decode(const std::string& data, std::string *output);
     static bool decode_forgiven(const std::string& data, std::string *output);
+    static bool decode_forgiven_std(const std::string& data, std::string *output);
 
     static void decode_forgiven_engine(unsigned char *plain_text,
+        size_t plain_text_size, size_t *aiming_size,
+        const unsigned char *encoded,
+        size_t input_len);
+    static void decode_forgiven_std_engine(unsigned char *plain_text,
         size_t plain_text_size, size_t *aiming_size,
         const unsigned char *encoded,
         size_t input_len);

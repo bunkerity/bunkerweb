@@ -1,0 +1,611 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart Content-Disposition filename* without filename (control: plain field is an argument)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "125",
+        "Content-Type": "multipart/form-data; boundary=----WebKitFormBoundaryXbOuNd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "http_version": 1.1,
+      "body": [
+        "------WebKitFormBoundaryXbOuNd\r\n",
+        "Content-Disposition: form-data; name=\"q\"\r\n",
+        "\r\n",
+        "1' or 1=1-- -\r\n",
+        "------WebKitFormBoundaryXbOuNd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        "ok"
+      ]
+    },
+    "expected": {
+      "debug_log": "Adding request argument \\(BODY\\): name \"q\"",
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:200002,phase:2,t:none,log,deny,status:400,msg:'Failed to parse request body.'\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation'\"",
+      "SecRule ARGS \"@contains 1=1\" \"id:1,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart Content-Disposition filename* without filename sets MULTIPART_STRICT_ERROR",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "149",
+        "Content-Type": "multipart/form-data; boundary=----WebKitFormBoundaryXbOuNd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "http_version": 1.1,
+      "body": [
+        "------WebKitFormBoundaryXbOuNd\r\n",
+        "Content-Disposition: form-data; name=\"q\"; filename*=utf-8''x.txt\r\n",
+        "\r\n",
+        "1' or 1=1-- -\r\n",
+        "------WebKitFormBoundaryXbOuNd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        "ok"
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Warning: filename\\* without a non-empty filename in Content-Disposition, part \"q\"\\.",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:200002,phase:2,t:none,log,deny,status:400,msg:'Failed to parse request body.'\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation'\"",
+      "SecRule ARGS \"@contains 1=1\" \"id:1,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart Content-Disposition filename* without filename sets MULTIPART_INVALID_PART",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "149",
+        "Content-Type": "multipart/form-data; boundary=----WebKitFormBoundaryXbOuNd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "http_version": 1.1,
+      "body": [
+        "------WebKitFormBoundaryXbOuNd\r\n",
+        "Content-Disposition: form-data; name=\"q\"; filename*=utf-8''x.txt\r\n",
+        "\r\n",
+        "1' or 1=1-- -\r\n",
+        "------WebKitFormBoundaryXbOuNd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        "ok"
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Warning: invalid part parsing.",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_INVALID_PART \"!@eq 0\" \"id:1,phase:2,t:none,log,deny,status:400\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart Content-Disposition filename* next to filename is still a valid file part",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "167",
+        "Content-Type": "multipart/form-data; boundary=----WebKitFormBoundaryXbOuNd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "http_version": 1.1,
+      "body": [
+        "------WebKitFormBoundaryXbOuNd\r\n",
+        "Content-Disposition: form-data; name=\"q\"; filename=\"x.txt\"; filename*=utf-8''x.txt\r\n",
+        "\r\n",
+        "1' or 1=1-- -\r\n",
+        "------WebKitFormBoundaryXbOuNd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        "ok"
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Added file part to the list: name \"q\" file name \"x.txt\"",
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:200002,phase:2,t:none,log,deny,status:400,msg:'Failed to parse request body.'\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation'\"",
+      "SecRule ARGS \"@contains 1=1\" \"id:1,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart Content-Disposition filename* without filename is a form field, not a file (ARGS holds its value, FILES does not, MULTIPART_FILENAME keeps the filename* value)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "149",
+        "Content-Type": "multipart/form-data; boundary=----WebKitFormBoundaryXbOuNd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "http_version": 1.1,
+      "body": [
+        "------WebKitFormBoundaryXbOuNd\r\n",
+        "Content-Disposition: form-data; name=\"q\"; filename*=utf-8''x.txt\r\n",
+        "\r\n",
+        "1' or 1=1-- -\r\n",
+        "------WebKitFormBoundaryXbOuNd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        "ok"
+      ]
+    },
+    "expected": {
+      "debug_log": "Adding request argument \\(BODY\\): name \"q\", value \"1' or 1=1-- -\"",
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule ARGS_POST:q \"@contains 1=1\" \"id:1,phase:2,t:none,log,chain,deny,status:403\"",
+      "SecRule &FILES:q \"@eq 0\" \"t:none,chain\"",
+      "SecRule MULTIPART_FILENAME:q \"@streq x.txt\" \"t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart Content-Disposition filename* without filename counts against SecRequestBodyNoFilesLimit (the part is a form field, not a file)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "336",
+        "Content-Type": "multipart/form-data; boundary=----WebKitFormBoundaryXbOuNd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "http_version": 1.1,
+      "body": [
+        "------WebKitFormBoundaryXbOuNd\r\n",
+        "Content-Disposition: form-data; name=\"q\"; filename*=utf-8''x.txt\r\n",
+        "\r\n",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\r\n",
+        "------WebKitFormBoundaryXbOuNd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        "ok"
+      ]
+    },
+    "expected": {
+      "debug_log": "Request body excluding files is bigger than the maximum expected",
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRequestBodyNoFilesLimit 160",
+      "SecRule REQBODY_ERROR_MSG \"@contains excluding files\" \"id:1,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart Content-Disposition filename* next to an empty filename sets MULTIPART_STRICT_ERROR",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "162",
+        "Content-Type": "multipart/form-data; boundary=----WebKitFormBoundaryXbOuNd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "http_version": 1.1,
+      "body": [
+        "------WebKitFormBoundaryXbOuNd\r\n",
+        "Content-Disposition: form-data; name=\"q\"; filename=\"\"; filename*=utf-8''x.txt\r\n",
+        "\r\n",
+        "1' or 1=1-- -\r\n",
+        "------WebKitFormBoundaryXbOuNd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        "ok"
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Warning: filename\\* without a non-empty filename in Content-Disposition, part \"q\"\\.",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:200002,phase:2,t:none,log,deny,status:400,msg:'Failed to parse request body.'\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation'\"",
+      "SecRule ARGS \"@contains 1=1\" \"id:1,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart Content-Disposition filename* without filename: the level-4 warning names the part, not the decoded value (%0d%0a)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "174",
+        "Content-Type": "multipart/form-data; boundary=----WebKitFormBoundaryXbOuNd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "http_version": 1.1,
+      "body": [
+        "------WebKitFormBoundaryXbOuNd\r\n",
+        "Content-Disposition: form-data; name=\"q\"; filename*=utf-8''x%0d%0aModSecurity%3a%20forged\r\n",
+        "\r\n",
+        "1' or 1=1-- -\r\n",
+        "------WebKitFormBoundaryXbOuNd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        "ok"
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Warning: filename\\* without a non-empty filename in Content-Disposition, part \"q\"\\.",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:200002,phase:2,t:none,log,deny,status:400,msg:'Failed to parse request body.'\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation'\"",
+      "SecRule ARGS \"@contains 1=1\" \"id:1,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart Content-Disposition filename with a space before = is rejected, also next to filename*=",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "160",
+        "Content-Type": "multipart/form-data; boundary=----WebKitFormBoundaryXbOuNd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "http_version": 1.1,
+      "body": [
+        "------WebKitFormBoundaryXbOuNd\r\n",
+        "Content-Disposition: form-data; name=\"q\"; filename =\"x\"; filename*=utf-8''y\r\n",
+        "\r\n",
+        "1' or 1=1-- -\r\n",
+        "------WebKitFormBoundaryXbOuNd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        "ok"
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Invalid Content-Disposition header \\(filename\\)\\.",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:200002,phase:2,t:none,log,deny,status:400,msg:'Failed to parse request body.'\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation'\"",
+      "SecRule ARGS \"@contains 1=1\" \"id:1,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart Content-Disposition filename with a space before = is rejected, also when a quoted value contains filename=",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "148",
+        "Content-Type": "multipart/form-data; boundary=----WebKitFormBoundaryXbOuNd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "http_version": 1.1,
+      "body": [
+        "------WebKitFormBoundaryXbOuNd\r\n",
+        "Content-Disposition: form-data; name=\"q\"; filename =\"filename=\"\r\n",
+        "\r\n",
+        "1' or 1=1-- -\r\n",
+        "------WebKitFormBoundaryXbOuNd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        "ok"
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Invalid Content-Disposition header \\(filename\\)\\.",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:200002,phase:2,t:none,log,deny,status:400,msg:'Failed to parse request body.'\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation'\"",
+      "SecRule ARGS \"@contains 1=1\" \"id:1,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart Content-Disposition an empty filename* without filename sets MULTIPART_STRICT_ERROR",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "144",
+        "Content-Type": "multipart/form-data; boundary=----WebKitFormBoundaryXbOuNd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "http_version": 1.1,
+      "body": [
+        "------WebKitFormBoundaryXbOuNd\r\n",
+        "Content-Disposition: form-data; name=\"q\"; filename*=utf-8''\r\n",
+        "\r\n",
+        "1' or 1=1-- -\r\n",
+        "------WebKitFormBoundaryXbOuNd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        "ok"
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Warning: filename\\* without a non-empty filename in Content-Disposition, part \"q\"\\.",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:200002,phase:2,t:none,log,deny,status:400,msg:'Failed to parse request body.'\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation'\"",
+      "SecRule ARGS \"@contains 1=1\" \"id:1,phase:2,t:none,log,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart Content-Disposition an empty filename* next to an empty filename sets MULTIPART_STRICT_ERROR",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "157",
+        "Content-Type": "multipart/form-data; boundary=----WebKitFormBoundaryXbOuNd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "http_version": 1.1,
+      "body": [
+        "------WebKitFormBoundaryXbOuNd\r\n",
+        "Content-Disposition: form-data; name=\"q\"; filename=\"\"; filename*=utf-8''\r\n",
+        "\r\n",
+        "1' or 1=1-- -\r\n",
+        "------WebKitFormBoundaryXbOuNd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        "ok"
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Warning: filename\\* without a non-empty filename in Content-Disposition, part \"q\"\\.",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:200002,phase:2,t:none,log,deny,status:400,msg:'Failed to parse request body.'\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation'\"",
+      "SecRule ARGS \"@contains 1=1\" \"id:1,phase:2,t:none,log,deny,status:403\""
+    ]
+  }
+]

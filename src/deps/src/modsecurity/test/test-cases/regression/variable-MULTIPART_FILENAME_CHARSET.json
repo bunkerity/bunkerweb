@@ -637,5 +637,1216 @@
       "SecRule &MULTIPART_FILENAME_CHARSET \"@gt 0\" \"id:1,phase:2,deny,t:none,chain\"",
       "SecRule MULTIPART_FILENAME_CHARSET \"!@rx ^(?:utf-8|iso-8859-1|us-ascii)$\" \"t:none,t:lowercase\""
     ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: MULTIPART_FILENAME_CHARSET allow-list: utf-8 is allowed",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "133",
+        "Content-Type": "multipart/form-data; boundary=b",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"file\"; filename=\"a.txt\"; filename*=utf-8''a.txt\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "test\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "error_log": "data \"RE 0, IP 0, SE 0\"",
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecAction \"id:990100,phase:2,pass,log,t:none,msg:'PARSER_STATE',logdata:'RE %{REQBODY_ERROR}, IP %{MULTIPART_INVALID_PART}, SE %{MULTIPART_STRICT_ERROR}'\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:990101,phase:2,deny,status:400,log,t:none\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:990102,phase:2,deny,status:400,log,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: MULTIPART_FILENAME_CHARSET allow-list: UTF-8 is allowed (label case-insensitive)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "133",
+        "Content-Type": "multipart/form-data; boundary=b",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"file\"; filename=\"a.txt\"; filename*=UTF-8''a.txt\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "test\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "error_log": "data \"RE 0, IP 0, SE 0\"",
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecAction \"id:990100,phase:2,pass,log,t:none,msg:'PARSER_STATE',logdata:'RE %{REQBODY_ERROR}, IP %{MULTIPART_INVALID_PART}, SE %{MULTIPART_STRICT_ERROR}'\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:990101,phase:2,deny,status:400,log,t:none\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:990102,phase:2,deny,status:400,log,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: MULTIPART_FILENAME_CHARSET allow-list: ISO-8859-1 is allowed",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "138",
+        "Content-Type": "multipart/form-data; boundary=b",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"file\"; filename=\"a.txt\"; filename*=ISO-8859-1''a.txt\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "test\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "error_log": "data \"RE 0, IP 0, SE 0\"",
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecAction \"id:990100,phase:2,pass,log,t:none,msg:'PARSER_STATE',logdata:'RE %{REQBODY_ERROR}, IP %{MULTIPART_INVALID_PART}, SE %{MULTIPART_STRICT_ERROR}'\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:990101,phase:2,deny,status:400,log,t:none\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:990102,phase:2,deny,status:400,log,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: MULTIPART_FILENAME_CHARSET allow-list: Us-Ascii is allowed",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "139",
+        "Content-Type": "multipart/form-data; boundary=b",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"file\"; filename=\"a.txt\"; filename*=Us-Ascii''a%7E.txt\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "test\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "error_log": "data \"RE 0, IP 0, SE 0\"",
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecAction \"id:990100,phase:2,pass,log,t:none,msg:'PARSER_STATE',logdata:'RE %{REQBODY_ERROR}, IP %{MULTIPART_INVALID_PART}, SE %{MULTIPART_STRICT_ERROR}'\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:990101,phase:2,deny,status:400,log,t:none\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:990102,phase:2,deny,status:400,log,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: MULTIPART_FILENAME_CHARSET allow-list: utf-8 with multi-byte characters is allowed",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "153",
+        "Content-Type": "multipart/form-data; boundary=b",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"file\"; filename=\"resume.txt\"; filename*=utf-8''r%C3%A9sum%C3%A9.txt\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "test\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "error_log": "data \"RE 0, IP 0, SE 0\"",
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecAction \"id:990100,phase:2,pass,log,t:none,msg:'PARSER_STATE',logdata:'RE %{REQBODY_ERROR}, IP %{MULTIPART_INVALID_PART}, SE %{MULTIPART_STRICT_ERROR}'\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:990101,phase:2,deny,status:400,log,t:none\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:990102,phase:2,deny,status:400,log,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: MULTIPART_FILENAME_CHARSET allow-list: utf-8 adds no byte rule",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "145",
+        "Content-Type": "multipart/form-data; boundary=b",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"file\"; filename=\"a.txt\"; filename*=utf-8''a%C2%80%C2%9F.txt\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "test\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "error_log": "data \"RE 0, IP 0, SE 0\"",
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecAction \"id:990100,phase:2,pass,log,t:none,msg:'PARSER_STATE',logdata:'RE %{REQBODY_ERROR}, IP %{MULTIPART_INVALID_PART}, SE %{MULTIPART_STRICT_ERROR}'\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:990101,phase:2,deny,status:400,log,t:none\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:990102,phase:2,deny,status:400,log,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: MULTIPART_FILENAME_CHARSET allow-list: iso-8859-1 byte 0xE9 is allowed",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "141",
+        "Content-Type": "multipart/form-data; boundary=b",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"file\"; filename=\"a.txt\"; filename*=iso-8859-1''a%E9.txt\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "test\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "error_log": "data \"RE 0, IP 0, SE 0\"",
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecAction \"id:990100,phase:2,pass,log,t:none,msg:'PARSER_STATE',logdata:'RE %{REQBODY_ERROR}, IP %{MULTIPART_INVALID_PART}, SE %{MULTIPART_STRICT_ERROR}'\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:990101,phase:2,deny,status:400,log,t:none\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:990102,phase:2,deny,status:400,log,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: MULTIPART_FILENAME_CHARSET allow-list: iso-8859-1 bytes 0xA0 and 0xFF are allowed",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "144",
+        "Content-Type": "multipart/form-data; boundary=b",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"file\"; filename=\"a.txt\"; filename*=iso-8859-1''a%A0%FF.txt\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "test\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "error_log": "data \"RE 0, IP 0, SE 0\"",
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecAction \"id:990100,phase:2,pass,log,t:none,msg:'PARSER_STATE',logdata:'RE %{REQBODY_ERROR}, IP %{MULTIPART_INVALID_PART}, SE %{MULTIPART_STRICT_ERROR}'\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:990101,phase:2,deny,status:400,log,t:none\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:990102,phase:2,deny,status:400,log,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: MULTIPART_FILENAME_CHARSET allow-list: utf8 without hyphen is not allowed",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "132",
+        "Content-Type": "multipart/form-data; boundary=b",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"file\"; filename=\"a.txt\"; filename*=utf8''a.txt\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "test\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Warning: filename\\* charset not allowed: utf8\\.",
+      "error_log": "data \"RE 0, IP 1, SE 1\"",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecAction \"id:990100,phase:2,pass,log,t:none,msg:'PARSER_STATE',logdata:'RE %{REQBODY_ERROR}, IP %{MULTIPART_INVALID_PART}, SE %{MULTIPART_STRICT_ERROR}'\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:990101,phase:2,deny,status:400,log,t:none\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:990102,phase:2,deny,status:400,log,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: MULTIPART_FILENAME_CHARSET allow-list: windows-1252 is not allowed, also next to an equal filename",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "148",
+        "Content-Type": "multipart/form-data; boundary=b",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"file\"; filename=\"shell.jsp\"; filename*=windows-1252''shell.jsp\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "test\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Warning: filename\\* charset not allowed: windows-1252\\.",
+      "error_log": "data \"RE 0, IP 1, SE 1\"",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecAction \"id:990100,phase:2,pass,log,t:none,msg:'PARSER_STATE',logdata:'RE %{REQBODY_ERROR}, IP %{MULTIPART_INVALID_PART}, SE %{MULTIPART_STRICT_ERROR}'\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:990101,phase:2,deny,status:400,log,t:none\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:990102,phase:2,deny,status:400,log,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: MULTIPART_FILENAME_CHARSET allow-list: utf-16 is not allowed",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "131",
+        "Content-Type": "multipart/form-data; boundary=b",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"file\"; filename=\"x\"; filename*=utf-16''%FF%FE\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "test\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Warning: filename\\* charset not allowed: utf-16\\.",
+      "error_log": "data \"RE 0, IP 1, SE 1\"",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecAction \"id:990100,phase:2,pass,log,t:none,msg:'PARSER_STATE',logdata:'RE %{REQBODY_ERROR}, IP %{MULTIPART_INVALID_PART}, SE %{MULTIPART_STRICT_ERROR}'\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:990101,phase:2,deny,status:400,log,t:none\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:990102,phase:2,deny,status:400,log,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: MULTIPART_FILENAME_CHARSET allow-list: IBM037 is not allowed",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "160",
+        "Content-Type": "multipart/form-data; boundary=b",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"file\"; filename=\"notes.txt\"; filename*=IBM037''%A2%88%85%93%93%4B%91%A2%97\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "test\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Warning: filename\\* charset not allowed: IBM037\\.",
+      "error_log": "data \"RE 0, IP 1, SE 1\"",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecAction \"id:990100,phase:2,pass,log,t:none,msg:'PARSER_STATE',logdata:'RE %{REQBODY_ERROR}, IP %{MULTIPART_INVALID_PART}, SE %{MULTIPART_STRICT_ERROR}'\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:990101,phase:2,deny,status:400,log,t:none\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:990102,phase:2,deny,status:400,log,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: MULTIPART_FILENAME_CHARSET allow-list: utf-7 is not allowed",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "145",
+        "Content-Type": "multipart/form-data; boundary=b",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"file\"; filename=\"shell.php\"; filename*=utf-7''shell.+AHA-hp\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "test\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Warning: filename\\* charset not allowed: utf-7\\.",
+      "error_log": "data \"RE 0, IP 1, SE 1\"",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecAction \"id:990100,phase:2,pass,log,t:none,msg:'PARSER_STATE',logdata:'RE %{REQBODY_ERROR}, IP %{MULTIPART_INVALID_PART}, SE %{MULTIPART_STRICT_ERROR}'\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:990101,phase:2,deny,status:400,log,t:none\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:990102,phase:2,deny,status:400,log,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: MULTIPART_FILENAME_CHARSET allow-list: iso-8859-15 is not allowed (no prefix match)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "139",
+        "Content-Type": "multipart/form-data; boundary=b",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"file\"; filename=\"a.txt\"; filename*=iso-8859-15''a.txt\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "test\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Warning: filename\\* charset not allowed: iso-8859-15\\.",
+      "error_log": "data \"RE 0, IP 1, SE 1\"",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecAction \"id:990100,phase:2,pass,log,t:none,msg:'PARSER_STATE',logdata:'RE %{REQBODY_ERROR}, IP %{MULTIPART_INVALID_PART}, SE %{MULTIPART_STRICT_ERROR}'\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:990101,phase:2,deny,status:400,log,t:none\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:990102,phase:2,deny,status:400,log,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: MULTIPART_FILENAME_CHARSET allow-list: utf is not allowed (no prefix match)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "131",
+        "Content-Type": "multipart/form-data; boundary=b",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"file\"; filename=\"a.txt\"; filename*=utf''a.txt\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "test\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Warning: filename\\* charset not allowed: utf\\.",
+      "error_log": "data \"RE 0, IP 1, SE 1\"",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecAction \"id:990100,phase:2,pass,log,t:none,msg:'PARSER_STATE',logdata:'RE %{REQBODY_ERROR}, IP %{MULTIPART_INVALID_PART}, SE %{MULTIPART_STRICT_ERROR}'\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:990101,phase:2,deny,status:400,log,t:none\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:990102,phase:2,deny,status:400,log,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: MULTIPART_FILENAME_CHARSET allow-list: iso-8859-1 byte 0x80 is not allowed",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "141",
+        "Content-Type": "multipart/form-data; boundary=b",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"file\"; filename=\"a.txt\"; filename*=iso-8859-1''a%80.txt\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "test\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Warning: filename\\* byte not allowed under charset iso-8859-1\\.",
+      "error_log": "data \"RE 0, IP 1, SE 1\"",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecAction \"id:990100,phase:2,pass,log,t:none,msg:'PARSER_STATE',logdata:'RE %{REQBODY_ERROR}, IP %{MULTIPART_INVALID_PART}, SE %{MULTIPART_STRICT_ERROR}'\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:990101,phase:2,deny,status:400,log,t:none\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:990102,phase:2,deny,status:400,log,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: MULTIPART_FILENAME_CHARSET allow-list: ISO-8859-1 byte 0x9F is not allowed",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "141",
+        "Content-Type": "multipart/form-data; boundary=b",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"file\"; filename=\"a.txt\"; filename*=ISO-8859-1''a%9F.txt\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "test\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Warning: filename\\* byte not allowed under charset ISO-8859-1\\.",
+      "error_log": "data \"RE 0, IP 1, SE 1\"",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecAction \"id:990100,phase:2,pass,log,t:none,msg:'PARSER_STATE',logdata:'RE %{REQBODY_ERROR}, IP %{MULTIPART_INVALID_PART}, SE %{MULTIPART_STRICT_ERROR}'\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:990101,phase:2,deny,status:400,log,t:none\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:990102,phase:2,deny,status:400,log,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: MULTIPART_FILENAME_CHARSET allow-list: us-ascii byte 0x80 is not allowed",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "139",
+        "Content-Type": "multipart/form-data; boundary=b",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"file\"; filename=\"a.txt\"; filename*=us-ascii''a%80.txt\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "test\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Warning: filename\\* byte not allowed under charset us-ascii\\.",
+      "error_log": "data \"RE 0, IP 1, SE 1\"",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecAction \"id:990100,phase:2,pass,log,t:none,msg:'PARSER_STATE',logdata:'RE %{REQBODY_ERROR}, IP %{MULTIPART_INVALID_PART}, SE %{MULTIPART_STRICT_ERROR}'\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:990101,phase:2,deny,status:400,log,t:none\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:990102,phase:2,deny,status:400,log,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: MULTIPART_FILENAME_CHARSET allow-list: US-ASCII byte 0xFF is not allowed",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "139",
+        "Content-Type": "multipart/form-data; boundary=b",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"file\"; filename=\"a.txt\"; filename*=US-ASCII''a%FF.txt\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "test\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Warning: filename\\* byte not allowed under charset US-ASCII\\.",
+      "error_log": "data \"RE 0, IP 1, SE 1\"",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecAction \"id:990100,phase:2,pass,log,t:none,msg:'PARSER_STATE',logdata:'RE %{REQBODY_ERROR}, IP %{MULTIPART_INVALID_PART}, SE %{MULTIPART_STRICT_ERROR}'\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:990101,phase:2,deny,status:400,log,t:none\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:990102,phase:2,deny,status:400,log,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: MULTIPART_FILENAME_CHARSET allow-list: us-ascii byte 0xE9 after a NUL byte is not allowed",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "142",
+        "Content-Type": "multipart/form-data; boundary=b",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"file\"; filename=\"a.txt\"; filename*=us-ascii''a%00%E9.txt\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "test\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Warning: filename\\* byte not allowed under charset us-ascii\\.",
+      "error_log": "data \"RE 0, IP 1, SE 1\"",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecAction \"id:990100,phase:2,pass,log,t:none,msg:'PARSER_STATE',logdata:'RE %{REQBODY_ERROR}, IP %{MULTIPART_INVALID_PART}, SE %{MULTIPART_STRICT_ERROR}'\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:990101,phase:2,deny,status:400,log,t:none\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:990102,phase:2,deny,status:400,log,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: MULTIPART_FILENAME_CHARSET allow-list: iso-2022-jp without filename is not allowed",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "123",
+        "Content-Type": "multipart/form-data; boundary=b",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"file\"; filename*=iso-2022-jp''%1B%28B\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "test\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Warning: filename\\* charset not allowed: iso-2022-jp\\.",
+      "error_log": "data \"RE 0, IP 1, SE 1\"",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecAction \"id:990100,phase:2,pass,log,t:none,msg:'PARSER_STATE',logdata:'RE %{REQBODY_ERROR}, IP %{MULTIPART_INVALID_PART}, SE %{MULTIPART_STRICT_ERROR}'\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:990101,phase:2,deny,status:400,log,t:none\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:990102,phase:2,deny,status:400,log,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: MULTIPART_FILENAME_CHARSET allow-list: IBM037 before filename is not allowed",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "160",
+        "Content-Type": "multipart/form-data; boundary=b",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"file\"; filename*=IBM037''%A2%88%85%93%93%4B%91%A2%97; filename=\"notes.txt\"\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "test\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Warning: filename\\* charset not allowed: IBM037\\.",
+      "error_log": "data \"RE 0, IP 1, SE 1\"",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecAction \"id:990100,phase:2,pass,log,t:none,msg:'PARSER_STATE',logdata:'RE %{REQBODY_ERROR}, IP %{MULTIPART_INVALID_PART}, SE %{MULTIPART_STRICT_ERROR}'\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:990101,phase:2,deny,status:400,log,t:none\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:990102,phase:2,deny,status:400,log,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: MULTIPART_FILENAME_CHARSET allow-list: us-ascii byte 0x80 without filename is not allowed",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "121",
+        "Content-Type": "multipart/form-data; boundary=b",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"file\"; filename*=us-ascii''a%80.txt\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "test\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Warning: filename\\* byte not allowed under charset us-ascii\\.",
+      "error_log": "data \"RE 0, IP 1, SE 1\"",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecAction \"id:990100,phase:2,pass,log,t:none,msg:'PARSER_STATE',logdata:'RE %{REQBODY_ERROR}, IP %{MULTIPART_INVALID_PART}, SE %{MULTIPART_STRICT_ERROR}'\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:990101,phase:2,deny,status:400,log,t:none\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:990102,phase:2,deny,status:400,log,t:none\""
+    ]
   }
 ]

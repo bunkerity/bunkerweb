@@ -38,7 +38,6 @@ static ngx_int_t ngx_http_modsecurity_resolv_header_last_modified(ngx_http_reque
 static ngx_int_t ngx_http_modsecurity_resolv_header_connection(ngx_http_request_t *r, ngx_str_t name, off_t offset);
 static ngx_int_t ngx_http_modsecurity_resolv_header_transfer_encoding(ngx_http_request_t *r, ngx_str_t name, off_t offset);
 static ngx_int_t ngx_http_modsecurity_resolv_header_vary(ngx_http_request_t *r, ngx_str_t name, off_t offset);
-static ngx_uint_t ngx_http_modsecurity_cache_hit(ngx_http_request_t *r);
 
 ngx_http_modsecurity_header_out_t ngx_http_modsecurity_headers_out[] = {
 
@@ -563,7 +562,7 @@ ngx_http_modsecurity_resolv_header_vary(ngx_http_request_t *r, ngx_str_t name, o
  * sending the original body; the caller handles NGX_AGAIN the same way for
  * both.
  */
-static ngx_int_t
+ngx_int_t
 ngx_http_modsecurity_finalize_redirect(ngx_http_request_t *r, ngx_int_t status)
 {
     void             *ctx;
@@ -729,7 +728,7 @@ ngx_http_modsecurity_location(ngx_http_request_t *r, ngx_str_t *value)
  * new upstream and BYPASS on a bypass.
  */
 
-static ngx_uint_t
+ngx_uint_t
 ngx_http_modsecurity_cache_hit(ngx_http_request_t *r)
 {
 #if (NGX_HTTP_CACHE)
@@ -927,6 +926,7 @@ ngx_http_modsecurity_header_filter(ngx_http_request_t *r)
     ngx_str_t value;
     ngx_uint_t i = 0;
     int ret = 0;
+    int processed;
     ngx_int_t rc;
     ngx_uint_t status;
     char *http_response_ver;
@@ -1105,9 +1105,32 @@ ngx_http_modsecurity_header_filter(ngx_http_request_t *r)
 #endif
 
     old_pool = ngx_http_modsecurity_pcre_malloc_init(r->pool);
-    msc_process_response_headers(ctx->modsec_transaction, status, http_response_ver);
+    processed = msc_process_response_headers(ctx->modsec_transaction, status,
+                                             http_response_ver);
     ngx_http_modsecurity_pcre_malloc_done(old_pool);
+
+    /*
+     * An intervention the rules asked for comes first, even if the phase
+     * also reported a failure.  A failed phase without one is answered with
+     * nginx's own 500 page, not an error_page, which would serve another
+     * response that the phase did not inspect.
+     */
     ret = ngx_http_modsecurity_process_intervention(ctx->modsec_transaction, r, 0);
+    if (ret == 0 && processed != 1) {
+        ngx_log_error(NGX_LOG_ERR, r->connection->log, 0,
+                      "ModSecurity: response headers phase processing "
+                      "failed");
+        r->error_page = 1;
+        msc_update_status_code(ctx->modsec_transaction,
+                               NGX_HTTP_INTERNAL_SERVER_ERROR);
+        /*
+         * as ngx_http_modsecurity_internal_error() does on the access side:
+         * a post_action pass of this request is then ended again with the
+         * 500 (ngx_http_modsecurity_served_again())
+         */
+        ctx->intervention_status = NGX_HTTP_INTERNAL_SERVER_ERROR;
+        ret = NGX_HTTP_INTERNAL_SERVER_ERROR;
+    }
     if (ret > 0) {
         /*
          * the error page is not inspected, and an internal redirect to it
@@ -1169,6 +1192,17 @@ ngx_http_modsecurity_header_filter(ngx_http_request_t *r)
         }
 
         return rc;
+    }
+    else if (ret < 0) {
+        /*
+         * Defensive: -1 means r->header_sent was already set, which cannot
+         * happen on the ngx_http_send_header() path (it refuses to run the
+         * header filters once headers went out). Should it ever happen,
+         * NGX_ERROR aborts the connection instead of letting
+         * ngx_http_filter_finalize_request() resend headers.
+         */
+        ctx->intervention_triggered = 1;
+        return NGX_ERROR;
     }
 
     /*
