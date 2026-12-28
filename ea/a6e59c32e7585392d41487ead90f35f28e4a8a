@@ -1,0 +1,42 @@
+CHANGELOG.md
+  h_a33a1e80933106 28
+docs/advanced.md
+  h_a33a1e80933106 1724,1770
+docs/de/advanced.md
+  h_a33a1e80933106 1725,1771
+docs/de/upgrading.md
+  h_a33a1e80933106 24,26
+docs/es/advanced.md
+  h_a33a1e80933106 1725,1771
+docs/es/upgrading.md
+  h_a33a1e80933106 24,26
+docs/fr/advanced.md
+  h_a33a1e80933106 1724,1770
+docs/fr/upgrading.md
+  h_a33a1e80933106 24,26
+docs/upgrading.md
+  h_a33a1e80933106 24,26
+docs/zh/advanced.md
+  h_a33a1e80933106 1723,1769
+docs/zh/upgrading.md
+  h_a33a1e80933106 24,26
+src/common/core/modsecurity/confs/http/modsecurity-rules-global-crs.conf.modsec
+  h_a33a1e80933106 141,143-177
+src/common/core/modsecurity/confs/server-http/modsecurity-rules.conf.modsec
+  h_a33a1e80933106 213,215
+tests/unit/gen/test_crs4_allowed_methods_format.py
+  h_a33a1e80933106 55-87
+tests/unit/gen/test_modsec_rule_id_ledger.py
+  h_a33a1e80933106 5,19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "eaa6e59c32e7585392d41487ead90f35f28e4a8a",
+  "prompts": {},
+  "humans": {
+    "h_a33a1e80933106": {
+      "author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
