@@ -13,18 +13,19 @@
   ##! HTML tag opening bracket
   <
   ##!=>
-  ##! Quotes, punctuation, brackets, etc.
-  [^\w<>]*
+  ##! Optional namespace such as `xml:base`: punctuation, then at least one word
+  ##! character, then anything except brackets, quotes, whitespace or `:`, up to a `:`.
+  ##! Requiring the word character keeps the punctuation runs before and after the
+  ##! namespace from overlapping (a namespace without one is covered by `[^\w<]*?` below).
+  ##! Adjacent quantifiers matching the same characters cause catastrophic backtracking.
+  ##! The run excludes `:` so it never backtracks looking for one; otherwise a long tag
+  ##! name exceeds the PCRE2 match limit. Names with two colons (`a:b:svg`) are not
+  ##! matched; they are not tags of the listed type in HTML or XML.
+  (?:[^\w<>]*\w[^<>\"':\s]*:)?
   ##!=>
-  ##! More or less `\w`, followed by `:`, which would match `xml:base`, together with the
-  ##! list defined later.
-  (?:[^<>\"'\s]*:)?
-  ##!=>
-  ##! Quotes, punctuation, brackets, etc.
-  [^\w<>]*
-  ##!=>
-  ##! Quotes, punctuation, brackets, etc., angle brackets allowed
-  \W*?
+  ##! Quotes, punctuation, `>`, etc. Excludes `<`: a match crossing a `<` also matches
+  ##! from that `<`, and crossing it would rescan a long run of `<` from every start.
+  [^\w<]*?
   ##!=< html-tag-prefix
 ##!<
 
@@ -40,7 +41,10 @@
   e\W*?m\W*?b\W*?e\W*?d[^>\w]
   a\W*?p\W*?p\W*?l\W*?e\W*?t[^>\w]
   p\W*?a\W*?r\W*?a\W*?m[^>\w]
-  i?\W*?f\W*?r\W*?a\W*?m\W*?e[^>\w]
+  ##! `iframe` and `frame` are separate entries rather than `i?\W*?f...`: every tag must
+  ##! start with a letter so it cannot overlap the `\W*?` of `html-tag-prefix`.
+  i\W*?f\W*?r\W*?a\W*?m\W*?e[^>\w]
+  f\W*?r\W*?a\W*?m\W*?e[^>\w]
   b\W*?a\W*?s\W*?e[^>\w]
   b\W*?o\W*?d\W*?y[^>\w]
   m\W*?e\W*?t\W*?a[^>\w]
@@ -55,7 +59,31 @@
 
 
 ##!> assemble
-  (?:<\w[^\s/]*[\s/]|['\"](?:[^\s/]*[\s/])?)
+  ##! Both branches end at whitespace or `/`, where an attribute can start. Browsers
+  ##! treat a `/` that is not followed by `>` like whitespace between attributes, so
+  ##! `<x/onclick=alert(1)>` and `a"/onclick=alert(1)` run the handler. `/>` closes
+  ##! the tag, and the attribute list below must follow the `/` directly, so
+  ##! `<x/>onclick=` does not match.
+  ##!
+  ##! Skip from a tag start to the first whitespace or slash (start of attribute).
+  ##! Each run must be scanned once, not once per start position, or a long run of
+  ##! `"` or `<a` takes quadratic time (GHSA-96g6-4x2c-2fhw). So a run stops at the
+  ##! next tag start, a `<` followed by a word character (a later start that matches
+  ##! whenever the earlier one did), and a trailing run of `<` is allowed before the
+  ##! whitespace (`<a<< onclick=`).
+  ##! A tag name can also contain `<` followed by another character (SGML-like
+  ##! markup, `<a<!y onclick=alert(1)>`). The run crosses up to three of those.
+  ##! Keep the group bounded: PCRE2 records a backtracking point per repetition, so
+  ##! an unbounded group exceeds the match limit on a few hundred of them.
+  <\w[^\s/<]*(?:<+[^\w\s/<][^\s/<]*){0,3}<*[\s/]
+  ##! With more than three, the match starts at the fourth from the end and cannot
+  ##! check for the tag start before it. This is the only case where the branch
+  ##! matches without a `<` followed by a word character (`<!<!<!<!y onclick=`).
+  <[^\w\s/<][^\s/<]*(?:<+[^\w\s/<][^\s/<]*){3}<*[\s/]
+  ##! A quoted attribute value breaking out into a new attribute (`" onclick=`,
+  ##! `"/onclick=`, or `"onclick=` without a separator, which browsers also accept).
+  ##! The run stops at the next quote for the same reason.
+  ['\"](?:[^\s/'\"]*[\s/])?
   ##!=< html-properties-prefix
 ##!<
 

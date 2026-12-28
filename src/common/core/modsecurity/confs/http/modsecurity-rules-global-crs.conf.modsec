@@ -84,6 +84,7 @@ SecAuditLogStorageDir {{ MODSECURITY_SEC_AUDIT_LOG_STORAGE_DIR }}
 SecAuditLog {{ MODSECURITY_SEC_AUDIT_LOG }}
 
 # Auto update allowed methods (Generated from ALLOWED_METHODS)
+# CRS 4.31+ compares whole |METHOD| entries, CRS 3 a space-separated list
   {% if MULTISITE == "no" %}
 SecAction \
  "id:900200,\
@@ -91,7 +92,7 @@ SecAction \
   nolog,\
   pass,\
   t:none,\
-  setvar:'tx.allowed_methods={{ ALLOWED_METHODS.replace("|", " ") }}'"
+  setvar:'tx.allowed_methods={{ ALLOWED_METHODS.replace("|", " ") if effective_crs_version == "3" else "|" ~ ALLOWED_METHODS.replace("|", "| |") ~ "|" }}'"
   {% else %}
     {%- set allowed_methods_list = [] -%}
     {%- for server_name in SERVER_NAME.split() -%}
@@ -102,6 +103,7 @@ SecAction \
         {%- endif -%}
       {%- endfor -%}
     {%- endfor -%}
+    {%- set union_methods = (allowed_methods_list | join("|")) or ALLOWED_METHODS %}
 # Auto update allowed methods (Generated from all server-specific ALLOWED_METHODS)
 SecAction \
  "id:900200,\
@@ -109,7 +111,7 @@ SecAction \
   nolog,\
   pass,\
   t:none,\
-  setvar:'tx.allowed_methods={{ (allowed_methods_list | join(" ")) or ALLOWED_METHODS.replace("|", " ") }}'"
+  setvar:'tx.allowed_methods={{ union_methods.replace("|", " ") if effective_crs_version == "3" else "|" ~ union_methods.replace("|", "| |") ~ "|" }}'"
   {% endif %}
 
   {% if USE_MODSECURITY_CRS == "yes" -%}

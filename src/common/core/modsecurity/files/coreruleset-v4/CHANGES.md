@@ -5,6 +5,83 @@
   or the CRS Google Group at
 * https://groups.google.com/a/owasp.org/g/modsecurity-core-rule-set-project
 
+## Version 4.32.0 - 2026-12-22
+
+## What's Changed
+
+### 🔒 Security
+* fix: remove overlapping quantifiers from the HTML tag prefix so a long run of punctuation after `<` cannot exceed the PCRE match limit (941160) — https://github.com/coreruleset/coreruleset/security/advisories/GHSA-c45g-2f24-mj29
+* fix: scan each attribute prefix once so a long run of `"` or `<a` no longer takes quadratic time (941160) — https://github.com/coreruleset/coreruleset/security/advisories/GHSA-96g6-4x2c-2fhw
+* fix: remove ambiguous whitespace and quote quantifiers from the Unix and Windows command prefixes so padding cannot exceed the PCRE match limit (932125, 932220, 932230-932232, 932235, 932236, 932238, 932239, 932250, 932260, 932340, 932350, 932370, 932371, 932380) — https://github.com/coreruleset/coreruleset/security/advisories/GHSA-xf3w-pvhr-9rj8
+* fix: detect PHP and JSP upload filenames ending in a backslash or an NTFS alternate data stream (`::$DATA`) (933110, 933220, 944140) — https://github.com/coreruleset/coreruleset/security/advisories/GHSA-pp34-c549-grgj
+* fix: scan each tag run once so a long run of `<` no longer takes quadratic time (941310) — https://github.com/coreruleset/coreruleset/security/advisories/GHSA-gcqw-prm8-pp9m
+* fix: check every captured pair or word, not only the last one, so a later argument cannot hide an earlier tautology (942130, 942131, 942133, 942134, 942521, 942522) — https://github.com/coreruleset/coreruleset/security/advisories/GHSA-xgw6-x86j-693f
+* fix: bound the scans in rule 942190 and move its `exec … xp_cmdshell` and `select … user(` checks to the new rule 942570, so long inputs no longer take seconds below the PCRE match limit — https://github.com/coreruleset/coreruleset/security/advisories/GHSA-r5qm-vwh2-5phm
+* fix: remove overlapping quantifiers at the start of the rules so whitespace or quote padding cannot exceed the PCRE match limit (942330, 942360, 942361, 942362) — https://github.com/coreruleset/coreruleset/security/advisories/GHSA-4j35-h5q6-mfc4
+* fix: make the bracketed-argument groups lazy so text after a PHP variable function call cannot exceed the PCRE match limit (933210) — https://github.com/coreruleset/coreruleset/security/advisories/GHSA-grgx-h7f3-45qr
+* fix: remove redundant quantifiers so a padded template tag cannot exceed the PCRE match limit (934200) — https://github.com/coreruleset/coreruleset/security/advisories/GHSA-xx7v-85hc-25x7
+### 🆕 New features and detections 🎉
+* feat(921290): detect Unicode line terminators in request filename by @fzipi in https://github.com/coreruleset/coreruleset/pull/5011
+### 🧰 Other Changes
+* fix(942130): write the pair number as #N in the log so secrules-parsing accepts the rule by @fzipi in https://github.com/coreruleset/coreruleset/pull/5054
+* fix(unix): substring false positives with `builtin` command by @EsadCetiner in https://github.com/coreruleset/coreruleset/pull/4791
+* fix: restrict matching of `-moz-binding` by @theseion in https://github.com/coreruleset/coreruleset/pull/4852
+* fix(913100): require word boundaries around BFAC by @fzipi in https://github.com/coreruleset/coreruleset/pull/5025
+* fix(942260): match the space after select only once by @fzipi in https://github.com/coreruleset/coreruleset/pull/5046
+* fix(942370): split symbol, dash and space runs only one way by @fzipi in https://github.com/coreruleset/coreruleset/pull/5044
+* fix(942340): match the space after a logical operator only once by @fzipi in https://github.com/coreruleset/coreruleset/pull/5043
+* fix(941200): make the leading .* lazy to avoid quadratic backtracking by @fzipi in https://github.com/coreruleset/coreruleset/pull/5042
+* fix(941140): scan each attribute run and declaration value once by @fzipi in https://github.com/coreruleset/coreruleset/pull/5003
+
+**Full Changelog**: https://github.com/coreruleset/coreruleset/compare/v4.31.0...v4.32.0
+
+## Version 4.31.0 - 2026-11-23
+
+## What's Changed
+
+### ⭐ Important changes
+* fix(932271): move bare tilde-digit expansion to PL3 by @fzipi in https://github.com/coreruleset/coreruleset/pull/4947
+* fix(932200): move the positional-parameter branch to a PL3 sibling 932400 by @fzipi in https://github.com/coreruleset/coreruleset/pull/4950
+### Breaking Changes 🛠
+* fix: prevent substring matches in allowed HTTP methods by @Neha406-ui in https://github.com/coreruleset/coreruleset/pull/4960
+* feat(920430): wrap allowed HTTP versions in pipes by @franbuehler in https://github.com/coreruleset/coreruleset/pull/4970
+
+**Migration:** if you set `tx.allowed_methods` (900200) or `tx.allowed_http_versions` (900230) in `crs-setup.conf`, wrap each entry in pipes, for example `|GET| |HEAD| |POST| |OPTIONS|` and `|HTTP/1.1| |HTTP/2|`. With the old space-separated format, rules 911100 and 920430 flag every request. Plugins that copy these lists should move to the new plugin contract (`PLUGIN-CONTRACT.md`, #4966).
+### 🆕 New features and detections 🎉
+* fix(unix): detect command evasions using uninitialized variables as suffixes `$u` by @EsadCetiner in https://github.com/coreruleset/coreruleset/pull/4834
+* feat: block UA of php2shell PoC and bots by @azurit in https://github.com/coreruleset/coreruleset/pull/4893
+* feat: Add WS FTP Log file by @HackingRepo in https://github.com/coreruleset/coreruleset/pull/4932
+* feat: detect session_destroy "Session object destruction failed" in 953100 by @kosoyyagent in https://github.com/coreruleset/coreruleset/pull/4922
+* feat(951230): detect more MySQL/MariaDB error messages in RESPONSE_BODY by @azurit in https://github.com/coreruleset/coreruleset/pull/4938
+* feat: block files with .lock extension by @azurit in https://github.com/coreruleset/coreruleset/pull/4962
+* feat: block output of PHP's phpinfo() function as part of php2shell prevention by @azurit in https://github.com/coreruleset/coreruleset/pull/4902
+* chore: attest release artifacts with build provenance by @fzipi in https://github.com/coreruleset/coreruleset/pull/4750
+* feat(913100): block user-agent header containing a literal `useragent` value by @EsadCetiner in https://github.com/coreruleset/coreruleset/pull/4778
+* feat: add plugin contract and collect rules for CRS list variables by @franbuehler in https://github.com/coreruleset/coreruleset/pull/4966
+### 🧰 Other Changes
+* fix(932260): drop REQUEST_FILENAME to stop false positives on URL paths by @fzipi in https://github.com/coreruleset/coreruleset/pull/4842
+* fix(unix): match prefix options explicitly instead of `.*` by @fzipi in https://github.com/coreruleset/coreruleset/pull/4837
+* fix(953101): drop truncated 'The function' entry already covered at PL1 by @fzipi in https://github.com/coreruleset/coreruleset/pull/4857
+* chore(951150,951160,951170): add missing regex-assembly sources by @fzipi in https://github.com/coreruleset/coreruleset/pull/4867
+* fix(932180): false positive matches with hyphens by @EsadCetiner in https://github.com/coreruleset/coreruleset/pull/4869
+* fix(930100): drop duplicate '%uff0e' entry by @fzipi in https://github.com/coreruleset/coreruleset/pull/4872
+* fix(942550): split the merged ?| and #> operators by @fzipi in https://github.com/coreruleset/coreruleset/pull/4886
+* feat: make php2shell UA protection more robust by @azurit in https://github.com/coreruleset/coreruleset/pull/4898
+* fix(953100): do not search for PHP-GD2 debug messages in RESPONSE_BODY by @azurit in https://github.com/coreruleset/coreruleset/pull/4936
+* fix(932120): enforce boundary to reduce substring false positives by @EsadCetiner in https://github.com/coreruleset/coreruleset/pull/4757
+* fix(920520): drop t:lowercase before t:length by @fzipi in https://github.com/coreruleset/coreruleset/pull/4942
+* refactor: use (?i) instead of t:lowercase in @rx rules by @fzipi in https://github.com/coreruleset/coreruleset/pull/4943
+* fix(932239): drop REQUEST_FILENAME from the header-only sibling by @fzipi in https://github.com/coreruleset/coreruleset/pull/4945
+* fix: keyword 'stack overflow (' is causing FPs in response by @azurit in https://github.com/coreruleset/coreruleset/pull/4833
+* fix(901370): only allow +json subtypes that 920470 accepts by @Anandb71 in https://github.com/coreruleset/coreruleset/pull/4862
+
+## New Contributors
+* @kosoyyagent made their first contribution in https://github.com/coreruleset/coreruleset/pull/4922
+* @avp9-nexus made their first contribution in https://github.com/coreruleset/coreruleset/pull/4939
+* @Neha406-ui made their first contribution in https://github.com/coreruleset/coreruleset/pull/4960
+
+**Full Changelog**: https://github.com/coreruleset/coreruleset/compare/v4.30.0...v4.31.0
+
 ## Version 4.30.0 - 2026-10-02
 
 ## What's Changed

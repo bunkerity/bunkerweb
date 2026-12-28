@@ -30,7 +30,7 @@ repos:
     - id: regex-update
       name: update-regex-assembly-files
       entry: crs-toolchain regex update --all -l error
-      additional_dependencies: ['github.com/coreruleset/crs-toolchain/v2@v2.4.0']
+      additional_dependencies: ['github.com/coreruleset/crs-toolchain/v2@v2.10.0']
       language: golang
       pass_filenames: false
       files: '^regex-assembly/'
@@ -39,7 +39,7 @@ repos:
     - id: regex-format
       name: format-regex-assembly-files
       entry: crs-toolchain regex format --all -l error
-      additional_dependencies: ['github.com/coreruleset/crs-toolchain/v2@v2.4.0']
+      additional_dependencies: ['github.com/coreruleset/crs-toolchain/v2@v2.10.0']
       language: golang
       pass_filenames: false
       files: '^regex-assembly/'

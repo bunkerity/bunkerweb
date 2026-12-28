@@ -21,6 +21,15 @@ El `LOG_FORMAT` predeterminado ahora imprime `$bw_log_user` donde antes imprimí
     - Entre las directivas `modsecurity_rules` y `modsecurity_rules_file` de un mismo bloque, ahora gana el `SecRuleEngine`, `SecDefaultAction` o límite posterior. Hasta ahora se conservaban el primer `SecRuleEngine` y el primer límite. Revise sus propias directivas:
         - En una configuración personalizada de tipo `server-http`, su directiva se lee antes que las reglas de BunkerWeb. Un `modsecurity_rules 'SecRuleEngine Off';` ahí ya no desactiva la inspección: las solicitudes que pasaban ahí ahora pueden bloquearse. Ponga `SecRuleEngine Off` en una configuración personalizada de tipo `modsec`.
         - En una configuración personalizada de tipo `http` con el CRS global, su directiva se lee después de las reglas de BunkerWeb. Un `modsecurity_rules 'SecRuleEngine Off';` ahí se ignoraba. Ahora desactiva la inspección en el servidor por defecto: las solicitudes que se bloqueaban ahí pasan.
+- **OWASP CRS 4.32.0** espera cada entrada de `tx.allowed_methods` y `tx.allowed_http_versions` entre barras verticales (`|GET| |POST|`). BunkerWeb escribe la lista de métodos a partir de `ALLOWED_METHODS`, así que solo afecta a sus propias configuraciones personalizadas `modsec-crs` y `crs-plugins-before`. La versión 3 del CRS no cambia.
+    - Un `tx.allowed_http_versions` en el formato antiguo (regla `900230`) bloquea todas las peticiones con la regla `920430`. Reescríbalo, por ejemplo `setvar:'tx.allowed_http_versions=|HTTP/1.0| |HTTP/1.1| |HTTP/2| |HTTP/2.0| |HTTP/3| |HTTP/3.0|'`.
+    - Un `tx.allowed_methods` en el formato antiguo **desactiva la inspección de ModSecurity, sin ningún error**, cuando está en una configuración `modsec-crs` o `crs-plugins-before` global con `USE_MODSECURITY_GLOBAL_CRS=yes`, o cuando ha eliminado la regla `900200`. Borre su ajuste y use `ALLOWED_METHODS`.
+    - Si excluyó la regla `942190` para corregir un falso positivo, excluya también `942570`: parte de sus comprobaciones se movió allí.
+    - Ahora se bloquean: las URL que terminan en `.lock` (regla `920440`), un User-Agent que es exactamente `useragent` (`913100`), una respuesta con el mensaje de PHP `Session object destruction failed` (`953100`), una ruta con un terminador de línea Unicode (`921290`) y la página generada por `phpinfo()` (`953130`). Para servir un archivo `.lock`, añada esta configuración personalizada `modsec-crs` (la regla `930130` ya rechazaba `yarn.lock` y `composer.lock`, y esta configuración no la elimina):
+
+        ```apache
+        SecRule REQUEST_BASENAME "@streq flake.lock" "id:1000,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=920440"
+        ```
 
 ### Cambios que pueden afectar a la actualización a 1.6.19
 

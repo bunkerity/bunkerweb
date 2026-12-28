@@ -11,7 +11,7 @@
 ##!> define quotes [\"'`]
 ##!> define not_quotes [^\"'`]
 ##!> define digits \d+
-##!> define space \s+
+##!> define space_plus \s+
 ##!> define optional_space \s*?
 
 ##! ^ is the same as xor in major databases
@@ -47,21 +47,24 @@
 
 in\s*?\(+\s*?select
 
+##! The operators are followed by one required space (or none after `||`/`&&`)
+##! because {{space_or_word_or_plus}} already matches any further spaces.
+##! Letting both match a run of spaces costs O(n^2) per start position and
+##! pushes the rule past the PCRE match limit.
 ##!> assemble
   ##!> assemble
     ##!=> logical_operators
-    {{space}}
+    \s
   ##!<
 
   ##!> assemble
     ##!=> alternative_logical_operators
-    {{optional_space}}
   ##!<
   ##!=>
   {{space_or_word_or_plus}}
   ##!=>
   regexp{{optional_space}}\(
-  sounds{{space}}like{{optional_space}}{{quotes}}
+  sounds{{space_plus}}like{{optional_space}}{{quotes}}
   [=\d]+x
 ##!<
 
@@ -102,7 +105,7 @@ in\s*?\(+\s*?select
   ##!> assemble
     ##!> assemble
       ##!=> logical_operators
-      {{space}}
+      {{space_plus}}
     ##!<
 
     ##!> assemble
@@ -122,13 +125,13 @@ in\s*?\(+\s*?select
       ##!=>
       {{optional_space}}!?~
       ##!> assemble
-        {{space}}
+        {{space_plus}}
 
         ##!=>
-        not{{space}}similar
+        not{{space_plus}}similar
         similar
         ##!=>
-        {{space}}to{{space}}
+        {{space_plus}}to{{space_plus}}
       ##!<
     ##!<
   ##!<
@@ -183,7 +186,7 @@ in\s*?\(+\s*?select
 ##! [\"'`]\|?[\w-]{3,}[^\w\s.,]+[\"'`]
 
 ##!> assemble
-  \bexcept{{space}}
+  \bexcept{{space_plus}}
   ##!=>
   ##!> assemble
     select\b

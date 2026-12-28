@@ -21,6 +21,15 @@ The default `LOG_FORMAT` now prints `$bw_log_user` where it printed `$remote_use
     - Among the `modsecurity_rules` and `modsecurity_rules_file` directives of one block, the later `SecRuleEngine`, `SecDefaultAction` or limit now wins. Until now, the first `SecRuleEngine` and limit were kept. Check your own directives:
         - In a `server-http` custom configuration, your directive is read before BunkerWeb's rules. A `modsecurity_rules 'SecRuleEngine Off';` there no longer turns inspection off, so requests that passed there can now be blocked. Put `SecRuleEngine Off` in a custom configuration of type `modsec` instead.
         - In an `http` custom configuration with the global CRS, your directive is read after BunkerWeb's rules. A `modsecurity_rules 'SecRuleEngine Off';` there was ignored. It now turns inspection off on the default server, so requests that were blocked there pass.
+- **OWASP CRS 4.32.0** expects every entry of `tx.allowed_methods` and `tx.allowed_http_versions` between pipes (`|GET| |POST|`). BunkerWeb writes the method list from `ALLOWED_METHODS`, so only your own `modsec-crs` and `crs-plugins-before` custom configurations are concerned. CRS version 3 is unchanged.
+    - An old-format `tx.allowed_http_versions` (rule `900230`) blocks every request with rule `920430`. Rewrite it, for example `setvar:'tx.allowed_http_versions=|HTTP/1.0| |HTTP/1.1| |HTTP/2| |HTTP/2.0| |HTTP/3| |HTTP/3.0|'`.
+    - An old-format `tx.allowed_methods` **turns ModSecurity inspection off, with no error**, when it is set in a global `modsec-crs` or `crs-plugins-before` configuration with `USE_MODSECURITY_GLOBAL_CRS=yes`, or when you removed rule `900200`. Delete your setting and use `ALLOWED_METHODS`.
+    - If you excluded rule `942190` to fix a false positive, exclude `942570` too: part of its checks moved there.
+    - Newly blocked: URLs ending in `.lock` (rule `920440`), a User-Agent that is exactly `useragent` (`913100`), a response carrying PHP's `Session object destruction failed` (`953100`), a path with a Unicode line terminator (`921290`) and the output page of `phpinfo()` (`953130`). To serve a `.lock` file, add this `modsec-crs` custom configuration (`yarn.lock` and `composer.lock` were already refused by rule `930130`, which this does not remove):
+
+        ```apache
+        SecRule REQUEST_BASENAME "@streq flake.lock" "id:1000,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=920440"
+        ```
 
 ### Changes that can break an upgrade to 1.6.19
 
