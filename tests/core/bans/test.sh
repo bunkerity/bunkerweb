@@ -154,8 +154,11 @@ capture_shared_networks
 # makes the restore mean something -- can only be hoped for, not asserted.
 docker stop "$worker" >/dev/null
 docker stop "$instance" >/dev/null
-docker exec "$scheduler" bwcli ban "$ip" -exp 3600 -reason "bans-spec" >/dev/null 2>&1 ||
-	fail "bwcli ban failed while the instance was down (it must still persist)"
+# No instance can apply it, so bwcli exits with an error -- and has to say that the ban is stored all the same.
+if output="$(docker exec "$scheduler" bwcli ban "$ip" -exp 3600 -reason "bans-spec" 2>&1)"; then
+	fail "bwcli ban reported success with the instance down: $output"
+fi
+case "$output" in *"Recorded in the database"*) ;; *) fail "bwcli ban failed with the instance down without recording the ban: $output" ;; esac
 assert_view /bans yes "ban taken with the instance down"
 
 docker start "$instance" >/dev/null
@@ -172,8 +175,10 @@ assert_view /bans yes "the database kept the ban across the restart"
 
 # --- revoke: the instance stays up, only the scheduler's path to it is cut ----------------------
 cut_scheduler_path
-docker exec "$scheduler" bwcli unban "$ip" >/dev/null 2>&1 ||
-	fail "bwcli unban failed while the instance was unreachable"
+if output="$(docker exec "$scheduler" bwcli unban "$ip" 2>&1)"; then
+	fail "bwcli unban reported success with the instance unreachable: $output"
+fi
+case "$output" in *"Revoked in the database"*) ;; *) fail "bwcli unban failed with the instance unreachable without revoking the ban: $output" ;; esac
 assert_view /bans no "revoke persisted with the instance unreachable"
 restore_scheduler_path
 
