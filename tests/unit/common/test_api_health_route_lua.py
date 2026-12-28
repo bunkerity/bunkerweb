@@ -21,7 +21,7 @@ assert ROUTE, "GET /health is gone from api.lua"
 
 HARNESS = r"""
 local HTTP_OK = 200
-local NEEDS_CONFIG_PATH = "/var/tmp/bunkerweb_needs_config"
+local NEEDS_CONFIG_PATH = "/var/tmp/bunkerweb/needs_config"
 local ERR = 1
 local logged = {}
 local logger = { log = function(_, _, message) logged[#logged + 1] = message end }
@@ -116,7 +116,7 @@ def test_a_readable_store_that_does_not_carry_the_variable_is_not_a_first_instal
     "files,expected",
     [
         ("{}", "ok"),
-        ('{ ["/var/tmp/bunkerweb_reloading"] = true }', "reloading"),
+        ('{ ["/var/tmp/bunkerweb/reloading"] = true }', "reloading"),
         ("{ [NEEDS_CONFIG_PATH] = true }", "needs_config"),
     ],
 )

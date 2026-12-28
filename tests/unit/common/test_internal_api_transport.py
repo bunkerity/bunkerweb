@@ -178,7 +178,7 @@ ngx = {
     shared = { internalstore = { incr = function() return 1 end, get = function() end }, internalstore_stream = {} },
 }
 io.open = function(path)
-    if path == "/var/tmp/bunkerweb_reloading" then return nil, "No such file", 2 end
+    if path == "/var/tmp/bunkerweb/reloading" then return nil, "No such file", 2 end
     return { read = function() return "invalid" end, close = function() end }
 end
 os.execute = function() return true, "exit", 0 end

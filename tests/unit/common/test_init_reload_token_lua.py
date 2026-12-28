@@ -19,7 +19,7 @@ def test_init_captures_and_releases_only_owned_marker(tmp_path, template, failur
     harness = harness.replace("load_plugin = function()", "load_plugin = function()\n" + ('marker = "successor"' if successor else ""))
     harness = harness.replace(
         "io.open = function(path)",
-        'io.open = function(path)\nif path == "/var/tmp/bunkerweb_reloading" then\n'
+        'io.open = function(path)\nif path == "/var/tmp/bunkerweb/reloading" then\n'
         'if marker then return { read = function() return marker end, close = function() end } end\nreturn nil, "No such file", 2 end',
     )
     harness = harness.replace(

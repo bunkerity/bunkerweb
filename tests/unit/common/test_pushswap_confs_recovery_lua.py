@@ -94,7 +94,7 @@ internalstore = {
 logger = { log = function(_, level, line) log_lines[#log_lines + 1] = tostring(level) .. ":" .. tostring(line) end }
 ERR, NOTICE, HTTP_OK, HTTP_INTERNAL_SERVER_ERROR, HTTP_BAD_REQUEST, HTTP_SERVICE_UNAVAILABLE = 1, 5, 200, 500, 400, 503
 SWAP_LOCK_KEY, SWAP_LOCK_TTL, PUSH_LOCK_WAIT = "api_swap_in_progress", 900, 10
-NEEDS_CONFIG_PATH = "/var/tmp/bunkerweb_needs_config"
+NEEDS_CONFIG_PATH = "/var/tmp/bunkerweb/needs_config"
 
 -- Filesystem. Nothing real is touched: the handler's own shell-outs are the unit under test only
 -- insofar as their RESULT steers it.

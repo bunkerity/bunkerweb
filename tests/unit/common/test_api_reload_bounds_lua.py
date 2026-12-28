@@ -140,7 +140,7 @@ __CONSTANTS__
 
 local files = {}
 local function open(path, mode)
-    if path == "/var/tmp/bunkerweb_reloading" then
+    if path == "/var/tmp/bunkerweb/reloading" then
         if mode == "w" then
             return { write = function(_, v) files[path] = v; marker = v; return true end, close = function() return true end }
         end

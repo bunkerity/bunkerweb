@@ -152,7 +152,7 @@ else
 	# certificate check, no basic auth, no blacklist and no rate limit until a push arrived. The
 	# configuration is right there and valid -- keep enforcing it. This marker asks the scheduler
 	# for a fresh one without disabling anything; /health reports it and POST /confs clears it.
-	touch "/var/tmp/bunkerweb_needs_config"
+	touch "/var/tmp/bunkerweb/needs_config"
 fi
 
 printf "%s\n" "$tmp_env_content" > "$tmp_env_path"
@@ -161,7 +161,7 @@ printf "%s\n" "$tmp_env_content" > "$tmp_env_path"
 # and when a preserved configuration fails to start. The generator publishes a complete render only and
 # clears the install sentinel itself.
 function render_temp_config() {
-	rm -f "/var/tmp/bunkerweb_needs_config"
+	rm -f "/var/tmp/bunkerweb/needs_config"
 	if ! python3 /usr/share/bunkerweb/gen/main.py --variables "$tmp_env_path" ; then
 		# A render cut short by the stop that was requested meanwhile is a stop, not a failure
 		if [ "$stop_requested" == "yes" ] ; then
@@ -215,8 +215,8 @@ if [[ "$regenerate_temp_config" == "true" ]] ; then
 	render_temp_config || exit 1
 fi
 
-if [ -f /var/tmp/bunkerweb_reloading ] ; then
-	rm -f /var/tmp/bunkerweb_reloading
+if [ -f /var/tmp/bunkerweb/reloading ] ; then
+	rm -f /var/tmp/bunkerweb/reloading
 fi
 
 # Clean orphaned NGINX temp files from previous runs

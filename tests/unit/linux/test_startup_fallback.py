@@ -69,7 +69,7 @@ def test_kept_config_that_fails_to_start_falls_back_once(box):
     assert len(_renders(box)) == 1
     # The fallback renders before its start, and the failed kept start came first
     assert box.calls.index("nginx start kind=kept") < box.calls.index(_renders(box)[0]) < box.calls.index("nginx start kind=loading")
-    assert not (box.root / "var/tmp/bunkerweb_needs_config").exists()
+    assert not (box.root / "var/tmp/bunkerweb/needs_config").exists()
     assert _end(box, process) == 0
 
 

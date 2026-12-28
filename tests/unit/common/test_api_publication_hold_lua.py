@@ -69,7 +69,7 @@ end
 package.preload["resty.signal"] = function()
     return { kill = function()
         hups = hups + 1
-        data["misc_ready_" .. files["/var/tmp/bunkerweb_reloading"]] = "ok"
+        data["misc_ready_" .. files["/var/tmp/bunkerweb/reloading"]] = "ok"
         return true
     end }
 end

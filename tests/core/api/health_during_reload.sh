@@ -1,6 +1,6 @@
 #!/bin/bash
 # `/health` is not a value a fresh instance answers once and forgets: `POST /reload`
-# (src/bw/lua/bunkerweb/api.lua) writes /var/tmp/bunkerweb_reloading BEFORE signalling nginx and
+# (src/bw/lua/bunkerweb/api.lua) writes /var/tmp/bunkerweb/reloading BEFORE signalling nginx and
 # only removes it once the NEW worker generation has finished init_by_lua
 # (src/common/confs/init-worker-lua.conf), so the marker's lifetime spans the whole reload, not
 # just the HUP signal. Racing a background reload against a tight `/health` poll loop is the only

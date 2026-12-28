@@ -28,7 +28,7 @@ def api_functions():
 
 
 HARNESS = r"""
-local MARKER = "/var/tmp/bunkerweb_reloading"
+local MARKER = "/var/tmp/bunkerweb/reloading"
 local clock, cached = 1000.0, 1000.0 -- the wall clock, and what ngx.now() answers
 local files, data, errors = {}, {}, {}
 local refuse_set = false

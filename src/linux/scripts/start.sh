@@ -76,7 +76,7 @@ function exit_if_stop_requested() {
 # and when a preserved configuration fails to start. The generator publishes a complete render only and
 # clears the install sentinel itself.
 function render_temp_config() {
-    rm -f /var/tmp/bunkerweb_needs_config
+    rm -f /var/tmp/bunkerweb/needs_config
     if ! run_as_nginx env PYTHONPATH="$BW_PYTHONPATH" "$PYTHON_BIN" /usr/share/bunkerweb/gen/main.py \
         --variables "$tmp_env_path"; then
         # A render cut short by the stop that was requested meanwhile is a stop, not a failure
@@ -234,12 +234,10 @@ function start() {
         # IS_LOADING=yes gates nine core plugins' is_needed(), so it left a restarted instance
         # serving traffic with its access controls off. Keep enforcing the configuration that is
         # already there and ask for a fresh one instead.
-        # Created AS NGINX on purpose: nginx is what deletes it (POST /confs in api.lua), the
-        # service runs as root with UMask=027, and /var/tmp is sticky -- so a root-owned marker
-        # here can never be unlinked by nginx, and the instance would ask for a configuration it
-        # has already received, forever. The sibling /var/tmp/bunkerweb_reloading marker gets away
-        # with the opposite ownership only because root can unlink anything.
-        run_as_nginx touch /var/tmp/bunkerweb_needs_config
+        # Created AS NGINX on purpose: the folder is nginx's, so root must not write in it (a
+        # link planted there would be followed), and nginx is what deletes the marker (POST /confs
+        # in api.lua).
+        run_as_nginx touch /var/tmp/bunkerweb/needs_config
     fi
 
     write_tmp_env_file "$tmp_env_path" "$tmp_env_content" || {
@@ -285,8 +283,8 @@ function start() {
     fi
 
     # Ensure health endpoint can report "loading" (not stale "reloading")
-    if [ -f /var/tmp/bunkerweb_reloading ] ; then
-        rm -f /var/tmp/bunkerweb_reloading
+    if [ -f /var/tmp/bunkerweb/reloading ] ; then
+        rm -f /var/tmp/bunkerweb/reloading
     fi
 
     # Clean orphaned NGINX temp files from previous runs

@@ -87,7 +87,7 @@ ngx = {
     req = { get_uri_args = function() return { token = current_token } end },
 }
 io.open = function(path)
-    if path == "/var/tmp/bunkerweb_reloading" then
+    if path == "/var/tmp/bunkerweb/reloading" then
         if not marker then return nil, "No such file", 2 end
         return { read = function() return marker end, close = function() end }
     end
@@ -102,7 +102,7 @@ io.popen = function()
     return { lines = function() local once = false; return function() if not once then once = true; return "/plugin" end end end, close = function() return true end }
 end
 os.execute = function() return true end
-os.remove = function(path) if path == "/var/tmp/bunkerweb_reloading" then marker = nil end; return true end
+os.remove = function(path) if path == "/var/tmp/bunkerweb/reloading" then marker = nil end; return true end
 
 -- A reload request wrote its token, the master runs init, and the generation's workers fork afterwards.
 local seq_of = {}

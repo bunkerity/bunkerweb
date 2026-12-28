@@ -155,7 +155,7 @@ def test_the_reloading_marker_is_created_before_the_signal():
     handler = re.search(r"^local function reload_locked\(test_arg, started, answer_budget\).*?^end$", src, re.M | re.S)
     assert handler, "the POST /reload handler is gone from api.lua"
     body = handler.group(0)
-    marker = body.find('open("/var/tmp/bunkerweb_reloading", "w")')
+    marker = body.find('open("/var/tmp/bunkerweb/reloading", "w")')
     hup = body.find('"HUP"')
     confirm = body.find("= confirm_reload(token, started, answer_budget, previous)")
     assert marker != -1 and hup != -1 and confirm != -1, "marker write, HUP signal or confirm_reload missing from the handler"

@@ -137,7 +137,7 @@ local INSTANCE_CREDENTIAL_PATH = "/var/lib/bunkerweb/instance-credential.json"
 local ENOENT = 2
 -- Set by the entrypoint when a restart kept its configuration: the instance serves and enforces
 -- normally but still owes the scheduler a fresh push. Cleared by POST /confs.
-local NEEDS_CONFIG_PATH = "/var/tmp/bunkerweb_needs_config"
+local NEEDS_CONFIG_PATH = "/var/tmp/bunkerweb/needs_config"
 -- The file init_by_lua loads the internalstore from (init-lua.conf:114). Named here because the
 -- control plane has to be able to fall back to it; see control_plane_variables_from_disk() below.
 local VARIABLES_PATH = "/etc/nginx/variables.env"
@@ -367,7 +367,7 @@ local function test_nginx_conf(seconds)
 end
 
 local function read_reload_marker()
-	local file = open("/var/tmp/bunkerweb_reloading", "r")
+	local file = open("/var/tmp/bunkerweb/reloading", "r")
 	if not file then
 		return nil
 	end
@@ -378,7 +378,7 @@ end
 
 local function clear_reload_marker(token)
 	if read_reload_marker() == token then
-		remove("/var/tmp/bunkerweb_reloading")
+		remove("/var/tmp/bunkerweb/reloading")
 	end
 end
 
@@ -761,7 +761,7 @@ api.global.GET["^/health$"] = function(self)
 	end
 
 	-- Check if reload indicator file exists
-	local f = open("/var/tmp/bunkerweb_reloading", "r")
+	local f = open("/var/tmp/bunkerweb/reloading", "r")
 	if f then
 		f:close()
 		return self:response(HTTP_OK, "success", "reloading")
@@ -865,7 +865,7 @@ local function reload_locked(test_arg, started, answer_budget)
 
 	-- Init captures this token before the new workers fork; old workers cannot confirm it.
 	local token = new_swap_token()
-	local file, ferr = open("/var/tmp/bunkerweb_reloading", "w")
+	local file, ferr = open("/var/tmp/bunkerweb/reloading", "w")
 	if not file then
 		return HTTP_INTERNAL_SERVER_ERROR, "error", "reload failed: can't create reload marker: " .. tostring(ferr)
 	end
@@ -1375,7 +1375,7 @@ api.global.POST["^/confs$"] = function(self)
 	-- something else, and clearing on those would stop the scheduler re-pushing the configuration
 	-- this instance is actually missing.
 	if self.ctx.bw.uri == "/confs" then
-		-- Check the result: nginx can only unlink this if it owns it, and /var/tmp is sticky. A
+		-- Check the result: a marker this user cannot unlink stays for good. A
 		-- silent failure here means the instance keeps asking for a configuration it already has,
 		-- and the scheduler keeps pushing the whole fleet, forever.
 		local ok, err = remove(NEEDS_CONFIG_PATH)
