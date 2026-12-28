@@ -612,3 +612,5 @@ With an empty instance list no instance is reached: the first two rows answer `5
 - Write operations persist to the shared database; instances consume changes via scheduler sync or after a reload.
 - `API_ROOT_PATH` must match the reverse-proxy path so `/docs` and links work correctly.
 - Startup exits if no authentication path exists (no Biscuit keys, no admin user, and no `API_TOKEN`); errors are logged to `/var/tmp/bunkerweb/api.error`.
+
+A NUL byte is answered `400`, and a value longer or larger than the database can hold is answered `422`.

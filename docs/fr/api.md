@@ -615,3 +615,5 @@ Avec une liste d'instances vide, aucune instance n'est atteinte : les deux premi
 - Les écritures sont persistées en base partagée ; les instances consomment les changements via sync scheduler ou après un reload.
 - `API_ROOT_PATH` doit correspondre au chemin reverse proxy pour que `/docs` et les liens fonctionnent.
 - Le démarrage échoue s’il n’existe aucun chemin d’auth (pas de clés Biscuit, pas d’admin, pas de `API_TOKEN`) ; les erreurs sont loggées dans `/var/tmp/bunkerweb/api.error`.
+
+Un octet NUL reçoit une réponse `400`, et une valeur plus longue ou plus grande que ce que la base de données peut contenir reçoit une réponse `422`.

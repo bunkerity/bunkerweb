@@ -738,8 +738,8 @@ Worker sind die Knoten, die den eingehenden Verkehr verarbeiten.
         environment:
           API_WHITELIST_IP: "127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16"
           # API_LISTEN_HTTPS: "yes" # Empfohlen, muss zur Manager-Einstellung passen
-          # Derselbe Wert wie auf dem Manager
-          API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Ihr eigenes Geheimnis, niemals ein gemeinsamer Wert: vor dem Start des Stacks export BW_API_TOKEN="$(openssl rand -hex 32)" ausführen
+          # Das Geheimnis des Managers: BW_API_TOKEN hier mit genau diesem Wert exportieren, kein neues erzeugen
+          API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}"
         restart: "unless-stopped"
     ```
 
@@ -1222,7 +1222,7 @@ Um systemd-resolved als Ihren DNS-Resolver in BunkerWeb zu aktivieren, setzen Si
 
 Um benutzerdefinierte Konfigurationen zu BunkerWeb hinzuzufügen und anzupassen, können Sie die NGINX-Grundlage nutzen. Benutzerdefinierte NGINX-Konfigurationen können in verschiedenen NGINX-Kontexten hinzugefügt werden, einschließlich Konfigurationen für die ModSecurity Web Application Firewall (WAF), die eine Kernkomponente von BunkerWeb ist. Weitere Details zu ModSecurity-Konfigurationen finden Sie [hier](features.md#custom-configurations).
 
-`CUSTOM_CONFIGS_DRIFT` legt fest, was passiert, wenn sich eine projizierte `.conf`-Datei außerhalb von BunkerWeb ändert. Die Standardrichtlinie `overwrite` protokolliert die Abweichung und stellt den datenbankgestützten Inhalt wieder her; wählen Sie `refuse`, um die ausstehende Änderung bestehen zu lassen, bis sie behoben ist. Wenn der Job, der die Konfiguration an die Instanzen sendet (`push-configs`), eine im Ordner hinzugefügte oder bearbeitete Datei überschreibt oder löscht, bewahrt er sie zuvor unter `/var/lib/bunkerweb/replaced-configs/<time>/` auf (die letzten fünf Läufe bleiben erhalten). Eine Änderung wird nicht erkannt und nicht aufbewahrt, wenn der Scheduler dieselbe Datei gerade nicht schreiben konnte.
+`CUSTOM_CONFIGS_DRIFT` legt fest, was passiert, wenn sich eine projizierte `.conf`-Datei außerhalb von BunkerWeb ändert. Die Standardrichtlinie `overwrite` protokolliert die Abweichung und stellt den datenbankgestützten Inhalt wieder her; wählen Sie `refuse`, um die ausstehende Änderung bestehen zu lassen, bis sie behoben ist. Wenn der Job, der die Konfiguration an die Instanzen sendet (`push-configs`), eine im Ordner hinzugefügte oder bearbeitete Datei überschreibt oder löscht, bewahrt er sie zuvor unter `/var/lib/bunkerweb/replaced-configs/<time>/` auf (die letzten fünf Läufe bleiben erhalten). Eine Änderung wird nicht erkannt und nicht aufbewahrt, wenn der Scheduler dieselbe Datei gerade nicht schreiben konnte. Darf der Job eine Datei dort nicht schreiben, löschen oder lesen (Zugriff verweigert, schreibgeschütztes Dateisystem), lässt er sie unverändert, sendet den Rest und nennt die Datei, ihren Eigentümer und den Reparaturbefehl im Protokoll und beim Job. Die Änderung bleibt bis zur Reparatur ausstehend. Unter Docker, Swarm und Kubernetes erhalten die Instanzen für diese Datei den in der Datenbank gespeicherten Inhalt. Eine gelöschte Konfiguration, deren Datei nicht entfernt werden kann, wird weiterhin gesendet, bis der Ordner repariert ist. Beim All-in-one-Image und unter Linux stoppt eine nicht lesbare Datei oder ein Ordner, in den sein Eigentümer nicht schreiben darf, die Übertragung weiterhin.
 
 | Richtlinie | Wirkung |
 | --- | --- |
@@ -1632,7 +1632,7 @@ Sie können das globale Laden von CRS-Regeln aktivieren, indem Sie `USE_MODSECUR
 
 Wird das CRS pro Service geladen (Standardeinstellung), hält NGINX für jeden Service eine eigene Kopie der Regeln: Rechnen Sie mit den Standardregeln mit etwa 30 MiB pro Service. Ein Reload benötigt vorübergehend mehr, weil die alte und die neue Konfiguration gleichzeitig im Speicher liegen: Planen Sie mindestens das Dreifache dieser Summe ein, zusätzlich zum Rest von BunkerWeb.
 
-Gemessen an einer BunkerWeb-Instanz mit 8 Workern: 10 Services belegten etwa 450 MiB, und ein Reload erreichte in der Spitze knapp 1 GiB; 25 Services belegten etwa 970 MiB und erreichten knapp 2,5 GiB. Ohne Neustart steigt die Spitze beim Reload immer weiter: bei 10 Services auf etwa 1200 MiB beim zwanzigsten Reload und 1900 MiB beim sechzigsten.
+Gemessen an einer BunkerWeb-Instanz mit 8 Workern: 10 Services belegten etwa 450 MiB, und ein Reload erreichte in der Spitze knapp 1 GiB; 25 Services belegten etwa 970 MiB und erreichten knapp 2,5 GiB. Ohne Neustart steigt der Speicherbedarf weiterhin langsam mit jedem Reload: bei 3 Services und 2 Workern von etwa 120 MiB nach dem Start auf 190 MiB nach 300 Reloads.
 
 Reicht das nicht, laden Sie das CRS global. Eine BunkerWeb-Instanz mit 8 Workern belegte dann etwa 190 MiB bei 10 Services und 250 MiB bei 50, und ein Reload blieb unter 800 MiB.
 

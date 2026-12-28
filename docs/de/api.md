@@ -621,3 +621,5 @@ Bei leerer Instanzliste wird keine Instanz erreicht: Die ersten beiden Zeilen an
 - Schreiboperationen landen in der gemeinsamen Datenbank; Instanzen übernehmen Änderungen per Scheduler-Sync oder nach einem Reload.
 - `API_ROOT_PATH` muss dem Reverse-Proxy-Pfad entsprechen, damit `/docs` und Links funktionieren.
 - Start schlägt fehl, wenn kein Auth-Pfad existiert (keine Biscuit-Schlüssel, kein Admin-User und kein `API_TOKEN`); Fehler werden in `/var/tmp/bunkerweb/api.error` geloggt.
+
+Ein NUL-Byte wird mit `400` beantwortet, und ein Wert, der länger oder größer ist, als die Datenbank speichern kann, mit `422`.

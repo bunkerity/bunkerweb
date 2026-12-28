@@ -208,6 +208,8 @@ Dies ist unabhängig vom `mtls`-Plugin, das *Clients authentifiziert, die sich m
           REVERSE_PROXY_READ_TIMEOUT: "300s"
           REVERSE_PROXY_SEND_TIMEOUT: "300s"
           ```
+        - Ein Reload schließt die Sitzungen, die nach `WORKER_SHUTDOWN_TIMEOUT` (Standard `30s`) noch offen sind. Reloads erfolgen auch, wenn ein geplanter Job etwas ändert, etwa ein erneuertes Zertifikat oder eine aktualisierte Liste. Müssen lange Sitzungen sie überstehen, erhöhen Sie den Wert (zum Beispiel auf `4h`): Jeder alte Worker behält dann seinen Speicher, bis seine letzte Verbindung endet oder die Frist abläuft, und häufige Reloads stapeln mehrere davon.
+        - NGINX protokolliert die Zeitüberschreitung einer Upgrade-Verbindung nur auf Stufe `info`: Ergänzen Sie `ERROR_LOG_1=/var/log/bunkerweb/error-info.log` mit `LOG_LEVEL_1=info`, um sie zu sehen. Ein durch `WORKER_SHUTDOWN_TIMEOUT` verursachtes Schließen wird nur auf Stufe `debug` protokolliert, vergleichen Sie daher den Zeitpunkt des Abbruchs mit den Reload-Zeilen.
 
 === "Header-Verwaltung"
 

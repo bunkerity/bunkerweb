@@ -7,7 +7,7 @@
 
 !!! info "Quelles bases 1.6 peuvent être mises à niveau"
 
-    Une base écrite par la 1.6.16, l'une de ses versions candidates (1.6.16~rc1 à 1.6.16~rc4), la 1.6.17~rc1, la 1.6.17~rc2, la 1.6.17 ou les versions 1.6.18~rc1 à 1.6.18~rc3 passe en 1.7 comme n'importe quelle base 1.6 : la chaîne de migration contient chacune de ces révisions, et les migrations s'exécutent au premier démarrage. La 1.6.17 est la dernière version stable depuis laquelle mettre à niveau ; la 1.6.18~rc3 est la dernière préversion prise en charge.
+    Une base écrite par la 1.6.16, l'une de ses versions candidates (1.6.16~rc1 à 1.6.16~rc4), la 1.6.17~rc1, la 1.6.17~rc2, la 1.6.17, les versions 1.6.18~rc1 à 1.6.18~rc5, la 1.6.18, la 1.6.19~rc1, la 1.6.19~rc2, la 1.6.19 ou la 1.6.20 passe en 1.7 comme n'importe quelle base 1.6 : la chaîne de migration contient chacune de ces révisions, et les migrations s'exécutent au premier démarrage. La 1.6.20 est la dernière version depuis laquelle mettre à niveau.
 
 ### Changements majeurs {#breaking-changes}
 
@@ -226,7 +226,6 @@ Si l'une des deux est absente ou inactive, consultez [Les jobs ne s'exécutent j
     | 1.6.19 ou 1.6.20            | le Scheduler                 | Un fichier qui contient une clé privée est refusé. |
     | 1.6.14 à 1.6.18             | le Scheduler                 | Idem, plus les nouvelles valeurs par défaut.       |
     | 1.6.13 ou antérieure        | chaque instance BunkerWeb    | Idem, plus les nouvelles valeurs par défaut.       |
-    | Une image alpha 1.7         | chaque instance BunkerWeb    | Idem, plus les nouvelles valeurs par défaut.       |
 
     Avant la mise à niveau, montez les fichiers dans le Worker, ou passez leur contenu avec `MTLS_CA_CERTIFICATE_DATA` et `MTLS_CRL_DATA`. Quand un chemin et des données sont définis, `MTLS_CA_CERTIFICATE_PRIORITY` et `MTLS_CRL_PRIORITY` tranchent (`file` par défaut). Avec l'image all-in-one et les paquets Linux, vérifiez que l'utilisateur `nginx` peut lire les fichiers.
 
@@ -322,6 +321,15 @@ Ces changements ne bloquent pas la mise à niveau et n'exigent aucune action pou
       ```
     - **Un processus worker heavy dédié** : `WORKER_QUEUES` vaut désormais `default` par défaut ; les jobs longs s'exécutent dans un second processus contrôlé par les nouveaux paramètres `WORKER_HEAVY_*`. Une surcharge explicite `WORKER_QUEUES=default,heavy` conserve l'ancienne disposition à processus unique — changez-la en `default` pour obtenir l'isolation, ou définissez `WORKER_HEAVY_QUEUES=` pour conserver délibérément un seul processus. Redémarrez le conteneur worker, le conteneur All-In-One, ou les deux unités Linux `bunkerweb-worker` et `bunkerweb-worker-heavy` après avoir modifié ces paramètres.
     - **`EXTERNAL_PLUGIN_URLS` supprime désormais ce qu'il a installé** : les plugins téléchargés depuis ce paramètre portent une nouvelle méthode `download`, et retirer une URL désinstalle les plugins qu'elle fournissait, avec leurs paramètres enregistrés, dès que toutes les URL restantes se téléchargent. Les plugins ajoutés à la main ou téléversés dans l'interface web ne sont jamais supprimés. Les plugins installés avant la mise à niveau sont réétiquetés la première fois que leur URL est traitée ; un plugin dont vous aviez retiré l'URL avant la mise à niveau n'est pas supprimé automatiquement.
+    - **Les modèles conservent vos valeurs ModSecurity** : les modèles `low`, `medium` et `high` ne remplacent plus un seuil CRS ni un niveau de paranoïa que vous avez défini. Une valeur d'une configuration `modsec` qu'un modèle masquait jusqu'ici prend effet : vérifiez-la. Un modèle créé à partir d'une copie de `low`, `medium` ou `high` garde la règle qu'il a copiée et continue d'écraser vos valeurs. Si vous copiez les nouvelles règles d'un modèle dans une autre configuration, changez leurs identifiants de règle. Les règles `900110` et `900001` des modèles disparaissent, et les nouveaux identifiants vont de `9803000` à `9803003` (`medium` n'a plus de règle) : mettez à jour tout `SecRuleRemoveById` qui nomme les anciens.
+    - **Modèles avec `MULTISITE=no`** : les configurations personnalisées de `USE_TEMPLATE` s'appliquent désormais. `low` relève les seuils d'anomalie CRS à 6 et 5, `high` relève le niveau de paranoïa de détection à 2 et `api` ajoute ses exclusions CRS.
+    - **Un modèle défini sur un service** : un service avec son propre `USE_TEMPLATE` utilise désormais les valeurs du modèle dans NGINX aussi, lorsqu'un paramètre global diffère (par exemple `MAX_CLIENT_SIZE` ou `ALLOWED_METHODS`). Son `variables.env` contient déjà ces valeurs avant la mise à niveau. Pour garder la valeur globale, définissez-la sur le service. Avec un `USE_TEMPLATE` global, une valeur que vous définissez globalement l'emporte désormais sur le modèle pour tout service sans modèle propre, où que vous la définissiez : vérifiez ces valeurs avant la mise à niveau.
+    - **Fichiers de modèle inutilisés** : la 1.6 peut enregistrer comme configurations personnalisées `manual` les fichiers d'un modèle qu'un service n'utilise plus, et la 1.7 importe encore à la mise à niveau un tel fichier resté dans `/etc/bunkerweb/configs`. Supprimez à la main ces fichiers et ces configurations.
+    - **`SECURITY_MODE=detect` et authentification basique** : le mode détection ne lève plus l'authentification basique. Une requête sans identifiants valides reçoit toujours un 401.
+    - **`SEND_FILES_MIN_TIMEOUT` n'est plus lu** : supprimez-le. Le worker envoie les fichiers avec des délais de lecture fixes : 60 secondes pour la configuration, les configurations personnalisées et les plugins, et pour le cache 3 secondes par service, au moins 30 secondes (60 pour un envoi complet) et au plus 120.
+    - **`IGNORE_REGEX_CHECK` sur le scheduler fonctionne désormais** : les valeurs que la regex d'un paramètre refusait jusqu'ici sont acceptées. Une mauvaise valeur peut alors faire échouer le test de configuration, et la dernière configuration fonctionnelle reste en place.
+    - **CrowdSec** : en mode stream, un bannissement est désormais levé dès que toutes les décisions de son IP ou de sa plage sont supprimées. Les services qui utilisent des filtres de scénarios différents (`CROWDSEC_SCENARIOS_CONTAINING`, `CROWDSEC_SCENARIOS_NOT_CONTAINING`) devraient avoir chacun leur `CROWDSEC_API_KEY` : avec une clé partagée, chaque synchronisation télécharge toutes les décisions.
+    - **Kubernetes avec `NAMESPACES`** : le contrôleur ne liste et ne surveille plus que ces namespaces. Un namespace de la liste que son compte de service ne peut pas lire met le contrôleur en mauvaise santé. Rien n'est lu en dehors de `NAMESPACES`. Si un certificat de Gateway, ou le Service BunkerWeb (dans `BUNKERWEB_NAMESPACE`), se trouve dans un namespace non listé, le certificat n'est plus servi (son listener affiche `RefNotPermitted`) et aucune adresse n'est publiée. Avant la mise à niveau, ajoutez ces namespaces à `NAMESPACES` et donnez-y son Role au compte de service.
 
 !!! info "Un service réservé `default-server` apparaît en multisite"
 
@@ -361,6 +369,10 @@ indique celle qui s'applique à votre installation plutôt que de vous laisser d
 rejoue une sauvegarde effectuée *avant* la mise à niveau sur une base de données vidée, de sorte
 que tout ce qui a été écrit depuis la mise à niveau est perdu. Voir [Rollback](#rollback)
 ci-dessous pour la procédure manuelle par moteur de base de données.
+
+Avant de migrer, une rétrogradation sur place affiche le nom de sa sauvegarde de sécurité et la commande `bwcli plugin backup restore` correspondante. Si la commande s'arrête avant d'annoncer un résultat, lancez cette restauration avant de démarrer quoi que ce soit.
+
+Lorsqu'une restauration MariaDB ou MySQL échoue, la commande indique si la base de données a été remise en l'état. Si ce n'est pas le cas, lancez la commande `bwcli plugin backup restore` affichée avant de démarrer BunkerWeb.
 
 **La rétrogradation sur place** n'est proposée que pour les couples version/moteur mesurés comme
 sans perte, et uniquement sur **SQLite et PostgreSQL**. Sur MariaDB et MySQL, la migration 1.7 ne

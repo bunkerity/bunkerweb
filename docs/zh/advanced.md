@@ -738,8 +738,8 @@ Worker 负责处理进入的流量。
         environment:
           API_WHITELIST_IP: "127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16"
           # API_LISTEN_HTTPS: "yes" # 推荐开启（需与 Manager 一致）
-          # 与 Manager 使用相同的值
-          API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
+          # Manager 的密钥：在此处用完全相同的值导出 BW_API_TOKEN，不要生成新的
+          API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}"
         restart: "unless-stopped"
     ```
 
@@ -1222,7 +1222,7 @@ systemctl status systemd-resolved
 
 要自定义并向 BunkerWeb 添加自定义配置，您可以利用其 NGINX 基础。自定义 NGINX 配置可以添加到不同的 NGINX 上下文中，包括 ModSecurity Web 应用程序防火墙 (WAF) 的配置，这是 BunkerWeb 的核心组件。有关 ModSecurity 配置的更多详细信息，请参见[此处](features.md#custom-configurations)。
 
-`CUSTOM_CONFIGS_DRIFT` 控制投影的 `.conf` 文件在 BunkerWeb 外部发生变化时的处理方式。默认策略 `overwrite` 会记录漂移并恢复数据库中的内容；选择 `refuse` 可在问题解决前保留待处理的更改。当向实例发送配置的任务（`push-configs`）要覆盖或删除在该文件夹中新增或编辑过的文件时，会先将其保存到 `/var/lib/bunkerweb/replaced-configs/<time>/`（保留最近五次运行的副本）。如果调度器刚刚未能写入同一个文件，则无法识别该编辑，也不会保存副本。
+`CUSTOM_CONFIGS_DRIFT` 控制投影的 `.conf` 文件在 BunkerWeb 外部发生变化时的处理方式。默认策略 `overwrite` 会记录漂移并恢复数据库中的内容；选择 `refuse` 可在问题解决前保留待处理的更改。当向实例发送配置的任务（`push-configs`）要覆盖或删除在该文件夹中新增或编辑过的文件时，会先将其保存到 `/var/lib/bunkerweb/replaced-configs/<time>/`（保留最近五次运行的副本）。如果调度器刚刚未能写入同一个文件，则无法识别该编辑，也不会保存副本。如果该任务无权写入、删除或读取其中的某个文件（权限被拒绝、只读文件系统），它会保留该文件不变，发送其余配置，并在日志和任务记录中指明该文件、其所有者以及修复命令。在修复之前，该更改保持待处理状态。在 Docker、Swarm 和 Kubernetes 上，实例会收到数据库中保存的该文件内容。已删除但其文件无法移除的配置仍会继续发送，直到该文件夹修复为止。在 all-in-one 镜像和 Linux 上，无法读取的文件或其所有者无权写入的文件夹仍会阻止推送。
 
 | 策略 | 效果 |
 | --- | --- |
@@ -1630,7 +1630,7 @@ SecRule REQUEST_HEADERS:Host "@rx ^app1\.example\.com$" "nolog"
 
 按服务加载 CRS 时（默认设置），NGINX 会为每个服务各保留一份规则：使用默认规则时，每个服务约需 30 MiB。重新加载期间需要的内存会暂时增加，因为新旧配置同时驻留在内存中：除 BunkerWeb 其他部分外，请至少预留该总量的三倍。
 
-以下数据在一个有 8 个 worker 的 BunkerWeb 实例上测得：10 个服务约占用 450 MiB，重新加载峰值接近 1 GiB；25 个服务约占用 970 MiB，峰值接近 2.5 GiB。如果不重启，重新加载峰值会持续上升：10 个服务时，第 20 次重新加载约为 1200 MiB，第 60 次约为 1900 MiB。
+以下数据在一个有 8 个 worker 的 BunkerWeb 实例上测得：10 个服务约占用 450 MiB，重新加载峰值接近 1 GiB；25 个服务约占用 970 MiB，峰值接近 2.5 GiB。如果不重启，内存仍会随每次重新加载缓慢上升：3 个服务、2 个 worker 时，从启动后的约 120 MiB 上升到 300 次重新加载后的约 190 MiB。
 
 如果内存不够，请全局加载 CRS。此时一个有 8 个 worker 的 BunkerWeb 实例在 10 个服务时约占用 190 MiB，50 个服务时约 250 MiB，重新加载时低于 800 MiB。
 

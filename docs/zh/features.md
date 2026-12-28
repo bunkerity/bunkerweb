@@ -158,7 +158,7 @@ BunkerWeb 中的某些设置支持同一功能的多个配置。要定义多组�
     | `WORKER_PROCESSES`        | `auto` | global | 否   | **工作进程数：** 工作进程的数量。设置为 `auto` 以使用可用核心数。                                     |
     | `WORKER_CONNECTIONS`      | `1024` | global | 否   | **工作连接数：** 每个工作进程的最大连接数。                                                           |
     | `WORKER_RLIMIT_NOFILE`    | `2048` | global | 否   | **文件描述符限制：** 每个工作进程的最大打开文件数。                                                   |
-    | `WORKER_SHUTDOWN_TIMEOUT` | `30s`  | global | 否   | **工作进程关闭超时：** 工作进程优雅关闭的超时时间。在重新加载期间，旧工作进程在此超时后将被强制终止。 |
+    | `WORKER_SHUTDOWN_TIMEOUT` | `30s`  | global | 否   | **工作进程关闭超时：** 重新加载后，旧的工作进程有 `WORKER_SHUTDOWN_TIMEOUT` 的时间完成工作；届时仍打开的连接会被关闭，包括 WebSocket 会话。 |
 
 === "内存设置"
 
@@ -2510,7 +2510,7 @@ CrowdSec 是一种现代的开源安全引擎，它基于行为分析和社区�
 
 - **到本地 API 的 TLS：** `CROWDSEC_API_SSL_VERIFY` 会依据 BunkerWeb 信任的 CA 验证 `https` 的 `CROWDSEC_API` 的证书。默认留空，此时遵循 `CROWDSEC_APPSEC_SSL_VERIFY`（默认 `no`）。管理请求（`CROWDSEC_MANAGEMENT_LOGIN`）始终验证该证书，除非此项设为 `no`。设置为 `yes` 或 `no` 则仅对本地 API 生效；`no` 适用于使用自签名证书的本地 API。
 - **客户端证书：** 设置 `CROWDSEC_API_TLS_AUTH=yes` 后，bouncer 向本地 API 出示客户端证书而不是 API 密钥。以 scheduler 可读的文件（`CROWDSEC_API_TLS_CERT`、`CROWDSEC_API_TLS_KEY`）或 base64/PEM 数据（`CROWDSEC_API_TLS_CERT_DATA`、`CROWDSEC_API_TLS_KEY_DATA`）提供证书及未加密的密钥；`CROWDSEC_API_TLS_CERT_PRIORITY` 选择使用哪一组。scheduler 会检查两者是否匹配，并为各实例缓存。若证书对缺失或无效，会记录错误，该服务对本地 API 的请求会像本地 API 不可达时一样失败，而 AppSec 仍会继续检查：绝不会回退到 API 密钥。修改任一 CrowdSec 设置会重新生成缓存副本。AppSec 组件仍使用 API 密钥。
-- **场景过滤：** `CROWDSEC_SCENARIOS_CONTAINING` 和 `CROWDSEC_SCENARIOS_NOT_CONTAINING` 将 bouncer 拉取（stream 模式）或查询（live 模式）的决策限制为场景包含或不包含任一逗号分隔子串的决策。两者默认为空：执行所有决策。
+- **场景过滤：** `CROWDSEC_SCENARIOS_CONTAINING` 和 `CROWDSEC_SCENARIOS_NOT_CONTAINING` 将 bouncer 拉取（stream 模式）或查询（live 模式）的决策限制为场景包含或不包含任一逗号分隔子串的决策。两者默认为空：执行所有决策。Local API 按密钥和地址只保留一个 stream 位置：共用密钥但过滤器不同的服务在每次同步时都会下载全部决策。请为每组过滤器分配独立的 `CROWDSEC_API_KEY`，以保持增量同步。
 
 #### 按服务的端点
 
@@ -5026,7 +5026,7 @@ ModSecurity 插件将功能强大的 [ModSecurity](https://modsecurity.org) Web 
 | `MODSECURITY_SEC_AUDIT_LOG`           | `/var/log/bunkerweb/modsec_audit.log` | multisite | 否   | **审计日志路径：** ModSecurity 写入审计条目的文件路径。必须是常规文件：Serial 审计写入器会锁定该文件，管道或流无法支持锁定。必须位于 `/var/log/bunkerweb/` 下并以 `.log` 结尾。                |
 | `MODSECURITY_REQ_BODY_NO_FILES_LIMIT` | `131072`                              | multisite | 否   | **请求体限制（无文件）：** 不含文件上传的请求体的最大大小。接受纯字节或人类可读的后缀（`k`、`m`、`g`），例如 `131072`、`256k`、`1m`、`2g`。 |
 | `MODSECURITY_SEC_REQUEST_BODY_LIMIT` | | multisite | no | **请求体上限：** ModSecurity 检查的请求体最大大小，支持 `k`/`m`/`g` 后缀。超出时按 `MODSECURITY_SEC_REQUEST_BODY_LIMIT_ACTION` 处理。空值从 `MAX_CLIENT_SIZE` 推导；NGINX 先执行 `MAX_CLIENT_SIZE` 限制，因此设得比它更大无效。 |
-| `MODSECURITY_SEC_REQUEST_BODY_LIMIT_ACTION` | `Reject` | multisite | no | **超限动作：** `Reject` 返回 `413`；`ProcessPartial` 仅检查上限内的部分，其余转发给后端。适合大型上传，但会降低 JSON、表单等非文件内容的 WAF 检查覆盖范围。 |
+| `MODSECURITY_SEC_REQUEST_BODY_LIMIT_ACTION` | `Reject` | multisite | no | **超限动作：** `Reject` 返回 `403`（超过 `MAX_CLIENT_SIZE` 的请求会先从 NGINX 收到 `413`）；`ProcessPartial` 仅检查上限内的部分，其余转发给后端。适合大型上传，但会降低 JSON、表单等非文件内容的 WAF 检查覆盖范围。 |
 | `USE_MODSECURITY_CRS_PLUGINS`         | `yes`                                 | multisite | 否   | **启用 CRS 插件：** 为核心规则集启用其他插件规则集。                                                                                        |
 | `MODSECURITY_CRS_PLUGINS`             |                                       | multisite | 否   | **CRS 插件列表：** 要下载和安装的插件的空格分隔列表（`plugin-name[/tag]` 或 URL）。                                                         |
 | `USE_MODSECURITY_GLOBAL_CRS`          | `no`                                  | global    | 否   | **全局 CRS：** 启用后，在 HTTP 级别而不是每个服务器上全局应用 CRS 规则。                                                                    |
@@ -6381,6 +6381,8 @@ STREAM 支持 :warning:
           REVERSE_PROXY_READ_TIMEOUT: "300s"
           REVERSE_PROXY_SEND_TIMEOUT: "300s"
           ```
+        - 重新加载会关闭超过 `WORKER_SHUTDOWN_TIMEOUT`（默认 `30s`）仍打开的会话。当计划任务更改了某些内容（例如续期的证书或更新的列表）时也会重新加载。如果长会话必须保留，请调大该值（例如 `4h`）：此时每个旧 worker 会一直占用内存，直到最后一个连接结束或超时到期，频繁的重新加载会累积多个旧 worker。
+        - NGINX 仅在 `info` 级别记录升级连接的超时：添加 `ERROR_LOG_1=/var/log/bunkerweb/error-info.log` 和 `LOG_LEVEL_1=info` 即可看到。由 `WORKER_SHUTDOWN_TIMEOUT` 导致的关闭仅在 `debug` 级别记录，因此请将中断时间与重新加载日志行对照。
 
 === "标头管理"
 

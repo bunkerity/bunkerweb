@@ -740,8 +740,8 @@ Workers are the nodes that process incoming traffic.
         environment:
           API_WHITELIST_IP: "127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16"
           # API_LISTEN_HTTPS: "yes" # Recommended to enable HTTPS for internal API (must match the Manager setting)
-          # Same value as on the Manager
-          API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
+          # The Manager's own secret: export BW_API_TOKEN with that exact value here, do not generate a new one
+          API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}"
         restart: "unless-stopped"
     ```
 
@@ -1224,7 +1224,7 @@ To enable systemd-resolved as your DNS resolver in BunkerWeb, set the `DNS_RESOL
 
 To customize and add custom configurations to BunkerWeb, you can take advantage of its NGINX foundation. Custom NGINX configurations can be added in different NGINX contexts, including configurations for the ModSecurity Web Application Firewall (WAF), which is a core component of BunkerWeb. More details about ModSecurity configurations can be found [here](features.md#custom-configurations).
 
-`CUSTOM_CONFIGS_DRIFT` controls what happens when a projected `.conf` file changes outside BunkerWeb. The default `overwrite` policy records the drift and restores the database-backed content; choose `refuse` to leave the pending change in place until it is resolved. When the job that sends the configuration to the instances (`push-configs`) overwrites or deletes a file that was added or edited in the folder, it first keeps that file under `/var/lib/bunkerweb/replaced-configs/<time>/` (the last five runs are kept). An edit is not recognised, and not kept, when the scheduler had just failed to write that same file.
+`CUSTOM_CONFIGS_DRIFT` controls what happens when a projected `.conf` file changes outside BunkerWeb. The default `overwrite` policy records the drift and restores the database-backed content; choose `refuse` to leave the pending change in place until it is resolved. When the job that sends the configuration to the instances (`push-configs`) overwrites or deletes a file that was added or edited in the folder, it first keeps that file under `/var/lib/bunkerweb/replaced-configs/<time>/` (the last five runs are kept). An edit is not recognised, and not kept, when the scheduler had just failed to write that same file. When the job may not write, delete or read a file there (permission denied, read-only file system), it leaves that file as it is, sends the rest, and names the file, its owner and the repair command in the log and on the job. The change stays pending until the file is repaired. On Docker, Swarm and Kubernetes, the instances receive the content stored in the database for that file. A deleted configuration whose file cannot be removed is still sent until the folder is repaired. On all-in-one and Linux, an unreadable file, or a folder its owner may not write, still stops the push.
 
 | Policy | Effect |
 | --- | --- |
@@ -1633,7 +1633,7 @@ You can enable the global CRS loading by setting `USE_MODSECURITY_GLOBAL_CRS` to
 
 With the CRS loaded per service, which is the default, NGINX holds one copy of the rules for each service: plan for about 30 MiB per service with the default rules. A reload needs more for a while, because the old and the new configuration are in memory together: allow at least three times that total, on top of the rest of BunkerWeb.
 
-Measured on a BunkerWeb instance with 8 workers: 10 services used about 450 MiB and a reload peaked near 1 GiB; 25 services used about 970 MiB and peaked near 2.5 GiB. Without a restart the reload peak keeps rising: with 10 services, about 1200 MiB at the 20th reload and 1900 MiB at the 60th.
+Measured on a BunkerWeb instance with 8 workers: 10 services used about 450 MiB and a reload peaked near 1 GiB; 25 services used about 970 MiB and peaked near 2.5 GiB. Without a restart, memory still rises slowly with each reload: with 3 services and 2 workers, from about 120 MiB after the start to 190 MiB after 300 reloads.
 
 When that does not fit, load the CRS globally. A BunkerWeb instance with 8 workers then used about 190 MiB for 10 services and 250 MiB for 50, and a reload stayed under 800 MiB.
 

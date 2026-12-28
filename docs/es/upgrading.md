@@ -7,7 +7,7 @@
 
 !!! info "Qué bases de datos 1.6 pueden actualizarse"
 
-    Una base de datos escrita por 1.6.16, cualquiera de sus candidatas a versión (1.6.16~rc1 a 1.6.16~rc4), 1.6.17~rc1, 1.6.17~rc2, 1.6.17 o 1.6.18~rc1 a 1.6.18~rc3 se actualiza a 1.7 como cualquier otra base 1.6: la cadena de migraciones contiene cada una de esas revisiones, y las migraciones se ejecutan en el primer arranque. 1.6.17 es la última versión estable desde la que se puede actualizar; 1.6.18~rc3 es la última versión preliminar compatible.
+    Una base de datos escrita por 1.6.16, cualquiera de sus candidatas a versión (1.6.16~rc1 a 1.6.16~rc4), 1.6.17~rc1, 1.6.17~rc2, 1.6.17, 1.6.18~rc1 a 1.6.18~rc5, 1.6.18, 1.6.19~rc1, 1.6.19~rc2, 1.6.19 o 1.6.20 se actualiza a 1.7 como cualquier otra base 1.6: la cadena de migraciones contiene cada una de esas revisiones, y las migraciones se ejecutan en el primer arranque. 1.6.20 es la última versión desde la que se puede actualizar.
 
 ### Cambios importantes {#breaking-changes}
 
@@ -273,7 +273,6 @@
     | 1.6.19 o 1.6.20      | el Scheduler              | Se rechaza un archivo que contenga una clave privada. |
     | 1.6.14 a 1.6.18      | el Scheduler              | Lo mismo y los nuevos valores por defecto.            |
     | 1.6.13 o anterior    | cada instancia BunkerWeb  | Lo mismo y los nuevos valores por defecto.            |
-    | Una imagen alfa 1.7  | cada instancia BunkerWeb  | Lo mismo y los nuevos valores por defecto.            |
 
     Antes de actualizar, monta los archivos en el Worker o pasa su contenido con `MTLS_CA_CERTIFICATE_DATA` y `MTLS_CRL_DATA`. Si hay una ruta y datos, deciden `MTLS_CA_CERTIFICATE_PRIORITY` y `MTLS_CRL_PRIORITY` (`file` por defecto). Con la imagen all-in-one y los paquetes Linux, comprueba que el usuario `nginx` puede leer los archivos.
 
@@ -370,6 +369,15 @@ que verás con 1.7 en ejecución.
       ```
     - **Un proceso worker pesado dedicado**: `WORKER_QUEUES` ahora tiene por defecto `default`; los jobs largos se ejecutan en un segundo proceso controlado por los nuevos ajustes `WORKER_HEAVY_*`. Un override explícito `WORKER_QUEUES=default,heavy` mantiene el diseño de proceso único anterior — cámbielo a `default` para obtener aislamiento, o establezca `WORKER_HEAVY_QUEUES=` para conservar deliberadamente un solo proceso. Reinicie el contenedor worker, el contenedor All-In-One, o ambas unidades Linux `bunkerweb-worker` y `bunkerweb-worker-heavy` tras cambiar estos ajustes.
     - **`EXTERNAL_PLUGIN_URLS` ahora elimina lo que instaló**: los plugins descargados desde este ajuste llevan un nuevo método `download`, y quitar una URL desinstala los plugins que proporcionaba, junto con sus ajustes guardados, cuando todas las URL restantes se descargan. Los plugins añadidos a mano o subidos en la interfaz web nunca se eliminan. Los plugins instalados antes de la actualización se reetiquetan la primera vez que se procesa su URL; un plugin cuya URL quitó antes de actualizar no se elimina automáticamente.
+    - **Las plantillas conservan sus valores de ModSecurity**: las plantillas `low`, `medium` y `high` ya no sustituyen un umbral CRS ni un nivel de paranoia que usted haya definido. Un valor de una configuración `modsec` que una plantilla ocultaba hasta ahora pasa a aplicarse: revíselo. Una plantilla creada a partir de una copia de `low`, `medium` o `high` conserva la regla que copió y sigue sobrescribiendo. Si copia las reglas nuevas de una plantilla en otra configuración, cambie sus identificadores de regla. Las reglas `900110` y `900001` de las plantillas desaparecen, y los nuevos identificadores van de `9803000` a `9803003` (`medium` ya no tiene ninguna regla): actualice cualquier `SecRuleRemoveById` que nombre los antiguos.
+    - **Plantillas con `MULTISITE=no`**: las configuraciones personalizadas de `USE_TEMPLATE` ahora se aplican. `low` sube los umbrales de anomalía CRS a 6 y 5, `high` sube el nivel de paranoia de detección a 2 y `api` añade sus exclusiones CRS.
+    - **Una plantilla definida en un servicio**: un servicio con su propio `USE_TEMPLATE` usa ahora los valores de la plantilla también en NGINX, cuando un ajuste global es distinto (por ejemplo `MAX_CLIENT_SIZE` o `ALLOWED_METHODS`). Su `variables.env` ya contiene esos valores antes de actualizar. Para conservar el valor global, defínalo en el servicio. Con un `USE_TEMPLATE` global, un valor que defina globalmente prevalece ahora sobre la plantilla en todo servicio sin plantilla propia, lo defina donde lo defina: revise esos valores antes de actualizar.
+    - **Archivos de plantilla sin uso**: 1.6 puede guardar como configuraciones personalizadas `manual` los archivos de una plantilla que un servicio ya no usa, y 1.7 todavía importa al actualizar un archivo así que quede en `/etc/bunkerweb/configs`. Elimine a mano esos archivos y configuraciones.
+    - **`SECURITY_MODE=detect` y autenticación básica**: el modo de detección ya no anula la autenticación básica. Una petición sin credenciales válidas sigue recibiendo un 401.
+    - **`SEND_FILES_MIN_TIMEOUT` ya no se lee**: elimínela. El worker envía los archivos con tiempos de lectura fijos: 60 segundos para la configuración, las configuraciones personalizadas y los plugins, y para la caché 3 segundos por servicio, como mínimo 30 segundos (60 en un envío completo) y como máximo 120.
+    - **`IGNORE_REGEX_CHECK` en el scheduler ahora funciona**: se aceptan los valores que la expresión regular de un ajuste rechazaba hasta ahora. Un valor erróneo puede entonces hacer fallar la comprobación de la configuración, y se mantiene la última configuración válida.
+    - **CrowdSec**: en modo stream, un bloqueo se levanta ahora en cuanto se han eliminado todas las decisiones de su IP o rango. Los servicios con filtros de escenarios distintos (`CROWDSEC_SCENARIOS_CONTAINING`, `CROWDSEC_SCENARIOS_NOT_CONTAINING`) deberían usar cada uno su propia `CROWDSEC_API_KEY`: con una clave compartida, cada sincronización descarga todas las decisiones.
+    - **Kubernetes con `NAMESPACES`**: el controlador ahora solo lista y observa esos namespaces. Un namespace de la lista que su cuenta de servicio no pueda leer deja el controlador en estado no saludable. No se lee nada fuera de `NAMESPACES`. Si un certificado de Gateway, o el Service de BunkerWeb (en `BUNKERWEB_NAMESPACE`), está en un namespace no listado, el certificado deja de servirse (su listener muestra `RefNotPermitted`) y no se publica ninguna dirección. Antes de actualizar, añada esos namespaces a `NAMESPACES` y dé allí su Role a la cuenta de servicio.
 
 !!! info "Un servicio reservado `default-server` aparece en instalaciones multisitio"
 
@@ -430,6 +438,10 @@ cuál se aplica a tu instalación en lugar de dejarte adivinar.
 copia de seguridad tomada *antes* de la actualización sobre una base de datos vaciada, así que se
 pierde todo lo escrito desde la actualización. Consulta [Reversión](#rollback) más abajo para el
 procedimiento manual por motor de base de datos.
+
+Antes de migrar, una reversión en el sitio muestra el nombre de su copia de seguridad previa y el comando `bwcli plugin backup restore` correspondiente. Si el comando se detiene antes de informar un resultado, ejecute esa restauración antes de arrancar nada.
+
+Cuando falla una restauración en MariaDB o MySQL, el comando indica si la base de datos se ha repuesto. Si no, ejecute el comando `bwcli plugin backup restore` que muestra antes de arrancar BunkerWeb.
 
 **La reversión sin restauración** solo se ofrece para las combinaciones de versión/motor que se
 han medido como no destructivas, y solo en **SQLite y PostgreSQL**. En MariaDB y MySQL la

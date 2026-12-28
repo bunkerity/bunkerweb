@@ -636,3 +636,5 @@ Con la lista de instancias vacía no se alcanza ninguna: las dos primeras filas 
 - Las operaciones de escritura se persisten en la base de datos compartida; las instancias consumen cambios vía sincronización del scheduler o tras un reload.
 - `API_ROOT_PATH` debe coincidir con la ruta del reverse proxy para que `/docs` y enlaces funcionen.
 - El arranque falla si no existe un camino de autenticación (sin claves Biscuit, sin usuario admin y sin `API_TOKEN`); los errores se registran en `/var/tmp/bunkerweb/api.error`.
+
+Un byte NUL se responde con `400`, y un valor más largo o más grande de lo que la base de datos admite se responde con `422`.

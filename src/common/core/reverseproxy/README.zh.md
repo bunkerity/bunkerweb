@@ -208,6 +208,8 @@
           REVERSE_PROXY_READ_TIMEOUT: "300s"
           REVERSE_PROXY_SEND_TIMEOUT: "300s"
           ```
+        - 重新加载会关闭超过 `WORKER_SHUTDOWN_TIMEOUT`（默认 `30s`）仍打开的会话。当计划任务更改了某些内容（例如续期的证书或更新的列表）时也会重新加载。如果长会话必须保留，请调大该值（例如 `4h`）：此时每个旧 worker 会一直占用内存，直到最后一个连接结束或超时到期，频繁的重新加载会累积多个旧 worker。
+        - NGINX 仅在 `info` 级别记录升级连接的超时：添加 `ERROR_LOG_1=/var/log/bunkerweb/error-info.log` 和 `LOG_LEVEL_1=info` 即可看到。由 `WORKER_SHUTDOWN_TIMEOUT` 导致的关闭仅在 `debug` 级别记录，因此请将中断时间与重新加载日志行对照。
 
 === "标头管理"
 

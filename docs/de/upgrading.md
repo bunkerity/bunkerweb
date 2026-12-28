@@ -7,7 +7,7 @@
 
 !!! info "Welche 1.6-Datenbanken aktualisiert werden können"
 
-    Eine Datenbank, die von 1.6.16, einem seiner Release Candidates (1.6.16~rc1 bis 1.6.16~rc4), 1.6.17~rc1, 1.6.17~rc2, 1.6.17 oder 1.6.18~rc1 bis 1.6.18~rc3 geschrieben wurde, lässt sich wie jede andere 1.6-Datenbank auf 1.7 aktualisieren: Die Migrationskette enthält jede dieser Revisionen, und die Migrationen laufen beim ersten Start. 1.6.17 ist die neueste stabile Ausgangsversion; 1.6.18~rc3 ist die neueste unterstützte Vorabversion.
+    Eine Datenbank, die von 1.6.16, einem seiner Release Candidates (1.6.16~rc1 bis 1.6.16~rc4), 1.6.17~rc1, 1.6.17~rc2, 1.6.17, 1.6.18~rc1 bis 1.6.18~rc5, 1.6.18, 1.6.19~rc1, 1.6.19~rc2, 1.6.19 oder 1.6.20 geschrieben wurde, lässt sich wie jede andere 1.6-Datenbank auf 1.7 aktualisieren: Die Migrationskette enthält jede dieser Revisionen, und die Migrationen laufen beim ersten Start. 1.6.20 ist die neueste Ausgangsversion.
 
 ### Wichtige Änderungen {#breaking-changes}
 
@@ -279,7 +279,6 @@
     | 1.6.19 oder 1.6.20    | dem Scheduler                  | Eine Datei, die einen privaten Schlüssel enthält, wird abgelehnt.  |
     | 1.6.14 bis 1.6.18     | dem Scheduler                  | Dasselbe und die neuen Standardwerte unten.                        |
     | 1.6.13 oder älter     | jeder BunkerWeb-Instanz        | Dasselbe und die neuen Standardwerte unten.                        |
-    | Ein 1.7-Alpha-Image   | jeder BunkerWeb-Instanz        | Dasselbe und die neuen Standardwerte unten.                        |
 
     Binden Sie die Dateien vor dem Upgrade in den Worker ein, oder übergeben Sie ihren Inhalt mit `MTLS_CA_CERTIFICATE_DATA` und `MTLS_CRL_DATA`. Sind ein Pfad und Daten gesetzt, entscheiden `MTLS_CA_CERTIFICATE_PRIORITY` und `MTLS_CRL_PRIORITY` (Standard `file`). Beim All-in-one-Image und bei den Linux-Paketen prüfen Sie, dass der Benutzer `nginx` die Dateien lesen kann.
 
@@ -375,6 +374,15 @@ Die folgenden Änderungen verhindern das Upgrade nicht und verlangen keine Schri
       ```
     - **Ein dedizierter Heavy-Worker-Prozess**: `WORKER_QUEUES` ist jetzt standardmäßig `default`; lange Jobs laufen in einem zweiten Prozess, der über die neuen `WORKER_HEAVY_*`-Einstellungen gesteuert wird. Ein explizites `WORKER_QUEUES=default,heavy`-Override behält das bisherige Einzelprozess-Layout bei — ändern Sie es auf `default`, um Isolation zu erhalten, oder setzen Sie `WORKER_HEAVY_QUEUES=`, um bewusst bei einem Prozess zu bleiben. Starten Sie nach diesen Änderungen den Worker-Container, den All-In-One-Container oder beide Linux-Units `bunkerweb-worker` und `bunkerweb-worker-heavy` neu.
     - **`EXTERNAL_PLUGIN_URLS` entfernt jetzt, was es installiert hat**: Über die Einstellung heruntergeladene Plugins tragen die neue Methode `download`, und das Entfernen einer URL deinstalliert die von ihr bereitgestellten Plugins samt ihren gespeicherten Einstellungen, sobald alle verbleibenden URLs heruntergeladen werden. Von Hand hinzugefügte oder in der Web-Oberfläche hochgeladene Plugins werden nie entfernt. Vor dem Upgrade installierte Plugins werden beim ersten Verarbeiten ihrer URL umgekennzeichnet; ein Plugin, dessen URL Sie vor dem Upgrade entfernt haben, wird nicht automatisch entfernt.
+    - **Vorlagen behalten Ihre ModSecurity-Werte**: die Vorlagen `low`, `medium` und `high` ersetzen keinen CRS-Schwellenwert und kein Paranoia-Level mehr, das Sie gesetzt haben. Ein Wert in einer `modsec`-Konfiguration, den eine Vorlage bisher verdeckt hat, wird nun wirksam: prüfen Sie ihn. Eine Vorlage, die Sie aus einer Kopie von `low`, `medium` oder `high` erstellt haben, behält die kopierte Regel und überschreibt weiterhin. Wenn Sie die neuen Regeln einer Vorlage in eine andere Konfiguration kopieren, ändern Sie deren Regel-IDs. Die Vorlagenregeln `900110` und `900001` entfallen, die neuen IDs sind `9803000` bis `9803003` (`medium` hat keine Regel mehr): passen Sie jedes `SecRuleRemoveById` an, das die alten nennt.
+    - **Vorlagen mit `MULTISITE=no`**: die benutzerdefinierten Konfigurationen von `USE_TEMPLATE` werden jetzt angewendet. `low` hebt die CRS-Anomalie-Schwellenwerte auf 6 und 5 an, `high` hebt das Detection-Paranoia-Level auf 2 an, und `api` fügt seine CRS-Ausnahmen hinzu.
+    - **Eine am Dienst gewählte Vorlage**: ein Dienst mit eigenem `USE_TEMPLATE` läuft jetzt auch in NGINX mit den Werten der Vorlage, wo eine globale Einstellung abweicht (zum Beispiel `MAX_CLIENT_SIZE` oder `ALLOWED_METHODS`). Seine `variables.env` enthält diese Werte schon vor dem Upgrade. Um den globalen Wert zu behalten, setzen Sie ihn am Dienst. Mit einem globalen `USE_TEMPLATE` hat ein global gesetzter Wert jetzt bei jedem Dienst ohne eigene Vorlage Vorrang vor der Vorlage, wo immer Sie ihn setzen: prüfen Sie diese Werte vor dem Upgrade.
+    - **Ungenutzte Vorlagendateien**: 1.6 kann die Dateien einer Vorlage, die ein Dienst nicht mehr verwendet, als `manual`-Konfigurationen speichern, und 1.7 importiert eine solche in `/etc/bunkerweb/configs` verbliebene Datei beim Upgrade noch. Löschen Sie diese Dateien und Konfigurationen von Hand.
+    - **`SECURITY_MODE=detect` und Basic-Authentifizierung**: der Erkennungsmodus hebt die Basic-Authentifizierung nicht mehr auf. Eine Anfrage ohne gültige Zugangsdaten erhält weiterhin 401.
+    - **`SEND_FILES_MIN_TIMEOUT` wird nicht mehr gelesen**: entfernen Sie die Variable. Der Worker sendet die Dateien mit festen Lese-Timeouts: 60 Sekunden für Konfiguration, benutzerdefinierte Konfigurationen und Plugins, und für den Cache 3 Sekunden pro Dienst, mindestens 30 Sekunden (60 bei einem vollständigen Push) und höchstens 120.
+    - **`IGNORE_REGEX_CHECK` am Scheduler wirkt jetzt**: Werte, die die Regex einer Einstellung bisher abgelehnt hat, werden angenommen. Ein fehlerhafter Wert kann dann die Konfigurationsprüfung scheitern lassen, und die letzte funktionierende Konfiguration bleibt.
+    - **CrowdSec**: im Stream-Modus wird eine Sperre jetzt aufgehoben, sobald jede Entscheidung zu ihrer IP oder ihrem Bereich gelöscht ist. Dienste mit unterschiedlichen Szenariofiltern (`CROWDSEC_SCENARIOS_CONTAINING`, `CROWDSEC_SCENARIOS_NOT_CONTAINING`) sollten jeweils einen eigenen `CROWDSEC_API_KEY` verwenden: bei einem gemeinsamen Schlüssel lädt jede Synchronisierung alle Entscheidungen herunter.
+    - **Kubernetes mit `NAMESPACES`**: der Controller listet und beobachtet jetzt nur diese Namespaces. Ein aufgeführter Namespace, den sein ServiceAccount nicht lesen kann, macht den Controller unhealthy. Außerhalb von `NAMESPACES` wird nichts gelesen. Liegt ein Gateway-Zertifikat oder der BunkerWeb-Service (in `BUNKERWEB_NAMESPACE`) in einem nicht aufgeführten Namespace, wird das Zertifikat nicht mehr ausgeliefert (sein Listener zeigt `RefNotPermitted`) und keine Adresse veröffentlicht. Nehmen Sie diese Namespaces vor dem Upgrade in `NAMESPACES` auf und geben Sie dem ServiceAccount dort seine Role.
 
 !!! info "Ein reservierter Dienst `default-server` erscheint bei Multisite-Installationen"
 
@@ -437,6 +445,10 @@ Ihnen, welcher für Ihre Installation gilt, statt Sie raten zu lassen.
 spielt eine Sicherung, die *vor* dem Upgrade erstellt wurde, über eine geleerte Datenbank ein,
 sodass alles seit dem Upgrade Geschriebene verloren geht. Das manuelle Verfahren pro Datenbank
 finden Sie weiter unten unter [Rollback](#rollback).
+
+Bevor ein In-Place-Downgrade migriert, gibt es den Namen seiner Sicherheitssicherung und den passenden Befehl `bwcli plugin backup restore` aus. Bricht der Befehl ab, bevor er ein Ergebnis meldet, führen Sie diese Wiederherstellung aus, bevor Sie irgendetwas starten.
+
+Schlägt eine Wiederherstellung unter MariaDB oder MySQL fehl, sagt der Befehl, ob die Datenbank zurückgesetzt wurde. Wurde sie es nicht, führen Sie den ausgegebenen Befehl `bwcli plugin backup restore` aus, bevor Sie BunkerWeb starten.
 
 **Zurückstufung ohne Neuaufsetzen** wird nur für Versions-/Engine-Kombinationen angeboten, die
 nachweislich verlustfrei sind, und nur unter **SQLite und PostgreSQL**. Bei MariaDB und MySQL

@@ -1904,12 +1904,14 @@ docker compose -f docker-compose.bwcli.yml --profile tools run --rm bwcli capabi
 | `RELOAD_MIN_TIMEOUT`            | Worker 等待实例响应 reload 请求的时间下限（秒）：实际等待时间取 30 秒、此值和每个服务 3 秒三者中的最大值，最长不超过 120 秒                                                                                                 | 整秒                                    | `5`                           |
 | `DISABLE_CONFIGURATION_TESTING` | 应用前跳过配置测试                                                                                                                                                                     | `yes` 或 `no`                           | `no`                          |
 | `IGNORE_FAIL_SENDING_CONFIG`    | 即便某个仍在线的实例未收到配置，也重载其余实例                                                                                                                                                           | `yes` 或 `no`                           | `no`                          |
-| `IGNORE_REGEX_CHECK`            | 跳过设置的正则校验（与 autoconf 共享）                                                                                                                                                 | `yes` 或 `no`                           | `no`                          |
+| `IGNORE_REGEX_CHECK`            | 跳过设置的正则校验                                                                                                                                                                | `yes` 或 `no`                           | `no`                          |
 | `TZ`                            | 调度器日志、类 cron 任务、备份、时间戳以及 `JOBS_DAILY_TIME` / `JOBS_WEEKLY_DAY` 调度使用的时区                                                                                                                                      | TZ 数据库名（如 `UTC`、`Europe/Paris`） | unset（容器默认，通常为 UTC） |
 
 `RELOAD_MIN_TIMEOUT`、`DISABLE_CONFIGURATION_TESTING` 和 `IGNORE_FAIL_SENDING_CONFIG` 由 `push-configs` 以及任务之后的 reload 读取，二者都运行在 Worker 中，而 Worker 是独立的容器。调度器在每次分发任务时，会把它为这三个设置持有的值转发给 Worker，因此请在调度器上设置它们：只在 Worker 上设置的值，仅在调度器没有对应值时才生效。无效的值（`yes` 或 `no`；`RELOAD_MIN_TIMEOUT` 为以秒计的时长）会被忽略，并在日志中给出警告。调度器在每次分发前会 ping 所有实例，并把无法访问的实例标记为 `down`；无论是否设置 `IGNORE_FAIL_SENDING_CONFIG`，`push-configs` 都会把 `down` 实例排除在推送之外：分发变更时已经无法访问的实例不属于本次推送，变更会为其他实例确认。该设置针对的是仍为 `up`、随后未能接收推送的实例：设为 `yes` 时，其余实例会被重载，变更不会被标记为已应用，因此该实例恢复后，下一次推送会送达它。恢复的实例由下一次推送重新同步；当实例从 `down` 变为 `up` 时，调度器会分发一次。
 
 Worker 还会在 reload 请求中把这一等待时间告知实例，实例据此确定其配置检查（`nginx -t`）的时间：它在该等待时间减去 5 秒内作出响应；不带该值的调用仍使用 25 秒的预算，其中配置检查最多占 15 秒。通过 Web 界面或 API 发起的 reload 以同样的方式，根据服务数量确定。
+
+如果某项更改无法应用，调度器会在 5 分钟后重试，之后每 10 分钟重试一次。保存一项更改，或向调度器发送 `SIGHUP`，即可立即重试。
 
 `JOBS_DAILY_TIME` 在本地 `HH:MM` 时间运行每日任务（默认 `03:00`）。`JOBS_WEEKLY_DAY` 在一周中的某一天的该时间运行每周任务（默认 `sunday`）。
 
@@ -3075,7 +3077,7 @@ networks:
 | ----------------------- | --------------------------------------------------- | --------------------- | ----------------------------------------- |
 | `DATABASE_URI`          | 主数据库 DSN（必须与调度器数据库匹配）              | SQLAlchemy DSN        | `sqlite:////var/lib/bunkerweb/db.sqlite3` |
 | `DATABASE_URI_READONLY` | 可选只读 DSN；若只有它可用，autoconf 将退回只读模式 | SQLAlchemy DSN 或留空 | unset                                     |
-| `IGNORE_REGEX_CHECK`    | 跳过来自标签/注解的设置的正则校验                   | `yes` 或 `no`         | `no`                                      |
+| `IGNORE_REGEX_CHECK`    | Autoconf 不读取此变量：请在 API 上设置，以跳过对标签/注解中设置的校验 | `yes` 或 `no`         | `no`                                      |
 
 ##### 日志
 
@@ -3972,6 +3974,8 @@ metadata:
     ```
 
     请记住，`NAMESPACES` 环境变量是一个以空格分隔的命名空间列表。
+
+    在 Kubernetes 上，控制器只列出和监视 `NAMESPACES` 中的命名空间，因此也请列出 BunkerWeb 自己的命名空间。在每个命名空间中配置一个 Role 和 RoleBinding 即可，另需一个用于 IngressClass 或 GatewayClass 的 ClusterRole（使用 `NodePort` 服务时还需 Nodes）。`NAMESPACES` 之外的内容一律不读取：请同时列出每个 Gateway 证书所在的命名空间和 BunkerWeb Service 的命名空间。如果服务账户无法读取列表中的某个命名空间，控制器会变为不健康状态。
 
 !!! warning "命名空间规范"
 

@@ -298,6 +298,18 @@ Crear una plantilla personalizada es un proceso sencillo que implica definir las
 
 * **Selección de una plantilla**: Una vez definida la plantilla personalizada, los usuarios pueden seleccionarla durante el proceso de configuración en modo fácil de un servicio en la interfaz de usuario web. También se puede seleccionar una plantilla con la configuración `USE_TEMPLATE` en la configuración. El nombre del archivo de la plantilla (sin la extensión `.json`) debe especificarse como el valor de la configuración `USE_TEMPLATE`.
 
+!!! warning "Plantillas y ajustes que usted configura"
+
+    Cuando una plantilla declara un ajuste que usted también configura, una plantilla elegida en el servicio prevalece sobre el valor global, una plantilla elegida globalmente cede ante el valor global y un valor definido en el servicio prevalece sobre ambos. Un valor global cuenta lo defina donde lo defina: variables de entorno, API o interfaz web.
+
+    Una plantilla nunca añade una segunda location para una URL que usted ya sirve: si declara un bloque de reverse proxy bajo otro número (por ejemplo `REVERSE_PROXY_URL_1=/`), o una location gRPC con la misma URL, se ignora el bloque de reverse proxy de la plantilla para esa URL, y lo mismo ocurre con el bloque gRPC de una plantilla. Un bloque de la plantilla con una URL distinta se conserva.
+
+    En un servicio al que se aplica una plantilla, un valor que usted declare en el entorno o como etiqueta o anotación de autoconf se conserva, aunque sea igual al que el servicio heredaría. Sigue en vigor cuando más tarde cambia una plantilla o un valor global. Nombrar una plantilla en un servicio en el entorno, en una etiqueta o mediante las rutas de servicio de la API la selecciona en ese servicio, aunque sea también la global. La interfaz web selecciona la plantilla global en un servicio solo cuando la elige en el paso de plantillas de la página de creación de un servicio, o cuando cambia el servicio a esa plantilla desde otra elección hecha en ese servicio.
+
+    Un valor definido mediante la API o la interfaz web que sea igual al que el servicio ya recibe de una plantilla no se guarda, así que sigue un cambio posterior de esa plantilla o del valor global. Para fijarlo, declárelo en el entorno o como etiqueta.
+
+    Las plantillas `low`, `medium` y `api` dejan `CONTENT_SECURITY_POLICY` con un valor vacío, y `low` y `api` hacen lo mismo con `PERMISSIONS_POLICY`. Un servicio que elija una de ellas no envía esa cabecera, aunque sus ajustes globales tengan una política. Defina el valor en el servicio para conservarla.
+
 Ejemplo de un archivo de plantilla personalizada:
 ```json
 {

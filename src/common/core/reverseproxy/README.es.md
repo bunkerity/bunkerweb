@@ -208,6 +208,8 @@ Esto es independiente del complemento `mtls`, que autentica *a los clientes que 
           REVERSE_PROXY_READ_TIMEOUT: "300s"
           REVERSE_PROXY_SEND_TIMEOUT: "300s"
           ```
+        - Una recarga cierra las sesiones que sigan abiertas pasado `WORKER_SHUTDOWN_TIMEOUT` (por defecto `30s`). También hay recargas cuando un job programado cambia algo, como un certificado renovado o una lista actualizada. Si las sesiones largas deben sobrevivir, aumente el ajuste (por ejemplo a `4h`): cada worker antiguo conserva entonces su memoria hasta que termina su última conexión o vence el plazo, y las recargas frecuentes acumulan varios.
+        - NGINX registra la expiración de una conexión actualizada solo en nivel `info`: añada `ERROR_LOG_1=/var/log/bunkerweb/error-info.log` con `LOG_LEVEL_1=info` para verla. Un cierre causado por `WORKER_SHUTDOWN_TIMEOUT` solo se registra en nivel `debug`, así que compare la hora del corte con las líneas de recarga.
 
 === "Gestión de Encabezados"
 

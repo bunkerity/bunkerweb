@@ -7,7 +7,7 @@
 
 !!! info "哪些 1.6 数据库可以升级"
 
-    由 1.6.16、其任一候选版本（1.6.16~rc1 至 1.6.16~rc4）、1.6.17~rc1、1.6.17~rc2、1.6.17 或 1.6.18~rc1 至 1.6.18~rc3 写入的数据库，可以像其他 1.6 数据库一样升级到 1.7：迁移链包含上述每一个修订版本，迁移会在首次启动时运行。可升级的最新稳定版本为 1.6.17，最新受支持的预发布版本为 1.6.18~rc3。
+    由 1.6.16、其任一候选版本（1.6.16~rc1 至 1.6.16~rc4）、1.6.17~rc1、1.6.17~rc2、1.6.17、1.6.18~rc1 至 1.6.18~rc5、1.6.18、1.6.19~rc1、1.6.19~rc2、1.6.19 或 1.6.20 写入的数据库，可以像其他 1.6 数据库一样升级到 1.7：迁移链包含上述每一个修订版本，迁移会在首次启动时运行。可升级的最新版本为 1.6.20。
 
 ### 重大变更 {#breaking-changes}
 
@@ -193,7 +193,6 @@
     | 1.6.19 或 1.6.20   | Scheduler             | 含有私钥的文件会被拒绝。         |
     | 1.6.14 至 1.6.18   | Scheduler             | 同上，另有下列新默认值。         |
     | 1.6.13 或更早      | 每个 BunkerWeb 实例   | 同上，另有下列新默认值。         |
-    | 1.7 alpha 镜像     | 每个 BunkerWeb 实例   | 同上，另有下列新默认值。         |
 
     升级前，请将这些文件挂载到 Worker 中，或通过 `MTLS_CA_CERTIFICATE_DATA` 和 `MTLS_CRL_DATA` 传入其内容。当路径和数据同时设置时，由 `MTLS_CA_CERTIFICATE_PRIORITY` 和 `MTLS_CRL_PRIORITY` 决定（默认 `file`）。使用 all-in-one 镜像和 Linux 软件包时，请确认 `nginx` 用户可以读取这些文件。
 
@@ -289,6 +288,15 @@
       ```
     - **新增专用的 heavy worker 进程**：`WORKER_QUEUES` 现在默认值为 `default`；长任务改由新的 `WORKER_HEAVY_*` 设置控制的第二个进程运行。显式设置 `WORKER_QUEUES=default,heavy` 会保留此前的单进程布局——改为 `default` 以获得隔离效果，或设置 `WORKER_HEAVY_QUEUES=` 以有意保留单进程。更改这些设置后，请重启 worker 容器、All-In-One 容器，或 Linux 上的 `bunkerweb-worker` 和 `bunkerweb-worker-heavy` 两个单元。
     - **`EXTERNAL_PLUGIN_URLS` 现在会移除它所安装的内容**：通过该设置下载的插件带有新的 `download` 方法，移除某个 URL 会卸载它提供的插件及其已保存的设置，前提是其余所有 URL 都能下载。手动添加或在 Web 界面上传的插件不会被移除。升级前已安装的插件会在其 URL 首次被处理时重新标记；升级前已移除 URL 的插件不会被自动移除。
+    - **模板保留您的 ModSecurity 值**：`low`、`medium` 和 `high` 模板不再替换您设置的 CRS 阈值或偏执级别。此前被模板掩盖的 `modsec` 配置中的值现在会生效，请检查。通过复制 `low`、`medium` 或 `high` 创建的模板仍保留其复制的规则并继续覆盖。若将模板的新规则复制到其他配置中，请修改其规则 ID。模板规则 `900110` 和 `900001` 已移除，新的规则 ID 为 `9803000` 至 `9803003`（`medium` 不再包含任何规则）：请更新引用旧 ID 的 `SecRuleRemoveById`。
+    - **`MULTISITE=no` 时的模板**：`USE_TEMPLATE` 的自定义配置现在会生效。`low` 将 CRS 异常阈值提高到 6 和 5，`high` 将检测偏执级别提高到 2，`api` 添加其 CRS 排除项。
+    - **在服务上指定的模板**：当全局设置与模板不同（例如 `MAX_CLIENT_SIZE` 或 `ALLOWED_METHODS`）时，拥有自己 `USE_TEMPLATE` 的服务现在在 NGINX 中也使用模板的值。升级前，该服务的 `variables.env` 中已是这些值。要保留全局值，请在该服务上设置它。使用全局 `USE_TEMPLATE` 时，对于没有自己模板的服务，全局设置的值现在优先于模板，无论您在何处设置：请在升级前检查这些值。
+    - **未使用的模板文件**：1.6 可能会把服务已不再使用的模板文件保存为 `manual` 自定义配置；如果这类文件仍留在 `/etc/bunkerweb/configs` 中，升级时 1.7 仍会导入它。请手动删除这些文件和配置。
+    - **`SECURITY_MODE=detect` 与基本认证**：检测模式不再解除基本认证。没有有效凭据的请求仍会收到 401。
+    - **`SEND_FILES_MIN_TIMEOUT` 不再读取**：请删除它。Worker 使用固定的读取超时发送文件：配置、自定义配置和插件为 60 秒；缓存为每个服务 3 秒，至少 30 秒（完整推送为 60 秒），最多 120 秒。
+    - **调度器上的 `IGNORE_REGEX_CHECK` 现在生效**：此前被设置正则拒绝的值现在会被接受。错误的值可能导致配置检查失败，此时保留最后一次可用的配置。
+    - **CrowdSec**：在 stream 模式下，一旦某个 IP 或网段的所有决策都被删除，封禁就会解除。使用不同场景过滤器（`CROWDSEC_SCENARIOS_CONTAINING`、`CROWDSEC_SCENARIOS_NOT_CONTAINING`）的服务应各自使用独立的 `CROWDSEC_API_KEY`：共用密钥时，每次同步都会下载全部决策。
+    - **设置了 `NAMESPACES` 的 Kubernetes**：控制器现在只列出和监视这些命名空间。如果其服务账户无法读取列表中的某个命名空间，控制器会变为不健康状态。`NAMESPACES` 之外的内容一律不读取。如果某个 Gateway 证书或 BunkerWeb Service（位于 `BUNKERWEB_NAMESPACE`）处于未列出的命名空间中，该证书将不再提供（其监听器显示 `RefNotPermitted`），并且不会发布任何地址。请在升级前将这些命名空间添加到 `NAMESPACES`，并在其中为服务账户授予 Role。
 
 !!! info "多站点安装新增保留服务 `default-server`"
 
@@ -321,6 +329,10 @@
 
 **从备份恢复**在任何情况下都可行，是官方支持的路径。它会将升级*之前*创建的备份还原到一个已清空的
 数据库上，因此升级以来写入的一切都会丢失。每种数据库引擎的手动步骤请参见下方的[回滚](#rollback)。
+
+原地降级在迁移之前会打印其安全备份的名称以及对应的 `bwcli plugin backup restore` 命令。如果命令在报告结果之前停止，请先执行该恢复，再启动任何组件。
+
+当 MariaDB 或 MySQL 恢复失败时，命令会说明数据库是否已还原。如果没有，请在启动 BunkerWeb 之前执行它打印的 `bwcli plugin backup restore` 命令。
 
 **原地降级**仅针对已验证为无损的版本/引擎组合提供，并且只在 **SQLite 和 PostgreSQL** 上可用。在
 MariaDB 和 MySQL 上，1.7 的迁移无法反向重放——它会在中途中止，留下一个既不属于旧版本也不属于新版本的

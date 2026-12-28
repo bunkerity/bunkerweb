@@ -1902,12 +1902,14 @@ Le Scheduler est le worker du plan de contrôle qui lit les paramètres, rend le
 | `RELOAD_MIN_TIMEOUT`            | Borne inférieure, en secondes, du temps que le Worker attend la réponse d'une instance à une demande de reload : l'attente est la plus grande valeur entre 30 secondes, cette valeur et 3 secondes par service, sans jamais dépasser 120 secondes                                           | Secondes entières                          | `5`                                        |
 | `DISABLE_CONFIGURATION_TESTING` | Sauter les tests de configuration avant application                                                                                                                                                                                                                                         | `yes` ou `no`                              | `no`                                       |
 | `IGNORE_FAIL_SENDING_CONFIG`    | Recharger les autres instances même si une instance encore active ne reçoit pas la config                                                                                                                                                                                                                            | `yes` ou `no`                              | `no`                                       |
-| `IGNORE_REGEX_CHECK`            | Ignorer la validation regex des paramètres (partagé avec autoconf)                                                                                                                                                                                                                          | `yes` ou `no`                              | `no`                                       |
+| `IGNORE_REGEX_CHECK`            | Ignorer la validation regex des paramètres                                                                                                                                                                                                                                                  | `yes` ou `no`                              | `no`                                       |
 | `TZ`                            | Fuseau horaire pour les logs du Scheduler, tâches type cron, sauvegardes, dates et planification `JOBS_DAILY_TIME` / `JOBS_WEEKLY_DAY`                                                                                                                                                       | Nom de base TZ (ex. `UTC`, `Europe/Paris`) | unset (défaut conteneur, généralement UTC) |
 
 `RELOAD_MIN_TIMEOUT`, `DISABLE_CONFIGURATION_TESTING` et `IGNORE_FAIL_SENDING_CONFIG` sont lus par `push-configs` et par le reload qui suit une tâche, et les deux s'exécutent dans le Worker, un conteneur à part. Le Scheduler transmet au Worker, à chaque envoi de tâches, les valeurs qu'il détient pour ces trois paramètres : définissez-les donc sur le Scheduler, car une valeur définie uniquement sur le Worker ne s'applique que si le Scheduler n'en détient aucune. Une valeur non valide (`yes` ou `no` ; pour `RELOAD_MIN_TIMEOUT`, une durée en secondes) est ignorée avec un avertissement dans le journal. Avant chaque envoi, le Scheduler interroge (ping) toutes les instances et marque `down` celle qui ne répond pas, et `push-configs` laisse les instances `down` hors du push, avec ou sans `IGNORE_FAIL_SENDING_CONFIG` : une instance déjà injoignable quand un changement est envoyé n'en fait pas partie, et le changement est acquitté pour les autres. Le paramètre concerne une instance encore `up` qui n'accepte pas le push : avec `yes`, les autres instances sont rechargées et le changement n'est pas marqué comme appliqué, de sorte que le push suivant atteint l'instance manquée dès qu'elle est de retour. Une instance qui revient est resynchronisée par le push suivant ; le Scheduler en envoie un quand une instance passe de `down` à `up`.
 
 Le Worker déclare aussi cette attente à l'instance avec la demande de reload, et l'instance dimensionne son contrôle de configuration (`nginx -t`) à partir de celle-ci : elle répond dans cette attente moins 5 secondes, alors qu'un appel sans cette valeur garde un budget de 25 secondes, dont le contrôle obtient au plus 15. Un reload demandé depuis l'interface web ou via l'API est dimensionné de la même façon, à partir du nombre de services.
+
+Si une modification ne peut pas être appliquée, le scheduler réessaie après 5 minutes, puis toutes les 10 minutes. Enregistrez une modification ou envoyez `SIGHUP` au scheduler pour réessayer tout de suite.
 
 `JOBS_DAILY_TIME` exécute les tâches quotidiennes à l'heure locale `HH:MM` (par défaut `03:00`). `JOBS_WEEKLY_DAY` exécute les tâches hebdomadaires à cette heure un jour de la semaine (par défaut `sunday`).
 
@@ -3091,7 +3093,7 @@ Le contrôleur `bw-autoconf` surveille votre orchestrateur et écrit les changem
 | ----------------------- | --------------------------------------------------------------------------------------- | ---------------------- | ----------------------------------------- |
 | `DATABASE_URI`          | DSN principal de base de données (doit correspondre à la BD du Scheduler)               | DSN SQLAlchemy         | `sqlite:////var/lib/bunkerweb/db.sqlite3` |
 | `DATABASE_URI_READONLY` | DSN optionnel en lecture seule ; autoconf bascule en RO si c'est tout ce qui fonctionne | DSN SQLAlchemy ou vide | unset                                     |
-| `IGNORE_REGEX_CHECK`    | Ignorer la validation regex pour les paramètres issus des labels/annotations            | `yes` ou `no`          | `no`                                      |
+| `IGNORE_REGEX_CHECK`    | Non lu par Autoconf : à définir sur l'API pour ne pas valider les paramètres issus des labels/annotations | `yes` ou `no`          | `no`                                      |
 
 ##### Logging
 
@@ -3991,6 +3993,8 @@ metadata:
     ```
 
     Gardez à l'esprit que la variable d'environnement `NAMESPACES` est une liste de namespaces séparés par des espaces.
+
+    Sur Kubernetes, le contrôleur ne liste et ne surveille que les namespaces de `NAMESPACES` : indiquez donc aussi celui de BunkerWeb. Un Role et un RoleBinding dans chacun suffisent, avec un ClusterRole pour IngressClass ou GatewayClass (et Nodes avec un service `NodePort`). Rien n'est lu en dehors de `NAMESPACES` : indiquez aussi le namespace de chaque certificat de Gateway et celui du Service BunkerWeb. Un namespace de la liste que le compte de service ne peut pas lire met le contrôleur en mauvaise santé.
 
 !!! warning "Spécifications de l'espace de nommage"
 

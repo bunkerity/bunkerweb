@@ -294,6 +294,18 @@ Das Erstellen einer benutzerdefinierten Vorlage ist ein unkomplizierter Prozess,
 
 *   **Auswählen einer Vorlage**: Sobald die benutzerdefinierte Vorlage definiert ist, können Benutzer sie während des Einfachmodus-Konfigurationsprozesses eines Dienstes in der Web-UI auswählen. Eine Vorlage kann auch mit der Einstellung `USE_TEMPLATE` in der Konfiguration ausgewählt werden. Der Name der Vorlagendatei (ohne die `.json`-Erweiterung) sollte als Wert der Einstellung `USE_TEMPLATE` angegeben werden.
 
+!!! warning "Vorlagen und selbst konfigurierte Einstellungen"
+
+    Deklariert eine Vorlage eine Einstellung, die Sie auch selbst konfigurieren, hat eine am Dienst gewählte Vorlage Vorrang vor dem globalen Wert, eine global gewählte Vorlage unterliegt dem globalen Wert, und ein am Dienst gesetzter Wert hat Vorrang vor beiden. Ein globaler Wert zählt, wo immer Sie ihn setzen: Umgebungsvariablen, API oder Web-UI.
+
+    Eine Vorlage fügt nie eine zweite Location für eine URL hinzu, die Sie bereits bedienen: Deklarieren Sie einen Reverse-Proxy-Slot unter einer anderen Nummer (zum Beispiel `REVERSE_PROXY_URL_1=/`) oder eine gRPC-Location mit derselben URL, wird der Reverse-Proxy-Slot der Vorlage für diese URL ignoriert, und dasselbe gilt für einen gRPC-Slot einer Vorlage. Ein Vorlagen-Slot mit einer anderen URL bleibt erhalten.
+
+    Bei einem Dienst, für den eine Vorlage gilt, bleibt ein Wert erhalten, den Sie in der Umgebung oder als Autoconf-Label oder -Annotation deklarieren, auch wenn er dem Wert entspricht, den der Dienst erben würde. Er bleibt gültig, wenn sich später eine Vorlage oder ein globaler Wert ändert. Wenn Sie eine Vorlage für einen Dienst in der Umgebung, in einem Label oder über die Dienst-Endpunkte der API angeben, wird sie an diesem Dienst gewählt, auch wenn sie zugleich die globale ist. Die Web-UI wählt die globale Vorlage nur dann an einem Dienst, wenn Sie sie im Vorlagenschritt der Seite zum Anlegen eines Dienstes auswählen oder den Dienst von einer anderen an ihm getroffenen Wahl auf sie umstellen.
+
+    Ein über die API oder die Web-UI gesetzter Wert, der dem entspricht, den der Dienst bereits aus einer Vorlage erhält, wird nicht gespeichert und folgt daher einer späteren Änderung dieser Vorlage oder des globalen Werts. Um ihn festzuhalten, deklarieren Sie ihn in der Umgebung oder als Label.
+
+    Die Vorlagen `low`, `medium` und `api` setzen `CONTENT_SECURITY_POLICY` auf einen leeren Wert, `low` und `api` ebenso `PERMISSIONS_POLICY`. Ein Dienst, der eine davon wählt, sendet diesen Header nicht, auch wenn Ihre globalen Einstellungen eine Richtlinie enthalten. Setzen Sie den Wert am Dienst, um ihn zu behalten.
+
 Beispiel für eine benutzerdefinierte Vorlagendatei:
 ```json
 {

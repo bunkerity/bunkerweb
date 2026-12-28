@@ -7,7 +7,7 @@
 
 !!! info "Which 1.6 databases can upgrade"
 
-    A database written by 1.6.16, any of its release candidates (1.6.16~rc1 to 1.6.16~rc4), 1.6.17~rc1, 1.6.17~rc2, 1.6.17, or 1.6.18~rc1 to 1.6.18~rc3 upgrades to 1.7 like any other 1.6 database: the migration chain contains every one of those revisions, and the migrations run at the first start. 1.6.17 is the latest stable release to upgrade from; 1.6.18~rc3 is the latest supported prerelease.
+    A database written by 1.6.16, any of its release candidates (1.6.16~rc1 to 1.6.16~rc4), 1.6.17~rc1, 1.6.17~rc2, 1.6.17, 1.6.18~rc1 to 1.6.18~rc5, 1.6.18, 1.6.19~rc1, 1.6.19~rc2, 1.6.19 or 1.6.20 upgrades to 1.7 like any other 1.6 database: the migration chain contains every one of those revisions, and the migrations run at the first start. 1.6.20 is the latest release to upgrade from.
 
 ### Breaking changes
 
@@ -282,7 +282,6 @@
     | 1.6.19 or 1.6.20        | the Scheduler            | A file that holds a private key is refused. |
     | 1.6.14 to 1.6.18        | the Scheduler            | The same, and the new defaults below.       |
     | 1.6.13 or older         | each BunkerWeb instance  | The same, and the new defaults below.       |
-    | A 1.7 alpha image       | each BunkerWeb instance  | The same, and the new defaults below.       |
 
     Before you upgrade, mount the files into the Worker, or pass their content with `MTLS_CA_CERTIFICATE_DATA` and `MTLS_CRL_DATA`. When both a path and data are set, `MTLS_CA_CERTIFICATE_PRIORITY` and `MTLS_CRL_PRIORITY` decide (`file` by default). With the all-in-one image and the Linux packages, check that the `nginx` user can read the files.
 
@@ -379,6 +378,15 @@ you see once 1.7 is running.
       ```
     - **A dedicated heavy worker process**: `WORKER_QUEUES` now defaults to `default`; long jobs run in a second process controlled by the new `WORKER_HEAVY_*` settings. An explicit `WORKER_QUEUES=default,heavy` override keeps the previous single-process layout — change it to `default` to gain isolation, or set `WORKER_HEAVY_QUEUES=` to retain one process deliberately. Restart the worker container, the All-In-One container, or both `bunkerweb-worker` and `bunkerweb-worker-heavy` Linux units after changing these settings.
     - **`EXTERNAL_PLUGIN_URLS` now removes what it installed**: plugins downloaded from the setting carry a new `download` method, and removing a URL uninstalls the plugins it provided together with their saved settings, once every remaining URL downloads. Plugins added by hand or uploaded in the web UI are never removed. Plugins installed before the upgrade are relabelled the first time their URL is processed; a plugin whose URL you removed before upgrading is not removed automatically.
+    - **Templates keep your ModSecurity values**: the `low`, `medium` and `high` templates no longer replace a CRS threshold or paranoia level that you set. A value in a `modsec` configuration that a template hid until now takes effect, so check it. A template that you created from a copy of `low`, `medium` or `high` keeps the rule that it copied and still overrides. To copy the new rules of a template into another configuration, change their rule ids. The template rules `900110` and `900001` are gone, and the new ids are `9803000` to `9803003` (`medium` has no rule left): update any `SecRuleRemoveById` that names the old ones.
+    - **Templates with `MULTISITE=no`**: the custom configurations of `USE_TEMPLATE` now apply. `low` raises the CRS anomaly thresholds to 6 and 5, `high` raises the detection paranoia level to 2, and `api` adds its CRS exclusions.
+    - **A template named on a service**: a service with its own `USE_TEMPLATE` now runs with the template's values in NGINX too, where a global setting differs (for example `MAX_CLIENT_SIZE` or `ALLOWED_METHODS`). Its `variables.env` already holds these values before the upgrade. To keep the global value, set it on the service. With a global `USE_TEMPLATE`, a value that you set globally now wins over the template on every service without a template of its own, wherever you set it: check these values before you upgrade.
+    - **Unused template files**: 1.6 can save the files of a template that a service no longer uses as `manual` custom configurations, and 1.7 still imports such a file at the upgrade when it is left in `/etc/bunkerweb/configs`. Delete these files and configurations by hand.
+    - **`SECURITY_MODE=detect` and basic authentication**: detect mode no longer lifts basic authentication. A request without valid credentials still gets a 401.
+    - **`SEND_FILES_MIN_TIMEOUT` is no longer read**: remove it. The worker sends the files, with fixed read timeouts: 60 seconds for the configuration, custom configurations and plugins, and for the cache 3 seconds per service, at least 30 seconds (60 for a full push) and at most 120.
+    - **`IGNORE_REGEX_CHECK` on the scheduler now works**: values that the regex of a setting refused until now are accepted. A bad one can then fail the configuration check, and the last working configuration stays.
+    - **CrowdSec**: in stream mode, a ban is now lifted as soon as every decision of its IP or range is deleted. Services that use different scenario filters (`CROWDSEC_SCENARIOS_CONTAINING`, `CROWDSEC_SCENARIOS_NOT_CONTAINING`) should each use their own `CROWDSEC_API_KEY`: with a shared key, every synchronization downloads all decisions.
+    - **Kubernetes with `NAMESPACES`**: the controller now lists and watches only those namespaces. A listed namespace that its service account cannot read makes the controller unhealthy. Nothing outside `NAMESPACES` is read. If a Gateway certificate, or the BunkerWeb Service (in `BUNKERWEB_NAMESPACE`), is in a namespace that is not listed, the certificate is no longer served (its listener shows `RefNotPermitted`) and no address is published. Before you upgrade, add these namespaces to `NAMESPACES` and give the service account its Role there.
 
 !!! info "A reserved `default-server` service appears in multisite installs"
 
@@ -438,6 +446,10 @@ you see once 1.7 is running.
 A rollback is not the reverse of an upgrade. Two paths exist, and BunkerWeb tells you which one applies to your installation rather than letting you guess.
 
 **Restore from backup** works everywhere and is the supported path. It replays a backup taken *before* the upgrade over an emptied database, so everything written since the upgrade is lost. See [Rollback](#rollback) below for the manual procedure per database engine.
+
+Before an in-place downgrade migrates, it prints the name of its safety backup and the `bwcli plugin backup restore` command for it. If the command stops before it reports an outcome, run that restore before you start anything.
+
+When a MariaDB or MySQL restore fails, the command says whether the database was put back. If it was not, run the `bwcli plugin backup restore` command that it prints before you start BunkerWeb.
 
 **In-place downgrade** is offered only for version/engine pairs that have been measured lossless, and only on **SQLite and PostgreSQL**. On MariaDB and MySQL the 1.7 migration cannot be replayed backwards — it aborts partway and leaves a schema that is neither version — so those installations must restore from a backup, whichever target they pick.
 

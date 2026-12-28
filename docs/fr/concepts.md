@@ -290,6 +290,18 @@ La création d'un modèle personnalisé est un processus simple qui implique la 
 
 - **Sélection d'un modèle**: une fois le modèle personnalisé défini, les utilisateurs peuvent le sélectionner pendant le processus de configuration en mode facile d'un service dans l'interface utilisateur Web. Un modèle peut également être sélectionné avec le `USE_TEMPLATE` paramètre dans la configuration. Le nom du fichier modèle (sans l' `.json` extension) doit être spécifié comme valeur du `USE_TEMPLATE` paramètre.
 
+!!! warning "Modèles et paramètres que vous configurez"
+
+    Lorsqu'un modèle déclare un paramètre que vous configurez aussi, un modèle choisi sur le service l'emporte sur la valeur globale, un modèle choisi globalement cède devant la valeur globale, et une valeur définie sur le service l'emporte sur les deux. Une valeur globale compte où que vous la définissiez : variables d'environnement, API ou interface web.
+
+    Un modèle n'ajoute jamais une deuxième location pour une URL que vous servez déjà : si vous déclarez un emplacement de reverse proxy sous un autre numéro (par exemple `REVERSE_PROXY_URL_1=/`), ou une location gRPC avec la même URL, l'emplacement de reverse proxy du modèle pour cette URL est ignoré, et il en va de même pour l'emplacement gRPC d'un modèle. Un emplacement du modèle avec une URL différente est conservé.
+
+    Sur un service auquel un modèle s'applique, une valeur que vous déclarez dans l'environnement ou comme label ou annotation autoconf est conservée, même si elle est égale à celle dont le service hériterait. Elle reste en vigueur quand un modèle ou une valeur globale change ensuite. Nommer un modèle sur un service dans l'environnement, dans un label ou par les routes de service de l'API le sélectionne sur ce service, même s'il est aussi le modèle global. L'interface web ne sélectionne le modèle global sur un service que lorsque vous le choisissez à l'étape des modèles de la page de création d'un service, ou quand vous faites passer le service à ce modèle depuis un autre choix fait sur ce service.
+
+    Une valeur définie par l'API ou l'interface web et égale à celle que le service tient déjà d'un modèle n'est pas enregistrée : elle suit donc un changement ultérieur de ce modèle ou de la valeur globale. Pour la figer, déclarez-la dans l'environnement ou comme label.
+
+    Les modèles `low`, `medium` et `api` donnent à `CONTENT_SECURITY_POLICY` une valeur vide, et `low` et `api` font de même pour `PERMISSIONS_POLICY`. Un service qui choisit l'un d'eux n'envoie pas cet en-tête, même si vos paramètres globaux contiennent une politique. Définissez la valeur sur le service pour la conserver.
+
 Exemple de fichier modèle personnalisé:
 ```json
 {

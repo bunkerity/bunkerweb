@@ -1920,12 +1920,14 @@ El programador es el worker del plano de control que lee configuraciones, genera
 | `RELOAD_MIN_TIMEOUT`            | Límite inferior, en segundos, del tiempo que el Worker espera a que una instancia responda a una solicitud de recarga: la espera es el mayor valor entre 30 segundos, este valor y 3 segundos por servicio, nunca más de 120 segundos                                                          | Segundos enteros                              | `5`                                          |
 | `DISABLE_CONFIGURATION_TESTING` | Saltar pruebas de configuración antes de aplicar                                                                                                                                                                                                                                               | `yes` o `no`                                  | `no`                                         |
 | `IGNORE_FAIL_SENDING_CONFIG`    | Recargar las demás instancias aunque una que estaba activa no reciba la configuración                                                                                                                                                                                                                            | `yes` o `no`                                  | `no`                                         |
-| `IGNORE_REGEX_CHECK`            | Omitir validación regex de configuraciones (compartido con autoconf)                                                                                                                                                                                                                           | `yes` o `no`                                  | `no`                                         |
+| `IGNORE_REGEX_CHECK`            | Omitir validación regex de configuraciones                                                                                                                                                                                                                                                     | `yes` o `no`                                  | `no`                                         |
 | `TZ`                            | Zona horaria para logs del programador, jobs tipo cron, backups, marcas de tiempo y la programación `JOBS_DAILY_TIME` / `JOBS_WEEKLY_DAY`                                                                                                                                                    | Nombre en base TZ (ej. `UTC`, `Europe/Paris`) | unset (default de contenedor, suele ser UTC) |
 
 `RELOAD_MIN_TIMEOUT`, `DISABLE_CONFIGURATION_TESTING` e `IGNORE_FAIL_SENDING_CONFIG` los leen `push-configs` y la recarga que sigue a un trabajo, y ambos se ejecutan en el Worker, un contenedor aparte. El Scheduler reenvía al Worker, con cada despacho de trabajos, los valores que tiene para estos tres ajustes; por eso conviene configurarlos en el Scheduler: un valor definido solo en el Worker se aplica únicamente cuando el Scheduler no tiene ninguno. Un valor no válido (`yes` o `no`; en `RELOAD_MIN_TIMEOUT`, una duración en segundos) se ignora con una advertencia en el log. Antes de cada despacho, el Scheduler hace ping a todas las instancias y marca como `down` la que no responde, y `push-configs` deja fuera del envío las instancias `down`, con o sin `IGNORE_FAIL_SENDING_CONFIG`: una instancia que ya no responde cuando se despacha un cambio no forma parte de él, y el cambio se da por aplicado para las demás. El ajuste cubre a una instancia que sigue `up` y que luego no acepta el envío: con `yes`, las demás instancias se recargan y el cambio no se marca como aplicado, de modo que el siguiente envío llega a la instancia omitida cuando vuelva. Una instancia que vuelve se resincroniza con el siguiente envío; el Scheduler despacha uno cuando una instancia pasa de `down` a `up`.
 
 El Worker también declara esta espera a la instancia con la solicitud de reload, y la instancia dimensiona su comprobación de configuración (`nginx -t`) a partir de ella: responde dentro de esa espera menos 5 segundos, mientras que una llamada sin ese valor conserva un presupuesto de 25 segundos, de los que la comprobación recibe como máximo 15. Un reload solicitado desde la interfaz web o a través de la API se dimensiona de la misma forma, a partir del número de servicios.
+
+Si un cambio no se puede aplicar, el scheduler vuelve a intentarlo a los 5 minutos y después cada 10 minutos. Guarde un cambio o envíe `SIGHUP` al scheduler para intentarlo de inmediato.
 
 `JOBS_DAILY_TIME` ejecuta los trabajos diarios a la hora local `HH:MM` (predeterminada `03:00`). `JOBS_WEEKLY_DAY` ejecuta los trabajos semanales a esa hora en un día de la semana (predeterminado `sunday`).
 
@@ -3116,7 +3118,7 @@ El controlador `bw-autoconf` vigila tu orquestador y escribe cambios en la base 
 | ----------------------- | ---------------------------------------------------------------------------------- | ------------------------- | ----------------------------------------- |
 | `DATABASE_URI`          | DSN principal de base de datos (debe coincidir con la BD del programador)          | DSN de SQLAlchemy         | `sqlite:////var/lib/bunkerweb/db.sqlite3` |
 | `DATABASE_URI_READONLY` | DSN opcional solo-lectura; autoconf cae a solo-lectura si es lo único que funciona | DSN de SQLAlchemy o vacío | unset                                     |
-| `IGNORE_REGEX_CHECK`    | Saltar validación regex de configuraciones provenientes de etiquetas/anotaciones   | `yes` o `no`              | `no`                                      |
+| `IGNORE_REGEX_CHECK`    | Autoconf no la lee: defínala en la API para no validar los ajustes de etiquetas/anotaciones | `yes` o `no`              | `no`                                      |
 
 ##### Logging
 
@@ -4024,6 +4026,8 @@ metadata:
     ```
 
     Ten en cuenta que la variable de entorno `NAMESPACES` es una lista de espacios de nombres separados por espacios.
+
+    En Kubernetes, el controlador solo lista y observa los namespaces de `NAMESPACES`, así que incluya también el namespace de BunkerWeb. Bastan un Role y un RoleBinding en cada uno, más un ClusterRole para IngressClass o GatewayClass (y Nodes con un servicio `NodePort`). No se lee nada fuera de `NAMESPACES`: incluya también el namespace de cada certificado de Gateway y el del Service de BunkerWeb. Un namespace de la lista que la cuenta de servicio no pueda leer deja el controlador en estado no saludable.
 
 !!! warning "Especificaciones del espacio de nombres"
 

@@ -738,8 +738,8 @@ Los workers son los nodos que procesan el tráfico entrante.
         environment:
           API_WHITELIST_IP: "127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16"
           # API_LISTEN_HTTPS: "yes" # Recomendado para asegurar la API interna (debe coincidir con el Manager)
-          # El mismo valor que en el Manager
-          API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
+          # El secreto del Manager: exporte aquí BW_API_TOKEN con ese mismo valor, no genere uno nuevo
+          API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}"
         restart: "unless-stopped"
     ```
 
@@ -1222,7 +1222,7 @@ Para habilitar systemd-resolved como tu resolutor de DNS en BunkerWeb, establece
 
 Para personalizar y añadir configuraciones personalizadas a BunkerWeb, puedes aprovechar su base NGINX. Las configuraciones personalizadas de NGINX se pueden añadir en diferentes contextos de NGINX, incluidas las configuraciones para el Firewall de Aplicaciones Web (WAF) ModSecurity, que es un componente central de BunkerWeb. Se pueden encontrar más detalles sobre las configuraciones de ModSecurity [aquí](features.md#custom-configurations).
 
-`CUSTOM_CONFIGS_DRIFT` controla qué ocurre cuando un archivo `.conf` proyectado cambia fuera de BunkerWeb. La política predeterminada `overwrite` registra la desviación y restaura el contenido respaldado por la base de datos; elige `refuse` para dejar el cambio pendiente hasta resolverlo. Cuando la tarea que envía la configuración a las instancias (`push-configs`) sobrescribe o elimina un archivo añadido o editado en la carpeta, primero lo conserva en `/var/lib/bunkerweb/replaced-configs/<time>/` (se conservan las cinco últimas ejecuciones). Una edición no se reconoce, ni se conserva, cuando el scheduler acababa de fallar al escribir ese mismo archivo.
+`CUSTOM_CONFIGS_DRIFT` controla qué ocurre cuando un archivo `.conf` proyectado cambia fuera de BunkerWeb. La política predeterminada `overwrite` registra la desviación y restaura el contenido respaldado por la base de datos; elige `refuse` para dejar el cambio pendiente hasta resolverlo. Cuando la tarea que envía la configuración a las instancias (`push-configs`) sobrescribe o elimina un archivo añadido o editado en la carpeta, primero lo conserva en `/var/lib/bunkerweb/replaced-configs/<time>/` (se conservan las cinco últimas ejecuciones). Una edición no se reconoce, ni se conserva, cuando el scheduler acababa de fallar al escribir ese mismo archivo. Cuando la tarea no tiene permiso para escribir, eliminar o leer un archivo de esa carpeta (permiso denegado, sistema de archivos de solo lectura), lo deja como está, envía el resto e indica el archivo, su propietario y el comando de reparación en el registro y en la tarea. El cambio queda pendiente hasta la reparación. En Docker, Swarm y Kubernetes, las instancias reciben para ese archivo el contenido guardado en la base de datos. Una configuración eliminada cuyo archivo no se puede borrar se sigue enviando hasta que se repare la carpeta. En la imagen todo en uno y en Linux, un archivo ilegible, o una carpeta en la que su propietario no puede escribir, sigue deteniendo el envío.
 
 | Política | Efecto |
 | --- | --- |
@@ -1632,7 +1632,7 @@ Puedes habilitar la carga global de CRS estableciendo `USE_MODSECURITY_GLOBAL_CR
 
 Con el CRS cargado por servicio, que es la configuración predeterminada, NGINX mantiene una copia de las reglas para cada servicio: cuenta con unos 30 MiB por servicio con las reglas predeterminadas. Una recarga necesita más durante un tiempo, porque la configuración antigua y la nueva están en memoria a la vez: prevé al menos el triple de ese total, además del resto de BunkerWeb.
 
-Medido en una instancia de BunkerWeb con 8 workers: 10 servicios usaban unos 450 MiB y una recarga alcanzaba un pico cercano a 1 GiB; 25 servicios usaban unos 970 MiB y alcanzaban un pico cercano a 2,5 GiB. Sin un reinicio, el pico de recarga sigue subiendo: con 10 servicios, unos 1200 MiB en la vigésima recarga y 1900 MiB en la sexagésima.
+Medido en una instancia de BunkerWeb con 8 workers: 10 servicios usaban unos 450 MiB y una recarga alcanzaba un pico cercano a 1 GiB; 25 servicios usaban unos 970 MiB y alcanzaban un pico cercano a 2,5 GiB. Sin un reinicio, la memoria sigue subiendo lentamente con cada recarga: con 3 servicios y 2 workers, de unos 120 MiB tras el arranque a 190 MiB tras 300 recargas.
 
 Si no cabe, carga el CRS globalmente. Una instancia de BunkerWeb con 8 workers usaba entonces unos 190 MiB para 10 servicios y 250 MiB para 50, y una recarga se mantenía por debajo de 800 MiB.
 

@@ -294,6 +294,18 @@ Creating a custom template is a straightforward process that involves defining t
 
 * **Selecting a template**: Once the custom template is defined, users can select it during the easy-mode configuration process of a service in the web UI. A template can also be selected with the `USE_TEMPLATE` setting in the configuration. The name of the template file (without the `.json` extension) should be specified as the value of the `USE_TEMPLATE` setting.
 
+!!! warning "Templates and settings you configure yourself"
+
+    Where a template declares a setting that you also configure yourself, a template selected on the service wins over the global value, a template selected globally loses to the global value, and a value set on the service wins over both. A global value counts wherever you set it: environment variables, API or web UI.
+
+    A template never adds a second location for a URL you already serve: if you declare a reverse proxy slot under another number (for example `REVERSE_PROXY_URL_1=/`), or a gRPC location with the same URL, the template's own reverse proxy slot for that URL is ignored, and the same goes for a template's gRPC slot. A template slot with a different URL is kept.
+
+    On a service that a template applies to, a value that you declare in the environment or as an autoconf label or annotation is kept, even when it equals the one that the service would inherit. It stays in force when a template or a global value changes later. Naming a template on a service in the environment, in a label or through the service endpoints of the API selects it there, even when it is also the global one. The web UI selects the global template on a service only when you pick it in the templates step of the page that creates a service, or when you switch the service to it from another choice made on that service.
+
+    A value set through the API or the web UI that equals the one the service already gets from a template is not stored, so it follows a later change of that template or of the global value. To pin it, declare it in the environment or as a label.
+
+    The `low`, `medium` and `api` templates set `CONTENT_SECURITY_POLICY` to an empty value, and `low` and `api` do the same for `PERMISSIONS_POLICY`. A service that selects one of them sends no such header, even when your global settings carry a policy. Set the value on the service to keep it.
+
 Example of a custom template file:
 ```json
 {
