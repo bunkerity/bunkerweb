@@ -1,0 +1,44 @@
+docs/de/features.md
+  h_a33a1e80933106 2970-2974
+docs/es/features.md
+  h_a33a1e80933106 2995-2999
+docs/features.md
+  h_a33a1e80933106 3068-3072
+docs/fr/features.md
+  h_a33a1e80933106 2896-2900
+docs/zh/features.md
+  h_a33a1e80933106 2915-2919
+src/common/core/db/README.de.md
+  h_a33a1e80933106 63-67
+src/common/core/db/README.es.md
+  h_a33a1e80933106 63-67
+src/common/core/db/README.fr.md
+  h_a33a1e80933106 63-67
+src/common/core/db/README.md
+  h_a33a1e80933106 63-67
+src/common/core/db/README.zh.md
+  h_a33a1e80933106 63-67
+src/common/db/Database.py
+  h_a33a1e80933106 259,262-265,474,508,519
+src/worker/AGENTS.md
+  h_a33a1e80933106 91
+src/worker/app.py
+  h_a33a1e80933106 2,13-17,19-21,118-127
+tests/unit/db/test_database_retry_timeout.py
+  h_a33a1e80933106 1-57
+tests/unit/integrations/test_all_in_one_broker_url.py
+  h_a33a1e80933106 125-126
+tests/unit/worker/test_app.py
+  h_a33a1e80933106 10-11,104-153
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "eb7dc75beaa037939f0b6b818d7118ca6fefb43e",
+  "prompts": {},
+  "humans": {
+    "h_a33a1e80933106": {
+      "author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
