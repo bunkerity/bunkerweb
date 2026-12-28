@@ -536,10 +536,14 @@ class DatabaseConfigReadMixin(DatabaseMixinBase):
                 # per-service order is kept per service and never collapsed into the id set.
                 service_template_ids = {}
                 used_template_ids = set()
+                selected_on_service = set()
                 for service_id in server_names:
-                    service_template_used = config.get(f"{service_id}_USE_TEMPLATE", {"value": self._empty_if_none(template_used)})["value"]
+                    # A materialised copy of the global value is ``global``; a stored USE_TEMPLATE of the service is not.
+                    entry = config.get(f"{service_id}_USE_TEMPLATE", {"value": self._empty_if_none(template_used), "global": True})
+                    service_template_used = templates[service_id] = entry["value"]
+                    if not entry["global"]:
+                        selected_on_service.add(service_id)
                     if service_template_used:
-                        templates[service_id] = service_template_used
                         layer_ids = split_templates(service_template_used)
                         if layer_ids:
                             service_template_ids[service_id] = layer_ids
@@ -566,13 +570,15 @@ class DatabaseConfigReadMixin(DatabaseMixinBase):
                     # two services sharing "low high" and "high low" would both get whichever
                     # order the outer loop happened to visit.
                     for service_id, layer_ids in service_template_ids.items():
+                        # Selected globally, a template comes after the values set globally; named on the service, before them.
+                        selected_globally = service_id not in selected_on_service
                         for tmpl_id in layer_ids:
                             for setting in template_settings_map.get(tmpl_id, []):
                                 # A template cannot name a service: its placeholder would replace the service's id.
                                 if setting.setting_id == "SERVER_NAME":
                                     continue
                                 key = f"{service_id}_{setting.setting_id}" + (f"_{setting.suffix}" if setting.suffix > 0 else "")
-                                if key in config and config[key]["method"] != "default" and not config[key]["global"]:
+                                if key in config and config[key]["method"] != "default" and (selected_globally or not config[key]["global"]):
                                     continue
 
                                 config[key] = {
@@ -649,7 +655,7 @@ class DatabaseConfigReadMixin(DatabaseMixinBase):
                 for windows in multiple.values():
                     for window in windows:
                         if window not in window_layers:
-                            window_layers[window] = split_templates(templates.get(window, "") or templates.get("global", ""))
+                            window_layers[window] = split_templates(templates.get(window, templates.get("global", "")))
 
                 # ONE query for every (layer, setting, suffix) in play, instead of the per-suffix
                 # `scalars()` the old block issued from inside a triple loop. Deliberately NOT

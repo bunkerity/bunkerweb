@@ -351,8 +351,16 @@ def _full_config_snapshot() -> Tuple[str, Dict[str, Any]]:
     return db.get_config_token(), db.get_non_default_settings(methods=False, with_drafts=True)
 
 
-def _persist_config(config: Dict[str, Any], token: Optional[str] = None, method: str = "api") -> JSONResponse:
-    ret = get_db().save_config(config, method, changed=True, **({} if token is None else {"config_token": token}))
+def _declared_keys(service: str, variables: Optional[Dict[str, Any]]) -> set:
+    """The keys the client posted for ``service``: the rest of the snapshot is only what was stored."""
+    return {f"{service}_{key}" for key in (variables or {}) if key != "SERVER_NAME"}
+
+
+def _persist_config(config: Dict[str, Any], token: Optional[str] = None, method: str = "api", declared: Optional[set] = None) -> JSONResponse:
+    extra = {} if token is None else {"config_token": token}
+    if declared:
+        extra["explicit_keys"] = declared
+    ret = get_db().save_config(config, method, changed=True, **extra)
 
     if isinstance(ret, str):
         if ret == STALE_CONFIG_ERROR:
@@ -572,7 +580,7 @@ def create_service(req: ServiceCreateRequest, from_ui: bool = Depends(is_ui_call
     if refusal:
         return JSONResponse(status_code=400, content={"status": "error", "message": refusal})
 
-    return _persist_config(conf, token, recorded_method(req.method, from_ui))
+    return _persist_config(conf, token, recorded_method(req.method, from_ui), _declared_keys(name, req.variables))
 
 
 @router.patch("/{service}", dependencies=[Depends(guard)])
@@ -673,7 +681,7 @@ def update_service(service: str, req: ServiceUpdateRequest, from_ui: bool = Depe
         if refusal:
             return JSONResponse(status_code=400, content={"status": "error", "message": refusal})
 
-    return _persist_config(conf, token, recorded_method(req.method, from_ui))
+    return _persist_config(conf, token, recorded_method(req.method, from_ui), _declared_keys(target, req.variables))
 
 
 @router.delete("/{service}", dependencies=[Depends(guard)])

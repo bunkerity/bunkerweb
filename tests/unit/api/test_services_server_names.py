@@ -49,6 +49,25 @@ class TestEmptyServerName:
         assert db.save_config.call_args.args[0]["new.example.com_SERVER_NAME"] == "new.example.com"
 
 
+class TestDeclaredKeys:
+    """The save is told which keys the client posted: a template named there is a selection, even the global one."""
+
+    @pytest.fixture(autouse=True)
+    def _no_gates(self, monkeypatch):
+        monkeypatch.setattr(ROUTER, "_antibot_refusal", lambda *args: None)
+        monkeypatch.setattr(ROUTER, "_http01_refusal", lambda *args: None)
+
+    def test_create(self, db):
+        ROUTER.create_service(schemas.ServiceCreateRequest(server_name="new.example.com", variables={"USE_TEMPLATE": "low"}))
+
+        assert db.save_config.call_args.kwargs["explicit_keys"] == {"new.example.com_USE_TEMPLATE"}
+
+    def test_patch(self, db):
+        ROUTER.update_service(SERVICE, schemas.ServiceUpdateRequest(variables={"USE_TEMPLATE": "low"}))
+
+        assert db.save_config.call_args.kwargs["explicit_keys"] == {f"{SERVICE}_USE_TEMPLATE"}
+
+
 class TestSharedServerName:
     def test_create_refuses_a_name_another_service_owns_as_its_id(self, db):
         response = ROUTER.create_service(schemas.ServiceCreateRequest(server_name="new.example.com", variables={"SERVER_NAME": f"new.example.com {OTHER}"}))

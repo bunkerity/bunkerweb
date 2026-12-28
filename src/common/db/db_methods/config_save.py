@@ -107,6 +107,15 @@ class _SaveConfigContext:
     # The fleet's members of each port list, ``{group: {key: value}}``, read once per pass by ``_sc_collect_multisite_data``
     # instead of once per service and group (see ``_moved_port_groups``). ``None`` until that has run.
     fleet_port_lists: Optional[Dict[str, Dict[str, Any]]] = None
+    # The global values in force before this save and after it, ``{(setting id, suffix): value}`` (``_sc_resolve_globals``).
+    globals_before: Dict[Tuple[str, int], str] = field(default_factory=dict)
+    globals_after: Dict[Tuple[str, int], str] = field(default_factory=dict)
+    # ``{service: {(setting id, suffix): value}}`` of the stored non-draft rows. Filled by ``_sc_collect_multisite_data``.
+    stored_by_service: Dict[str, Dict[Tuple[str, int], str]] = field(default_factory=dict)
+    # Keys the cleanup pass removes, ``{(service id, setting id, suffix)}``.
+    removed_rows: Set[Tuple[str, str, int]] = field(default_factory=set)
+    # A scheduler save that declares the operator's keys: every other key is a copy Configurator expanded.
+    explicit_only: bool = False
     # Setting ids of plugins that stay in the database (method other than "manual") but whose keys this scheduler payload does not
     # carry: their files are not restored yet, so the Configurator dropped their variables as unknown. Empty for every other caller.
     unrestored_setting_ids: Set[str] = field(default_factory=set)
@@ -167,6 +176,13 @@ def _draft_intent(ctx: "_SaveConfigContext", full_key: str, setting_id: str, row
     if row_is_draft and explicit is None:
         return "skip", True, None
     return None, bool(explicit), explicit
+
+
+def _split_suffix(suffix_rx, key: str) -> Tuple[str, int]:
+    if not suffix_rx.search(key):
+        return key, 0
+    base, suffix = key.rsplit("_", 1)
+    return base, int(suffix)
 
 
 def _is_reserved(service: Any) -> bool:
@@ -476,6 +492,69 @@ def _slot_flags(setting: dict, suffix: int, value: str, template_setting_default
     return (value == slot_default and alive), (not alive)
 
 
+class _TemplateContract:
+    """What one service inherits under a template, before and after this save, and which posted values are only that.
+
+    The precedence ``get_config`` reads with: the service's own value, the template selected on the service, the value set
+    globally, the template selected globally, the plugin default. ``None`` as a service template means it inherits the global one.
+    """
+
+    def __init__(self, ctx: _SaveConfigContext, server_name: str, own_after: Optional[str]):
+        self.ctx = ctx
+        self.server_name = server_name
+        stored = ctx.stored_by_service.get(server_name, {})
+        self.own_before = stored.get(("USE_TEMPLATE", 0))
+        self.own_after = own_after
+
+        self.before = self._inherited(self.own_before, ctx.globals_before)
+        self.after = self._inherited(self.own_after, ctx.globals_after)
+
+    def layers(self, own: Optional[str], stored: Dict[Tuple[str, int], str]) -> Dict[Tuple[str, int], Any]:
+        """The merged settings of the template in force."""
+        value = own if own is not None else stored.get(("USE_TEMPLATE", 0), "")
+        return merge_template_settings(self.ctx.templates, split_templates(value))
+
+    def resolve(self, own: Optional[str], stored: Dict[Tuple[str, int], str], key: str, suffix: int) -> Tuple[str, bool]:
+        """``(value, from a template)`` of a service without a value of its own."""
+        layers = self.layers(own, stored)
+        if own is not None and (key, suffix) in layers:
+            return layers[(key, suffix)] or "", True
+        if (key, suffix) in stored:
+            return stored[(key, suffix)], False
+        if own is None and (key, suffix) in layers:
+            return layers[(key, suffix)] or "", True
+        return self.ctx.settings_dict.get(key, {}).get("default", ""), False
+
+    def _inherited(self, own: Optional[str], stored: Dict[Tuple[str, int], str]):
+        # ``inherited(key, suffix)``
+        return lambda key, suffix: self.resolve(own, stored, key, suffix)[0]
+
+    def is_default(self, original_key: str, key: str, suffix: int, value: str, posted: Any) -> bool:
+        """Whether this posted value is no value of the service: nothing to store, and a row of it can go."""
+        ctx = self.ctx
+        if key == "SERVER_NAME":
+            return False
+        full_key = f"{self.server_name}_{original_key}"
+        if ctx.explicit_only and full_key not in ctx.explicit_keys:
+            return True
+        # What the environment declares on a service stays, the inherited value included: a later global value must not reach it.
+        # So do autoconf labels: a label stays until it is removed.
+        if ctx.explicit_only or ctx.method == "autoconf":
+            return False
+        # Naming the global template on a service selects it there, where it comes before the values set globally.
+        if key == "USE_TEMPLATE" and value and self.own_after == value:
+            return False
+        if value == self.after(key, suffix):
+            return True
+        # The Web UI posts every service's current values: one it already had without a row is not new. On a template
+        # change its form still carries the inherited global values, but no template value.
+        if ctx.method not in ("ui", "wizard") or (self.server_name, key, suffix) in ctx.existing_service_settings_dict or value != self.before(key, suffix):
+            return False
+        return self.own_before == self.own_after or (
+            (key, suffix) in ctx.globals_before and not self.resolve(self.own_before, ctx.globals_before, key, suffix)[1]
+        )
+
+
 class DatabaseConfigSaveMixin(DatabaseMixinBase):
     """Whole-configuration persistence (save_config)."""
 
@@ -647,6 +726,7 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                 method=method,
                 normalized_file_names=normalized_file_names,
                 explicit_keys=frozenset(explicit_keys or ()),
+                explicit_only=method == "scheduler" and explicit_keys is not None,
                 draft_settings={k: v for k, v in (draft_settings or {}).items() if isinstance(k, str) and (v is None or isinstance(v, bool))},
             )
 
@@ -717,6 +797,13 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                     if row.value is not None
                 }
                 config.update({key: value for key, value in stored_rows.items() if key not in ctx.posted_keys})
+
+            # ``K`` and a declared ``K_0`` name one row (Configurator also expands the base form): ``_0`` writes it.
+            if shadowed := {key[:-2] for key in config if key.endswith("_0") and key[:-2] in config and (method == "autoconf" or key in ctx.explicit_keys)}:
+                multiple = set(session.scalars(select(Settings.id).where(Settings.multiple.isnot(None))))
+                for key in shadowed:
+                    if any(key == setting_id or key.endswith(f"_{setting_id}") for setting_id in multiple):
+                        del config[key]
 
             # As early as the save's own validation allows, and BEFORE every validator that reads
             # the database keyed by service id: a rename is applied as an UPDATE of
@@ -872,6 +959,16 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                     service_configs, global_config = self._sc_split_multisite_config(ctx, services, db_ids)
 
                     self._sc_collect_multisite_data(session, ctx)
+                    ctx.removed_rows = {(row.service_id, row.setting_id, row.suffix or 0) for row in service_settings_to_delete}
+                    # Global settings stay in THIS thread: `session` is the `scoped_session` registry, so touching it from a
+                    # pool thread hands that thread a *different* Session: it opened a transaction on `bw_global_values` that
+                    # nothing ever closed -- `_db_session`'s `finally` only removes the calling thread's -- and the pool thread
+                    # was left `idle in transaction` holding the lock until the connection was recycled, blocking every later DDL
+                    # on that table (the unit matrix deadlocked on `DROP TABLE bw_global_values`, and a long-lived scheduler/API
+                    # process holds the same lock in production). Sessions are not thread-safe anyway. They go FIRST: what a
+                    # service inherits depends on what this save leaves in them.
+                    results = [self._sc_process_global_settings(session, ctx, global_config)]
+                    self._sc_resolve_globals(session, ctx, results[0], global_settings_to_delete)
 
                     # Use ThreadPoolExecutor to process services in parallel. Only the per-service
                     # pass goes in there: it takes its inputs from `ctx`, which
@@ -889,17 +986,6 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                             ): service_name
                             for service_name, service_config in service_configs.items()
                         }
-
-                        # Global settings stay in THIS thread while the services run. `session` is
-                        # the `scoped_session` registry, so touching it from a pool thread hands
-                        # that thread a *different* Session: it opened a transaction on
-                        # `bw_global_values` that nothing ever closed -- `_db_session`'s `finally`
-                        # only removes the calling thread's -- and the pool thread was left
-                        # `idle in transaction` holding the lock until the connection was recycled,
-                        # blocking every later DDL on that table (the unit matrix deadlocked on
-                        # `DROP TABLE bw_global_values`, and a long-lived scheduler/API process
-                        # holds the same lock in production). Sessions are not thread-safe anyway.
-                        results = [self._sc_process_global_settings(session, ctx, global_config)]
 
                         # Collect results from threads
                         for future in as_completed(futures):
@@ -1147,7 +1233,9 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
         if config.get("MULTISITE", "no") == "yes":
             scratch = replace(ctx, config=config, drafts=drafts, template=config.get("USE_TEMPLATE", ""), fleet_port_lists=None)
             self._sc_collect_multisite_data(session, scratch)
-            service_configs, _ = self._sc_split_multisite_config(scratch, services, db_ids)
+            service_configs, global_config = self._sc_split_multisite_config(scratch, services, db_ids)
+            _, cleaned_up, _ = self._sc_cleanup_global_settings(session, scratch, set())
+            self._sc_resolve_globals(session, scratch, self._sc_process_global_settings(session, scratch, global_config), cleaned_up)
             for service_name, service_config in service_configs.items():
                 _, to_update, *_ = self._sc_process_service(scratch, service_name, service_config, db_ids)
                 predicted.update(item["filter"]["id"] for item in to_update if item["model"] is Services)
@@ -1824,6 +1912,11 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
             for s in existing_service_settings
         }
 
+        ctx.stored_by_service = {}
+        for (service_id, setting_id, suffix), row in ctx.existing_service_settings_dict.items():
+            if not row["is_draft"]:
+                ctx.stored_by_service.setdefault(service_id, {})[(setting_id, suffix)] = row["value"]
+
         # Collect template settings. The loop variable is deliberately NOT named ``template``: it
         # used to be, and rebinding it left ``ctx.template`` holding the last Template_settings Row
         # instead of the USE_TEMPLATE id. The core templates (low/medium/high/ui) always seed rows,
@@ -1849,6 +1942,54 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
         ctx.templates = templates
         ctx.fleet_port_lists = _fleet_port_lists(ctx)
 
+    def _sc_resolve_globals(self, session, ctx: _SaveConfigContext, global_results, cleaned_up: List[Any]) -> None:
+        """Fill ``ctx.globals_before`` and ``ctx.globals_after`` from the stored rows and what the global pass and the cleanup do to them."""
+        stored = {
+            (row.setting_id, row.suffix or 0): (self._empty_if_none(row.value), bool(row.is_draft))
+            for row in session.execute(select(Global_values.setting_id, Global_values.suffix, Global_values.value, Global_values.is_draft))
+        }
+        ctx.globals_before = {key: value for key, (value, is_draft) in stored.items() if not is_draft}
+
+        to_put, to_update, to_delete = global_results[:3]
+        for row in cleaned_up:
+            stored.pop((row.setting_id, row.suffix or 0), None)
+        for item in to_delete:
+            stored.pop((item["filter"]["setting_id"], item["filter"]["suffix"]), None)
+        for row in to_put:
+            stored[(row.setting_id, row.suffix or 0)] = (row.value, bool(row.is_draft))
+        for item in to_update:
+            key = (item["filter"]["setting_id"], item["filter"]["suffix"])
+            value, is_draft = stored[key]
+            stored[key] = (item["values"].get("value", value), item["values"].get("is_draft", is_draft))
+        ctx.globals_after = {key: value for key, (value, is_draft) in stored.items() if not is_draft}
+
+    def _sc_template_contract(self, ctx: _SaveConfigContext, server_name: str, service_config: Dict[str, str]) -> Optional[_TemplateContract]:
+        """The contract of a service a template applies to, or applied to before this save; None for the others."""
+        row = ctx.existing_service_settings_dict.get((server_name, "USE_TEMPLATE", 0))
+        row = None if row and row["is_draft"] else row
+        posted = service_config.get("USE_TEMPLATE")
+        full_key = f"{server_name}_USE_TEMPLATE"
+        before = row["value"] if row else None
+        if row and not self._methods_are_compatible(ctx.method, row["method"], allow_scheduler_override=_scheduler_can_override(ctx, full_key, posted)):
+            own_after = before
+        elif posted is None:
+            own_after = None if (server_name, "USE_TEMPLATE", 0) in ctx.removed_rows else before
+        elif full_key in ctx.explicit_keys:
+            own_after = posted  # declared, by the environment or by the API client
+        elif ctx.explicit_only:
+            own_after = None
+        elif row or (ctx.method == "autoconf" and posted):
+            own_after = posted  # a change of its own choice, never a value only read back
+        else:
+            inherited = [ctx.globals_after.get(("USE_TEMPLATE", 0), "")]
+            if ctx.method in EDITABLE_METHODS:
+                inherited.append(ctx.globals_before.get(("USE_TEMPLATE", 0), ""))
+            own_after = None if posted in inherited else posted
+
+        if not (before or own_after or ctx.globals_before.get(("USE_TEMPLATE", 0)) or ctx.globals_after.get(("USE_TEMPLATE", 0))):
+            return None
+        return _TemplateContract(ctx, server_name, own_after)
+
     def _sc_process_service(
         self,
         ctx: _SaveConfigContext,
@@ -1869,9 +2010,14 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
         local_service_template_change = False
 
         # USE_TEMPLATE is an ORDERED LIST; fold it once per service instead of per key.
+        contract = self._sc_template_contract(ctx, server_name, service_config)
         service_template = service_config.get("USE_TEMPLATE", ctx.template)
+        if contract:
+            service_template = contract.own_after if contract.own_after is not None else ctx.globals_after.get(("USE_TEMPLATE", 0), "")
         service_template_ids = split_templates(service_template)
         service_template_settings = merge_template_settings(ctx.templates, service_template_ids)
+        if contract:
+            service_template_settings = {key: contract.after(*key) for key in service_template_settings}
         alive_slots = _compute_anchored_slots(ctx, service_config, service_template_settings, self.SUFFIX_RX) | _compute_template_slots(
             ctx, service_template_ids
         )
@@ -1879,6 +2025,7 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
         moved_ports = _moved_port_groups(ctx, service_config)
 
         for original_key, value in service_config.items():
+            posted = value
             suffix = 0
             key = deepcopy(original_key)
             if self.SUFFIX_RX.search(key):
@@ -1952,8 +2099,13 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                 # decided against the value the overlay will actually serve back.
                 template_setting_default = service_template_settings.get((key, suffix))
                 local_service_template_change = True
+            if contract:
+                template_setting_default = contract.after(key, suffix)
 
             is_spurious_default_sibling, is_anchorless_multiple_member = _slot_flags(setting, suffix, value, template_setting_default, alive_slots)
+
+            if contract and ctx.explicit_only and full_key in ctx.explicit_keys:
+                is_spurious_default_sibling = False
 
             # A port list is decided as a GROUP (see _moved_port_groups), never member by member:
             # the list a service declares is the whole list it listens on, so persisting some of
@@ -1977,7 +2129,10 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
             else:
                 # A member of an ANCHORLESS slot is persisted even at its default value: dropping
                 # it would make the whole user-declared all-default slot vanish.
-                drop_as_default = _check_value(ctx, key, value, setting, template_setting_default, suffix) and not is_anchorless_multiple_member
+                if contract:
+                    drop_as_default = contract.is_default(original_key, key, suffix, value, posted) and not is_anchorless_multiple_member
+                else:
+                    drop_as_default = _check_value(ctx, key, value, setting, template_setting_default, suffix) and not is_anchorless_multiple_member
             # A draft is kept whatever its value: "equal to the default" is exactly what drafting a
             # never-set line stores, and dropping it would lose the draft.
             if desired_is_draft:
@@ -2085,6 +2240,21 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                 )
                 if key == "SERVER_NAME":
                     local_changed_services = True
+            elif (
+                contract
+                and ctx.explicit_only
+                and full_key not in ctx.explicit_keys
+                and key != "SERVER_NAME"
+                and not suffix
+                and service_setting["method"] == "scheduler"
+                and not desired_is_draft
+            ):
+                # A copy an earlier version stored, or a value the operator no longer declares: left in place it shadows
+                # what the service inherits and locks the field for the API and the UI.
+                self.logger.debug(f"Removing inherited setting {key} for service {server_name}")
+                local_changed_plugins.add(setting["plugin_id"])
+                local_to_delete.append({"model": Services_settings, "filter": {"service_id": server_name, "setting_id": key, "suffix": suffix}})
+                local_to_update.append({"model": Services, "filter": {"id": server_name}, "values": {"last_update": datetime.now().astimezone()}})
             elif value_changed:
                 # Refused on ownership grounds only: had the methods been compatible,
                 # should_update_value would be true. Never reached for autoconf (always
