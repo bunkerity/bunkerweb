@@ -1,0 +1,25 @@
+.github/workflows/integration-tests.yml
+  s_f8d8a39e33930c::t_c87073ef3184a6 32,207
+.github/workflows/staging.yml
+  s_f8d8a39e33930c::t_451fdbe703dfaa 120-123
+tests/AGENTS.md
+  s_f8d8a39e33930c::t_e7d3951839b058 48
+tests/README.md
+  s_f8d8a39e33930c::t_212a331bf3ad65 462-463
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "91e2d2eec52a605f3934e64838246fcb4a540e12",
+  "prompts": {},
+  "sessions": {
+    "s_f8d8a39e33930c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7d6023e1-f3a9-48a5-a66c-472bdc9c9bd3",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
