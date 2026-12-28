@@ -2893,6 +2893,11 @@ Comment ça marche :
 
     Ces jobs évitent la croissance illimitée tout en conservant un historique d'exploitation pertinent.
 
+!!! info "Worker et pannes de la base de données"
+    Chaque processus du worker se connecte à la base de données principale, en écriture, avant de prendre un job. Tant que cette base est injoignable ou refuse les écritures, les processus qui démarrent continuent d'essayer et les jobs restent en file d'attente jusqu'à ce qu'elle réponde. `DATABASE_RETRY_TIMEOUT` ne limite pas cette attente, et un processus qui démarre n'utilise pas `DATABASE_URI_READONLY`. Un processus déjà connecté au début de la panne peut encore prendre un job, qui peut alors être ignoré jusqu'à sa prochaine planification.
+
+    L'utilisateur de la base doit avoir le droit de créer et de supprimer des tables. Sans ces droits, un processus du worker qui démarre considère la base comme étant en lecture seule et ne prend aucun job. Une fois les droits accordés, le worker reprend les jobs en attente sans redémarrage.
+
 ## DNSBL
 
 Prise en charge STREAM :white_check_mark:

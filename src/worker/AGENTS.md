@@ -88,7 +88,7 @@ A job is not run on settings that could not be read (`_load_job_config_env` rais
 
 ### Database lifecycle
 
-`worker_process_init` runs once per prefork child: defaults the DB pool settings, and if `DATABASE_URI` is set imports the shared `Database` and assigns the module-global `_worker_db`. Without it, jobs still run and persistence is skipped with a warning. `worker_process_shutdown` closes it; `tasks.execute_job` fetches it through `get_worker_db()`.
+`worker_process_init` runs once per prefork child: defaults the DB pool settings, and if `DATABASE_URI` is set imports the shared `Database` and assigns the module-global `_worker_db`. Without `DATABASE_URI`, jobs still run and persistence is skipped with a warning. With it, a child has a database or takes no job: Celery swallows what the hook raises, so a `Database` that cannot be built ends the process (`os._exit`). The hook also runs before the child reports itself ready, and the parent hands tasks to ready children only, so while the database is away tasks stay queued: each child retries for `CHILD_DATABASE_RETRY_TIMEOUT` (not `DATABASE_RETRY_TIMEOUT`, and settling for no read-only connection), exits, and the next one tries again. Keep that time short: a warm shutdown waits for a starting child. `worker_process_shutdown` closes it; `tasks.execute_job` fetches it through `get_worker_db()`.
 
 ### Sandboxed loading
 

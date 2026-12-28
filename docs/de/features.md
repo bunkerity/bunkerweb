@@ -2967,6 +2967,11 @@ Führen Sie die folgenden Schritte aus, um die Datenbankfunktion zu konfiguriere
 
     Diese Aufgaben verhindern ein unbegrenztes Datenbankwachstum und bewahren gleichzeitig eine nützliche Betriebshistorie.
 
+!!! info "Worker und Datenbankausfälle"
+    Jeder Worker-Prozess verbindet sich mit Schreibzugriff mit der primären Datenbank, bevor er einen Job annimmt. Solange diese Datenbank nicht erreichbar ist oder Schreibzugriffe ablehnt, versuchen es startende Prozesse weiter, und die Jobs bleiben in der Warteschlange, bis sie wieder antwortet. `DATABASE_RETRY_TIMEOUT` begrenzt diese Wartezeit nicht, und ein startender Prozess verwendet `DATABASE_URI_READONLY` nicht. Ein Prozess, der zu Beginn des Ausfalls bereits verbunden war, kann noch einen Job annehmen, der dann möglicherweise bis zur nächsten planmäßigen Ausführung übersprungen wird.
+
+    Der Datenbankbenutzer muss Tabellen erstellen und löschen dürfen. Ohne diese Rechte behandelt ein startender Worker-Prozess die Datenbank als schreibgeschützt und nimmt keinen Job an. Sobald Sie die Rechte erteilen, übernimmt der Worker die wartenden Jobs ohne Neustart.
+
 ## DNSBL
 
 STREAM-Unterstützung :white_check_mark:

@@ -60,3 +60,8 @@ Siga estos pasos para configurar y utilizar la función de Base de Datos:
     - **Limpiar Sesiones de UI Caducadas:** Elimina las sesiones de usuarios de la UI que superan `DATABASE_MAX_SESSION_AGE_DAYS`.
 
     Estas tareas evitan el crecimiento ilimitado de la base de datos mientras conservan un historial operativo útil.
+
+!!! info "Worker e interrupciones de la base de datos"
+    Cada proceso del worker se conecta a la base de datos principal, con acceso de escritura, antes de tomar un trabajo. Mientras esa base de datos no esté accesible o rechace escrituras, los procesos que se inician siguen intentándolo y los trabajos quedan en cola hasta que vuelva a responder. `DATABASE_RETRY_TIMEOUT` no limita esta espera, y un proceso que se inicia no usa `DATABASE_URI_READONLY`. Un proceso que ya estaba conectado al comenzar la interrupción aún puede tomar un trabajo, que entonces puede omitirse hasta su próxima ejecución programada.
+
+    El usuario de la base de datos debe poder crear y eliminar tablas. Sin estos permisos, un proceso del worker que se inicia trata la base de datos como de solo lectura y no toma ningún trabajo. Una vez concedidos, el worker retoma los trabajos en cola sin reiniciar.

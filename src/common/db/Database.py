@@ -256,9 +256,13 @@ class Database(
         pool: Optional[bool] = None,
         log: bool = True,
         exit_on_error: bool = True,
+        retry_timeout: Optional[float] = None,
         **kwargs,
     ) -> None:
-        """Initialize the database. A failure exits the process, or raises DatabaseInitError without retrying a connection error when exit_on_error is False."""
+        """Initialize the database. A failure exits the process, or raises DatabaseInitError without retrying a connection error when exit_on_error is False.
+
+        retry_timeout: seconds to retry, instead of DATABASE_RETRY_TIMEOUT. Such a caller tries again later, so it settles for no read-only
+        connection: neither a server that refuses writes nor DATABASE_URI_READONLY."""
         self.logger = logger
         # close() tolerates a half-built instance, so register before anything below can exit.
         if getattr(_CREATED, "stack", None):
@@ -467,7 +471,7 @@ class Database(
         except AssertionError:
             fail("The database engine is not initialized")
 
-        DATABASE_RETRY_TIMEOUT = getenv("DATABASE_RETRY_TIMEOUT", "60")
+        DATABASE_RETRY_TIMEOUT = getenv("DATABASE_RETRY_TIMEOUT", "60") if retry_timeout is None else retry_timeout
         try:
             DATABASE_RETRY_TIMEOUT = parse_duration(DATABASE_RETRY_TIMEOUT, "s")
         except ValueError:
@@ -501,7 +505,7 @@ class Database(
                 give_up = not exit_on_error and (self.readonly or not any(error in str(e) for error in (*self.READONLY_ERROR, "Unknown table")))
                 waited = f" after {DATABASE_RETRY_TIMEOUT} seconds" if exit_on_error else ""
                 if give_up or (datetime.now().astimezone() - current_time).total_seconds() > DATABASE_RETRY_TIMEOUT:
-                    if not fallback and self.database_uri_readonly:
+                    if not fallback and self.database_uri_readonly and retry_timeout is None:
                         self.logger.error(f"Can't connect to database {connection_target}{waited}. Falling back to read-only database connection")
                         self.sql_engine.dispose(close=True)
                         self.sql_engine = self._create_engine(self.database_uri_readonly)
@@ -512,7 +516,7 @@ class Database(
                         continue
                     fail(f"Can't connect to database {connection_target}{waited}: {scrub_db_secret(str(e), sqlalchemy_string)}")
 
-                if any(error in str(e) for error in self.READONLY_ERROR):
+                if retry_timeout is None and any(error in str(e) for error in self.READONLY_ERROR):
                     if log:
                         self.logger.warning("The database is read-only. Retrying in read-only mode in 5 seconds ...")
                     self.sql_engine.dispose(close=True)

@@ -7,6 +7,8 @@ from pathlib import Path
 from types import ModuleType
 from unittest.mock import Mock, patch
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[3]
 
 
@@ -97,6 +99,56 @@ def test_plugin_registration_failure_does_not_abort_worker(monkeypatch):
     assert APP.get_worker_db() is database
     logger.error.assert_called_once()
     APP.shutdown_worker_db()
+
+
+def test_a_starting_child_gives_up_on_an_absent_database_before_celery_kills_it(monkeypatch):
+    # Celery kills a child that has not reported itself ready within worker_proc_alive_timeout (4 seconds by default), and the child
+    # connects to the database before it reports: a shorter allowance than one child's wait kills and restarts it without end.
+    database_module = ModuleType("Database")
+    logger_module = ModuleType("logger")
+    extensions_module = ModuleType("plugin_extensions")
+    database_module.Database = Mock()
+    logger_module.setup_logger = Mock(return_value=Mock())
+    extensions_module.register_plugin_models = Mock()
+    monkeypatch.setitem(sys.modules, "Database", database_module)
+    monkeypatch.setitem(sys.modules, "logger", logger_module)
+    monkeypatch.setitem(sys.modules, "plugin_extensions", extensions_module)
+    monkeypatch.setenv("DATABASE_URI", "sqlite:///worker.db")
+
+    APP.init_worker_db()
+
+    # A warm shutdown waits for a starting child: it must not sit on the 60 seconds a long-lived process retries for.
+    retry = database_module.Database.call_args.kwargs.get("retry_timeout", 60)
+    assert retry < 10
+    # Two connection attempts of DATABASE_CONNECT_TIMEOUT (10s by default) and the pause between them fit.
+    assert APP.app.conf.get("worker_proc_alive_timeout", 4.0) > retry + 2 * 10 + 5
+    APP.shutdown_worker_db()
+
+
+def test_child_that_cannot_set_up_its_database_never_reports_ready(monkeypatch):
+    """Celery swallows what `worker_process_init` raises: a child that survives runs jobs on empty settings."""
+
+    class Exited(BaseException):
+        pass
+
+    def exit_process(code):
+        raise Exited(code)
+
+    database_module = ModuleType("Database")
+    logger_module = ModuleType("logger")
+    database_module.Database = Mock(side_effect=OSError("read-only file system"))
+    logger_module.setup_logger = Mock(return_value=Mock())
+    monkeypatch.setitem(sys.modules, "Database", database_module)
+    monkeypatch.setitem(sys.modules, "logger", logger_module)
+    monkeypatch.setenv("DATABASE_URI", "sqlite:///worker.db")
+    monkeypatch.setattr(APP.os, "_exit", exit_process)
+    monkeypatch.setattr(APP, "sleep", Mock(), raising=False)
+
+    with pytest.raises(Exited) as exited:
+        APP.init_worker_db()
+
+    assert exited.value.args == (1,)
+    assert APP.get_worker_db() is None
 
 
 def test_route_job_uses_the_manifest_async_flag_when_present():

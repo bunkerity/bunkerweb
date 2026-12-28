@@ -1,4 +1,5 @@
 import os
+from time import sleep
 from typing import Any, Optional
 
 from celery import Celery
@@ -9,7 +10,15 @@ from job_queues import HEAVY_JOBS, queue_for  # type: ignore # noqa: F401 (HEAVY
 
 app = Celery("bunkerweb", include=["worker.tasks"])
 
+# A pool child reports itself ready once `init_worker_db` returns. While the database is away it retries for this long, then exits and
+# the next child tries again. Kept short: a warm shutdown waits for a child that is still starting.
+CHILD_DATABASE_RETRY_TIMEOUT = 4
+
+
 app.conf.update(
+    # Celery kills a child that is not ready after 4 seconds by default: with a database slow to connect, no job could ever run. A child
+    # leaves by itself, so this only reaps one that hangs.
+    worker_proc_alive_timeout=120.0,
     # 127.0.0.1 rather than localhost: on a dual-stack host localhost can resolve to ::1
     # first while Redis/Valkey binds v4 only, which fails the connection outright. The
     # Linux packaging (src/linux/scripts/bunkerweb-worker.sh) and the all-in-one entrypoint
@@ -103,11 +112,19 @@ def init_worker_db(**kwargs) -> None:
         _worker_db = None
         return
 
-    from Database import Database  # type: ignore
     from logger import setup_logger  # type: ignore
 
     logger = setup_logger("WORKER")
-    _worker_db = Database(logger)
+    try:
+        from Database import Database  # type: ignore
+
+        _worker_db = Database(logger, retry_timeout=CHILD_DATABASE_RETRY_TIMEOUT)
+    except Exception as e:
+        # Celery logs and swallows what this handler raises: the child would report itself ready and run jobs on empty settings, which
+        # they read as "disabled" and delete what they keep. It exits instead, so its task stays queued. The pause paces the restarts.
+        logger.error(f"Could not set up the database, this worker process takes no job: {e}")
+        sleep(5)
+        os._exit(1)
 
     # Register plugin-shipped DB models so plugin jobs can query their own tables
     # (security-gated + checksum-verified for pro/external). Best-effort: a bad

@@ -3065,6 +3065,11 @@ Follow these steps to configure and use the Database feature:
 
     Together, these jobs prevent unbounded database growth while preserving useful operational history.
 
+!!! info "Worker and database outages"
+    Each worker process connects to the primary database, with write access, before it takes a job. While that database cannot be reached or refuses writes, starting processes keep trying, and jobs stay queued until it answers again. `DATABASE_RETRY_TIMEOUT` does not limit this wait, and a starting process does not use `DATABASE_URI_READONLY`. A process that was already connected when the outage began can still take one job, which may then be skipped until its next schedule.
+
+    The database user must be allowed to create and drop tables. Without these rights, a starting worker process treats the database as read-only and takes no job. Once you grant them, the worker picks up the queued jobs without a restart.
+
 ## DNSBL
 
 STREAM support :white_check_mark:
