@@ -1,0 +1,31 @@
+src/bw/lua/bunkerweb/api.lua
+  s_c662d74eec92c8::t_be8593355d2a05 796-797,807,825,837-840,845
+src/common/utils/ApiCaller.py
+  s_c662d74eec92c8::t_0a6c264c83f83c 23,35-41,138
+src/ui/app/api_client.py
+  s_c662d74eec92c8::t_af3f3b0ff2e96f 13-14
+tests/unit/api/test_instances_enrollment_router.py
+  s_c662d74eec92c8::t_ab5d5dbd459536 67,93
+tests/unit/api/test_rotate_env_sourced_rows.py
+  s_c662d74eec92c8::t_ca602274b58bf4 64,90
+tests/unit/common/test_api_caller_busy_retry.py
+  s_c662d74eec92c8::t_fe74efef152503 131-178
+tests/unit/common/test_api_reload_deadline_lua.py
+  s_c662d74eec92c8::t_a122bee6dc49fa 197-210
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f9c4791d041604120cd0c84321fac5d86071aec3",
+  "prompts": {},
+  "sessions": {
+    "s_c662d74eec92c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "798202f6-988d-4f51-9834-5f6d1ce612bb",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

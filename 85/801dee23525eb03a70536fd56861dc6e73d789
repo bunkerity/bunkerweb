@@ -1,0 +1,18 @@
+src/common/db/db_methods/custom_configs.py
+  h_a33a1e80933106 300-303,310,379-381,384
+tests/unit/db/test_template_configs_single_site.py
+  h_a33a1e80933106 1-68
+tests/unit/scheduler/test_manual_config_marker.py
+  h_a33a1e80933106 15-16,36,594-634
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "85801dee23525eb03a70536fd56861dc6e73d789",
+  "prompts": {},
+  "humans": {
+    "h_a33a1e80933106": {
+      "author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

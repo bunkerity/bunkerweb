@@ -1,0 +1,27 @@
+src/common/core/ssl/README.de.md
+  s_a6935bb29a9b99::t_99a2057ee37c3f 40-75
+src/common/core/ssl/README.es.md
+  s_a6935bb29a9b99::t_1654cb412c3cfa 42-77
+src/common/core/ssl/README.fr.md
+  s_a6935bb29a9b99::t_763879143c8ed7 40-75
+src/common/core/ssl/README.md
+  s_a6935bb29a9b99::t_94dd14725de930 42-77
+src/common/core/ssl/README.zh.md
+  s_a6935bb29a9b99::t_2276543ef91715 42-77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d6a68dd19d5d8f6f5697051e08412857304b52d1",
+  "prompts": {},
+  "sessions": {
+    "s_a6935bb29a9b99": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "317fa26a-4adb-4008-ad24-13ba875aa576",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

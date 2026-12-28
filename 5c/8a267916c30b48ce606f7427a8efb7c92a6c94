@@ -1,0 +1,49 @@
+tests/unit/ui/package.json
+  s_09d571c2d610fc::t_ec97ca2787dc7f 1-6
+tests/unit/ui/conftest.py
+  s_09d571c2d610fc::t_ec97ca2787dc7f 10,14,32-36
+  s_3029079de98cbc::t_79ab68545db927 37
+tests/unit/misc/test_unit_workflow.py
+  s_3029079de98cbc::t_5f7f2561db1bc0 1-7,11-27
+  s_46cb84017f1de8::t_d5a8698dbf88a1 8-10
+.github/workflows/unit-tests.yml
+  s_3029079de98cbc::t_22e2a6f933861a 5,52-56,128-132,158-206
+tests/AGENTS.md
+  s_3029079de98cbc::t_4c63170de0bd12 46-47
+tests/unit/README.md
+  s_3029079de98cbc::t_17473894c25a7c 17-21,57,73-75
+tests/unit/ui/package-lock.json
+  s_3029079de98cbc::t_877b68ff3ca0c4 1-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5c8a267916c30b48ce606f7427a8efb7c92a6c94",
+  "prompts": {},
+  "sessions": {
+    "s_09d571c2d610fc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "47d5d7c4-78da-4056-8718-e22669d83251",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_3029079de98cbc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cbb-85e2-7481-b5ed-cc9bbfaef0e9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_46cb84017f1de8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4a565420-2248-4aa5-96d1-80a6b1b80a41",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+src/common/core/bunkernet/db/methods.py
+  s_7580304c5255fa::t_56b2fa7991ae77 31
+src/common/core/bunkernet/db/models.py
+  s_7580304c5255fa::t_673c3e11b96d99 18-19,34,41
+src/common/db/model.py
+  s_7580304c5255fa::t_afc387bcc0a785 3,23,26-27,81-127,150,252-253,329,342-343,376,404,432,454,494,496-497,529-530,537,542,559,583-584,650-651,706-707,740-741,743-744,747,844,858,863,868,870,872,874,876,880,949-950,972,1023-1024,1056-1057,1071,1206-1207,1221-1222
+tests/unit/db/test_ui_login_failures_schema.py
+  s_7580304c5255fa::t_b17ec72c9c42fd 59
+tests/unit/db/test_utc_timestamps.py
+  s_7580304c5255fa::t_f29ad89281203b 1-107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5a05eb606252ee807cf2cad83f5069545c6ac774",
+  "prompts": {},
+  "sessions": {
+    "s_7580304c5255fa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8cff6dd0-4c03-4b09-a288-3f32a6000cd2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

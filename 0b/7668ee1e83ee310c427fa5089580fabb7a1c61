@@ -1,0 +1,40 @@
+docs/fr/upgrading.md
+  s_758d58fa53ec7b::t_205774e391608b 195-204,211,216-220
+  s_b89845e8a508f3::t_45302fc4a5f662 230,238,661
+docs/es/upgrading.md
+  s_758d58fa53ec7b::t_205774e391608b 242-251,258,263-267
+  s_b89845e8a508f3::t_45302fc4a5f662 277,285,748
+docs/upgrading.md
+  s_758d58fa53ec7b::t_205774e391608b 251-260,267,272-276
+  s_b89845e8a508f3::t_45302fc4a5f662 286,294,715
+docs/zh/upgrading.md
+  s_758d58fa53ec7b::t_205774e391608b 162-171,178,183-187
+  s_b89845e8a508f3::t_45302fc4a5f662 197,205,602
+docs/de/upgrading.md
+  s_b89845e8a508f3::t_45302fc4a5f662 283,291,739
+  s_758d58fa53ec7b::t_205774e391608b 248-257,264,269-273
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0b7668ee1e83ee310c427fa5089580fabb7a1c61",
+  "prompts": {},
+  "sessions": {
+    "s_758d58fa53ec7b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d49117f8-8dee-4539-af68-115f4932537c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_b89845e8a508f3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ad6d763-bcdd-4e28-a66c-99c7dfe5b4d3",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

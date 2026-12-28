@@ -1,0 +1,19 @@
+src/api/app/schemas.py
+  s_c662d74eec92c8::t_adb95e3748c152 14,25-32,166-170,222-226,793-802
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "363ac21cdaf9e7c9e9056511686e066cb8700460",
+  "prompts": {},
+  "sessions": {
+    "s_c662d74eec92c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "798202f6-988d-4f51-9834-5f6d1ce612bb",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

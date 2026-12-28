@@ -1,0 +1,58 @@
+docs/de/api.md
+  s_758d58fa53ec7b::t_f70cd883ddf878 445,450,452,455
+  s_758d58fa53ec7b::t_99dd1a410043aa 507
+  s_b89845e8a508f3::t_0e7b85f2554a5d 501
+  s_aa757bb03933d8::t_71e3eb59830e39 438
+docs/api.md
+  s_758d58fa53ec7b::t_99dd1a410043aa 498
+  s_b89845e8a508f3::t_0e7b85f2554a5d 492
+  s_758d58fa53ec7b::t_f70cd883ddf878 444,448-449,453
+  s_aa757bb03933d8::t_c2ef4edba0c5ca 437
+docs/fr/api.md
+  s_758d58fa53ec7b::t_f70cd883ddf878 446,450-451,455
+  s_758d58fa53ec7b::t_99dd1a410043aa 501
+  s_b89845e8a508f3::t_b2892ba60d4518 495
+  s_aa757bb03933d8::t_dccfa4fd9b07c3 436
+docs/zh/api.md
+  s_aa757bb03933d8::t_73f1e4a8bdd3ec 436
+  s_758d58fa53ec7b::t_f70cd883ddf878 446,450-451,455
+  s_758d58fa53ec7b::t_99dd1a410043aa 501
+  s_b89845e8a508f3::t_0e7b85f2554a5d 495
+docs/es/api.md
+  s_758d58fa53ec7b::t_f70cd883ddf878 467,471,473,476
+  s_758d58fa53ec7b::t_99dd1a410043aa 522
+  s_b89845e8a508f3::t_0e7b85f2554a5d 516
+  s_aa757bb03933d8::t_022467dd235947 460
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f4803ef0eb832ddfea22dc837a57163da0dd2bca",
+  "prompts": {},
+  "sessions": {
+    "s_758d58fa53ec7b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d49117f8-8dee-4539-af68-115f4932537c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_aa757bb03933d8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0c63757-46a0-4ae2-ab21-bb0faf45c1bc",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_b89845e8a508f3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ad6d763-bcdd-4e28-a66c-99c7dfe5b4d3",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

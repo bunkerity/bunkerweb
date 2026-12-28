@@ -1,0 +1,35 @@
+src/common/core/jobs/jobs/push-configs.py
+  s_c662d74eec92c8::t_9e808a242b798d 11,15-34,36,38,110-116,299,303-304,312,315-321,323-324,349-445,448-449,456-469,471,473-485,493,500-528,530-531,535-539,579-581,583-585,596-598,600-602,611-618,621-629,639,644-661,1016-1018,1592-1595,2364-2366,2368,2370
+src/common/gen/Templator.py
+  s_c662d74eec92c8::t_c019a95d3b1db6 13,1243-1246
+src/common/utils/custom_configs_drift.py
+  s_c662d74eec92c8::t_49dfcb66c3f66c 60,75-77,203-209,244-247,294-299,312-315,321-345,465
+src/scheduler/main.py
+  s_c662d74eec92c8::t_6f261f5c77b2bb 48,1349-1356,1410-1411
+tests/unit/push_configs/test_fix_gen_21_state.py
+  s_c662d74eec92c8::t_dbe04a3ecf75d6 155
+tests/unit/push_configs/test_push_configs_manual_files.py
+  s_c662d74eec92c8::t_5fc51146f9c596 59,250,257,274
+tests/unit/push_configs/test_push_configs_replaced_configs.py
+  s_c662d74eec92c8::t_2c21e659a12989 19-22,121,136,140-141,205-206
+tests/unit/push_configs/test_push_configs_unwritable.py
+  s_c662d74eec92c8::t_8bf96321012ad1 1-570
+tests/unit/push_configs/test_staged_publication.py
+  s_c662d74eec92c8::t_ac63e129960d58 27,140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "471fa1d0408bce762c8535069360ca3524d753a9",
+  "prompts": {},
+  "sessions": {
+    "s_c662d74eec92c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "798202f6-988d-4f51-9834-5f6d1ce612bb",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

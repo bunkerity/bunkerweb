@@ -1,0 +1,125 @@
+.luacheckrc
+  s_c662d74eec92c8::t_c31ca483fcfb45 6-8
+.pre-commit-config.yaml
+  s_c662d74eec92c8::t_ecff20b33fe696 58-59
+src/common/AGENTS.md
+  s_c662d74eec92c8::t_9ec746fa888f20 30
+src/common/confs/bw-lua/access.lua
+  s_c662d74eec92c8::t_94710817123992 1-240
+src/common/confs/bw-lua/header-filter.lua
+  s_c662d74eec92c8::t_31e7e34bf770b8 1-88
+src/common/confs/bw-lua/log-stream.lua
+  s_c662d74eec92c8::t_472629798585ed 1-98
+src/common/confs/bw-lua/log.lua
+  s_c662d74eec92c8::t_8848e32c52f18b 1-121
+src/common/confs/bw-lua/preread-stream.lua
+  s_c662d74eec92c8::t_17dba11ed9b226 1-197
+src/common/confs/bw-lua/set.lua
+  s_c662d74eec92c8::t_843e31a6342de1 1-130
+src/common/confs/bw-lua/ssl-certificate-stream.lua
+  s_c662d74eec92c8::t_5200814f09096c 1-101
+src/common/confs/bw-lua/ssl-certificate.lua
+  s_c662d74eec92c8::t_8dae6c5be1cf84 1-7,117-120,124,126
+src/common/confs/default-server-http.conf
+  s_c662d74eec92c8::t_62cf5bbd1e4087 123-132
+src/common/confs/init-lua.conf
+  s_c662d74eec92c8::t_aacba1827d8a21 27-46
+src/common/confs/init-stream-lua.conf
+  s_c662d74eec92c8::t_609a928ba1d8e6 27-39
+src/common/confs/server-http/access-lua.conf
+  s_c662d74eec92c8::t_3e756c5bf23ad5 1
+src/common/confs/server-http/header-lua.conf
+  s_c662d74eec92c8::t_f8f79ae6046798 1
+src/common/confs/server-http/log-lua.conf
+  s_c662d74eec92c8::t_1fb857cb379f46 1
+src/common/confs/server-http/set-lua.conf
+  s_c662d74eec92c8::t_be3080a5072120 2
+src/common/confs/server-http/ssl-certificate-lua.conf
+  s_c662d74eec92c8::t_f9e659fa0de479 69,78
+src/common/confs/server-stream/log-stream-lua.conf
+  s_c662d74eec92c8::t_d11bfafef6c673 1
+src/common/confs/server-stream/preread-stream-lua.conf
+  s_c662d74eec92c8::t_bf7a84abde99af 1
+src/common/confs/server-stream/ssl-certificate-stream-lua.conf
+  s_c662d74eec92c8::t_2bcc5ad5a6d1cb 47
+src/common/core/antibot/confs/bw-lua/antibot-content.lua
+  s_c662d74eec92c8::t_184bf4374b30d6 1-27
+src/common/core/antibot/confs/server-http/antibot.conf
+  s_c662d74eec92c8::t_c20cc6be88ff43 9
+src/common/core/customcert/customcert.lua
+  s_c662d74eec92c8::t_a8cd9bd05aee62 347
+src/common/core/errors/confs/bw-lua/errors-content.lua
+  s_c662d74eec92c8::t_61819ec2751df2 1-5
+src/common/core/errors/confs/bw-lua/errors-rewrite.lua
+  s_c662d74eec92c8::t_4a8f660b40b4c9 1-4
+src/common/core/errors/confs/server-http/errors.conf
+  s_c662d74eec92c8::t_5c392ea9610ab4 16,54
+src/common/core/mtls/confs/bw-lua/mtls-cert-error.lua
+  s_c662d74eec92c8::t_472e82aef167bc 1-3
+src/common/core/mtls/confs/server-http/mtls.conf
+  s_c662d74eec92c8::t_6587e9c4d1d5b6 45
+src/common/core/securitytxt/confs/bw-lua/securitytxt-content.lua
+  s_c662d74eec92c8::t_8192f38421c915 1-27
+src/common/core/securitytxt/confs/server-http/securitytxt.conf
+  s_c662d74eec92c8::t_4c66436579b62d 5
+src/common/gen/Templator.py
+  s_c662d74eec92c8::t_0d2c4daccab4be 781,1018-1019
+tests/core/logformat/check.py
+  s_c662d74eec92c8::t_d641fdcddd444b 283-285
+tests/unit/common/test_access_rewritten_requests.py
+  s_c662d74eec92c8::t_b518de02026a1d 34,194
+tests/unit/common/test_authbasic_auth_user_lua.py
+  s_c662d74eec92c8::t_2ac5e175d0d1ac 17,115
+tests/unit/common/test_default_server_certificate_phase_lua.py
+  s_c662d74eec92c8::t_cbdc0d875aef7f 9-14,25,33,167
+tests/unit/common/test_default_server_runners_lua.py
+  s_c662d74eec92c8::t_9ca0a4f9d812c2 23,241
+tests/unit/common/test_detect_dispatch.py
+  s_c662d74eec92c8::t_38c83ced4ae652 8,29
+tests/unit/common/test_generation_ownership_lua.py
+  s_c662d74eec92c8::t_5a84a1cad9feeb 31-32
+tests/unit/common/test_http_phase_lazy_info_lua.py
+  s_c662d74eec92c8::t_bdd1c8905c55ae 15,103,143
+tests/unit/common/test_init_rejects_invalid_config_lua.py
+  s_c662d74eec92c8::t_95a14d687dfbe4 83-87,115-119,123,133-146
+tests/unit/common/test_internal_api_transport.py
+  s_c662d74eec92c8::t_33303b53b98b08 185-186
+tests/unit/common/test_lua_request_path_ports.py
+  s_c662d74eec92c8::t_8587cc94e487ae 33,135,147,189
+tests/unit/common/test_ngx_var_assignable.py
+  s_c662d74eec92c8::t_6aae007e56c7a5 75-76,79
+tests/unit/gen/conftest.py
+  s_c662d74eec92c8::t_ddf3e82cba101a 73
+tests/unit/gen/test_custom_error_pages.py
+  s_c662d74eec92c8::t_470ca397cb894b 10,20
+tests/unit/gen/test_default_server_service_render.py
+  s_c662d74eec92c8::t_803b2efcf264b4 20,143
+tests/unit/gen/test_errors_injection.py
+  s_c662d74eec92c8::t_932264776598de 32,39-40,45
+tests/unit/gen/test_mtls_cert_error_location.py
+  s_c662d74eec92c8::t_475e1078e000cb 12,22
+tests/unit/gen/test_phase_lua_files.py
+  s_c662d74eec92c8::t_152ed11fbe60f5 1-70
+tests/unit/gen/test_ssl_certificate_partial.py
+  s_c662d74eec92c8::t_6a336a3e09a249 8-9,17-20,34,41,84,128-133,135,141-156,158-160
+tests/unit/metrics/test_metrics_stream.py
+  s_c662d74eec92c8::t_ac051b6221da83 21,298
+tests/unit/phase_lua.py
+  s_c662d74eec92c8::t_59b04187e3b43e 1-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3d91f665dc4f122fcb1d41260f605b3917756980",
+  "prompts": {},
+  "sessions": {
+    "s_c662d74eec92c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "798202f6-988d-4f51-9834-5f6d1ce612bb",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

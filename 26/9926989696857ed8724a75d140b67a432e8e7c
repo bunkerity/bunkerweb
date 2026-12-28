@@ -1,0 +1,27 @@
+docs/de/plugins.md
+  s_5b998c9c30e78a::t_3f36c54dab23c5 75
+docs/es/plugins.md
+  s_5b998c9c30e78a::t_c2f11cf50ea671 75
+docs/fr/plugins.md
+  s_5b998c9c30e78a::t_8ebb644ef0ac43 75
+docs/plugins.md
+  s_5b998c9c30e78a::t_10b6a31c92e417 75
+docs/zh/plugins.md
+  s_5b998c9c30e78a::t_4f1ad4ad86250f 75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "269926989696857ed8724a75d140b67a432e8e7c",
+  "prompts": {},
+  "sessions": {
+    "s_5b998c9c30e78a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1d7b3e53-9b69-42b5-b56c-15de10428bca",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

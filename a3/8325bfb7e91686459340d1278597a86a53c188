@@ -1,0 +1,59 @@
+CHANGELOG.md
+  s_9a8f2758796f40::t_0a6652b7869e8a 655
+docs/api.md
+  s_7580304c5255fa::t_f482ce45af47bd 502
+docs/de/api.md
+  s_7580304c5255fa::t_75cb0e16a7117a 511
+docs/es/api.md
+  s_7580304c5255fa::t_a35a7c8917eb60 526
+docs/fr/api.md
+  s_7580304c5255fa::t_869532c56367b2 505
+docs/zh/api.md
+  s_7580304c5255fa::t_f507f75671bac3 505
+src/api/app/routers/users.py
+  s_5b998c9c30e78a::t_8e7ee3433dc567 2-3,7,15-23,241,265,297,311,320,329,338,347,368,403,410,429,444,456,463,475,489
+src/ui/app/api_client.py
+  s_0becacdf357817::t_b8224a0dd474de 18-26,678,682,688,694,697,700,703,706,710,729,732,735,738,752,755,758,761,765
+tests/unit/ui/test_username_in_api_paths.py
+  s_7580304c5255fa::t_f6e3c87ee060ce 1-138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a38325bfb7e91686459340d1278597a86a53c188",
+  "prompts": {},
+  "sessions": {
+    "s_0becacdf357817": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "40b7edf5-c67b-44eb-99bd-3210f21b734b",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_5b998c9c30e78a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1d7b3e53-9b69-42b5-b56c-15de10428bca",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_7580304c5255fa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8cff6dd0-4c03-4b09-a288-3f32a6000cd2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_9a8f2758796f40": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e0034fcb-10c6-4835-a48c-ce8d7308b935",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+CHANGELOG.md
+  s_9a8f2758796f40::t_29726606d0e7a0 647
+src/api/app/auth/biscuit.py
+  s_e507c0ff256f75::t_388194c5212b3e 382-384
+tests/unit/api/test_certificate_acl.py
+  s_e507c0ff256f75::t_edd9d40a7b5975 29-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "02bd7476f688ee201b2451370285564911fb6a81",
+  "prompts": {},
+  "sessions": {
+    "s_9a8f2758796f40": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e0034fcb-10c6-4835-a48c-ce8d7308b935",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e507c0ff256f75": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9ea1df6f-920d-45b7-be1c-e42370220d37",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

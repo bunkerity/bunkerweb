@@ -1,0 +1,29 @@
+src/linux/scripts/safe-fs.sh
+  s_073bb086ec610c::t_0edffdd7503398 37-38,42-47
+tests/unit/linux/test_rootfs_link_hardening.py
+  s_e03d63363407d6::t_55cb6f4ad53f65 165-182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "61a33a5568dc73e24eb0a046ffe30b0840905356",
+  "prompts": {},
+  "sessions": {
+    "s_073bb086ec610c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0f9b3243-1ab0-4755-a2a7-94be250f7c01",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e03d63363407d6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "93c959e5-4b4c-4c13-b15f-5295e880dab6",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

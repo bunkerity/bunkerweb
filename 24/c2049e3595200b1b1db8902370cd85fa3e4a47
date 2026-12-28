@@ -1,0 +1,38 @@
+tests/AGENTS.md
+  s_54aaa3105ef436::t_10570f62fd6e94 46
+  s_f33bfdcd085f65::t_8f967ff8d764ab 13-14,16
+  s_f242db8c4190ad::t_557179016b7703 58
+  s_f33bfdcd085f65::t_4c75b9db6b7232 15,24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "24c2049e3595200b1b1db8902370cd85fa3e4a47",
+  "prompts": {},
+  "sessions": {
+    "s_54aaa3105ef436": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e4fd6639-7026-4566-8071-e9ca5636048c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_f242db8c4190ad": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6129714b-f3bb-43d4-b0ed-65f54d00cdf0",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_f33bfdcd085f65": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "12652b2d-787a-4a36-9998-3cdaa54843c5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

@@ -1,0 +1,39 @@
+CHANGELOG.md
+  s_c662d74eec92c8::t_81c46239f8e4f3 23,32,34,97,103,131,191,336,408-409,530,627
+docs/de/integrations.md
+  s_c662d74eec92c8::t_3df80f42a2e6fc 1451
+docs/de/upgrading.md
+  s_c662d74eec92c8::t_e17aa3cd5d5d64 366
+docs/es/integrations.md
+  s_c662d74eec92c8::t_d9db0974fa4c75 1450
+docs/es/upgrading.md
+  s_c662d74eec92c8::t_a73fadb73fc065 361
+docs/fr/integrations.md
+  s_c662d74eec92c8::t_dddba08db4fc64 1441
+docs/fr/upgrading.md
+  s_c662d74eec92c8::t_e6242ef35a0fd5 313
+docs/integrations.md
+  s_c662d74eec92c8::t_79cd7a0f2a2cfe 1441
+docs/upgrading.md
+  s_c662d74eec92c8::t_ae39885f344ba5 370
+docs/zh/integrations.md
+  s_c662d74eec92c8::t_0744ed08410b5a 1442
+docs/zh/upgrading.md
+  s_c662d74eec92c8::t_e35b69d38402be 280
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "221bc5b056f8dcc57515c8126f81da5a3823f68f",
+  "prompts": {},
+  "sessions": {
+    "s_c662d74eec92c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "798202f6-988d-4f51-9834-5f6d1ce612bb",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

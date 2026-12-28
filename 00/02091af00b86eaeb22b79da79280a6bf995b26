@@ -1,0 +1,27 @@
+docs/de/upgrading.md
+  s_7580304c5255fa::t_a710c50bb61447 378,468
+docs/es/upgrading.md
+  s_7580304c5255fa::t_8241529e34ed75 391,479
+docs/fr/upgrading.md
+  s_7580304c5255fa::t_56c9bab906727a 325,392
+docs/upgrading.md
+  s_7580304c5255fa::t_468f112e02d4b6 382,465
+docs/zh/upgrading.md
+  s_7580304c5255fa::t_268ba2efbd95b8 292,350
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0002091af00b86eaeb22b79da79280a6bf995b26",
+  "prompts": {},
+  "sessions": {
+    "s_7580304c5255fa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8cff6dd0-4c03-4b09-a288-3f32a6000cd2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

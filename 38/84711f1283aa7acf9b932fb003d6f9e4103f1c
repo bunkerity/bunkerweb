@@ -1,0 +1,232 @@
+tests/core/logformat/plugin/authuser/authuser.lua
+  s_46cb84017f1de8::t_e5b33e599ea60c 1-23
+tests/unit/jobs/test_mtls_bundle_health.py
+  s_e03d63363407d6::t_824a4e9b9c74fb 1-244
+src/common/README.md
+  s_46cb84017f1de8::t_7c8bc3e97e418e 240
+src/common/README.fr.md
+  s_46cb84017f1de8::t_7c8bc3e97e418e 169
+tests/core/logformat/check.py
+  s_46cb84017f1de8::t_e5b33e599ea60c 1-333
+src/common/core/mtls/confs/server-http/mtls.conf
+  s_e03d63363407d6::t_bbc8e710daef01 2,4-12,14-20,23-47,49
+tests/unit/common/test_authbasic_auth_user_lua.py
+  s_b88908e486b0be::t_e7dd951cfdf027 104
+  s_3029079de98cbc::t_12622f90aea169 8,16,98-103,105-107
+  s_46cb84017f1de8::t_b453cf73fa0336 1-7,9-15,17-97,108-136
+tests/core/logformat/www/static.example.com/index.html
+  s_46cb84017f1de8::t_e5b33e599ea60c 1
+src/common/README.de.md
+  s_46cb84017f1de8::t_7c8bc3e97e418e 169
+src/common/core/authbasic/authbasic.lua
+  s_46cb84017f1de8::t_7c8bc3e97e418e 430-435
+tests/unit/gen/test_mtls_session_cache.py
+  s_e03d63363407d6::t_824a4e9b9c74fb 1-228
+tests/core/logformat.yml
+  s_46cb84017f1de8::t_e5b33e599ea60c 1-61
+tests/core/logformat/www/static.example.com/fallback.html
+  s_46cb84017f1de8::t_e5b33e599ea60c 1
+src/common/confs/server-stream/ssl-certificate-stream-lua.conf
+  s_e03d63363407d6::t_bbc8e710daef01 15
+tests/unit/common/test_badbehavior_mtls_skip_lua.py
+  s_e03d63363407d6::t_6be0ce2e28d836 1-77
+src/common/core/mtls/README.zh.md
+  s_e03d63363407d6::t_108fbf7ca27905 9,24-25,28-30,32-47,49,51-86,90-101,117-129,132,150,177-178,182-188
+  s_7cb0d2977010bd::t_2124fded6e0d32 89
+tests/core/logformat/crowdsec.py
+  s_46cb84017f1de8::t_e5b33e599ea60c 1-180
+tests/unit/worker/test_job_delivery_contract.py
+  s_2c1e50cb4e21a3::t_640728f63d9117 485,487,632,639,641-642,644,646
+src/common/core/mtls/confs/http/mtls.conf
+  s_e03d63363407d6::t_5c4fc871143aec 1-8
+tests/core/logformat/www/static.example.com/fb/real.txt
+  s_46cb84017f1de8::t_e5b33e599ea60c 1
+tests/core/logformat/plugin/authuser/confs/server-http/authuser.conf
+  s_46cb84017f1de8::t_e5b33e599ea60c 1-3
+tests/unit/gen/test_mtls_render.py
+  s_e03d63363407d6::t_6be0ce2e28d836 1,3-5,8-9,17-20,23-26,29-32,36-42,49-52,55-57,61-63,66-68,71-79,83-84
+src/common/README.es.md
+  s_46cb84017f1de8::t_7c8bc3e97e418e 169
+src/common/core/mtls/confs/server-stream/mtls.conf
+  s_e03d63363407d6::t_bbc8e710daef01 2,4-12,14-20
+tests/scripts/before/logformat.sh
+  s_46cb84017f1de8::t_61f8670a2f5204 8
+  s_46cb84017f1de8::t_e5b33e599ea60c 1-7,9-37
+tests/core/logformat/plugin/authuser/plugin.json
+  s_46cb84017f1de8::t_e5b33e599ea60c 1-27
+tests/unit/gen/test_mtls_cert_error_location.py
+  s_e03d63363407d6::t_824a4e9b9c74fb 1-111
+src/common/utils/cache_restore.py
+  s_e03d63363407d6::t_dee6c136c736c3 4-6
+tests/unit/gen/test_log_user.py
+  s_3029079de98cbc::t_12622f90aea169 1,4-6,17,313-316,319-320
+  s_46cb84017f1de8::t_b453cf73fa0336 2-3,7-16,18-312,317-318,321-325
+src/common/core/order.json
+  s_46cb84017f1de8::t_e7777d503a6f1a 41
+src/common/core/mtls/jobs/client-cert.py
+  s_e03d63363407d6::t_5c4fc871143aec 1-430
+src/common/README.zh.md
+  s_46cb84017f1de8::t_7c8bc3e97e418e 171
+tests/core/crowdsec.yml
+  s_46cb84017f1de8::t_0df70fe5eca04c 937-965
+tests/core/mtls.yml
+  s_e03d63363407d6::t_41515fb445b28a 27-44
+src/common/core/mtls/plugin.json
+  s_46cb84017f1de8::t_e7777d503a6f1a 17-26,30,36-45,49,59,66-84,106,111-140,142
+src/common/settings.json
+  s_46cb84017f1de8::t_7c8bc3e97e418e 526
+  s_46cb84017f1de8::t_e7777d503a6f1a 592
+tests/unit/scheduler/test_job_regenerate_flag.py
+  s_2c1e50cb4e21a3::t_640728f63d9117 84,116
+tests/unit/jobs/_mtls_job_helpers.py
+  s_e03d63363407d6::t_824a4e9b9c74fb 1-64
+src/common/core/mtls/README.fr.md
+  s_e03d63363407d6::t_108fbf7ca27905 5,9,14-17,21,23-30,32-47,49,51-86,90-101,117-129,132,138,150,161,177-178,182-188
+  s_7cb0d2977010bd::t_2124fded6e0d32 89
+src/common/core/mtls/README.de.md
+  s_e03d63363407d6::t_108fbf7ca27905 9,24-25,28-30,32-47,49,51-86,90-101,117-129,132,150,177-178,182-188
+  s_7cb0d2977010bd::t_2124fded6e0d32 89
+tests/core/authbasic.yml
+  s_46cb84017f1de8::t_e5b33e599ea60c 89-111
+tests/unit/jobs/test_mtls_client_cert_job.py
+  s_27ebe29f4f92d4::t_d37c007402849a 203-211
+  s_e03d63363407d6::t_b8c8a50dec5c13 1-202
+tests/unit/common/test_mtls_request_path_lua.py
+  s_e03d63363407d6::t_d1746b83eb0b66 176-178
+  s_e03d63363407d6::t_0cbc7170b26174 3-4,9-10,12,46-47,55-56,66-67,339-340,342-344,346-364,367-369,372-396
+  s_e03d63363407d6::t_6be0ce2e28d836 1-2,5-8,11,13-45,48-54,57-65,68-175,179-338,341,345,365-366,370-371
+src/common/core/mtls/README.es.md
+  s_e03d63363407d6::t_108fbf7ca27905 9,24-25,28-30,32-47,49,51-86,90-101,117-129,132,150,177-178,182-188
+  s_7cb0d2977010bd::t_2124fded6e0d32 89
+tests/unit/common/_mtls_lua_helpers.py
+  s_e03d63363407d6::t_0cbc7170b26174 1-199
+tests/unit/db/test_mtls_client_cert_rows.py
+  s_e03d63363407d6::t_2fbe9020b7e15c 1-59
+  s_e03d63363407d6::t_e128836179b09e 60-78
+src/common/gen/Templator.py
+  s_e03d63363407d6::t_bbc8e710daef01 8,17,182-224,631-632
+src/common/core/mtls/README.md
+  s_7cb0d2977010bd::t_2124fded6e0d32 89
+  s_e03d63363407d6::t_108fbf7ca27905 9,24-25,28-30,32-47,49,51-86,90-101,117-129,132,150,177-178,182-188
+tests/unit/common/test_ngx_var_assignable.py
+  s_46cb84017f1de8::t_b453cf73fa0336 1-214
+src/common/confs/http.conf
+  s_46cb84017f1de8::t_7c8bc3e97e418e 16-39,44-47,52
+src/common/core/mtls/misc/placeholder-ca.pem
+  s_e03d63363407d6::t_5c4fc871143aec 1-14
+src/common/core/AGENTS.md
+  s_2c1e50cb4e21a3::t_640728f63d9117 45
+src/common/confs/server-http/access-lua.conf
+  s_46cb84017f1de8::t_7c8bc3e97e418e 207-216
+src/common/confs/server-http/ssl-certificate-lua.conf
+  s_e03d63363407d6::t_bbc8e710daef01 15
+src/common/confs/default-server-http.conf
+  s_e03d63363407d6::t_131dc294e58aac 119
+  s_e03d63363407d6::t_bbc8e710daef01 53
+src/common/core/badbehavior/badbehavior.lua
+  s_e03d63363407d6::t_9266101d9f4a08 23,50-60,88-92
+src/common/core/mtls/locales/ar.json
+  s_e03d63363407d6::t_314d31a843dbde 12-15,18-22,26,30-38,50-58
+src/common/core/mtls/locales/bn.json
+  s_e03d63363407d6::t_9a54f3efa6035c 12-15,18-22,26,30-38,50-58
+src/common/core/mtls/locales/br.json
+  s_e03d63363407d6::t_9b68dd3091b16b 12-15,18-22,26,30-38,50-58
+src/common/core/mtls/locales/de.json
+  s_e03d63363407d6::t_78faaf71b299fa 12-15,18-22,26,30-38,50-58
+src/common/core/mtls/locales/es.json
+  s_e03d63363407d6::t_e533d487b8475a 12-15,18-22,26,30-38,50-58
+src/common/core/mtls/locales/fr.json
+  s_e03d63363407d6::t_34d615a5645355 12-15,18-22,26,30-38,50-58
+src/common/core/mtls/locales/hi.json
+  s_e03d63363407d6::t_181beedb0e7459 12-15,18-22,26,30-38,50-58
+src/common/core/mtls/locales/id.json
+  s_e03d63363407d6::t_569993dcf2813c 12-15,18-22,26,30-38,50-58
+src/common/core/mtls/locales/it.json
+  s_e03d63363407d6::t_6a873fa0aba6c8 12-15,18-22,26,30-38,50-58
+src/common/core/mtls/locales/ko.json
+  s_e03d63363407d6::t_7d319b83016af0 12-15,18-22,26,30-38,50-58
+src/common/core/mtls/locales/pl.json
+  s_e03d63363407d6::t_a73414d02de4d3 12-15,18-22,26,30-38,50-58
+src/common/core/mtls/locales/pt.json
+  s_e03d63363407d6::t_b8c820aca53f5a 12-15,18-22,26,30-38,50-58
+src/common/core/mtls/locales/ru.json
+  s_e03d63363407d6::t_f53e3207799cae 12-15,18-22,26,30-38,50-58
+src/common/core/mtls/locales/tl.json
+  s_e03d63363407d6::t_3ca0a20d6d0c03 12-15,18-22,26,30-38,50-58
+src/common/core/mtls/locales/tr.json
+  s_e03d63363407d6::t_983cc423d10186 12-15,18-22,26,30-38,50-58
+src/common/core/mtls/locales/tw.json
+  s_e03d63363407d6::t_300119b17cded2 12-15,18-22,26,30-38,50-58
+src/common/core/mtls/locales/ur.json
+  s_e03d63363407d6::t_5c6d9540b0a89d 12-15,18-22,26,30-38,50-58
+src/common/core/mtls/locales/zh.json
+  s_e03d63363407d6::t_319ace16589f65 12-15,18-22,26,30-38,50-58
+src/common/core/mtls/mtls.lua
+  s_e03d63363407d6::t_58c441aa608e00 10,15-16,18-22,25-29,126-226,232-274,285-286,305,308,316-318,334,342-383
+tests/unit/gen/test_reverse_proxy_regex_location.py
+  s_e03d63363407d6::t_d6c24bc9a42925 128-129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3884711f1283aa7acf9b932fb003d6f9e4103f1c",
+  "prompts": {},
+  "sessions": {
+    "s_27ebe29f4f92d4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01d43c00-3475-40e7-933e-b6f18582b3af",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_2c1e50cb4e21a3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ce3-c71a-74d0-bb8b-fc43c450be83",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_3029079de98cbc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cbb-85e2-7481-b5ed-cc9bbfaef0e9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_46cb84017f1de8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4a565420-2248-4aa5-96d1-80a6b1b80a41",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_7cb0d2977010bd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cc3-1049-7d20-bd4d-a5e9fd35d431",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_b88908e486b0be": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "be638133-3493-48cb-bac1-95adcb9a83f3",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e03d63363407d6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "93c959e5-4b4c-4c13-b15f-5295e880dab6",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+src/common/core/backup/downgrade.py
+  s_c662d74eec92c8::t_3b4864650bd386 31,1270-1275,1302-1310
+tests/unit/backup/test_downgrade_execute.py
+  s_c662d74eec92c8::t_bdb90e33524df5 97,134,422-434
+tests/unit/backup/test_failed_restore.py
+  s_c662d74eec92c8::t_a2f5c1a8a748ce 1,11-12,23,27-28,178-255
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "21f52e7097ade189991897c24ec56aff8a065fb0",
+  "prompts": {},
+  "sessions": {
+    "s_c662d74eec92c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "798202f6-988d-4f51-9834-5f6d1ce612bb",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

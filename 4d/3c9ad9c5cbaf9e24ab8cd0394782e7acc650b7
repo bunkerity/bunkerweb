@@ -1,0 +1,14 @@
+tests/unit/scheduler/test_template_leftovers.py
+  h_a33a1e80933106 1-130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4d3c9ad9c5cbaf9e24ab8cd0394782e7acc650b7",
+  "prompts": {},
+  "humans": {
+    "h_a33a1e80933106": {
+      "author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

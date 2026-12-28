@@ -1,0 +1,31 @@
+src/bw/lua/bunkerweb/api.lua
+  s_c662d74eec92c8::t_59b1310a6f198a 37,97,99-100,408-413,422,424-425,427-429,431-433,436-439,884-887,923
+src/common/confs/init-worker-lua.conf
+  s_c662d74eec92c8::t_a2eb657b1673f5 162-175,179-198,301-388,390,392-414,545,563-570
+tests/core/api/health_during_reload.sh
+  s_c662d74eec92c8::t_411c219f85c718 81-83,94-95
+tests/unit/common/test_api_reload_verdict_lua.py
+  s_c662d74eec92c8::t_4d724777460820 143,160,236-265
+tests/unit/common/test_metrics_flush_on_exit_lua.py
+  s_c662d74eec92c8::t_a673864ed8367e 184,542
+tests/unit/common/test_reload_readiness_lua.py
+  s_c662d74eec92c8::t_69b42d0ce24bf8 160-296
+tests/unit/metrics/test_lru_resize_phase.py
+  s_c662d74eec92c8::t_8589a27ace317f 9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b7da1a4411ac6bc57afb0b4d7297897c5b83773d",
+  "prompts": {},
+  "sessions": {
+    "s_c662d74eec92c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "798202f6-988d-4f51-9834-5f6d1ce612bb",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

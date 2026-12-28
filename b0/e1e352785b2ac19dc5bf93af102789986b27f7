@@ -1,0 +1,33 @@
+src/common/utils/antibot_settings.py
+  s_09d571c2d610fc::t_af04452ba80ec0 12-13,213-216
+  s_09d571c2d610fc::t_ff85c691d1bce3 185-212,217-227,257,285-287
+src/api/app/routers/global_settings.py
+  s_09d571c2d610fc::t_ff85c691d1bce3 6,295,297,311-312
+tests/unit/api/test_antibot_settings_gate_stored_globals.py
+  s_7cb0d2977010bd::t_b50ac7910595ff 328-337
+  s_09d571c2d610fc::t_e17c20255e29bb 238-327
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b0e1e352785b2ac19dc5bf93af102789986b27f7",
+  "prompts": {},
+  "sessions": {
+    "s_09d571c2d610fc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "47d5d7c4-78da-4056-8718-e22669d83251",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_7cb0d2977010bd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cc3-1049-7d20-bd4d-a5e9fd35d431",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

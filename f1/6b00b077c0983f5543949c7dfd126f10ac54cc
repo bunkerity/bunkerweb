@@ -1,0 +1,31 @@
+CHANGELOG.md
+  s_9a8f2758796f40::t_1fb98019a5ce98 648
+src/api/app/routers/instances.py
+  s_7580304c5255fa::t_16b1a1d3683553 463-465,469,474,489-490
+tests/unit/api_app/test_instance_create_reports_stored.py
+  s_7580304c5255fa::t_d1d6bb1d65e5d5 1-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f16b00b077c0983f5543949c7dfd126f10ac54cc",
+  "prompts": {},
+  "sessions": {
+    "s_7580304c5255fa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8cff6dd0-4c03-4b09-a288-3f32a6000cd2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_9a8f2758796f40": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e0034fcb-10c6-4835-a48c-ce8d7308b935",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

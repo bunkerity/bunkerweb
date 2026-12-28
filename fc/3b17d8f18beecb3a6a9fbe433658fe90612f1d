@@ -1,0 +1,25 @@
+src/common/core/backup/README.zh.md
+  s_baf39271563957::t_7d02d8de31c422 53,60
+src/common/core/backup/README.fr.md
+  s_baf39271563957::t_7d02d8de31c422 53,60
+src/common/core/backup/README.es.md
+  s_baf39271563957::t_7d02d8de31c422 53,60
+src/common/core/backup/README.de.md
+  s_baf39271563957::t_7d02d8de31c422 53,60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "fc3b17d8f18beecb3a6a9fbe433658fe90612f1d",
+  "prompts": {},
+  "sessions": {
+    "s_baf39271563957": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "780fb4c2-ba4a-4d74-b0c4-c74cdb90afda",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

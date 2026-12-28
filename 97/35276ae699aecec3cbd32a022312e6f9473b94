@@ -1,0 +1,29 @@
+src/scheduler/AGENTS.md
+  s_c662d74eec92c8::t_6dba4d0524f4a4 92
+src/scheduler/main.py
+  s_c662d74eec92c8::t_37d6b37793c150 147-152,154-162,768-798,801-802,810,850-860,880,1032-1033,1048,1050,1053-1056,1638-1639,1960-1964
+tests/unit/scheduler/test_apply_retry_backoff.py
+  s_c662d74eec92c8::t_166ee4b0562f94 1-295
+tests/unit/scheduler/test_apply_stall_after_upgrade.py
+  s_c662d74eec92c8::t_003cde0307740c 272,276-277
+tests/unit/scheduler/test_failover_recovery_no_retry_loop.py
+  s_c662d74eec92c8::t_2892682dbe188d 71
+tests/unit/scheduler/test_push_dispatch_dedup.py
+  s_c662d74eec92c8::t_52afa005dd4e03 168-169,174,177
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9735276ae699aecec3cbd32a022312e6f9473b94",
+  "prompts": {},
+  "sessions": {
+    "s_c662d74eec92c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "798202f6-988d-4f51-9834-5f6d1ce612bb",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

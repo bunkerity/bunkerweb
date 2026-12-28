@@ -1,0 +1,31 @@
+CHANGELOG.md
+  s_9a8f2758796f40::t_b365aeea7b5327 675
+src/autoconf/controllers/Controller.py
+  s_7580304c5255fa::t_06b0f9ace59514 279
+tests/unit/autoconf/test_shared_event_loop.py
+  s_7580304c5255fa::t_bccceb5821995e 352-379
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "edf5c8b10d8ec3a1689a9cf485515b6a53489ce0",
+  "prompts": {},
+  "sessions": {
+    "s_7580304c5255fa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8cff6dd0-4c03-4b09-a288-3f32a6000cd2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_9a8f2758796f40": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e0034fcb-10c6-4835-a48c-ce8d7308b935",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

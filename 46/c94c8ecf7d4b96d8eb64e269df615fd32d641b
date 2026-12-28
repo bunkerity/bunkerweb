@@ -1,0 +1,108 @@
+src/api/app/routers/instances.py
+  s_0304ef6571ad63::t_8e05d4ccdab931 8,56,62,73,87-88,95
+  s_b88908e486b0be::t_a38ecd95caa0ac 416-417,520-522
+  s_7580304c5255fa::t_4620bb06dfdbd9 523
+src/api/app/deps.py
+  s_b88908e486b0be::t_a38ecd95caa0ac 6,23,38-41
+  s_0304ef6571ad63::t_8e05d4ccdab931 18,24-26,30
+src/common/utils/ApiCaller.py
+  s_0304ef6571ad63::t_89218aa85c90ab 67,70,84-87,159-160
+  s_0304ef6571ad63::t_8e05d4ccdab931 66,68-69,71-83,88-89,91,93-94,134,149-150,163-164
+src/api/app/routers/metrics.py
+  s_0304ef6571ad63::t_8e05d4ccdab931 117
+  s_40575850565c7e::t_c31cb060ed0e47 9-10
+src/api/app/routers/bans.py
+  s_0304ef6571ad63::t_8e05d4ccdab931 9,77,122,255,281,290-291
+tests/unit/api/test_instance_pinned_needs_https.py
+  s_b88908e486b0be::t_8fad471e926afb 1-106
+tests/unit/jobs/test_jobs_unusable_instance_row.py
+  s_b88908e486b0be::t_a9469326e6278f 1-63
+src/api/app/routers/web_cache.py
+  s_0304ef6571ad63::t_8e05d4ccdab931 6,89,104,161
+  s_0304ef6571ad63::t_b579111400afe1 62
+src/common/cli/CLI.py
+  s_0304ef6571ad63::t_fb1b4bcce559aa 766,772-774,972-981,1005,1009-1012,1024,1026-1027,1083,1087-1090,1106,1108-1109,1204,1207-1208,1212,1236-1237
+  s_0304ef6571ad63::t_89218aa85c90ab 656,775
+tests/unit/cli/test_broadcast_reporting.py
+  s_0304ef6571ad63::t_35ff94ae330c5e 1-39
+tests/unit/api/test_broadcast_unreachable.py
+  s_0304ef6571ad63::t_35ff94ae330c5e 1-28,30-80
+  s_0304ef6571ad63::t_970327f394d92c 29
+tests/unit/api/test_instance_unusable_row_deps.py
+  s_b88908e486b0be::t_8fad471e926afb 1-50
+tests/unit/db/test_instance_rows_invalid_ports.py
+  s_0304ef6571ad63::t_35ff94ae330c5e 71-73,77-92
+  s_40575850565c7e::t_c6724c648d98bf 74-76
+src/common/db/db_methods/instances.py
+  s_0304ef6571ad63::t_26268fbc791c00 378-384
+src/common/core/bunkernet/jobs/bunkernet-stats.py
+  s_b88908e486b0be::t_e1f8f1dfe921ae 74
+src/common/core/jobs/jobs/sync-bans.py
+  s_b88908e486b0be::t_733f01b854a3bb 263-267
+src/common/core/metrics/jobs/scrape-persist-reports.py
+  s_b88908e486b0be::t_a8f1ca3cca9cc1 57
+tests/unit/api/test_api_bans.py
+  s_0304ef6571ad63::t_3313357a6a1248 120,131,145
+tests/unit/api/test_api_bans_unban_lease.py
+  s_0304ef6571ad63::t_c7011c8318e74a 208
+tests/unit/api/test_api_metrics_timings.py
+  s_0304ef6571ad63::t_b72e8e6e2eff4c 66
+tests/unit/api/test_api_reload_records_failover.py
+  s_684d1f24423ac7::t_96ec952e934f0f 28
+tests/unit/api/test_api_web_cache.py
+  s_0304ef6571ad63::t_5eb7526e843a39 69,97,119,134,148,168,180,280
+tests/unit/api/test_instance_reload_timeout.py
+  s_684d1f24423ac7::t_7410d805618bc5 8,40-41,54,116,139
+tests/unit/api_app/test_bans_unban_authz.py
+  s_40575850565c7e::t_0a5779280a5c3b 115-116
+tests/unit/jobs/test_scrape_shared_ban_evidence.py
+  s_b88908e486b0be::t_3ba78bf4fd70ea 38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "46c94c8ecf7d4b96d8eb64e269df615fd32d641b",
+  "prompts": {},
+  "sessions": {
+    "s_0304ef6571ad63": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cef-88db-7b83-a1ed-76b01d375790",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_40575850565c7e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a9187f43-11d1-4307-ae2d-d9e6f3f30958",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_684d1f24423ac7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "48282546-d081-4f52-a3fb-de38b06d43aa",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_7580304c5255fa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8cff6dd0-4c03-4b09-a288-3f32a6000cd2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_b88908e486b0be": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "be638133-3493-48cb-bac1-95adcb9a83f3",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

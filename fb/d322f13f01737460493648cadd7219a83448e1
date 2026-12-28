@@ -1,0 +1,57 @@
+tests/README.md
+  s_7580304c5255fa::t_859f92bf2be5bd 327-330
+tests/core/crowdsec.yml
+  s_7580304c5255fa::t_133e8437d46b1f 436-438,446,460,558,567,580-581,607,657,781-782,789
+tests/core/templates.yml
+  s_7580304c5255fa::t_7694cfb08ed8bd 35-36
+tests/docker/docker-compose.all-in-one.yml
+  s_7580304c5255fa::t_0a562d9fb61692 6-8
+tests/docker/docker-compose.bunkerweb.yml
+  s_7580304c5255fa::t_327c6a3d14c3db 6-8
+tests/misc/docker/crowdsec.yml
+  s_7580304c5255fa::t_5ca54231e78a23 10-11
+tests/misc/docker/custom-api.yml
+  s_7580304c5255fa::t_d6b3c4539832ea 6
+tests/misc/docker/mariadb.yml
+  s_7580304c5255fa::t_beed3cd0547d6b 6
+tests/misc/docker/mysql.yml
+  s_7580304c5255fa::t_4d2104604e8052 6
+tests/misc/docker/oracle.yml
+  s_7580304c5255fa::t_cd3c86524b59d9 6
+tests/misc/docker/php.yml
+  s_7580304c5255fa::t_7c00738f352e8e 6
+tests/misc/docker/postgresql.yml
+  s_7580304c5255fa::t_a4d623b8e3b769 11
+tests/misc/docker/services.yml
+  s_7580304c5255fa::t_9d19c943b4e8f0 6
+tests/misc/docker/syslog.yml
+  s_7580304c5255fa::t_32989fe4eebbaa 6-7
+tests/ui/docker-compose.dev.yml
+  s_7580304c5255fa::t_a09f5a37cc8176 11-12
+tests/ui/docker-compose.yml
+  s_7580304c5255fa::t_535575bd55e449 10-11
+tests/unit/integrations/test_example_materialisation.py
+  s_7580304c5255fa::t_b2c5d8b0421dc0 247-263
+tests/unit/tests_framework/test_crowdsec_spec_lease_outlives_sync.py
+  s_7580304c5255fa::t_15e949b29597ae 1-25
+tests/unit/tests_framework/test_stack_ports_are_loopback.py
+  s_7580304c5255fa::t_65f1b920e2c04f 1-24
+tests/utils/example.py
+  s_7580304c5255fa::t_aeb64c75dd9150 129-139,234
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "fbd322f13f01737460493648cadd7219a83448e1",
+  "prompts": {},
+  "sessions": {
+    "s_7580304c5255fa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8cff6dd0-4c03-4b09-a288-3f32a6000cd2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

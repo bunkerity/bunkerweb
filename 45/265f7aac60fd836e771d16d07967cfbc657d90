@@ -1,0 +1,90 @@
+src/common/confs/init-worker-lua.conf
+  s_e3ad52741b1612::t_ec1ac7c332b859 267-280,282,284-287,337,380-404,406,506-520
+tests/unit/common/test_add_ban_publication_lua.py
+  s_b69e1baba16d8c::t_57ab041f877d49 109
+  s_e3ad52741b1612::t_c4fc843468037b 1-108,110-147
+  s_e3ad52741b1612::t_150bc9be057ca8 148
+src/bw/lua/bunkerweb/utils.lua
+  s_e3ad52741b1612::t_0d2e9bcb3957fb 1920-1921,1974-1979,2005,2010,2012,2017,2036,2044-2048,2054-2055,2062,2075
+tests/unit/common/test_badbehavior_status_tokens_lua.py
+  s_e3ad52741b1612::t_15b839e1596cc6 8,22
+tests/unit/common/test_stream_timer_dispatch.py
+  s_2d1b29c887099a::t_a099a1c4eb2071 33-36
+tests/unit/common/test_metrics_flush_on_exit_lua.py
+  s_e3ad52741b1612::t_1fccae25181bdc 491
+  s_e3ad52741b1612::t_be85ae657b4546 158,166-183,211-224,227,231,235,466-468,472-490,492-572,575
+src/common/confs/init-stream-lua.conf
+  s_558f8b8871a84a::t_f840100c29f2e6 381-387,389-393,395,399,414,421,455,457-478,482-494,496-497
+tests/unit/common/test_badbehavior_ban_clears_counter.py
+  s_e3ad52741b1612::t_15b839e1596cc6 238
+  s_e3ad52741b1612::t_cb1bcae2c8fb42 3-18,30,37,101-135,149-150,154-156,165-166,168-189,192,203,210-218,220-223,227-237,239-245,259,272,285,308-312,319-320,328-741,747-748,760,808-809,827-828,868-929,935-936,974-1002,1021-1022,1050-1051,1096,1101-1103,1121-1122,1126,1135,1142-1143,1165-1238,1240,1244,1250-1252,1259-1260,1262
+tests/unit/common/test_stream_timer_chain_lua.py
+  s_2d1b29c887099a::t_a099a1c4eb2071 193,197,213
+  s_b69e1baba16d8c::t_87ed0d04001fcf 1-32,35-88,93-114,116-134,136-140,142-155,157-168,170-192,194-196,198-212,214-237
+  s_2d1b29c887099a::t_c238ea357722c1 33-34,89-92,115,135,141,156,169
+src/common/core/badbehavior/badbehavior.lua
+  s_e3ad52741b1612::t_33c484ddad6e6c 32-34,102,162-246,253,255-262,268-271,273-276,278-286,288,290,295-312,314-324,326-332,334,336-359,368-371,431-433,558,573,576-579,597,625-630,633-634,662
+  s_ab8c9e9abaee6e::t_c8ef7cabcd88b2 687-690,692-700,702,708-711,714,717-718,720-722,724-730,732,738-739
+  s_4f9c9611ae5b55::t_4fe26d481f0617 480,492-499,501-502,542-546,549-550
+tests/unit/common/test_ban_sync.py
+  s_e3ad52741b1612::t_15b839e1596cc6 407-410
+  s_2d1b29c887099a::t_19c80992c52b6c 361-362,365
+tests/unit/metrics/test_metrics_stream.py
+  s_2d1b29c887099a::t_cd82576645fa3f 1614
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "45265f7aac60fd836e771d16d07967cfbc657d90",
+  "prompts": {},
+  "sessions": {
+    "s_2d1b29c887099a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9b02d82a-c9bb-41ad-aa85-e2e015d8e55f",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_4f9c9611ae5b55": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f58b68b3-c312-4023-ad3e-0eed7fea37ae",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_558f8b8871a84a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eda0095f-dadf-4cd8-b0b6-a59005489012",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_ab8c9e9abaee6e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0450297e-12cd-4cbf-8ec6-1526fa0a555e",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_b69e1baba16d8c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "25888a28-6d58-4c19-b37e-135ab549c044",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e3ad52741b1612": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2d03975b-5888-4a1e-a423-ef433dbd4c5e",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

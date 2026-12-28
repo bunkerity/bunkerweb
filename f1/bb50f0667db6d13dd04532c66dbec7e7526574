@@ -1,0 +1,95 @@
+src/common/settings.json
+  s_c662d74eec92c8::t_3d908f9b86e6cf 88
+src/ui/app/static/locales/ar.json
+  s_c662d74eec92c8::t_100e0028509283 5731
+src/ui/app/static/locales/bn.json
+  s_c662d74eec92c8::t_ca616769e6a1c5 5731
+src/ui/app/static/locales/br.json
+  s_c662d74eec92c8::t_d95b937431a75d 5902
+src/ui/app/static/locales/de.json
+  s_c662d74eec92c8::t_26e16d73e974ca 5902
+src/ui/app/static/locales/en.json
+  s_c662d74eec92c8::t_9a08a4adb9ac5e 2910
+src/ui/app/static/locales/es.json
+  s_c662d74eec92c8::t_ed39f110ee566c 5902
+src/ui/app/static/locales/fr.json
+  s_c662d74eec92c8::t_9474526b030998 5902
+src/ui/app/static/locales/hi.json
+  s_c662d74eec92c8::t_294d86ef5a7e67 5731
+src/ui/app/static/locales/id.json
+  s_c662d74eec92c8::t_fa7c7d53ff19b1 2910
+src/ui/app/static/locales/it.json
+  s_c662d74eec92c8::t_e26adf55ed77b2 5902
+src/ui/app/static/locales/ko.json
+  s_c662d74eec92c8::t_3636721a59d3a7 2910
+src/ui/app/static/locales/pl.json
+  s_c662d74eec92c8::t_fb6ae4bb6f7704 2910
+src/ui/app/static/locales/pt.json
+  s_c662d74eec92c8::t_24194ee72dd987 5902
+src/ui/app/static/locales/ru.json
+  s_c662d74eec92c8::t_d317014366b0a0 2910
+src/ui/app/static/locales/tl.json
+  s_c662d74eec92c8::t_b23c27e6a537da 2910
+src/ui/app/static/locales/tr.json
+  s_c662d74eec92c8::t_5074bc31b338b7 2910
+src/ui/app/static/locales/tw.json
+  s_c662d74eec92c8::t_c58d13de19e587 5731
+src/ui/app/static/locales/ur.json
+  s_c662d74eec92c8::t_6239d21b6dc3ea 5731
+src/ui/app/static/locales/zh.json
+  s_c662d74eec92c8::t_c3b8fd268b734a 5731
+src/ui/translations/ar/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_4058ca913fa7f8 4964
+src/ui/translations/bn/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_50051078e70736 4964
+src/ui/translations/de/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_3e0ae90b5decc5 4964
+src/ui/translations/en/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_71ca2698ae9382 4964
+src/ui/translations/es/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_723c81b3202ede 4964
+src/ui/translations/fil_PH/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_2fec47a3642c91 4964
+src/ui/translations/fr/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_a92b2a14bff846 4964
+src/ui/translations/hi/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_a1df0e118cf84d 4964
+src/ui/translations/id/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_07410ee2fbf94b 4964
+src/ui/translations/it/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_2e1cb937fea383 4964
+src/ui/translations/ko/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_4bc1c4ce216694 4964
+src/ui/translations/pl/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_0bd8f18e7357d3 4964
+src/ui/translations/pt/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_89aac74555958f 4964
+src/ui/translations/pt_BR/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_0065057500b2aa 4964
+src/ui/translations/ru/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_5aee2fb51a58b5 4964
+src/ui/translations/tr/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_c0d781088ce8b3 4964
+src/ui/translations/ur/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_c6567d2995a912 4964
+src/ui/translations/zh/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_12553a1a69e11e 4964
+src/ui/translations/zh_Hant/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_074e7f999010b8 4964
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f1bb50f0667db6d13dd04532c66dbec7e7526574",
+  "prompts": {},
+  "sessions": {
+    "s_c662d74eec92c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "798202f6-988d-4f51-9834-5f6d1ce612bb",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+mkdocs.yml
+  s_d98c1b7c564822::t_f880b1d5b0197e 7,12
+.github/workflows/push-doc.yml
+  s_d98c1b7c564822::t_be3018a6bdbdd3 50-77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "2a10651df096f359483fb9c773e015c8207ad190",
+  "prompts": {},
+  "sessions": {
+    "s_d98c1b7c564822": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ac5ff272-66fa-4600-9b34-ba135456bfbe",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

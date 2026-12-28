@@ -1,0 +1,31 @@
+src/api/app/routers/configs.py
+  s_c662d74eec92c8::t_3b6eae50d93a38 477-478
+src/api/app/routers/instances.py
+  s_c662d74eec92c8::t_d6f7f5dde25500 111,368
+src/api/app/routers/system.py
+  s_c662d74eec92c8::t_1136e7c579acb6 2,95
+src/api/app/routers/users.py
+  s_c662d74eec92c8::t_6487e7ef6f93a8 7-9,67-74,76,272,352,370,379
+src/api/app/schemas.py
+  s_c662d74eec92c8::t_bfc0aa7374b8d8 33,809,811-812,815
+tests/unit/api/test_instance_input_limits_api.py
+  s_c662d74eec92c8::t_b16e745551a08b 50-70
+tests/unit/api_app/test_login_history_ip.py
+  s_c662d74eec92c8::t_c013c69e87d813 1-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "910687d965891adf141387dcce2c9a51056e59a1",
+  "prompts": {},
+  "sessions": {
+    "s_c662d74eec92c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "798202f6-988d-4f51-9834-5f6d1ce612bb",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

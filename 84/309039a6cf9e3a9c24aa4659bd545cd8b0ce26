@@ -1,0 +1,25 @@
+src/scheduler/AGENTS.md
+  s_c662d74eec92c8::t_b39ccf06145d68 71
+src/scheduler/main.py
+  s_c662d74eec92c8::t_181c65ea58b059 12,425-429,439
+tests/unit/scheduler/test_config_saver_uses_scheduler_python.py
+  s_c662d74eec92c8::t_b861bfb882115b 59,83-95
+tests/unit/scheduler/test_readonly_probe_unknown_scheduler.py
+  s_c662d74eec92c8::t_b4a35aab1ae023 255
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "84309039a6cf9e3a9c24aa4659bd545cd8b0ce26",
+  "prompts": {},
+  "sessions": {
+    "s_c662d74eec92c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "798202f6-988d-4f51-9834-5f6d1ce612bb",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

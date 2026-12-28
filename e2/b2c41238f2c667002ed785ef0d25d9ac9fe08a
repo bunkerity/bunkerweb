@@ -1,0 +1,14 @@
+ARCHITECTURE.md
+  h_a33a1e80933106 1-195
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e2b2c41238f2c667002ed785ef0d25d9ac9fe08a",
+  "prompts": {},
+  "humans": {
+    "h_a33a1e80933106": {
+      "author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

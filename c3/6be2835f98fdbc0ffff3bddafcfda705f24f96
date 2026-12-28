@@ -1,0 +1,19 @@
+src/scheduler/AGENTS.md
+  s_0becacdf357817::t_36ab1aa9ef6cd8 15,17-21,26,33,44-47,53,55,71,85,89-92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c36be2835f98fdbc0ffff3bddafcfda705f24f96",
+  "prompts": {},
+  "sessions": {
+    "s_0becacdf357817": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "40b7edf5-c67b-44eb-99bd-3210f21b734b",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

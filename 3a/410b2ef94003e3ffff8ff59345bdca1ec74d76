@@ -1,0 +1,25 @@
+src/common/core/jobs/jobs/update-check.py
+  s_e507c0ff256f75::t_73f72621a179f0 95
+src/common/utils/job_env.py
+  s_e507c0ff256f75::t_ff0e32edb38cf3 17-19
+src/common/utils/jobs.py
+  s_e507c0ff256f75::t_281623d9613e88 632-634
+src/worker/tasks.py
+  s_e507c0ff256f75::t_a3c07d597b0a73 276,300,336-337
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3a410b2ef94003e3ffff8ff59345bdca1ec74d76",
+  "prompts": {},
+  "sessions": {
+    "s_e507c0ff256f75": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9ea1df6f-920d-45b7-be1c-e42370220d37",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

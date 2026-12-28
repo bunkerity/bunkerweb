@@ -1,0 +1,47 @@
+CHANGELOG.md
+  s_9a8f2758796f40::t_d667fa1196a9ab 82
+src/bw/AGENTS.md
+  s_e507c0ff256f75::t_15d08cc14ff67a 131
+src/bw/lua/bunkerweb/api.lua
+  s_e507c0ff256f75::t_a51bf1e9d4ea83 383-400,862-864
+src/common/confs/init-lua.conf
+  s_e507c0ff256f75::t_1806802f64cd8f 79-109
+tests/unit/common/test_api_publication_hold_lua.py
+  s_e507c0ff256f75::t_47c91d12f5f4f6 35
+tests/unit/common/test_api_reload_bounds_lua.py
+  s_e507c0ff256f75::t_d395cb24bbe503 135,205
+tests/unit/common/test_api_reload_deadline_lua.py
+  s_e507c0ff256f75::t_290b98baa983c7 68,131
+tests/unit/common/test_init_rejects_invalid_config_lua.py
+  s_e507c0ff256f75::t_6779cf8c099f6d 81
+tests/unit/common/test_internal_api_transport.py
+  s_e507c0ff256f75::t_040b8ab299f0be 178
+tests/unit/common/test_reload_readiness_lua.py
+  s_e507c0ff256f75::t_b65d91a66565ca 78
+tests/unit/common/test_reload_ticket_lua.py
+  s_e507c0ff256f75::t_e94ee1135b21ca 1-229
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b4852074d84f4b498353ae6652976053d7a19689",
+  "prompts": {},
+  "sessions": {
+    "s_9a8f2758796f40": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e0034fcb-10c6-4835-a48c-ce8d7308b935",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e507c0ff256f75": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9ea1df6f-920d-45b7-be1c-e42370220d37",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

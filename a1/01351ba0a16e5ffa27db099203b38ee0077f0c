@@ -1,0 +1,23 @@
+src/deps/misc/modsecurity-nginx-reload-memory.patch
+  s_c662d74eec92c8::t_52f12e0ea53a67 13,23-25,28-29,31-35,41
+src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_module.c
+  s_c662d74eec92c8::t_1708fad2ec08d4 1501-1503,1506-1507,1509-1513
+tests/unit/deps/test_modsecurity_bump.py
+  s_c662d74eec92c8::t_c9d60817cdb200 74-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a101351ba0a16e5ffa27db099203b38ee0077f0c",
+  "prompts": {},
+  "sessions": {
+    "s_c662d74eec92c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "798202f6-988d-4f51-9834-5f6d1ce612bb",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

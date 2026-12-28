@@ -1,0 +1,208 @@
+src/ui/app/static/locales/ko.json
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 487,1866-1867,1939
+src/ui/translations/fil_PH/LC_MESSAGES/messages.po
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 880-882,5737-5742,5875
+  s_b88908e486b0be::t_fdba335f906937 5876-5877
+src/ui/app/templates/global_settings.html
+  s_a4669c82b7fb11::t_597e4ee8d50fb6 60
+src/ui/app/static/locales/tl.json
+  s_f64d57179b66fe::t_8898b281ed3278 487,1866-1867,1939
+src/ui/app/static/locales/de.json
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 487,1866-1867,1939
+src/ui/app/static/locales/pl.json
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 487,1866-1867,1939
+src/ui/app/static/locales/ar.json
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 487,1810-1811,1883
+src/ui/translations/ru/LC_MESSAGES/messages.po
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 880-882,5742-5747,5881
+  s_a4669c82b7fb11::t_4ecd34778aa261 5882-5883
+src/ui/app/static/locales/es.json
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 487,1866-1867
+  s_7580304c5255fa::t_80cc6a1b2b16b4 1939
+src/ui/app/static/js/components/proxy-protocol-guard.js
+  s_46cb84017f1de8::t_04674bade58932 1-63
+src/ui/app/static/locales/zh.json
+  s_f64d57179b66fe::t_8898b281ed3278 487,1810-1811,1883
+src/ui/app/static/locales/ru.json
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 487,1866-1867,1939
+src/ui/app/static/js/components/typed-confirm.js
+  s_a4669c82b7fb11::t_597e4ee8d50fb6 53-55,57,67-70
+src/ui/translations/pt_BR/LC_MESSAGES/messages.po
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 880,882,5737,5740,5742,5875
+  s_f64d57179b66fe::t_8898b281ed3278 881,5738,5741,5876
+  s_a4669c82b7fb11::t_9653422ebfe2a8 5739,5877
+src/ui/app/templates/plugin_settings_page.html
+  s_a4669c82b7fb11::t_597e4ee8d50fb6 197
+src/ui/app/static/locales/ur.json
+  s_f64d57179b66fe::t_8898b281ed3278 487,1810-1811,1883
+src/ui/translations/ar/LC_MESSAGES/messages.po
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 880,882,5757,5760,5762,5899
+  s_f64d57179b66fe::t_8898b281ed3278 881,5758,5761,5900
+  s_b88908e486b0be::t_3aaf16c07ab60c 5759,5901
+src/ui/app/templates/models/proxy_protocol_guard.html
+  s_46cb84017f1de8::t_0e6f50c6857a76 1-11
+src/ui/app/static/locales/tw.json
+  s_f64d57179b66fe::t_8898b281ed3278 487,1810-1811,1883
+src/ui/translations/zh_Hant/LC_MESSAGES/messages.po
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 880-882,5732-5737,5869
+  s_b88908e486b0be::t_ad1726a9910072 5870-5871
+src/ui/app/static/locales/tr.json
+  s_f64d57179b66fe::t_8898b281ed3278 487,1866-1867,1939
+src/ui/translations/zh/LC_MESSAGES/messages.po
+  s_c2ce0f9d2df281::t_93d8b3f3b21299 881,5733,5736,5870
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 880,882,5732,5735,5737,5869
+  s_b88908e486b0be::t_4178db5a2b90ee 5734,5871
+src/ui/app/static/js/pages/settings-raw.js
+  s_a4669c82b7fb11::t_597e4ee8d50fb6 311-320,322,326,606-614
+  s_46cb84017f1de8::t_2a83a259b74b5f 615
+src/ui/translations/bn/LC_MESSAGES/messages.po
+  s_f64d57179b66fe::t_8898b281ed3278 881,5738,5741,5876
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 880,882,5737,5740,5742,5875
+  s_b88908e486b0be::t_ef33d2ea43d6d5 5739,5877
+src/ui/translations/en/LC_MESSAGES/messages.po
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 880-882,5737-5742,5875-5876
+  s_a4669c82b7fb11::t_227f9bf7df6df5 5877
+src/ui/translations/id/LC_MESSAGES/messages.po
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 880-882,5737-5742,5875
+  s_a4669c82b7fb11::t_a6ad5290260444 5876-5877
+src/ui/app/static/locales/en.json
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 487,1866-1867,1939
+src/ui/translations/es/LC_MESSAGES/messages.po
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 880-882,5737
+  s_7580304c5255fa::t_4f05225e7c89e5 5738-5742,5875-5877
+tests/unit/ui/test_proxy_protocol_confirm_dom.py
+  s_b88908e486b0be::t_69296b56f2a095 327-361
+  s_7ed80bdcdc7070::t_12a57717e6d09c 59
+  s_b88908e486b0be::t_42b4def83b008c 22,24
+  s_46cb84017f1de8::t_6916c9594734f3 1-21,23,25-58,60-118,121-326
+  s_f64d57179b66fe::t_79406d7a135478 119-120
+src/ui/translations/pl/LC_MESSAGES/messages.po
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 880-882,5742-5747,5881
+  s_a4669c82b7fb11::t_fae05147e65fb5 5882-5883
+src/ui/translations/it/LC_MESSAGES/messages.po
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 880-882,5737-5742,5875
+  s_a4669c82b7fb11::t_75e76c1e5b4a86 5876-5877
+src/ui/translations/de/LC_MESSAGES/messages.po
+  s_f64d57179b66fe::t_8898b281ed3278 881,5738,5741,5876
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 880,882,5737,5740,5742,5875
+  s_a4669c82b7fb11::t_46f7e4268c7129 5739,5877
+src/ui/app/static/locales/id.json
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 487,1866-1867,1939
+src/ui/app/routes/global_settings.py
+  s_a4669c82b7fb11::t_597e4ee8d50fb6 360-371
+src/ui/translations/tr/LC_MESSAGES/messages.po
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 880,882,5732,5735,5737,5869
+  s_6e56ccb4130708::t_d6449547be1b1d 881,5733,5736,5870
+  s_b88908e486b0be::t_d8a02ef235dcc1 5734,5871
+src/ui/translations/pt/LC_MESSAGES/messages.po
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 880-882,5737-5742,5875
+  s_a4669c82b7fb11::t_93e910f646d3f3 5876-5877
+src/ui/app/static/locales/bn.json
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 487,1810-1811,1883
+src/ui/translations/hi/LC_MESSAGES/messages.po
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 880-882,5737-5742,5875
+  s_a4669c82b7fb11::t_3ea3641f7cd9bd 5876-5877
+tests/unit/ui/test_global_override_confirm.py
+  s_a4669c82b7fb11::t_597e4ee8d50fb6 210
+src/ui/app/static/locales/pt.json
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 487,1866-1867,1939
+src/ui/translations/ur/LC_MESSAGES/messages.po
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 880-882,5737-5742,5875
+  s_b88908e486b0be::t_5230fe0fbfbd1d 5876-5877
+src/ui/translations/fr/LC_MESSAGES/messages.po
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 880-882,5737-5742,5875
+  s_a4669c82b7fb11::t_59e4b83ac7c981 5876-5877
+src/ui/app/static/locales/br.json
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 487,1866-1867,1939
+src/ui/app/static/locales/fr.json
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 487,1866-1867,1939
+src/ui/app/static/locales/it.json
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 487,1866-1867,1939
+src/ui/translations/ko/LC_MESSAGES/messages.po
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 880-882,5732-5737,5869
+  s_a4669c82b7fb11::t_7f4033d1473f22 5870-5871
+src/ui/app/static/locales/hi.json
+  s_3a5a05b1d9255c::t_b15e0abc0f6e5a 487,1810-1811,1883
+tests/unit/ui/test_i18n_catalogs.py
+  s_b88908e486b0be::t_830a22aa62d65d 249
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1584d6055745bba67b1a7a849ed3772a693e0835",
+  "prompts": {},
+  "sessions": {
+    "s_3a5a05b1d9255c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cc3-a798-7f52-b908-53461bf6e813",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_46cb84017f1de8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4a565420-2248-4aa5-96d1-80a6b1b80a41",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_6e56ccb4130708": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cc3-6554-7af0-8ab7-a0b99cd638ee",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_7580304c5255fa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8cff6dd0-4c03-4b09-a288-3f32a6000cd2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_7ed80bdcdc7070": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cc3-3b06-7e90-bf55-53c15e822770",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_a4669c82b7fb11": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cc2-fc82-7db2-ab70-be9cde850965",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_b88908e486b0be": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "be638133-3493-48cb-bac1-95adcb9a83f3",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_c2ce0f9d2df281": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cc3-56b6-72d1-9494-b82c3c43110c",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_f64d57179b66fe": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cc3-2827-7420-a25f-daf384f74fb6",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

@@ -1,0 +1,51 @@
+src/api/app/routers/plugins.py
+  s_f4ec6c3ba72132::t_1a432daf47ed45 8,10,294-301,317-326,390-391,395,444,447
+tests/unit/ui/test_plugins_stale_pending_uploads.py
+  s_8a150a79348148::t_fdcdb1abe69191 11-12,16-18
+  s_f4ec6c3ba72132::t_7692732599535a 1-10,13-14,19-89
+  s_b69e1baba16d8c::t_4e186dc1b487c2 15
+src/ui/app/routes/plugins.py
+  s_77d3dc9841c18d::t_9e9162237c683a 9,62-65,497-520,852
+tests/unit/api/test_plugins_upload_scratch.py
+  s_f4ec6c3ba72132::t_5d07a4f50518cb 1-194
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "2c8f5835a846c15803ce9f53233a1d34c244a661",
+  "prompts": {},
+  "sessions": {
+    "s_77d3dc9841c18d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "16b971b8-eb47-43fa-be25-e504ede1ace3",
+        "model": "claude-mythos-5-2"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_8a150a79348148": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a297b5-30b1-75e1-b982-67bc3e35efa7",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_b69e1baba16d8c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "25888a28-6d58-4c19-b37e-135ab549c044",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_f4ec6c3ba72132": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ee16fde1-cce5-4b04-a136-1e7b327864f8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

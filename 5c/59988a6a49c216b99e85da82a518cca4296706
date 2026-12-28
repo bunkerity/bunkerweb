@@ -1,0 +1,30 @@
+tests/unit/api/test_jobs_dispatch_acl.py
+  s_46cb84017f1de8::t_93b60f88e7444a 25,59,69
+  s_09d571c2d610fc::t_5b51256e4b6126 1-24,26-58,60-68,70-105
+src/api/app/auth/biscuit.py
+  s_09d571c2d610fc::t_63f31887e37959 343,350,566
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5c59988a6a49c216b99e85da82a518cca4296706",
+  "prompts": {},
+  "sessions": {
+    "s_09d571c2d610fc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "47d5d7c4-78da-4056-8718-e22669d83251",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_46cb84017f1de8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4a565420-2248-4aa5-96d1-80a6b1b80a41",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

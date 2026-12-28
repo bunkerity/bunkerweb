@@ -1,0 +1,55 @@
+src/common/core/modsecurity/locales/ar.json
+  s_c662d74eec92c8::t_5faaf2d891f8be 70
+src/common/core/modsecurity/locales/bn.json
+  s_c662d74eec92c8::t_2a16241a945769 70
+src/common/core/modsecurity/locales/br.json
+  s_c662d74eec92c8::t_2097b130f5fabd 70
+src/common/core/modsecurity/locales/de.json
+  s_c662d74eec92c8::t_aae05b5bbe52c9 70
+src/common/core/modsecurity/locales/es.json
+  s_c662d74eec92c8::t_dd33eb5538487b 70
+src/common/core/modsecurity/locales/fr.json
+  s_c662d74eec92c8::t_426b26eb12dc36 70
+src/common/core/modsecurity/locales/hi.json
+  s_c662d74eec92c8::t_874010ae27b9b1 70
+src/common/core/modsecurity/locales/id.json
+  s_c662d74eec92c8::t_528a3e844e0e60 70
+src/common/core/modsecurity/locales/it.json
+  s_c662d74eec92c8::t_c79f0a95a6177e 70
+src/common/core/modsecurity/locales/ko.json
+  s_c662d74eec92c8::t_4614e8e54f118c 70
+src/common/core/modsecurity/locales/pl.json
+  s_c662d74eec92c8::t_375f1ce1e9ddea 70
+src/common/core/modsecurity/locales/pt.json
+  s_c662d74eec92c8::t_5be72707265898 70
+src/common/core/modsecurity/locales/ru.json
+  s_c662d74eec92c8::t_2c874cd5887461 70
+src/common/core/modsecurity/locales/tl.json
+  s_c662d74eec92c8::t_84d97da49bcea5 70
+src/common/core/modsecurity/locales/tr.json
+  s_c662d74eec92c8::t_9d569e00952f17 70
+src/common/core/modsecurity/locales/tw.json
+  s_c662d74eec92c8::t_1baa99e698deaf 70
+src/common/core/modsecurity/locales/ur.json
+  s_c662d74eec92c8::t_699d1bf7e3efc7 70
+src/common/core/modsecurity/locales/zh.json
+  s_c662d74eec92c8::t_1d06eef9208d14 70
+src/common/core/modsecurity/plugin.json
+  s_c662d74eec92c8::t_a0d986c963fae6 168
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4bdc6da73f36bf72ed90c0ea367484bb40454f8d",
+  "prompts": {},
+  "sessions": {
+    "s_c662d74eec92c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "798202f6-988d-4f51-9834-5f6d1ce612bb",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

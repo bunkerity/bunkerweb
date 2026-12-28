@@ -1,0 +1,33 @@
+tests/core/reload-startup-safety/probe.py
+  s_b69e1baba16d8c::t_282a6f57cdde16 86-89
+  s_f9cfb3d31e5270::t_2c93bf3249c1a7 83-85,90-91,93-101
+  s_b69e1baba16d8c::t_6422c49b42d231 92
+tests/unit/tests_framework/test_reload_probe_log_delivery.py
+  s_b69e1baba16d8c::t_84d899e074d2ca 1-3,7-48,50-78
+  s_b69e1baba16d8c::t_25a1309cb4cb6a 49
+  s_b69e1baba16d8c::t_000e7941da93c2 4-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9222e3b1c4488b92d1531426ad0797e25b686b03",
+  "prompts": {},
+  "sessions": {
+    "s_b69e1baba16d8c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "25888a28-6d58-4c19-b37e-135ab549c044",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_f9cfb3d31e5270": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a297bf-0c97-7d12-9a88-d514c569122e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+src/common/core/backup/backup.py
+  s_4bd9c4dc94b5d5::t_a5838f52b8f50a 8,15,378-381
+tests/unit/backup/test_backup_archive.py
+  s_4bd9c4dc94b5d5::t_f2c2226abe830b 12,67-107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0303e76754305d51e29e63aa6b7daa471fab5cee",
+  "prompts": {},
+  "sessions": {
+    "s_4bd9c4dc94b5d5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5599fb35-c48e-4c2d-b7f8-858a4d968ef3",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

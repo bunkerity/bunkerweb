@@ -1,0 +1,27 @@
+misc/integrations/k8s.mariadb.ui.yml
+  s_c662d74eec92c8::t_42fddfd98740c0 495-496
+misc/integrations/k8s.mysql.ui.yml
+  s_c662d74eec92c8::t_c4a8a8be7f4637 495-496
+misc/integrations/k8s.oracle.ui.yml
+  s_c662d74eec92c8::t_1f88f00150a4ab 491-492
+misc/integrations/k8s.postgres.ui.yml
+  s_c662d74eec92c8::t_e6b325b720c154 491-492
+tests/unit/integrations/test_stack_api_addresses.py
+  s_c662d74eec92c8::t_0d0fb090f9c465 125-138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c9c1a2e1664af4799ea9aa099ab07a991a09ce79",
+  "prompts": {},
+  "sessions": {
+    "s_c662d74eec92c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "798202f6-988d-4f51-9834-5f6d1ce612bb",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

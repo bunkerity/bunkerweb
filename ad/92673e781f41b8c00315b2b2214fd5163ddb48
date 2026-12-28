@@ -1,0 +1,27 @@
+src/api/app/main.py
+  s_c662d74eec92c8::t_41e395662c6a6d 9,25,86-87
+src/api/app/models/api_db_methods/users.py
+  s_c662d74eec92c8::t_68754211251eb5 22-23
+src/api/app/refuse_nul.py
+  s_c662d74eec92c8::t_e2818e08b923df 1-36
+src/api/app/routers/auth.py
+  s_c662d74eec92c8::t_5d333dcd78d0d5 65-67
+tests/unit/api_app/test_refuse_nul_body_read.py
+  s_c662d74eec92c8::t_0e6d8637f65c83 1-97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ad92673e781f41b8c00315b2b2214fd5163ddb48",
+  "prompts": {},
+  "sessions": {
+    "s_c662d74eec92c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "798202f6-988d-4f51-9834-5f6d1ce612bb",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

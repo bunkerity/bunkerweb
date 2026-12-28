@@ -1,0 +1,178 @@
+docs/zh/integrations.md
+  s_a6935bb29a9b99::t_151a157a0498bd 5025-5026
+  s_f242db8c4190ad::t_232fb055c152fe 1906,1910
+  s_926feb2d6a1f87::t_60b3ea98ff83a9 1289-1301,1308-1312
+  s_9e2aad95db036e::t_12c1c9731a862c 353,363,388-390,399,409,429
+  s_f7bdb7545af1d1::t_4d5ff28dc6d1fe 2295,2304,2334,2469-2471,2486,2491
+  s_aa757bb03933d8::t_73f1e4a8bdd3ec 1912
+  s_e1413bde12bd30::t_ee8e47a7fc16d4 2559-2561,2563-2570
+  s_b89845e8a508f3::t_45302fc4a5f662 2606,2705,2708
+  s_77d3dc9841c18d::t_06793f8f041e6c 1904
+  s_aa757bb03933d8::t_5cf86db9abaeb9 430,1725-1727,1911,1913,2259-2260,2265,2270-2271,2273-2278,2281,2571-2572,5027
+docs/fr/integrations.md
+  s_d6e17b3777c04d::t_263d655af9794b 2240
+  s_d6e17b3777c04d::t_4aa0b26fb6dfbb 2751
+  s_d6e17b3777c04d::t_9c02bd4e6841b9 1955
+  s_b89845e8a508f3::t_45302fc4a5f662 2622,2721,2724
+  s_d6e17b3777c04d::t_db78211317bd06 3577-3581
+  s_d6e17b3777c04d::t_21e649734177d5 3283
+  s_d6e17b3777c04d::t_f4ddeefb1ea93f 1287-1300
+  s_d6e17b3777c04d::t_afacbe4be68811 3323
+  s_d6e17b3777c04d::t_7e4c9a2cd7491a 1817,1825,1832,1839,1847
+  s_d6e17b3777c04d::t_90beb1d50bca44 2465,2467-2469,2471,2473-2474,2483-2486,2489,2491
+  s_d6e17b3777c04d::t_08b8327769e64e 1883
+  s_f242db8c4190ad::t_232fb055c152fe 1904,1908
+  s_d98c1b7c564822::t_0887d0587f20fa 2287-2299,2301-2304,2332
+  s_77d3dc9841c18d::t_06793f8f041e6c 1902
+  s_d6e17b3777c04d::t_03c7e9885300b6 2738-2739,5103-5112,5115-5122
+  s_d6e17b3777c04d::t_4375d5051b0830 3531
+  s_d6e17b3777c04d::t_8534e762ee4171 1958
+  s_aa757bb03933d8::t_08d664b24b9083 1909-1911,2257-2258,2263,2267-2269,2271-2276,2559-2561,2572,2574-2576,2578,2580,2582-2587,2589-2590,2592-2618
+docs/integrations.md
+  s_f242db8c4190ad::t_232fb055c152fe 1914,1918
+  s_77d3dc9841c18d::t_06793f8f041e6c 1912
+  s_b89845e8a508f3::t_45302fc4a5f662 2636,2735,2738
+  s_aa757bb03933d8::t_ccfc3229236d23 1919-1921
+docs/de/integrations.md
+  s_b89845e8a508f3::t_45302fc4a5f662 2665,2764,2767
+  s_77d3dc9841c18d::t_06793f8f041e6c 1922
+  s_f6742f5552867f::t_46cb2ac7190533 2504-2506,2521,2526,2538
+  s_f242db8c4190ad::t_232fb055c152fe 1924,1928
+  s_f6742f5552867f::t_fc5f1a0b4db59c 1694-1695
+  s_f6742f5552867f::t_f18d7a47f5728d 1289-1301,1308-1312
+  s_e1413bde12bd30::t_da018e18136da2 429
+  s_f4ec6c3ba72132::t_9e01e36e3b3199 2324,2594-2605,2607
+  s_f6742f5552867f::t_78ac400b24d89f 2267,2284-2285,2290,2295-2303,2306
+  s_f6742f5552867f::t_f2d9c8dcf53ea5 353,363,388-390,399,409,2847-2848
+  s_aa757bb03933d8::t_54fb94e789cc0a 430,1929-1931
+docs/es/integrations.md
+  s_926feb2d6a1f87::t_a13291dbf04a1c 2266,2283-2284,2289,2294-2295,2298-2302,2305
+  s_e1413bde12bd30::t_aec3ea9dbd3610 2313-2325,2327-2330,2345-2352,2356-2412,2423,2429,2441,2447,2455,2462,2474,2477-2478,2480,2483,2486,2494-2496,2500-2501,2510,2512,2515-2516,2518
+  s_d98c1b7c564822::t_0887d0587f20fa 1671
+  s_926feb2d6a1f87::t_e3bab7e2086974 3795
+  s_926feb2d6a1f87::t_1b9238cf8dc77e 30-33,44-50,86-87,97-98,133-135,138,141-143,146,164-166,177-179,214-217,231,237,259,261-262,290,292-293,331,342,349,353,359,363,388-390,393,399,402,409,441,449-450,472-473,477,482-483,493-494,538,547-548,550,588,591,594,636,644-645,665,696-698,706,723,737,747-748,762,786,799-800,802,861,916,919-920,955,959-960,1019-1020,1057-1059,1066,1108,1114,1140,1210,1240,1243,1246,1249,1308-1312,2442-2443,2448-2454,2456-2461,2463,2479,2481,2484-2485,2487,3382,3388-3389,3391,3393-3394,3396-3397,3401-3402,3404-3405,3410-3411,3413,3417,3421-3422,4345,4348
+  s_926feb2d6a1f87::t_24094942cc74a1 111
+  s_f242db8c4190ad::t_232fb055c152fe 1924,1928
+  s_926feb2d6a1f87::t_ce2323171b4b27 4155-4156
+  s_926feb2d6a1f87::t_ce34bb85e4527d 1900,1903
+  s_77d3dc9841c18d::t_06793f8f041e6c 1922
+  s_926feb2d6a1f87::t_79765dc247c48c 1289-1300
+  s_926feb2d6a1f87::t_e9692ffcd9e704 2586-2588,2590-2597,2599-2603,2607-2617
+  s_77d3dc9841c18d::t_1bcc6a88a92ee9 3373,3375,3377,3428,3430-3438,3440,3442,3444,3446,3448-3451,3453,3455,3462-3464,3482,3486,3491,3519,3522,3524,3526,3528,3530-3532,3534,3536,3538,3540,3542,3544,3546,3548,3558-3561,3563,3565,3567,3585,3588,3592,3594,3598-3599,3602,3613-3617,3619,3621,3640,3644,3646,3650-3651,3657,3659,3661-3663,3666,3668,3670,3679,3685,3688,3690,3699,3709-3712,3714,3716,3718,3720-3726,3728,3730,3732,3748,3750,3752,3754,3759-3761,3763,3767,3769,3771,3776,3778,3783-3784,3789,3793,3797,3802,3804,3806-3809,3811,3813,3815,3817-3819,3821,3823,3828,3830,3832,3834,3836,3838,3840,3847,3852,3854,3856-3863
+  s_926feb2d6a1f87::t_2c98fdf8172279 429-430
+  s_77d3dc9841c18d::t_05e5fa3cd081da 3305
+  s_b89845e8a508f3::t_45302fc4a5f662 2646,2745,2748
+  s_aa757bb03933d8::t_bba171400e6e0b 1301,1672,1929-1931,2464,2482
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "74e579c68233306bae210ec8da7128ae11429a9a",
+  "prompts": {},
+  "sessions": {
+    "s_77d3dc9841c18d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "16b971b8-eb47-43fa-be25-e504ede1ace3",
+        "model": "claude-mythos-5-2"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_926feb2d6a1f87": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "69736832-b291-4c2f-bd3e-d68470c4c68a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_9e2aad95db036e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "391d9571-e371-4fc1-ac93-694618a5afce",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_a6935bb29a9b99": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "317fa26a-4adb-4008-ad24-13ba875aa576",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_aa757bb03933d8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0c63757-46a0-4ae2-ab21-bb0faf45c1bc",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_b89845e8a508f3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ad6d763-bcdd-4e28-a66c-99c7dfe5b4d3",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_d6e17b3777c04d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d2f3086f-cd7f-4d83-a4c0-9c13866d64b0",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_d98c1b7c564822": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ac5ff272-66fa-4600-9b34-ba135456bfbe",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e1413bde12bd30": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "48896ad6-6c0b-48cd-ba12-aca8589d67db",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_f242db8c4190ad": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6129714b-f3bb-43d4-b0ed-65f54d00cdf0",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_f4ec6c3ba72132": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ee16fde1-cce5-4b04-a136-1e7b327864f8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_f6742f5552867f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8178f197-71f6-42c6-9132-cbd8cdf6f50a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_f7bdb7545af1d1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e421b364-33c0-4e47-a11f-227010a764f2",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

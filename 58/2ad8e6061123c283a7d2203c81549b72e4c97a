@@ -1,0 +1,21 @@
+tests/unit/ui/test_home_call_budget.py
+  s_7ed80bdcdc7070::t_44e017d00ceb85 15,43,50-51
+tests/unit/ui/test_home_dashboard.py
+  s_7ed80bdcdc7070::t_6648f028a9e6db 18,45,65-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "582ad8e6061123c283a7d2203c81549b72e4c97a",
+  "prompts": {},
+  "sessions": {
+    "s_7ed80bdcdc7070": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cc3-3b06-7e90-bf55-53c15e822770",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
