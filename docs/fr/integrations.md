@@ -1438,7 +1438,7 @@ L'image définit `CELERY_BROKER_URL=redis://127.0.0.1:6380/0`. Lorsque le Worker
 
 API, Scheduler, Worker, contrôle de santé du conteneur et commandes `docker exec` utilisent cette même URL définie dans l'image. Pour un broker externe, définissez explicitement `CELERY_BROKER_URL` avec authentification et paramètres TLS ; le broker embarqué reste alors désactivé. Une URL vide est refusée si le Worker est activé. `SERVICE_WORKER=no` désactive aussi le broker embarqué.
 
-`USE_REDIS` et tous les `REDIS_*` concernent uniquement le stockage WAF. Ils ne redirigent ni ne désactivent le broker dédié, même avec un `REDIS_HOST` externe ou `REDIS_SSL=yes`. Consultez [Changer un ancien broker AIO](upgrading.md#aio-broker-upgrade) avant de mettre à jour un AIO 1.7 utilisant auparavant le Redis du WAF pour les jobs.
+`USE_REDIS` et tous les `REDIS_*` concernent uniquement le stockage WAF. Ils ne redirigent ni ne désactivent le broker dédié, même avec un `REDIS_HOST` externe ou `REDIS_SSL=yes`.
 
 ### Intégration Redis {#redis-integration}
 

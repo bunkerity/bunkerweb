@@ -1448,8 +1448,7 @@ den eingebetteten Broker.
 
 `USE_REDIS` und alle `REDIS_*`-Einstellungen konfigurieren ausschließlich den WAF-Datastore.
 Sie leiten den dedizierten Broker weder um noch deaktivieren sie ihn, auch nicht bei externem
-`REDIS_HOST` oder `REDIS_SSL=yes`. Lesen Sie vor dem Aktualisieren einer bestehenden
-1.7-Bereitstellung mit WAF-Redis als Job-Broker den [Brokerwechsel](upgrading.md#aio-broker-upgrade).
+`REDIS_HOST` oder `REDIS_SSL=yes`.
 
 ### Redis-Integration {#redis-integration}
 

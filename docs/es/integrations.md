@@ -1447,9 +1447,7 @@ su autenticación y parámetros TLS; el broker integrado queda desactivado. Un v
 rechaza con el Worker habilitado. `SERVICE_WORKER=no` también desactiva el broker integrado.
 
 `USE_REDIS` y todos los ajustes `REDIS_*` solo configuran el almacén WAF. No redirigen ni desactivan
-el broker dedicado, aunque `REDIS_HOST` apunte fuera o `REDIS_SSL=yes`. Consulta
-[cómo cambiar un broker AIO anterior](upgrading.md#aio-broker-upgrade) antes de actualizar un
-despliegue 1.7 que usaba el Redis WAF para los jobs.
+el broker dedicado, aunque `REDIS_HOST` apunte fuera o `REDIS_SSL=yes`.
 
 ### Integración con Redis {#redis-integration}
 

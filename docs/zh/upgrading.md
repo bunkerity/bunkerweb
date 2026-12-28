@@ -265,21 +265,6 @@
     - Docker 堆栈中自带的 `bw-db` 增加了健康检查，`bw-scheduler` 会等待它。在较早生成的堆栈上首次重新运行时，会在其数据卷上重新创建 `bw-db`。
     - `.env.bak` 保留了之前的 `DATABASE_URI` 和密码：请保护它，或在升级后删除它。
 
-### 切换旧 AIO 的任务代理 {#aio-broker-upgrade}
-
-本节适用于**现有 1.7 AIO 部署**；1.6 没有 Celery 任务队列。较早的 1.7 镜像从 `REDIS_*` 推导任务代理连接。默认值现在是 `redis://127.0.0.1:6380/0`，连接使用 `noeviction` 的独立 Redis，AOF 持久数据保存在 `/data/broker`。WAF 数据存储继续使用自己的设置和文件。
-
-显式设置的 `CELERY_BROKER_URL` 会被保留。以前用来选择任务代理的 `REDIS_HOST`、`REDIS_PASSWORD` 和 Redis TLS 设置现在仅影响 WAF 数据存储。要继续使用外部任务代理，请显式设置完整 `CELERY_BROKER_URL`，包括凭据和 TLS 验证参数。启用 Worker 时不允许空值。
-
-切换运行中 1.7 部署的任务代理前：
-
-1. 停止直接写入 API 的自动化和其他操作。使用现有[备份静默保持流程](#rolling-back-to-1614) 暂停调度器派发、autoconf 和 UI 写入，等待队列任务、执行中任务和待处理重载确认全部完成。只保持静默，不执行降级步骤；目标版本在这里只是保持操作的标签，不是迁移请求。
-2. 将静默保持命令连接到**旧**任务代理和 API。较早 AIO 镜像的新 shell 不继承入口脚本导出的 URL；请向该 shell 提供真实的旧 `CELERY_BROKER_URL` 和 API 凭据。如果 API 没有观察到保持状态，或排空超时，应先解决问题再切换。
-3. 在旧容器停止之前始终维持保持状态。用相同 `/data` 卷重新创建容器，采用新默认值或显式外部代理 URL。不会在代理之间复制队列键，也不会删除旧 WAF Redis 数据。
-4. 检查容器健康，并在任务页面确认派发的任务完成后再恢复 API 自动化。旧外部代理上的残留保持可通过现有静默保持命令释放，也可以等待其过期。
-
-新任务代理先于 Worker 启动、晚于 Worker 停止。保留 `/data` 可让 AOF 跨容器重启保留；持久化不会转移遗留在旧代理上的任务。
-
 ### 升级后
 
 以下变化不会阻止升级，也不需要额外操作才能完成升级，但会影响 1.7 的使用。
@@ -292,7 +277,7 @@
     - **`ANTIBOT_IGNORE_URI` 和 `COUNTRY_IGNORE_URI`**：1.6 会把模式同时与规范化路径和客户端原样发送的请求 URI 匹配。1.7 只与规范化路径（单独或拼接查询字符串）匹配。请检查针对原始形式编写的模式。
     - **自定义 ModSecurity 规则中的上传文件名**（从 1.6.15 或更早版本升级）：`MULTIPART_FILENAME` 的条目以表单字段名为键，因此按其他键选取文件的规则必须改为按字段名选取（例如 `MULTIPART_FILENAME:upload`）。
     - **stream 上游 TLS**：设置了 `REVERSE_PROXY_SSL_VERIFY: "yes"`，或设置了非空 `REVERSE_PROXY_SSL_PROTOCOLS`/`REVERSE_PROXY_SSL_CIPHERS` 的 stream 服务，现在即使没有客户端证书对，也会启用到后端的 TLS（`proxy_ssl on`）。此前这些设置可能被接受，但连接仍保持明文。请确认上游端口确实支持 TLS，或移除该设置以保留明文后端。
-    - **gRPC 拥有自己的上游身份**：gRPC 不再读取 `REVERSE_PROXY_SSL_CLIENT_*` 进行双向 TLS；它有自己的 `GRPC_SSL_CLIENT_CERT` / `GRPC_SSL_CLIENT_KEY`（或其 `_DATA` 变体），由 `GRPC_SSL_CLIENT_CERT_PRIORITY` 选择。已保存的 1.6.15 `GRPC_SSL_CERT[_DATA/_PRIORITY]` 和 `GRPC_SSL_KEY[_DATA]` 值会自动迁移到这些名称（见下方的重命名说明）。依赖反向代理证书对来为 gRPC 提供服务的 1.7 预发布版本服务，必须显式设置 `GRPC_SSL_CLIENT_*` 设置。
+    - **gRPC 拥有自己的上游身份**：gRPC 不再读取 `REVERSE_PROXY_SSL_CLIENT_*` 进行双向 TLS；它有自己的 `GRPC_SSL_CLIENT_CERT` / `GRPC_SSL_CLIENT_KEY`（或其 `_DATA` 变体），由 `GRPC_SSL_CLIENT_CERT_PRIORITY` 选择。已保存的 1.6.15 `GRPC_SSL_CERT[_DATA/_PRIORITY]` 和 `GRPC_SSL_KEY[_DATA]` 值会自动迁移到这些名称（见下方的重命名说明）。
     - **自定义标头现在会替换生成的默认标头（#3936）**：与生成标头（Host、转发的客户端信息、转发的 mTLS 标头、gRPC 的 `TE`、反向代理的 `Upgrade`/`Connection`）同名的 `REVERSE_PROXY_HEADERS` 或 `GRPC_HEADERS` 条目，现在会不区分大小写地替换该标头，而不是重复添加；显式设为空值会抑制该标头。请检查那些原本只想补充、而非替换生成值的覆盖项。
     - **`underscores_in_headers` 现在只下发一次**：`REVERSE_PROXY_UNDERSCORES_IN_HEADERS` 和 `GRPC_UNDERSCORES_IN_HEADERS` 现在共享由 misc 插件渲染的同一条服务器级 `underscores_in_headers` 指令。只要有一个插件族请求启用，就会对整个服务生效；请检查是否有自定义配置也下发了同一指令。反向代理服务也不再强制关闭该指令，因此 `http` 级别的自定义配置 `underscores_in_headers on;` 现在同样会对它们生效。
     - **两组上游客户端证书设置均已重命名**：`REVERSE_PROXY_SSL_CERT[_DATA/_PRIORITY]` / `REVERSE_PROXY_SSL_KEY[_DATA]` 现更名为 `REVERSE_PROXY_SSL_CLIENT_CERT*` / `REVERSE_PROXY_SSL_CLIENT_KEY*`，而 `GRPC_SSL_CERT[_DATA/_PRIORITY]` / `GRPC_SSL_KEY[_DATA]` 现更名为 `GRPC_SSL_CLIENT_CERT*` / `GRPC_SSL_CLIENT_KEY*`。已保存的全局和服务级值会自动迁移；此重命名是**单向的**——受控降级没有反向映射，因此 `CLIENT_*` 的值会被级联删除。

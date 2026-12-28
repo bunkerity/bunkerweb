@@ -1438,7 +1438,7 @@ The image sets `CELERY_BROKER_URL=redis://127.0.0.1:6380/0`. With the local Work
 
 The API, Scheduler, Worker, container healthcheck and commands started through `docker exec` use the same image-level URL. To use an external broker, explicitly set `CELERY_BROKER_URL` with its authentication and TLS parameters; the embedded broker then stays disabled. An empty URL is rejected when the Worker is enabled. With `SERVICE_WORKER=no`, the embedded broker is disabled too.
 
-`USE_REDIS` and every `REDIS_*` setting configure only the WAF datastore. They neither redirect nor disable the dedicated broker, including when `REDIS_HOST` names an external Redis or `REDIS_SSL=yes`. See [switching an older AIO broker](upgrading.md#aio-broker-upgrade) before updating an existing 1.7 deployment that used the WAF Redis for jobs.
+`USE_REDIS` and every `REDIS_*` setting configure only the WAF datastore. They neither redirect nor disable the dedicated broker, including when `REDIS_HOST` names an external Redis or `REDIS_SSL=yes`.
 
 ### Redis Integration {#redis-integration}
 

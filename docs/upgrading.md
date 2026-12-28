@@ -354,21 +354,6 @@
     - The bundled `bw-db` of a Docker stack gets a healthcheck and `bw-scheduler` waits for it. The first rerun on a stack generated earlier recreates `bw-db` on its data volume.
     - `.env.bak` keeps the previous `DATABASE_URI` and passwords: protect it or delete it after the upgrade.
 
-### Switching an older AIO job broker {#aio-broker-upgrade}
-
-This applies to an **existing 1.7 AIO deployment**, not to a 1.6 installation, which had no Celery job queue. Earlier 1.7 images inferred the broker from `REDIS_*`. The default is now `redis://127.0.0.1:6380/0`, backed by a separate Redis with `noeviction` and AOF persistence in `/data/broker`. The WAF datastore keeps its own settings and files.
-
-If you already set `CELERY_BROKER_URL` explicitly, that value is preserved. If you relied on `REDIS_HOST`, `REDIS_PASSWORD` or the Redis TLS settings to choose the broker, those now affect only the WAF datastore. To retain an external job broker, set its complete `CELERY_BROKER_URL` explicitly, including credentials and TLS verification parameters. An empty value is rejected when the Worker is enabled.
-
-Before switching the broker of a running 1.7 deployment:
-
-1. Stop direct API writers, including automation and other operators. Use the existing [backup quiescence procedure](#rolling-back-to-1614) to hold scheduler dispatch, autoconf and UI writes and wait for queued jobs, in-flight work and pending reload acknowledgements to drain. Only take the hold; do not run the downgrade steps. The target is a label for the hold, not a migration request.
-2. Run that quiescence command against the **old** broker and API. On older AIO images a new shell does not inherit the URL exported by the entrypoint: provide the actual old `CELERY_BROKER_URL` and API credentials to that shell. If the hold is not observed by the API, or the drain times out, stop and resolve it before switching.
-3. Keep the hold active until the old container is stopped. Recreate the container with the same `/data` volume and the new default, or your explicit external broker URL. No queue keys are copied between brokers and the old WAF Redis data is not deleted.
-4. Check container health and verify that a dispatched job completes on the Jobs page before resuming API automation. A stale hold on an old external broker can be released through the existing quiescence command, or left to expire.
-
-The new broker starts before the Worker and stops after it. Its AOF survives a container restart when `/data` is retained; persistence does not move jobs left on an old broker.
-
 ### After the upgrade
 
 None of the following blocks the upgrade or needs action to complete it, but each one changes what
@@ -382,7 +367,7 @@ you see once 1.7 is running.
     - **`ANTIBOT_IGNORE_URI` and `COUNTRY_IGNORE_URI`**: 1.6 matched a pattern against the normalized path and against the request URI as the client sent it. 1.7 matches the normalized path only, alone or joined with the query string. Review patterns written for the raw form.
     - **Uploaded file names in custom ModSecurity rules** (from 1.6.15 or older): `MULTIPART_FILENAME` entries are keyed by the form field name, so a rule that selects a file by another key must select it by field name (for example `MULTIPART_FILENAME:upload`).
     - **Stream upstream TLS**: a stream service with `REVERSE_PROXY_SSL_VERIFY: "yes"`, or a nonempty `REVERSE_PROXY_SSL_PROTOCOLS`/`REVERSE_PROXY_SSL_CIPHERS`, now enables TLS to the backend (`proxy_ssl on`) even without a client certificate pair. Previously those settings could be accepted while the connection stayed plaintext. Confirm the upstream port speaks TLS, or remove the setting to keep a plaintext backend.
-    - **gRPC gets its own upstream identity**: gRPC no longer reads `REVERSE_PROXY_SSL_CLIENT_*` for mutual TLS; it has its own `GRPC_SSL_CLIENT_CERT` / `GRPC_SSL_CLIENT_KEY` (or their `_DATA` variants), selected by `GRPC_SSL_CLIENT_CERT_PRIORITY`. Saved 1.6.15 values of `GRPC_SSL_CERT[_DATA/_PRIORITY]` and `GRPC_SSL_KEY[_DATA]` migrate to those names automatically (see the rename note below). A 1.7 pre-release service that relied on the reverse-proxy pair for gRPC must set the `GRPC_SSL_CLIENT_*` settings explicitly.
+    - **gRPC gets its own upstream identity**: gRPC no longer reads `REVERSE_PROXY_SSL_CLIENT_*` for mutual TLS; it has its own `GRPC_SSL_CLIENT_CERT` / `GRPC_SSL_CLIENT_KEY` (or their `_DATA` variants), selected by `GRPC_SSL_CLIENT_CERT_PRIORITY`. Saved 1.6.15 values of `GRPC_SSL_CERT[_DATA/_PRIORITY]` and `GRPC_SSL_KEY[_DATA]` migrate to those names automatically (see the rename note below).
     - **Custom headers now replace generated defaults (#3936)**: a `REVERSE_PROXY_HEADERS` or `GRPC_HEADERS` entry with the same name as a generated header (Host, forwarded client information, forwarded mTLS headers, gRPC `TE`, reverse-proxy `Upgrade`/`Connection`) replaces it case-insensitively instead of duplicating it; an explicit empty value suppresses that header. Review overrides that were meant to supplement, rather than replace, the generated value.
     - **`underscores_in_headers` is emitted once**: `REVERSE_PROXY_UNDERSCORES_IN_HEADERS` and `GRPC_UNDERSCORES_IN_HEADERS` now share one server-wide `underscores_in_headers` directive, rendered by the misc plugin. Either family requesting it enables it for the whole service; custom configs emitting the same directive should be reviewed. Reverse-proxy services also no longer force the directive off, so an `http`-level custom config setting `underscores_in_headers on;` now applies to them too.
     - **Upstream client-certificate settings were renamed in both families**: `REVERSE_PROXY_SSL_CERT[_DATA/_PRIORITY]` / `REVERSE_PROXY_SSL_KEY[_DATA]` are now `REVERSE_PROXY_SSL_CLIENT_CERT*` / `REVERSE_PROXY_SSL_CLIENT_KEY*`, and `GRPC_SSL_CERT[_DATA/_PRIORITY]` / `GRPC_SSL_KEY[_DATA]` are now `GRPC_SSL_CLIENT_CERT*` / `GRPC_SSL_CLIENT_KEY*`. Saved global and service values migrate automatically; the rename is **one-way** — a controlled downgrade has no reverse mapping, so the `CLIENT_*` values are cascade-deleted.

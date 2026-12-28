@@ -1439,7 +1439,7 @@ networks:
 
 API、调度器、Worker、容器健康检查和通过 `docker exec` 启动的命令使用相同的镜像级 URL。使用外部代理时，请显式设置包含认证和 TLS 参数的 `CELERY_BROKER_URL`，内置代理将保持关闭。启用 Worker 时不允许空 URL；`SERVICE_WORKER=no` 也会关闭内置代理。
 
-`USE_REDIS` 和所有 `REDIS_*` 设置仅配置 WAF 数据存储，不会改变专用代理的地址或关闭它，即使 `REDIS_HOST` 指向外部 Redis 或 `REDIS_SSL=yes`。更新曾使用 WAF Redis 执行任务的现有 1.7 部署前，请阅读[切换旧 AIO 任务代理](upgrading.md#aio-broker-upgrade)。
+`USE_REDIS` 和所有 `REDIS_*` 设置仅配置 WAF 数据存储，不会改变专用代理的地址或关闭它，即使 `REDIS_HOST` 指向外部 Redis 或 `REDIS_SSL=yes`。
 
 ### Redis 集成 {#redis-integration}
 

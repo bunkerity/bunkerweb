@@ -345,39 +345,6 @@
     - El `bw-db` incluido en un stack Docker obtiene un healthcheck y `bw-scheduler` lo espera. La primera reejecución sobre un stack generado antes recrea `bw-db` sobre su volumen de datos.
     - `.env.bak` conserva el `DATABASE_URI` y las contraseñas anteriores: protéjalo o elimínelo después de la actualización.
 
-### Cambiar el broker de jobs de una imagen AIO anterior {#aio-broker-upgrade}
-
-Esto se aplica a un **despliegue AIO 1.7 existente**, no a una instalación 1.6, que no tenía cola
-Celery. Las primeras imágenes 1.7 deducían el broker de `REDIS_*`. Ahora el predeterminado es
-`redis://127.0.0.1:6380/0`, un Redis separado con `noeviction` y persistencia AOF en `/data/broker`.
-El almacén WAF conserva sus ajustes y archivos.
-
-Si ya estableciste `CELERY_BROKER_URL` explícitamente, se conserva. Si usabas `REDIS_HOST`,
-`REDIS_PASSWORD` o los ajustes TLS de Redis para seleccionar el broker, ahora solo afectan al
-almacén WAF. Para conservar un broker externo, establece su `CELERY_BROKER_URL` completa, incluidas
-credenciales y parámetros de verificación TLS. Un valor vacío se rechaza con el Worker habilitado.
-
-Antes de cambiar el broker de un despliegue 1.7 en ejecución:
-
-1. Detén las escrituras directas a la API, incluidas automatizaciones y otros operadores. Usa el
-   [procedimiento de pausa para backups](#rolling-back-to-1614) para detener los envíos del scheduler
-   y las escrituras de autoconf e interfaz, y esperar a que terminen la cola de jobs, el trabajo en
-   curso y las confirmaciones de recarga pendientes. Solo activa la pausa; no ejecutes la reversión.
-   La versión de destino es una etiqueta para la pausa, no una petición de migración.
-2. Ejecuta esa pausa contra el broker y la API **anteriores**. En imágenes AIO antiguas una nueva
-   shell no hereda la URL exportada por el entrypoint: proporciona a esa shell la
-   `CELERY_BROKER_URL` real anterior y las credenciales de API. Si la API no detecta la pausa o el
-   vaciado agota el tiempo límite, resuélvelo antes de cambiar.
-3. Mantén la pausa hasta detener el contenedor antiguo. Recréalo con el mismo volumen `/data` y
-   el nuevo valor predeterminado o la URL explícita del broker externo. No se copian claves de cola
-   entre brokers ni se eliminan los datos del Redis WAF anterior.
-4. Comprueba la salud del contenedor y que un job enviado finaliza en la página Jobs antes de
-   reanudar las automatizaciones. Una pausa obsoleta en un broker externo anterior puede liberarse
-   con el comando de pausa existente o dejarse caducar.
-
-El nuevo broker arranca antes del Worker y se detiene después. Su AOF sobrevive a los reinicios
-si conservas `/data`; la persistencia no traslada los jobs que quedaron en otro broker.
-
 ### Después de actualizar {#after-the-upgrade}
 
 Nada de lo siguiente bloquea la actualización ni exige acciones para completarla, pero cambia lo
@@ -391,7 +358,7 @@ que verás con 1.7 en ejecución.
     - **`ANTIBOT_IGNORE_URI` y `COUNTRY_IGNORE_URI`**: 1.6 comparaba un patrón con la ruta normalizada y con la URI de la petición tal como la enviaba el cliente. 1.7 solo lo compara con la ruta normalizada, sola o unida a la cadena de consulta. Revisa los patrones escritos para la forma sin normalizar.
     - **Nombres de archivos subidos en reglas ModSecurity personalizadas** (desde 1.6.15 o anterior): las entradas de `MULTIPART_FILENAME` se indexan por el nombre del campo del formulario, así que una regla que seleccione un archivo por otra clave debe seleccionarlo por el nombre del campo (por ejemplo, `MULTIPART_FILENAME:upload`).
     - **TLS de upstream en stream**: un servicio stream con `REVERSE_PROXY_SSL_VERIFY: "yes"`, o un `REVERSE_PROXY_SSL_PROTOCOLS`/`REVERSE_PROXY_SSL_CIPHERS` no vacío, ahora habilita TLS hacia el backend (`proxy_ssl on`) incluso sin un par de certificado de cliente. Antes esos ajustes podían aceptarse mientras la conexión seguía en texto plano. Confirme que el puerto del upstream habla TLS, o elimine el ajuste para conservar un backend en texto plano.
-    - **gRPC obtiene su propia identidad de upstream**: gRPC ya no lee `REVERSE_PROXY_SSL_CLIENT_*` para TLS mutuo; tiene sus propios `GRPC_SSL_CLIENT_CERT` / `GRPC_SSL_CLIENT_KEY` (o sus variantes `_DATA`), seleccionados mediante `GRPC_SSL_CLIENT_CERT_PRIORITY`. Los valores guardados de 1.6.15 de `GRPC_SSL_CERT[_DATA/_PRIORITY]` y `GRPC_SSL_KEY[_DATA]` se migran automáticamente a esos nombres (véase la nota sobre el renombrado más abajo). Un servicio de una versión preliminar de 1.7 que dependiera del par del reverse proxy para gRPC debe establecer explícitamente los ajustes `GRPC_SSL_CLIENT_*`.
+    - **gRPC obtiene su propia identidad de upstream**: gRPC ya no lee `REVERSE_PROXY_SSL_CLIENT_*` para TLS mutuo; tiene sus propios `GRPC_SSL_CLIENT_CERT` / `GRPC_SSL_CLIENT_KEY` (o sus variantes `_DATA`), seleccionados mediante `GRPC_SSL_CLIENT_CERT_PRIORITY`. Los valores guardados de 1.6.15 de `GRPC_SSL_CERT[_DATA/_PRIORITY]` y `GRPC_SSL_KEY[_DATA]` se migran automáticamente a esos nombres (véase la nota sobre el renombrado más abajo).
     - **Los encabezados personalizados ahora reemplazan los valores generados por defecto (#3936)**: una entrada de `REVERSE_PROXY_HEADERS` o `GRPC_HEADERS` con el mismo nombre que un encabezado generado (Host, información de cliente reenviada, encabezados mTLS reenviados, `TE` de gRPC, `Upgrade`/`Connection` del reverse proxy) lo reemplaza sin distinguir mayúsculas/minúsculas en lugar de duplicarlo; un valor vacío explícito suprime ese encabezado. Revise los overrides pensados para complementar, en lugar de reemplazar, el valor generado.
     - **`underscores_in_headers` se emite una sola vez**: `REVERSE_PROXY_UNDERSCORES_IN_HEADERS` y `GRPC_UNDERSCORES_IN_HEADERS` ahora comparten una única directiva `underscores_in_headers` a nivel de servidor, renderizada por el plugin misc. Si cualquiera de las dos familias la solicita, se habilita para todo el servicio; revise las configuraciones personalizadas que emitan la misma directiva. Los servicios reverse proxy tampoco fuerzan ya la directiva a desactivada, por lo que una configuración personalizada a nivel `http` con `underscores_in_headers on;` ahora también se les aplica.
     - **Los ajustes del certificado de cliente del upstream fueron renombrados en ambas familias**: `REVERSE_PROXY_SSL_CERT[_DATA/_PRIORITY]` / `REVERSE_PROXY_SSL_KEY[_DATA]` ahora son `REVERSE_PROXY_SSL_CLIENT_CERT*` / `REVERSE_PROXY_SSL_CLIENT_KEY*`, y `GRPC_SSL_CERT[_DATA/_PRIORITY]` / `GRPC_SSL_KEY[_DATA]` ahora son `GRPC_SSL_CLIENT_CERT*` / `GRPC_SSL_CLIENT_KEY*`. Los valores globales y de servicio guardados se migran automáticamente; el renombrado es de **una sola dirección** — un downgrade controlado no tiene mapeo inverso, por lo que los valores `CLIENT_*` se eliminan en cascada.
