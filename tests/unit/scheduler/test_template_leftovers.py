@@ -183,7 +183,7 @@ def test_leftover_does_not_cost_the_manual_rows_of_an_unmarked_empty_folder(sche
 
     assert rows(db) == [(None, "http", "only", "manual", b"# retained")]
     assert not (source / "modsec-crs/app1.example.com/anomaly_score.conf").exists()
-    assert (source / "http/only.conf").read_bytes() == b"# retained"
+    assert (source / "http/only.conf").read_bytes() == b"# retained\n"
 
 
 def test_stored_manual_copy_of_a_template_file_is_kept(sched_main, source, db):

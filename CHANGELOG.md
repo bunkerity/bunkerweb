@@ -80,6 +80,7 @@
 - [BUGFIX] `modsecurity`: template rule IDs 900110 and 900001 became 9803000 to 9803003 (`medium` has none left). Update any `SecRuleRemoveById`.
 - [BUGFIX] `modsecurity`: with global CRS, the `high` template and a blocking paranoia level of 3 or 4 no longer answer 500 to every request.
 - [BUGFIX] `scheduler`: a manually installed plugin is kept until the startup scan has saved it.
+- [BUGFIX] `scheduler`: a custom config without a final newline no longer breaks the ModSecurity file loaded after it. Thanks to @RF1705 for the fix.
 - [BUGFIX] `scheduler`: an instance keeps its HTTPS settings when the API HTTP port changes.
 - [BUGFIX] `scheduler`: from this version, restarts no longer save unused template files as `manual` configs (the upgrade from 1.6.20 still can). Delete any by hand.
 - [BUGFIX] `templates`: a template's custom configurations are applied when `MULTISITE` is `no`.

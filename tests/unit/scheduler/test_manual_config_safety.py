@@ -62,7 +62,7 @@ def test_unmarked_empty_source_restores_database_without_retry(sched_main, manua
     with caplog.at_level(logging.WARNING):
         assert sched_main.check_configs_changes(generate=False) is False
     assert db.get_custom_config("http", "only")["data"] == b"# retained"
-    assert (manual_source / "http/only.conf").read_bytes() == b"# retained"
+    assert (manual_source / "http/only.conf").read_bytes() == b"# retained\n"
     assert (manual_source / MARKER).is_file()
     assert len([r for r in caplog.records if r.levelno >= logging.WARNING]) == 1
     assert not [r for r in caplog.records if r.levelno >= logging.ERROR]
@@ -171,7 +171,7 @@ def test_unmarked_volume_restores_inactive_manual_rules(sched_main, manual_sourc
     add_custom_config_row(db, name="keep", data=b"# keep")
     add_custom_config_row(db, type="modsec_crs", service_id="app1.example.com", name="rules", data=b"# inactive")
     assert sched_main.check_configs_changes(generate=False) is False
-    assert (manual_source / "modsec-crs/app1.example.com/rules.conf").read_bytes() == b"# inactive"
+    assert (manual_source / "modsec-crs/app1.example.com/rules.conf").read_bytes() == b"# inactive\n"
     assert (manual_source / MARKER).is_file()
     assert sched_main.check_configs_changes(generate=False) is True
     assert {c["name"] for c in db.get_custom_configs()} == {"keep", "rules"}
@@ -201,3 +201,34 @@ def test_failed_generation_preserves_manual_source_for_next_scan(sched_main, man
     assert path.read_bytes() == b"# retained"
     sched_main.check_configs_changes(generate=False)
     assert db.get_custom_config("http", "only")["data"] == b"# retained"
+
+
+@pytest.mark.parametrize("method", ["manual", "ui", "api", "scheduler", "autoconf"])
+@pytest.mark.parametrize("data", [b"# no newline", b"# existing\n", b"# CRLF\r\n", b"# multiple\n\n"])
+def test_generated_custom_config_rescan_preserves_stored_bytes(sched_main, manual_source, db, caplog, method, data):
+    add_custom_config_row(db, type="modsec", name="rules", data=data, method=method)
+    before = db.get_custom_config("modsec", "rules")
+    sched_main.generate_custom_configs()
+    path = manual_source / "modsec/rules.conf"
+    assert path.read_bytes() == (data if data.endswith(b"\n") else data + b"\n")
+    for _ in range(2):
+        with caplog.at_level(logging.WARNING):
+            sched_main.check_configs_changes(generate=False)
+        after = db.get_custom_config("modsec", "rules")
+        assert after["data"] == before["data"]
+        assert after["checksum"] == before["checksum"]
+        assert after["method"] == method
+        assert "DROPPED" not in caplog.text
+
+
+@pytest.mark.parametrize("method", ["manual", "ui", "api"])
+def test_generated_custom_config_rescan_keeps_real_manual_edit(sched_main, manual_source, db, method):
+    add_custom_config_row(db, type="modsec", name="rules", data=b"# original", method=method)
+    before = db.get_custom_config("modsec", "rules")
+    sched_main.generate_custom_configs()
+    (manual_source / "modsec/rules.conf").write_bytes(b"# edited\n")
+    assert sched_main.check_configs_changes(generate=False) is True
+    after = db.get_custom_config("modsec", "rules")
+    assert after["data"] == b"# edited\n"
+    assert after["checksum"] != before["checksum"]
+    assert after["method"] == method
