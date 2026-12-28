@@ -53,9 +53,9 @@ class IngressController(KubernetesController):
         ingress_class = self._ingress_class_of(ingress)
         return not ingress_class or foreign is None or ingress_class not in foreign
 
-    def _get_controller_services(self) -> list:
+    def _get_controller_services(self, unreadable: Optional[Set[str]] = None) -> list:
         services = []
-        ingresses = self._networkingv1.list_ingress_for_all_namespaces(watch=False, _request_timeout=API_REQUEST_TIMEOUT).items
+        ingresses = self._list_items(self._networkingv1.list_ingress_for_all_namespaces, self._networkingv1.list_namespaced_ingress, unreadable)
         foreign = self._foreign_ingress_classes()
         self._last_foreign_ingress_classes = foreign
         for ingress in ingresses:
@@ -78,7 +78,8 @@ class IngressController(KubernetesController):
 
             services.append(ingress)
         services.sort(key=lambda i: (i.metadata.namespace, i.metadata.name))
-        self._owned_ingress_keys = {(i.metadata.namespace, i.metadata.name) for i in services}
+        kept = {key for key in self._owned_ingress_keys if key[0] in unreadable} if unreadable else set()
+        self._owned_ingress_keys = kept | {(i.metadata.namespace, i.metadata.name) for i in services}
         return services
 
     def _to_services(self, controller_service) -> List[dict]:
@@ -247,13 +248,15 @@ class IngressController(KubernetesController):
         return self._is_ingress_owned(obj, self._last_foreign_ingress_classes)
 
     def _get_watchers(self):
-        watchers = {
-            "pod": self._corev1.list_pod_for_all_namespaces,
-            "ingress": self._networkingv1.list_ingress_for_all_namespaces,
-            "configmap": self._corev1.list_config_map_for_all_namespaces,
-            "service": self._corev1.list_service_for_all_namespaces,
-            "secret": self._corev1.list_secret_for_all_namespaces,
-        }
+        watchers = self._scoped_watchers(
+            (
+                ("pod", self._corev1.list_pod_for_all_namespaces, self._corev1.list_namespaced_pod),
+                ("ingress", self._networkingv1.list_ingress_for_all_namespaces, self._networkingv1.list_namespaced_ingress),
+                ("configmap", self._corev1.list_config_map_for_all_namespaces, self._corev1.list_namespaced_config_map),
+                ("service", self._corev1.list_service_for_all_namespaces, self._corev1.list_namespaced_service),
+                ("secret", self._corev1.list_secret_for_all_namespaces, self._corev1.list_namespaced_secret),
+            )
+        )
         if self._ingress_classes_readable:
             watchers["ingressclass"] = self._networkingv1.list_ingress_class
         return watchers
@@ -307,5 +310,5 @@ class IngressController(KubernetesController):
             return False
 
     def _patch_controller_status(self, ips: List[str]) -> None:
-        for ingress in self._get_controller_services():
+        for ingress in self._get_controller_services(unreadable=set()):
             self._patch_ingress_status(ingress, ips)

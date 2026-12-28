@@ -83,6 +83,7 @@ def test_a_tcp_route_is_counted_on_its_tcp_listener_only():
 def test_missing_backends_are_the_services_the_cluster_does_not_list():
     controller = object.__new__(GATEWAY.GatewayController)
     controller._logger = Mock()
+    controller._namespaces = None
     controller._corev1 = Mock()
     present = Mock()
     present.metadata.namespace, present.metadata.name = "edge", "here"
@@ -94,6 +95,7 @@ def test_missing_backends_are_the_services_the_cluster_does_not_list():
 def test_a_failed_service_listing_is_unknown_and_logged_above_debug():
     controller = object.__new__(GATEWAY.GatewayController)
     controller._logger = Mock()
+    controller._namespaces = None
     controller._corev1 = Mock()
     controller._corev1.list_service_for_all_namespaces.side_effect = RuntimeError("boom")
     assert controller._missing_backends([_route({"name": "gw"}, backends=[{"name": "x", "port": 80}])]) is None

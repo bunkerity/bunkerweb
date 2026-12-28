@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 from contextlib import suppress
+from functools import partial
 from ipaddress import ip_address
 from os import getenv, sep
 from pathlib import Path
@@ -9,7 +10,7 @@ from socket import IPPROTO_TCP, SO_KEEPALIVE, SOL_SOCKET, TCP_KEEPCNT, TCP_KEEPI
 from threading import Lock, Thread
 from time import sleep, time
 from traceback import format_exc
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from kubernetes import client, config, watch
 from kubernetes.client import Configuration
@@ -352,9 +353,38 @@ class KubernetesController(Controller):
         services = super().get_services()
         return self._merge_services_by_server_name(services)
 
+    def _watched_namespaces(self) -> List[str]:
+        # The order of a cluster-wide list, whose keys are namespace/name: the merges downstream let the first one win.
+        return sorted(set(self._namespaces), key=lambda namespace: f"{namespace}/")
+
+    def _list_items(self, cluster_wide, namespaced, unreadable: Optional[Set[str]] = None) -> list:
+        """Every object of one kind in scope. With NAMESPACES set, one list per namespace, which a Role is enough for.
+
+        Discovery fails on any refused list. Status passes `unreadable`: the refused namespace is recorded there and the others are still reported."""
+        if not self._namespaces:
+            return cluster_wide(watch=False, _request_timeout=API_REQUEST_TIMEOUT).items
+        items = []
+        for namespace in self._watched_namespaces():
+            try:
+                items.extend(namespaced(namespace, watch=False, _request_timeout=API_REQUEST_TIMEOUT).items)
+            except Exception as e:
+                if unreadable is None:
+                    raise
+                unreadable.add(namespace)
+                self._logger.warning(f"Cannot list in namespace {namespace}, the status that depends on it is left as is: {e}")
+        return items
+
+    def _scoped_watchers(self, kinds) -> Dict[str, Any]:
+        """One watch per (kind, cluster-wide list, namespaced list), or with NAMESPACES set one per kind and namespace."""
+        if not self._namespaces:
+            return {kind: cluster_wide for kind, cluster_wide, _ in kinds}
+        # partial() keeps the return annotation Watch reads to type its events.
+        # shortcut: a thread and a connection per kind and namespace, share them if a deployment lists dozens of namespaces.
+        return {f"{kind}.{namespace}": partial(namespaced, namespace) for kind, _, namespaced in kinds for namespace in self._watched_namespaces()}
+
     def _get_controller_instances(self) -> list:
         instances = []
-        pods = self._corev1.list_pod_for_all_namespaces(watch=False, _request_timeout=API_REQUEST_TIMEOUT).items
+        pods = self._list_items(self._corev1.list_pod_for_all_namespaces, self._corev1.list_namespaced_pod)
         for pod in pods:
             metadata = pod.metadata
             if not metadata:
@@ -434,7 +464,7 @@ class KubernetesController(Controller):
         configs = {config_type: {} for config_type in self._supported_config_types}
         config = {}
         managed_configmaps = set()
-        for configmap in self._corev1.list_config_map_for_all_namespaces(watch=False, _request_timeout=API_REQUEST_TIMEOUT).items:
+        for configmap in self._list_items(self._corev1.list_config_map_for_all_namespaces, self._corev1.list_namespaced_config_map):
             if not configmap.metadata.annotations or "bunkerweb.io/CONFIG_TYPE" not in configmap.metadata.annotations:
                 continue
 
@@ -1050,6 +1080,10 @@ class KubernetesController(Controller):
         try:
             if not name or not namespace:
                 self._logger.warning("Service name or namespace is empty, cannot retrieve LoadBalancer IP")
+                return None
+
+            if self._namespaces and namespace not in self._namespaces:
+                self._logger.warning(f"Service {namespace}/{name} is not read because {namespace} is not in NAMESPACES, no address is published")
                 return None
 
             service = self._corev1.read_namespaced_service(name=name, namespace=namespace, _request_timeout=API_REQUEST_TIMEOUT)

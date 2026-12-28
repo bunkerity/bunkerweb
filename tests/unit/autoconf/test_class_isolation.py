@@ -245,6 +245,12 @@ def test_configured_controller_id_changes_ownership(monkeypatch, family):
 @pytest.mark.parametrize("family", ["ingress", "gateway"])
 def test_namespace_and_annotation_filters_remain_in_force(monkeypatch, family):
     controller, api = (_ingress_controller if family == "ingress" else _gateway_controller)(monkeypatch)
+    if family == "ingress":
+        api.list_namespaced_ingress.return_value = api.list_ingress_for_all_namespaces.return_value
+    else:
+        api.list_namespaced_custom_object.side_effect = lambda group, version, namespace, plural, **kwargs: api.list_cluster_custom_object(
+            group, version, plural, **kwargs
+        )
     controller._namespaces = ["other"]
     assert controller._get_controller_services() == []
     controller._patch_controller_status(["192.0.2.1"])

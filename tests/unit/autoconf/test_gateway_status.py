@@ -40,6 +40,10 @@ class GatewayApi:
         self.deny_classes = False
         self.deny_patches = False
 
+    def list_namespaced_custom_object(self, group, version, namespace, plural, **kwargs):
+        items = self.list_cluster_custom_object(group, version, plural, **kwargs)["items"]
+        return {"items": [item for item in items if item["metadata"].get("namespace") == namespace]}
+
     def list_cluster_custom_object(self, group, version, plural, **kwargs):
         if plural == "gatewayclasses" and self.deny_classes:
             raise GATEWAY.ApiException(status=403, reason="Forbidden")

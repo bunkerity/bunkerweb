@@ -32,8 +32,10 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def merge_conditions(existing: Optional[list], desired: Iterable[Tuple[str, bool, str, str]], generation: Optional[int], now: str) -> List[Dict[str, Any]]:
-    """Conditions to store: `desired` is (type, ok, reason, message).
+def merge_conditions(
+    existing: Optional[list], desired: Iterable[Tuple[str, Optional[bool], str, str]], generation: Optional[int], now: str
+) -> List[Dict[str, Any]]:
+    """Conditions to store: `desired` is (type, ok, reason, message), where ok None means Unknown.
 
     lastTransitionTime only moves when a condition's status flips, and conditions of other types stay as they are."""
     previous = {c.get("type"): c for c in existing or [] if isinstance(c, dict)}
@@ -41,7 +43,7 @@ def merge_conditions(existing: Optional[list], desired: Iterable[Tuple[str, bool
     desired_types = set()
     for condition_type, ok, reason, message in desired:
         desired_types.add(condition_type)
-        status = "True" if ok else "False"
+        status = "Unknown" if ok is None else "True" if ok else "False"
         old = previous.get(condition_type) or {}
         condition = {
             "type": condition_type,
@@ -119,7 +121,9 @@ def count_attached_routes(gateway: Dict[str, Any], routes: List[Dict[str, Any]])
     return counts
 
 
-def build_gateway_status(gateway: Dict[str, Any], routes: List[Dict[str, Any]], applied: bool, now: str) -> Dict[str, Any]:
+def build_gateway_status(
+    gateway: Dict[str, Any], routes: List[Dict[str, Any]], applied: bool, now: str, namespaces: Optional[List[str]] = None
+) -> Dict[str, Any]:
     """The `conditions` and `listeners` BunkerWeb owns on a Gateway. `addresses` is written separately."""
     metadata = gateway.get("metadata") or {}
     generation = metadata.get("generation")
@@ -134,6 +138,13 @@ def build_gateway_status(gateway: Dict[str, Any], routes: List[Dict[str, Any]], 
     for listener in (gateway.get("spec") or {}).get("listeners") or []:
         listener_name = listener.get("name")
         kinds = LISTENER_ROUTE_KINDS.get((listener.get("protocol") or "").upper(), ())
+        resolved = ("ResolvedRefs", True, "ResolvedRefs", "References resolved")
+        tls = listener.get("tls") or {}
+        if namespaces and (tls.get("mode") or "Terminate").strip().lower() == "terminate":
+            for ref in tls.get("certificateRefs") or []:
+                if isinstance(ref, dict) and (ref.get("kind") or "Secret") == "Secret" and ref.get("namespace") and ref["namespace"] not in namespaces:
+                    message = f"Secret {ref['namespace']}/{ref.get('name')} is not read, its namespace is not in NAMESPACES"
+                    resolved = ("ResolvedRefs", False, "RefNotPermitted", message)
         listeners.append(
             {
                 "name": listener_name,
@@ -141,7 +152,7 @@ def build_gateway_status(gateway: Dict[str, Any], routes: List[Dict[str, Any]], 
                 "attachedRoutes": attached.get(listener_name, 0),
                 "conditions": merge_conditions(
                     (previous_listeners.get(listener_name) or {}).get("conditions"),
-                    [("Accepted", True, "Accepted", "Listener accepted"), programmed, ("ResolvedRefs", True, "ResolvedRefs", "References resolved")],
+                    [("Accepted", True, "Accepted", "Listener accepted"), programmed, resolved],
                     generation,
                     now,
                 ),
@@ -161,12 +172,15 @@ def build_route_parents(
     controller_name: str,
     now: str,
     missing_backends: Optional[Set[Tuple[str, str]]] = None,
+    namespaces: Optional[List[str]] = None,
+    unchecked_backends: Iterable[Tuple[str, str]] = (),
 ) -> Optional[List[Dict[str, Any]]]:
     """The full `status.parents` list to store, or None when the route has no parent this controller owns.
 
     Entries of other controllers are kept untouched, in place; ours are matched on controllerName and parentRef.
     `missing_backends` holds the (namespace, name) of Services known not to exist; None means the lookup failed or was not made, so
-    ResolvedRefs of a route with Service backends is kept as stored, or Unknown when it has none."""
+    ResolvedRefs of a route with Service backends is kept as stored, or Unknown when it has none. `unchecked_backends` does the same
+    for those Services alone. A backend outside `namespaces` (the NAMESPACES limit) is never looked up: ResolvedRefs is Unknown, nothing is claimed about it."""
     metadata = route.get("metadata") or {}
     spec = route.get("spec") or {}
     route_namespace = metadata.get("namespace")
@@ -181,22 +195,15 @@ def build_route_parents(
         ),
         None,
     )
-    missing_backend = next(
-        (
-            backend
-            for rule in spec.get("rules") or []
-            for backend in rule.get("backendRefs") or []
-            if isinstance(backend, dict)
-            and (backend.get("kind") or "Service") == "Service"
-            and (backend.get("namespace") or route_namespace, backend.get("name")) in (missing_backends or ())
-        ),
-        None,
-    )
-    unchecked = missing_backends is None and any(
-        isinstance(backend, dict) and (backend.get("kind") or "Service") == "Service"
+    backends = [
+        ((backend.get("namespace") or route_namespace, backend.get("name")), backend)
         for rule in spec.get("rules") or []
         for backend in rule.get("backendRefs") or []
-    )
+        if isinstance(backend, dict) and (backend.get("kind") or "Service") == "Service"
+    ]
+    missing_backend = next((backend for target, backend in backends if target in (missing_backends or ())), None)
+    outside = next((target for target, _ in backends if namespaces and target[0] not in namespaces), None)
+    unchecked = bool(backends) if missing_backends is None else any(target in unchecked_backends for target, _ in backends)
 
     def route_conditions(wanted: Dict[str, Any], existing: Optional[list]) -> List[Dict[str, Any]]:
         merged = merge_conditions(existing, wanted["desired"], generation, now)
@@ -235,6 +242,9 @@ def build_route_parents(
             resolved = ("ResolvedRefs", False, "InvalidKind", f"Unsupported backendRef kind {bad_backend.get('kind')}, only Service is supported")
         elif missing_backend is not None:
             resolved = ("ResolvedRefs", False, "BackendNotFound", f"Service {missing_backend.get('name')} does not exist")
+        elif outside:
+            message = f"Service {outside[0]}/{outside[1]} is not looked up, its namespace is not in NAMESPACES"
+            resolved = ("ResolvedRefs", None, "BackendsUnchecked", message)
         elif unchecked:
             resolved = None
         else:
@@ -335,6 +345,29 @@ class GatewayController(KubernetesController):
                 versions.append(version)
         return versions
 
+    def _gateway_api_scopes(self, plural: str) -> list:
+        """The namespaces to ask for `plural`, [None] for a cluster-wide list."""
+        return self._watched_namespaces() if self._namespaces and plural != "gatewayclasses" else [None]
+
+    def _list_gateway_api(self, version: str, plural: str, namespace: Optional[str], **kwargs):
+        if namespace is None:
+            return self._custom_objects.list_cluster_custom_object(self._gateway_api_group, version, plural, **kwargs)
+        return self._custom_objects.list_namespaced_custom_object(self._gateway_api_group, version, namespace, plural, **kwargs)
+
+    def _probe_gateway_api(self, version: str, plural: str) -> None:
+        """Raise what listing `plural` raises, a 403 only when every namespace in scope refuses it."""
+        forbidden = None
+        for namespace in self._gateway_api_scopes(plural):
+            try:
+                self._list_gateway_api(version, plural, namespace, limit=1, _request_timeout=API_REQUEST_TIMEOUT)
+                return
+            except ApiException as e:
+                # One namespace without a RoleBinding must not hide the resource: listing it then fails and aborts the apply.
+                if e.status != 403:
+                    raise
+                forbidden = e
+        raise forbidden
+
     def _detect_resource_versions(self) -> Dict[str, str]:
         resource_versions: Dict[str, str] = {}
         versions = self._candidate_gateway_api_versions()
@@ -343,7 +376,7 @@ class GatewayController(KubernetesController):
         for plural in resources:
             for version in versions:
                 try:
-                    self._custom_objects.list_cluster_custom_object(self._gateway_api_group, version, plural, limit=1, _request_timeout=API_REQUEST_TIMEOUT)
+                    self._probe_gateway_api(version, plural)
                     resource_versions[plural] = version
                     if plural == "gateways" and version != self._gateway_api_version:
                         self._logger.info(f"Gateway API {self._gateway_api_version} not available, falling back to {version}")
@@ -391,20 +424,26 @@ class GatewayController(KubernetesController):
             return True
         return fnmatchcase(hostname.lower(), pattern.lower())
 
-    def _list_custom_objects(self, plural: str) -> List[Dict[str, Any]]:
+    def _list_custom_objects(self, plural: str, unreadable: Optional[Set[str]] = None) -> List[Dict[str, Any]]:
         if not self._gateway_api_available:
             return []
         version = self._resource_versions.get(plural)
         if not version:
             return []
         try:
-            data = self._custom_objects.list_cluster_custom_object(
-                self._gateway_api_group,
-                version,
-                plural,
-                _request_timeout=API_REQUEST_TIMEOUT,
-            )
-            return data.get("items", []) if isinstance(data, dict) else []
+            items: List[Dict[str, Any]] = []
+            for namespace in self._gateway_api_scopes(plural):
+                try:
+                    data = self._list_gateway_api(version, plural, namespace, _request_timeout=API_REQUEST_TIMEOUT)
+                except Exception as e:
+                    # Same contract as _list_items: only the status worker passes `unreadable`.
+                    if unreadable is None or namespace is None:
+                        raise
+                    unreadable.add(namespace)
+                    self._logger.warning(f"Cannot list {plural} in namespace {namespace}, the status that depends on it is left as is: {e}")
+                    continue
+                items.extend(data.get("items", []) if isinstance(data, dict) else [])
+            return items
         except ApiException as e:
             self._logger.error(f"API error listing {plural}: {e.status} - {e.reason}")
             self._logger.debug(format_exc())
@@ -417,10 +456,10 @@ class GatewayController(KubernetesController):
             raise
         return []
 
-    def _get_gateways(self) -> Dict[Tuple[str, str], Dict[str, Any]]:
+    def _get_gateways(self, unreadable: Optional[Set[str]] = None) -> Dict[Tuple[str, str], Dict[str, Any]]:
         gateways: Dict[Tuple[str, str], Dict[str, Any]] = {}
         foreign = self._foreign_gateway_classes()
-        for gateway in self._list_custom_objects("gateways"):
+        for gateway in self._list_custom_objects("gateways", unreadable):
             metadata = gateway.get("metadata") or {}
             namespace = metadata.get("namespace")
             name = metadata.get("name")
@@ -611,6 +650,9 @@ class GatewayController(KubernetesController):
         return listeners
 
     def _read_secret(self, name: str, namespace: str):
+        if self._namespaces and namespace not in self._namespaces:
+            self._logger.warning(f"Secret {namespace}/{name} is not read because {namespace} is not in NAMESPACES")
+            return None
         try:
             return self._corev1.read_namespaced_secret(name=name, namespace=namespace, _request_timeout=API_REQUEST_TIMEOUT)
         except ApiException as e:
@@ -1075,44 +1117,42 @@ class GatewayController(KubernetesController):
         return kind in ("HTTPRoute", "GRPCRoute", "TLSRoute", "TCPRoute", "UDPRoute", "Gateway")
 
     def _get_watchers(self):
-        watchers = {
-            "pod": self._corev1.list_pod_for_all_namespaces,
-            "configmap": self._corev1.list_config_map_for_all_namespaces,
-            "service": self._corev1.list_service_for_all_namespaces,
-            "secret": self._corev1.list_secret_for_all_namespaces,
-        }
+        watchers = self._scoped_watchers(
+            (
+                ("pod", self._corev1.list_pod_for_all_namespaces, self._corev1.list_namespaced_pod),
+                ("configmap", self._corev1.list_config_map_for_all_namespaces, self._corev1.list_namespaced_config_map),
+                ("service", self._corev1.list_service_for_all_namespaces, self._corev1.list_namespaced_service),
+                ("secret", self._corev1.list_secret_for_all_namespaces, self._corev1.list_namespaced_secret),
+            )
+        )
 
         if not self._gateway_api_available:
             return watchers
 
-        def make_list(plural: str):
-            version = self._resource_versions.get(plural)
-            if not version:
-                return None
-
+        def make_list(version: str, plural: str, namespace: Optional[str]):
             def _list(**kwargs):
-                return self._custom_objects.list_cluster_custom_object(
-                    self._gateway_api_group,
-                    version,
-                    plural,
-                    **kwargs,
-                )
+                return self._list_gateway_api(version, plural, namespace, **kwargs)
 
             return _list
 
-        watchers_map = {
-            "gateway": make_list("gateways"),
-            "httproute": make_list("httproutes"),
-            "grpcroute": make_list("grpcroutes"),
-            "tlsroute": make_list("tlsroutes"),
-            "tcproute": make_list("tcproutes"),
-            "udproute": make_list("udproutes"),
-        }
+        kinds = [
+            ("gateway", "gateways"),
+            ("httproute", "httproutes"),
+            ("grpcroute", "grpcroutes"),
+            ("tlsroute", "tlsroutes"),
+            ("tcproute", "tcproutes"),
+            ("udproute", "udproutes"),
+        ]
         if self._gateway_classes_readable or self._status_enabled:
             self._resource_versions.setdefault("gatewayclasses", self._gateway_api_version)
-            watchers_map["gatewayclass"] = make_list("gatewayclasses")
+            kinds.append(("gatewayclass", "gatewayclasses"))
 
-        watchers.update({key: handler for key, handler in watchers_map.items() if handler})
+        for kind, plural in kinds:
+            version = self._resource_versions.get(plural)
+            if not version:
+                continue
+            for namespace in self._gateway_api_scopes(plural):
+                watchers[kind if namespace is None else f"{kind}.{namespace}"] = make_list(version, plural, namespace)
 
         return watchers
 
@@ -1257,9 +1297,10 @@ class GatewayController(KubernetesController):
                 self._patch_status("gatewayclasses", None, name, body, "GatewayClass")
 
         # Recheck scope after the asynchronous handoff, and never mark a newer spec as programmed.
+        unreadable: Set[str] = set()
         owned_gateways = {
             key: gateway
-            for key, gateway in self._get_gateways().items()
+            for key, gateway in self._get_gateways(unreadable).items()
             if key in gateways
             and (gateway.get("spec") or {}).get("gatewayClassName") in owned_classes
             and gateway.get("spec") == gateways[key].get("spec")
@@ -1267,7 +1308,7 @@ class GatewayController(KubernetesController):
         }
         ips = self._get_loadbalancer_ip(self._service_name, self._namespace) if applied and owned_gateways else None
         for (namespace, name), gateway in owned_gateways.items():
-            status = build_gateway_status(gateway, routes, applied, utc_now())
+            status = build_gateway_status(gateway, routes, applied, utc_now(), self._namespaces)
             if ips:
                 status["addresses"] = [{"type": "IPAddress" if self._is_ip_address(ip) else "Hostname", "value": ip} for ip in ips]
             current = gateway.get("status") or {}
@@ -1277,12 +1318,19 @@ class GatewayController(KubernetesController):
                     body["metadata"] = {"resourceVersion": gateway["metadata"]["resourceVersion"]}
                 self._patch_status("gateways", namespace, name, body, "Gateway")
 
-        missing_backends = self._missing_backends(routes)
+        unchecked: Set[Tuple[str, str]] = set()
+        missing_backends = self._missing_backends(routes, unchecked)
         for route in routes:
-            self._reconcile_route_status(route, owned_gateways, missing_backends=missing_backends)
+            # A write drops our entry for every parent not in owned_gateways: a Gateway that could not be read is not a Gateway that is gone.
+            route_namespace = (route.get("metadata") or {}).get("namespace")
+            refs = (normalize_parent_ref(ref, route_namespace) for ref in (route.get("spec") or {}).get("parentRefs") or [])
+            if not any(ref and ref["namespace"] in unreadable for ref in refs):
+                self._reconcile_route_status(route, owned_gateways, missing_backends=missing_backends, unchecked_backends=unchecked)
 
-    def _missing_backends(self, routes: List[Dict[str, Any]]) -> Optional[Set[Tuple[str, str]]]:
-        """(namespace, name) of the Services routes reference that the cluster does not list. None when the listing fails: the lookup is uncertain, not empty."""
+    def _missing_backends(self, routes: List[Dict[str, Any]], unchecked: Optional[Set[Tuple[str, str]]] = None) -> Optional[Set[Tuple[str, str]]]:
+        """(namespace, name) of the Services routes reference that the cluster does not list. None when the listing fails: the lookup is uncertain, not empty.
+
+        With NAMESPACES set, only those namespaces are listed. References into one that refuses the list go to `unchecked`."""
         wanted = {
             (backend.get("namespace") or (route.get("metadata") or {}).get("namespace"), backend.get("name"))
             for route in routes
@@ -1292,13 +1340,17 @@ class GatewayController(KubernetesController):
         }
         if not wanted:
             return set()
+        unreadable: Set[str] = set()
         try:
-            listed = self._corev1.list_service_for_all_namespaces(watch=False, _request_timeout=API_REQUEST_TIMEOUT).items
+            listed = self._list_items(self._corev1.list_service_for_all_namespaces, self._corev1.list_namespaced_service, unreadable)
         except Exception as e:
             self._logger.debug(format_exc())
             self._logger.warning(f"Cannot list Services to resolve route backends, ResolvedRefs of routes is left as is: {e}")
             return None
-        return wanted - {(item.metadata.namespace, item.metadata.name) for item in listed}
+        if unchecked is not None:
+            unchecked.update(key for key in wanted if key[0] in unreadable)
+        looked_up = {key for key in wanted if key[0] not in unreadable and (not self._namespaces or key[0] in self._namespaces)}
+        return looked_up - {(item.metadata.namespace, item.metadata.name) for item in listed}
 
     def _reconcile_route_status(
         self,
@@ -1306,6 +1358,7 @@ class GatewayController(KubernetesController):
         owned_gateways: Dict[Tuple[str, str], Dict[str, Any]],
         retry: bool = True,
         missing_backends: Optional[Set[Tuple[str, str]]] = None,
+        unchecked_backends: Iterable[Tuple[str, str]] = (),
     ) -> None:
         metadata = route.get("metadata") or {}
         namespace, name = metadata.get("namespace"), metadata.get("name")
@@ -1316,7 +1369,7 @@ class GatewayController(KubernetesController):
         plural = (route.get("kind") or "").lower() + "s"
         if plural not in ROUTE_PLURALS:
             return
-        parents = build_route_parents(route, owned_gateways, self._gateway_controller, utc_now(), missing_backends)
+        parents = build_route_parents(route, owned_gateways, self._gateway_controller, utc_now(), missing_backends, self._namespaces, unchecked_backends)
         if parents is None or parents == (route.get("status") or {}).get("parents"):
             return
         body: Dict[str, Any] = {"status": {"parents": parents}}
@@ -1333,7 +1386,7 @@ class GatewayController(KubernetesController):
                 return
             if isinstance(fresh, dict):
                 fresh.setdefault("kind", route.get("kind"))
-                self._reconcile_route_status(fresh, owned_gateways, retry=False, missing_backends=missing_backends)
+                self._reconcile_route_status(fresh, owned_gateways, retry=False, missing_backends=missing_backends, unchecked_backends=unchecked_backends)
 
     def _patch_status(
         self, plural: str, namespace: Optional[str], name: str, body: Dict[str, Any], kind: Optional[str], conflict_ok: bool = False
