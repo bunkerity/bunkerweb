@@ -9,6 +9,7 @@ never dependent on it.
 """
 
 import sys
+from os import umask
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -61,6 +62,47 @@ class TestSuccessfulWrite:
         write_backup_archive(tmp_path / FINAL_NAME, "dump.sql", b"secret")
 
         assert observed["mode"] == 0o600
+
+
+class TestTemporaryFile:
+    """The `.zip.tmp` holds the whole database while it is written."""
+
+    def test_it_is_private_from_the_first_byte(self, tmp_path, monkeypatch):
+        import backup
+
+        original = ZipFile.writestr
+        observed = []
+
+        def spy(self, *args, **kwargs):
+            observed.extend(path.stat().st_mode & 0o777 for path in tmp_path.glob("*.zip.tmp"))
+            return original(self, *args, **kwargs)
+
+        monkeypatch.setattr(backup.ZipFile, "writestr", spy)
+        previous = umask(0o022)
+        try:
+            write_backup_archive(tmp_path / FINAL_NAME, "dump.sql", b"secret")
+        finally:
+            umask(previous)
+
+        assert observed == [0o600]
+
+    @pytest.mark.parametrize("planted", ["link", "file"])
+    def test_what_already_sits_under_the_temporary_name_is_neither_followed_nor_reused(self, tmp_path, planted):
+        victim = tmp_path / "victim"
+        victim.write_bytes(b"keep")
+        squatter = (tmp_path / FINAL_NAME).with_suffix(".zip.tmp")
+        if planted == "link":
+            squatter.symlink_to(victim)
+        else:
+            squatter.write_bytes(b"keep")
+            squatter.chmod(0o666)
+
+        write_backup_archive(tmp_path / FINAL_NAME, "dump.sql", b"secret")
+
+        assert victim.read_bytes() == b"keep"
+        final = tmp_path / FINAL_NAME
+        assert not final.is_symlink() and final.stat().st_mode & 0o777 == 0o600
+        assert squatter.read_bytes() == b"keep"
 
 
 class TestInterruptedWrite:

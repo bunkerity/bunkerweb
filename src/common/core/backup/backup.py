@@ -5,14 +5,14 @@ from datetime import datetime, timedelta
 import re
 from json import dumps, loads
 from operator import itemgetter
-from os import O_DIRECTORY, O_NOFOLLOW, O_RDONLY, close as os_close, fchown, fstat, geteuid, getenv, open as os_open, replace
+from os import O_DIRECTORY, O_NOFOLLOW, O_RDONLY, close as os_close, fchown, fdopen, fstat, geteuid, getenv, open as os_open, replace
 from os.path import join, sep
 from pathlib import Path
 from subprocess import PIPE, check_output, run
 from shutil import copyfileobj, which
 from sqlite3 import connect as sqlite_connect
 from sys import exit as sys_exit, path as sys_path
-from tempfile import TemporaryDirectory, TemporaryFile
+from tempfile import TemporaryDirectory, TemporaryFile, mkstemp
 from typing import Literal
 from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
 from zlib import error as zlib_error
@@ -375,8 +375,10 @@ def write_backup_archive(backup_file: Path, member_name: str, payload: bytes) ->
     job sweeps it. The chmod deliberately happens BEFORE the rename: the payload is a full
     database dump, and chmod-after would publish it world-readable for the length of a syscall.
     """
-    tmp_file = backup_file.with_suffix(".zip.tmp")
-    with ZipFile(tmp_file, "w", compression=ZIP_DEFLATED) as zipf:
+    # mkstemp: 0600 from the first byte whatever the umask, and always a new file, so nothing already there is followed or reused.
+    fd, tmp_name = mkstemp(prefix=f"{backup_file.stem}.", suffix=".zip.tmp", dir=backup_file.parent)
+    tmp_file = Path(tmp_name)
+    with fdopen(fd, "wb") as archive, ZipFile(archive, "w", compression=ZIP_DEFLATED) as zipf:
         zipf.writestr(member_name, payload)
 
     tmp_file.chmod(0o600)
