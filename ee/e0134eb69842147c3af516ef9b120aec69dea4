@@ -1,0 +1,24 @@
+src/common/core/modsecurity/confs/http/modsecurity-rules-global-crs.conf.modsec
+  h_a33a1e80933106 183-187
+src/common/core/modsecurity/confs/server-http/modsecurity-rules.conf.modsec
+  h_a33a1e80933106 228-232
+src/common/core/templates/templates/high/configs/modsec/anomaly_score.conf
+  h_a33a1e80933106 1-3,5-6,12-24
+src/common/core/templates/templates/low/configs/modsec/anomaly_score.conf
+  h_a33a1e80933106 1-5,11-25
+src/common/core/templates/templates/medium/configs/modsec/anomaly_score.conf
+  h_a33a1e80933106 1-2
+tests/unit/gen/test_modsec_template_thresholds.py
+  h_a33a1e80933106 1-100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "eee0134eb69842147c3af516ef9b120aec69dea4",
+  "prompts": {},
+  "humans": {
+    "h_a33a1e80933106": {
+      "author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
