@@ -770,13 +770,34 @@ def restore_database(backup_file: Path, db: Database = None, *, rollback_file: P
                         input=clearing_statements(db, database) + archive.read(path.with_suffix(".sql").name),
                     )
 
-            proc = import_dump(backup_file)
-            if proc.returncode and rollback_file:
-                # MySQL and MariaDB commit DDL even when a later statement fails.
-                LOGGER.warning(f"Import failed, restoring the pre-restore database from {rollback_file}")
-                recovery = import_dump(rollback_file)
-                if recovery.returncode:
-                    LOGGER.error(f"Recovery from {rollback_file} failed: {recovery.stderr.decode(errors='replace')}")
+            command = "bwcli plugin backup restore"
+            way_back = (
+                f"`{command} <file>` with {rollback_file} (the database as it was before this restore) or {backup_file} (the backup asked for)"
+                if rollback_file
+                else f"`{command} {backup_file}`"
+            )
+            if rollback_file:
+                # A killed process says nothing more, so the way back is announced before the first DROP.
+                LOGGER.warning(f"MariaDB/MySQL cannot roll a restore back. If this command stops before it reports the outcome, run {way_back}")
+
+            # True once the database is known to hold a whole dump.
+            whole = False
+            try:
+                proc = import_dump(backup_file)
+                whole = not proc.returncode
+                if not whole and rollback_file:
+                    # MySQL and MariaDB commit DDL even when a later statement fails.
+                    LOGGER.warning(f"Import failed, restoring the pre-restore database from {rollback_file}")
+                    recovery = import_dump(rollback_file)
+                    whole = not recovery.returncode
+                    if whole:
+                        LOGGER.warning(f"The database is back as it was before this restore, from {rollback_file}")
+                    else:
+                        LOGGER.error(f"Recovery from {rollback_file} failed: {recovery.stderr.decode(errors='replace')}")
+            finally:
+                # Also reached by an exception or an interrupt, from either import or its clearing statements.
+                if not whole:
+                    LOGGER.error(f"The database was NOT put back and may be cleared or partly imported. Before starting BunkerWeb, run {way_back}")
         elif database == "postgresql":
             LOGGER.info("Restoring the PostgreSQL database ...")
 
