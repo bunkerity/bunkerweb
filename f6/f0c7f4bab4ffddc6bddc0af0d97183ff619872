@@ -1,0 +1,35 @@
+src/autoconf/AGENTS.md
+  s_c662d74eec92c8::t_2f7c835b7eeb10 73
+src/autoconf/controllers/GatewayController.py
+  s_c662d74eec92c8::t_557c08d60bac49 35-38,46,124-126,141-147,155,175-176,182-183,198-199,202-206,245-247,348-370,379,427,434-446,459,462,653-655,1120-1127,1132,1134,1138-1145,1148,1150-1155,1300,1303,1311,1321-1322,1324-1331,1333,1343,1345,1350-1353,1361,1372,1389
+src/autoconf/controllers/IngressController.py
+  s_c662d74eec92c8::t_985bc441902b26 56,58,81-82,251-259,313
+src/autoconf/controllers/KubernetesController.py
+  s_c662d74eec92c8::t_9f2ac1aa2428fb 4,13,356-384,387,467,1085-1088
+tests/unit/autoconf/test_class_isolation.py
+  s_c662d74eec92c8::t_4ca8b537c95081 248-253
+tests/unit/autoconf/test_gateway_status.py
+  s_c662d74eec92c8::t_f68be0d9cd74da 43-46
+tests/unit/autoconf/test_gateway_status_conditions.py
+  s_c662d74eec92c8::t_dede4f733af52b 86,98
+tests/unit/autoconf/test_kubernetes_namespace_limit.py
+  s_c662d74eec92c8::t_b6f2182ba51b91 1-222
+tests/unit/autoconf/test_kubernetes_namespaced_scope.py
+  s_c662d74eec92c8::t_3a0bda41406d52 1-159
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f6f0c7f4bab4ffddc6bddc0af0d97183ff619872",
+  "prompts": {},
+  "sessions": {
+    "s_c662d74eec92c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "798202f6-988d-4f51-9834-5f6d1ce612bb",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
