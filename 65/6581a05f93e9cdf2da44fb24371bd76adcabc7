@@ -1,0 +1,55 @@
+src/scheduler/main.py
+  s_4db60ffab7c918::t_52eec6b64b390b 619-622
+  s_4db60ffab7c918::t_617156c690c38b 10
+  s_4db60ffab7c918::t_af937e5b3ac26e 680-684
+  s_4db60ffab7c918::t_823a387a7a282a 623
+  s_4db60ffab7c918::t_c8091440d5ada8 594-605
+  s_4db60ffab7c918::t_380e9cfdeea2df 1367
+  s_4db60ffab7c918::t_3d1a6a3cfdcb30 667
+  s_16922b328ff97c::t_4bb55c7f648633 1402
+  s_16922b328ff97c::t_bde20833f908c6 1401
+  s_4db60ffab7c918::t_19cb35e998c5bd 685
+  s_4db60ffab7c918::t_062d94339b9b69 666
+  s_4db60ffab7c918::t_dad0b0cb86779b 606
+  s_4db60ffab7c918::t_8aca0aae83ddab 1366
+  s_4db60ffab7c918::t_b3c2bb99be70cb 624
+  s_4db60ffab7c918::t_b2267570748049 686
+tests/unit/scheduler/test_template_leftovers.py
+  s_4db60ffab7c918::t_35758eee70f6e3 1,8,10-11,35-39,47-52,59-60,62-67,69-72,74-76,81-91,97,101-110,112-120,129,131,134-135,143-153,155-156,158-177,179,185,190,196
+  s_4db60ffab7c918::t_6bdca712641fcd 77-80
+  s_16922b328ff97c::t_c298aa710b49f3 2-7,9,12-34,40-46,53-58,61,68,73,92-96,98-100,111,121-128,130,132-133,136-142,154,157,178,180-184,186-189,191-195
+CHANGELOG.md
+  s_4673561a3bd783::t_2311595a595c1c 72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "656581a05f93e9cdf2da44fb24371bd76adcabc7",
+  "prompts": {},
+  "sessions": {
+    "s_16922b328ff97c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "232bfa3c-ea29-4613-b736-77e0fdd5ff13",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_4673561a3bd783": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2f88fc3b-1ffb-403e-b93c-64193d91e9d4",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_4db60ffab7c918": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3d3935ac-88fc-401b-8640-1ddd7d1860f9",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+src/common/core/robotstxt/robotstxt.lua
+  s_bf734b00afc5bb::t_706bd86647d3fe 20-31,61-67,81-82,110,170,181-183
+  s_bf734b00afc5bb::t_e3bcfdaee725ad 184-185
+tests/unit/common/test_robotstxt_behaviour_lua.py
+  s_bf734b00afc5bb::t_3d469bc1b2ddaa 153-183
+  s_bf734b00afc5bb::t_9e7cd116a79e16 185
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1e434b3882344a9956a8506ab226ca8c0d5501fa",
+  "prompts": {},
+  "sessions": {
+    "s_bf734b00afc5bb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27b62-fc43-7b31-b003-791eaf890b92",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

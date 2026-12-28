@@ -1,0 +1,39 @@
+src/scheduler/Dockerfile
+  s_6a14a0c5837cfc::t_62c4c6580ee80f 59,64
+src/autoconf/Dockerfile
+  s_6a14a0c5837cfc::t_62c4c6580ee80f 46,51
+src/api/Dockerfile
+  s_6a14a0c5837cfc::t_62c4c6580ee80f 47,52
+src/ui/Dockerfile
+  s_6a14a0c5837cfc::t_62c4c6580ee80f 88,93
+src/bw/Dockerfile
+  s_6a14a0c5837cfc::t_62c4c6580ee80f 82,85
+src/all-in-one/Dockerfile
+  s_6a14a0c5837cfc::t_62c4c6580ee80f 178,183
+CHANGELOG.md
+  s_71b752cbe13e30::t_9d75f12ece7d29 12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f1dedc5aef128981e445231878aeed8f17b71bf5",
+  "prompts": {},
+  "sessions": {
+    "s_6a14a0c5837cfc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3db8749a-8186-4767-95c3-bde0f3fcb9b0",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_71b752cbe13e30": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a0641aa9-44a0-452f-8bcc-142d7ef27e8b",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

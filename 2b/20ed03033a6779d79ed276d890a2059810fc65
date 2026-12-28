@@ -1,0 +1,31 @@
+tests/unit/db/test_config_read.py
+  s_a14b471ca05f32::t_86d9783af58c4b 86-103,105-108,121-131
+  s_a14b471ca05f32::t_082bbc1ce00a88 109-120
+  s_a14b471ca05f32::t_ee1e1a1b913a76 104
+src/common/db/Database.py
+  s_9808efc6ead7f6::t_997e30b7843dd5 4309-4310,4597-4618,4620-4621,4623-4636
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "2b20ed03033a6779d79ed276d890a2059810fc65",
+  "prompts": {},
+  "sessions": {
+    "s_9808efc6ead7f6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4187e251-4fe5-4ccf-9381-ece04dd29841",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_a14b471ca05f32": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27dd5-cabe-70f3-b4ca-48ec9d05274a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

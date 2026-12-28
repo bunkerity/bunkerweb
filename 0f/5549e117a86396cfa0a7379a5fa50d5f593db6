@@ -1,0 +1,19 @@
+tests/unit/common/test_crowdsec_management_tls.py
+  s_bfbe942ca77c63::t_4db17a36246307 1-73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0f5549e117a86396cfa0a7379a5fa50d5f593db6",
+  "prompts": {},
+  "sessions": {
+    "s_bfbe942ca77c63": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bf1ec1ae-2583-40b2-bb49-5991f4453c99",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
