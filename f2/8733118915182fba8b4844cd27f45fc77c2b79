@@ -1,0 +1,54 @@
+src/bw/AGENTS.md
+  h_a33a1e80933106 131
+src/bw/entrypoint.sh
+  h_a33a1e80933106 155,164,218-219
+src/bw/lua/bunkerweb/api.lua
+  h_a33a1e80933106 140,370,381,764,868,1378
+src/common/confs/init-lua.conf
+  h_a33a1e80933106 91,145
+src/common/confs/init-stream-lua.conf
+  h_a33a1e80933106 84,99
+src/common/confs/init-worker-lua.conf
+  h_a33a1e80933106 147
+src/linux/scripts/start.sh
+  h_a33a1e80933106 79,237-240,286-287
+src/scheduler/AGENTS.md
+  h_a33a1e80933106 76
+tests/core/api/health_during_reload.sh
+  h_a33a1e80933106 3
+tests/unit/common/test_api_health_route_lua.py
+  h_a33a1e80933106 24,119
+tests/unit/common/test_api_publication_hold_lua.py
+  h_a33a1e80933106 72
+tests/unit/common/test_api_reload_bounds_lua.py
+  h_a33a1e80933106 143
+tests/unit/common/test_api_reload_deadline_lua.py
+  h_a33a1e80933106 76
+tests/unit/common/test_api_reload_verdict_lua.py
+  h_a33a1e80933106 158
+tests/unit/common/test_generation_ownership_lua.py
+  h_a33a1e80933106 90,105
+tests/unit/common/test_init_reload_token_lua.py
+  h_a33a1e80933106 22
+tests/unit/common/test_instance_writable_paths.py
+  h_a33a1e80933106 1-84
+tests/unit/common/test_internal_api_transport.py
+  h_a33a1e80933106 181
+tests/unit/common/test_pushswap_confs_recovery_lua.py
+  h_a33a1e80933106 97
+tests/unit/common/test_reload_ticket_lua.py
+  h_a33a1e80933106 31
+tests/unit/linux/test_startup_fallback.py
+  h_a33a1e80933106 72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f28733118915182fba8b4844cd27f45fc77c2b79",
+  "prompts": {},
+  "humans": {
+    "h_a33a1e80933106": {
+      "author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
