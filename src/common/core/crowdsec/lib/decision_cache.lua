@@ -39,6 +39,13 @@ function M.identity(decision)
   return "hash:" .. hash(cjson.encode(parts))
 end
 
+-- What the Local API's stream speaks of: it reports one decision per type, scope and value (the longest), and reports
+-- it deleted only once no decision of those three is active. A deletion therefore retires every record kept for them,
+-- including one whose own deletion was withheld while a longer decision was still running.
+function M.subject(decision)
+  return tostring(decision.type) .. " " .. tostring(decision.scope):lower() .. " " .. tostring(decision.value)
+end
+
 function M.new(cache, metadata)
   local store = {}
   local function target_key(key, generation)
@@ -70,15 +77,20 @@ function M.new(cache, metadata)
     local id = M.identity(decision)
     if not id then return nil, "Invalid decision identity" end
     local active = records(key, generation)
+    local subject = M.subject(decision)
     for i = #active, 1, -1 do
-      if active[i][1] == id then table.remove(active, i) end
+      local record = active[i]
+      if record[1] == id or (deleted and record[4] == subject) then
+        if metadata then metadata:delete("v2_evidence_" .. key .. "|" .. record[1]) end
+        table.remove(active, i)
+      end
     end
     local metadata_key = "v2_evidence_" .. key .. "|" .. id
     if deleted then
       if metadata then metadata:delete(metadata_key) end
     else
       local expires = ngx.time() + ttl
-      active[#active + 1] = {id, expires, remediation}
+      active[#active + 1] = {id, expires, remediation, subject}
       if metadata then
         local evidence = {
           generation = generation, expires_at = ngx.time() + M.duration(decision.duration), remediation = remediation,

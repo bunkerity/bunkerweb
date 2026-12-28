@@ -512,7 +512,13 @@ local function apply_decision(decision, deleted, key, max_ttl, generation, store
   if checkpoint then
     local entries = checkpoint[target] or {}
     checkpoint[target] = entries
-    entries[decision_cache.identity(decision)] = not deleted and {expires, remediation} or nil
+    local subject = decision_cache.subject(decision)
+    if deleted then
+      for id, record in pairs(entries) do
+        if record[3] == subject then entries[id] = nil end
+      end
+    end
+    entries[decision_cache.identity(decision)] = not deleted and {expires, remediation, subject} or nil
   end
   if store == false then return true end
   return (store or runtime.decisions).update(
