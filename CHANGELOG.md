@@ -6,6 +6,7 @@
 - [SECURITY] `antibot`, `whitelist`: cached verdicts of one service no longer apply to another. Each client is matched again once after the upgrade.
 - [SECURITY] `api`: HTTP Basic requests on every route count against `API_RATE_LIMIT_AUTH` (10r/m). Scripts should call `POST /auth` once and send the token.
 - [SECURITY] `api`: `POST /auth` answers with `Cache-Control: no-store`.
+- [SECURITY] `api`: `POST /auth` compares `API_TOKEN` in constant time, and a Bearer token with non-ASCII characters no longer causes a 500.
 - [SECURITY] `core`: a setting value that fails its regex is no longer written to the logs.
 - [SECURITY] `country`: with `WHITELIST_COUNTRY` set, a request whose country lookup fails is denied instead of allowed.
 - [SECURITY] `crowdsec`: AppSec inspects the body of HTTP/2 and HTTP/3 requests sent without `Content-Length`.

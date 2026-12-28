@@ -15,6 +15,12 @@ security = HTTPBasic(auto_error=False)
 DUMMY_PASSWORD_HASH = b"$2b$13$tvTjiRNUOvSz/mQh0av.6epeYmbZgQa5sk3qnKChgsb3LwtfavBL."
 
 
+def token_matches(provided: str, expected: str) -> bool:
+    """Constant-time `provided == expected`. compare_digest raises TypeError on non-ASCII str, so it gets bytes."""
+    # surrogatepass: environment bytes that are not UTF-8 reach API_TOKEN as lone surrogates
+    return compare_digest(provided.encode(errors="surrogatepass"), expected.encode(errors="surrogatepass"))
+
+
 class BiscuitWithAdminBearer:
     """Authorization dependency:
     - If API_TOKEN is configured and matches Bearer token, allow full access (admin-like).
@@ -95,7 +101,7 @@ class BiscuitWithAdminBearer:
         api_token = api_config.API_TOKEN
         if authz.lower().startswith("bearer "):
             provided = parse_bearer_token(authz) or ""
-            if api_token and compare_digest(provided, api_token):
+            if api_token and token_matches(provided, api_token):
                 self._logger.debug("Auth success via admin Bearer token (API_TOKEN)")
                 request.state.auth_subject = "api-token"
                 request.state.auth_admin = True
