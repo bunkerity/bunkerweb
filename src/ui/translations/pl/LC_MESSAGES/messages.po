@@ -5050,6 +5050,9 @@ msgstr "Instancja %(instance)s nie posiada metody zatrzymania."
 msgid "instances.flash.instance_not_ui_api_instance_will"
 msgstr "Instancja %(non_deletable_instance)s nie jest instancją UI/API i nie zostanie usunięta."
 
+msgid "instances.flash.instance_reload_busy"
+msgstr "Instancja %(instance)s nie została przeładowana: trwa wysyłanie konfiguracji. Spróbuj ponownie za chwilę."
+
 msgid "instances.flash.instance_reloaded"
 msgstr "Instancja %(instance)s została pomyślnie przeładowana."
 

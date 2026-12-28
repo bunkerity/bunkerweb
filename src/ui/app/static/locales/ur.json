@@ -1552,6 +1552,7 @@
     "total": "کل انسٹینسز",
     "up": "فعال",
     "flash": {
+      "instance_reload_busy": "انسٹینس {{instance}} دوبارہ لوڈ نہیں ہوا: کنفیگریشن پش جاری ہے۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔",
       "instances_deleted": "انسٹینسز {{instance}} کامیابی سے حذف کر دی گئیں۔",
       "instance_reloaded": "انسٹینس {{instance}} کامیابی سے دوبارہ لوڈ ہو گیا۔",
       "instance_stopped": "انسٹینس {{instance}} کامیابی سے روک دیا گیا۔",

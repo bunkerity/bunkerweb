@@ -5050,6 +5050,9 @@ msgstr "انسٹینس %(instance)s میں اسٹاپ کا طریقہ موجود
 msgid "instances.flash.instance_not_ui_api_instance_will"
 msgstr "انسٹینس %(non_deletable_instance)s UI/API انسٹینس نہیں ہے اور حذف نہیں کیا جائے گا۔"
 
+msgid "instances.flash.instance_reload_busy"
+msgstr "انسٹینس %(instance)s دوبارہ لوڈ نہیں ہوا: کنفیگریشن پش جاری ہے۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔"
+
 msgid "instances.flash.instance_reloaded"
 msgstr "انسٹینس %(instance)s کامیابی سے دوبارہ لوڈ ہو گیا۔"
 

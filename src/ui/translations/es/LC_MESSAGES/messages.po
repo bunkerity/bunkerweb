@@ -5050,6 +5050,9 @@ msgstr "La instancia %(instance)s no tiene un método de detención."
 msgid "instances.flash.instance_not_ui_api_instance_will"
 msgstr "La instancia %(non_deletable_instance)s no es una instancia de UI/API y no se eliminará."
 
+msgid "instances.flash.instance_reload_busy"
+msgstr "La instancia %(instance)s no se ha recargado: hay un envío de configuración en curso. Vuelva a intentarlo en un momento."
+
 msgid "instances.flash.instance_reloaded"
 msgstr "La instancia %(instance)s se ha recargado correctamente."
 

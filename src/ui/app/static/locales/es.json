@@ -1608,6 +1608,7 @@
     "total": "Número total de instancias",
     "up": "Activo",
     "flash": {
+      "instance_reload_busy": "La instancia {{instance}} no se ha recargado: hay un envío de configuración en curso. Vuelva a intentarlo en un momento.",
       "instances_deleted": "Las instancias {{instance}} se han eliminado correctamente.",
       "instance_reloaded": "La instancia {{instance}} se ha recargado correctamente.",
       "instance_stopped": "La instancia {{instance}} se ha detenido correctamente.",

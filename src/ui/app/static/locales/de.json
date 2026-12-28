@@ -1608,6 +1608,7 @@
     "total": "Gesamtzahl der Instanzen",
     "up": "Aktiv",
     "flash": {
+      "instance_reload_busy": "Instanz {{instance}} wurde nicht neu geladen: Eine Konfigurationsübertragung läuft. Versuchen Sie es gleich noch einmal.",
       "instances_deleted": "Die Instanzen {{instance}} wurden erfolgreich gelöscht.",
       "instance_reloaded": "Instanz {{instance}} wurde erfolgreich neu geladen.",
       "instance_stopped": "Instanz {{instance}} wurde erfolgreich angehalten.",

@@ -1608,6 +1608,7 @@
     "total": "Nombre total d'instances",
     "up": "Actif",
     "flash": {
+      "instance_reload_busy": "L'instance {{instance}} n'a pas été rechargée : un envoi de configuration est en cours. Réessayez dans un instant.",
       "instances_deleted": "Les instances {{instance}} ont été supprimées avec succès.",
       "instance_reloaded": "L’instance {{instance}} a été rechargée avec succès.",
       "instance_stopped": "L’instance {{instance}} a été arrêtée avec succès.",

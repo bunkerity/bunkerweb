@@ -5050,6 +5050,9 @@ msgstr "У экземпляра %(instance)s нет метода останов�
 msgid "instances.flash.instance_not_ui_api_instance_will"
 msgstr "Экземпляр %(non_deletable_instance)s не является экземпляром UI/API и не будет удалён."
 
+msgid "instances.flash.instance_reload_busy"
+msgstr "Инстанс %(instance)s не перезагружен: выполняется отправка конфигурации. Повторите попытку чуть позже."
+
 msgid "instances.flash.instance_reloaded"
 msgstr "Экземпляр %(instance)s успешно перезагружен."
 

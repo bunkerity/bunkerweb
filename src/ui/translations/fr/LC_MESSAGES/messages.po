@@ -5050,6 +5050,9 @@ msgstr "L'instance %(instance)s n'a pas de méthode d'arrêt."
 msgid "instances.flash.instance_not_ui_api_instance_will"
 msgstr "L'instance %(non_deletable_instance)s n'est pas une instance UI/API et ne sera pas supprimée."
 
+msgid "instances.flash.instance_reload_busy"
+msgstr "L'instance %(instance)s n'a pas été rechargée : un envoi de configuration est en cours. Réessayez dans un instant."
+
 msgid "instances.flash.instance_reloaded"
 msgstr "L’instance %(instance)s a été rechargée avec succès."
 

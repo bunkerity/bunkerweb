@@ -1608,6 +1608,7 @@
     "total": "총 인스턴스 수",
     "up": "실행 중",
     "flash": {
+      "instance_reload_busy": "인스턴스 {{instance}}을(를) 다시 로드하지 않았습니다. 구성 푸시가 진행 중입니다. 잠시 후 다시 시도하세요.",
       "instances_deleted": "다음 인스턴스들이 성공적으로 삭제되었습니다: {{instance}}.",
       "instance_reloaded": "인스턴스 {{instance}}이(가) 성공적으로 다시 로드되었습니다.",
       "instance_stopped": "인스턴스 {{instance}}이(가) 성공적으로 중지되었습니다.",

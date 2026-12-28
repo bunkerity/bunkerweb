@@ -5050,6 +5050,9 @@ msgstr "A instância %(instance)s não tem um método de paragem."
 msgid "instances.flash.instance_not_ui_api_instance_will"
 msgstr "A instância %(non_deletable_instance)s não é uma instância de UI/API e não será eliminada."
 
+msgid "instances.flash.instance_reload_busy"
+msgstr "A instância %(instance)s não foi recarregada: está em curso um envio de configuração. Tente novamente dentro de momentos."
+
 msgid "instances.flash.instance_reloaded"
 msgstr "A instância %(instance)s foi recarregada com sucesso."
 

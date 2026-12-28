@@ -5050,6 +5050,9 @@ msgstr "Die Instanz %(instance)s hat keine Stopp-Methode."
 msgid "instances.flash.instance_not_ui_api_instance_will"
 msgstr "Instanz %(non_deletable_instance)s ist keine UI/API-Instanz und wird nicht gelöscht."
 
+msgid "instances.flash.instance_reload_busy"
+msgstr "Instanz %(instance)s wurde nicht neu geladen: Eine Konfigurationsübertragung läuft. Versuchen Sie es gleich noch einmal."
+
 msgid "instances.flash.instance_reloaded"
 msgstr "Instanz %(instance)s wurde erfolgreich neu geladen."
 

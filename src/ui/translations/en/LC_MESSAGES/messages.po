@@ -5050,6 +5050,9 @@ msgstr "The instance %(instance)s does not have a stop method."
 msgid "instances.flash.instance_not_ui_api_instance_will"
 msgstr "Instance %(non_deletable_instance)s is not a UI/API instance and will not be deleted."
 
+msgid "instances.flash.instance_reload_busy"
+msgstr "Instance %(instance)s was not reloaded: a configuration push is running. Try again in a moment."
+
 msgid "instances.flash.instance_reloaded"
 msgstr "Instance %(instance)s reloaded successfully."
 

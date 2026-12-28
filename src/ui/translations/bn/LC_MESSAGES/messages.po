@@ -5050,6 +5050,9 @@ msgstr "ইনস্ট্যান্স %(instance)s-এ স্টপ পদ�
 msgid "instances.flash.instance_not_ui_api_instance_will"
 msgstr "ইনস্ট্যান্স %(non_deletable_instance)s একটি UI/API ইনস্ট্যান্স নয় এবং মুছে ফেলা হবে না।"
 
+msgid "instances.flash.instance_reload_busy"
+msgstr "ইনস্ট্যান্স %(instance)s পুনরায় লোড করা হয়নি: একটি কনফিগারেশন পুশ চলছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।"
+
 msgid "instances.flash.instance_reloaded"
 msgstr "ইনস্ট্যান্স %(instance)s সফলভাবে পুনরায় লোড করা হয়েছে।"
 

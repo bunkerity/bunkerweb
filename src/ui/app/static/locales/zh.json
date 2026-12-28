@@ -1552,6 +1552,7 @@
     "total": "总实例数",
     "up": "运行中",
     "flash": {
+      "instance_reload_busy": "实例 {{instance}} 未重新加载：正在推送配置。请稍后重试。",
       "instances_deleted": "这些实例 {{instance}} 已成功删除。",
       "instance_reloaded": "实例 {{instance}} 已成功重新加载。",
       "instance_stopped": "实例 {{instance}} 已成功停止。",

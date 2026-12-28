@@ -5050,6 +5050,9 @@ msgstr "執行個體 %(instance)s 沒有停止方法。"
 msgid "instances.flash.instance_not_ui_api_instance_will"
 msgstr "執行個體 %(non_deletable_instance)s 不是 UI/API 執行個體，將不會被刪除。"
 
+msgid "instances.flash.instance_reload_busy"
+msgstr "實例 %(instance)s 未重新載入：正在推送設定。請稍後再試。"
+
 msgid "instances.flash.instance_reloaded"
 msgstr "執行個體 %(instance)s 已成功重新載入。"
 

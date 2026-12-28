@@ -1608,6 +1608,7 @@
     "total": "Toplam örnekler",
     "up": "Açık",
     "flash": {
+      "instance_reload_busy": "{{instance}} örneği yeniden yüklenmedi: bir yapılandırma gönderimi sürüyor. Birazdan tekrar deneyin.",
       "instances_deleted": "Örnekler {{instance}} başarıyla silindi.",
       "instance_reloaded": "{{instance}} örneği başarıyla yeniden yüklendi.",
       "instance_stopped": "{{instance}} örneği başarıyla durduruldu.",

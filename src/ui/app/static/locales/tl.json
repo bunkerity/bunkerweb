@@ -1608,6 +1608,7 @@
     "total": "Kabuuang bilang ng mga instance",
     "up": "Aktibo",
     "flash": {
+      "instance_reload_busy": "Hindi na-reload ang instance na {{instance}}: may isinasagawang pag-push ng configuration. Subukang muli maya-maya.",
       "instances_deleted": "Matagumpay na natanggal ang mga instance na {{instance}}.",
       "instance_reloaded": "Matagumpay na na-reload ang instance na {{instance}}.",
       "instance_stopped": "Matagumpay na nahinto ang instance na {{instance}}.",

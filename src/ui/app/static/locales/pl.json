@@ -1608,6 +1608,7 @@
     "total": "Całkowita liczba instancji",
     "up": "Aktywny",
     "flash": {
+      "instance_reload_busy": "Instancja {{instance}} nie została przeładowana: trwa wysyłanie konfiguracji. Spróbuj ponownie za chwilę.",
       "instances_deleted": "Instancje {{instance}} zostały pomyślnie usunięte.",
       "instance_reloaded": "Instancja {{instance}} została pomyślnie przeładowana.",
       "instance_stopped": "Instancja {{instance}} została pomyślnie zatrzymana.",

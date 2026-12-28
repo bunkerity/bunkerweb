@@ -5050,6 +5050,9 @@ msgstr "Ang instance na %(instance)s ay walang stop na method."
 msgid "instances.flash.instance_not_ui_api_instance_will"
 msgstr "Ang instance na %(non_deletable_instance)s ay hindi UI/API instance at hindi na i-de-delete."
 
+msgid "instances.flash.instance_reload_busy"
+msgstr "Hindi na-reload ang instance na %(instance)s: may isinasagawang pag-push ng configuration. Subukang muli maya-maya."
+
 msgid "instances.flash.instance_reloaded"
 msgstr "Matagumpay na na-reload ang instance na %(instance)s."
 

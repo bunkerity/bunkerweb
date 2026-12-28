@@ -5050,6 +5050,9 @@ msgstr "인스턴스 %(instance)s에는 중지 메서드가 없습니다."
 msgid "instances.flash.instance_not_ui_api_instance_will"
 msgstr "인스턴스 %(non_deletable_instance)s은(는) UI/API 인스턴스가 아니므로 삭제되지 않습니다."
 
+msgid "instances.flash.instance_reload_busy"
+msgstr "인스턴스 %(instance)s을(를) 다시 로드하지 않았습니다. 구성 푸시가 진행 중입니다. 잠시 후 다시 시도하세요."
+
 msgid "instances.flash.instance_reloaded"
 msgstr "인스턴스 %(instance)s이(가) 성공적으로 다시 로드되었습니다."
 

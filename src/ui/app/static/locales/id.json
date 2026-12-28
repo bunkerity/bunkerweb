@@ -1608,6 +1608,7 @@
     "total": "Total instans",
     "up": "Aktif",
     "flash": {
+      "instance_reload_busy": "Instance {{instance}} tidak dimuat ulang: pengiriman konfigurasi sedang berjalan. Coba lagi sebentar lagi.",
       "instances_deleted": "Instans-instans berikut berhasil dihapus: {{instance}}.",
       "instance_reloaded": "Instans {{instance}} berhasil dimuat ulang.",
       "instance_stopped": "Instans {{instance}} berhasil dihentikan.",

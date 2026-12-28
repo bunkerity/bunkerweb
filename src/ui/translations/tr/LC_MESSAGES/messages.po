@@ -5050,6 +5050,9 @@ msgstr "%(instance)s örneğinin durdurma yöntemi yok."
 msgid "instances.flash.instance_not_ui_api_instance_will"
 msgstr "%(non_deletable_instance)s örneği bir UI/API örneği değil ve silinmeyecektir."
 
+msgid "instances.flash.instance_reload_busy"
+msgstr "%(instance)s örneği yeniden yüklenmedi: bir yapılandırma gönderimi sürüyor. Birazdan tekrar deneyin."
+
 msgid "instances.flash.instance_reloaded"
 msgstr "%(instance)s örneği başarıyla yeniden yüklendi."
 

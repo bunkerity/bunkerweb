@@ -5050,6 +5050,9 @@ msgstr "المثيل %(instance)s لا يحتوي على طريقة إيقاف."
 msgid "instances.flash.instance_not_ui_api_instance_will"
 msgstr "المثيل %(non_deletable_instance)s ليس مثيل UI/API ولن يتم حذفه."
 
+msgid "instances.flash.instance_reload_busy"
+msgstr "لم تتم إعادة تحميل المثيل %(instance)s: يجري حاليًا دفع الإعدادات. أعد المحاولة بعد قليل."
+
 msgid "instances.flash.instance_reloaded"
 msgstr "تم إعادة تحميل المثيل %(instance)s بنجاح."
 

@@ -11,10 +11,13 @@ import importlib.util
 import sys
 from json import loads
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from unittest.mock import Mock, patch
 
+import pytest
 from flask import Flask, session
+
+from reload_outcome import busy_refusal
 
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "src" / "ui"))
@@ -51,7 +54,7 @@ def _catalog_value(language: str, key: str) -> str:
     return node
 
 
-def _run_action(language: str, action: str) -> list:
+def _run_action(language: str, action: str, from_hostname=None) -> list:
     app = Flask("bw_ui_instance_action_locale_test", root_path=str(REPO / "src" / "ui"))
     app.config["SECRET_KEY"] = "test"
     init_i18n(app)
@@ -70,7 +73,7 @@ def _run_action(language: str, action: str) -> list:
             patch.object(MODULE, "DATA", data),
             patch.object(MODULE, "submit_config_task", executor.submit),
             patch.object(MODULE, "is_readonly_request", lambda readonly: False),
-            patch.object(MODULE.Instance, "from_hostname", lambda hostname, client: instance),
+            patch.object(MODULE.Instance, "from_hostname", from_hostname or (lambda hostname, client: instance)),
         ):
             with app.test_request_context(f"/instances/{action}", method="POST", data={"instances": "bunkerweb,other"}):
                 session["language"] = language
@@ -78,11 +81,46 @@ def _run_action(language: str, action: str) -> list:
             executor.shutdown(wait=True)  # the task and its nested pool finish after the request is gone
     finally:
         executor.shutdown(wait=True)
-    return [entry["content"] for entry in data["TO_FLASH"]]
+    return list(data["TO_FLASH"])
+
+
+def _contents(entries: list) -> list:
+    return [entry["content"] for entry in entries]
+
+
+def _refused_reload(message: str) -> list:
+    """The real `Instance.reload` over an API that answers 409 with `message`."""
+    client = Mock()
+    client.reload_instance.side_effect = MODULE.ApiClientError(message, status_code=409)
+    instance = MODULE.Instance
+    return _run_action(
+        "fr",
+        "reload",
+        lambda hostname, _client: Mock(reload=lambda: instance.reload(SimpleNamespace(hostname=hostname, api_client=client))),
+    )
+
+
+@pytest.mark.parametrize(
+    "instance_message", ["a configuration swap is still in progress: a configuration push is running, try again", "a configuration swap is still in progress"]
+)
+def test_a_reload_refused_because_a_push_is_running_is_a_french_warning(instance_message):
+    # The text the API route writes (`_reload_answer`), built by the same helper.
+    busy = busy_refusal({"bunkerweb": {"status": "error", "msg": instance_message}})
+    flashed = _refused_reload(f"Not reloaded on {busy}")
+
+    assert [entry["type"] for entry in flashed] == ["warning", "warning"], flashed
+    expected = _catalog_value("fr", "instances.flash.instance_reload_busy").replace("{{instance}}", "bunkerweb")
+    assert expected in _contents(flashed), flashed
+
+
+def test_another_409_stays_an_error():
+    flashed = _refused_reload("Instance bunkerweb has an unusable API port, correct it in the instance settings")
+
+    assert len(flashed) == 2 and all(entry["type"] == "error" and "unusable API port" in entry["content"] for entry in flashed), flashed
 
 
 def test_reload_flash_is_french_from_a_french_request():
-    flashed = _run_action("fr", "reload")
+    flashed = _contents(_run_action("fr", "reload"))
     expected = _catalog_value("fr", "instances.flash.instance_reloaded").replace("{{instance}}", "bunkerweb")
 
     assert len(flashed) == 2, flashed
@@ -91,6 +129,6 @@ def test_reload_flash_is_french_from_a_french_request():
 
 
 def test_stop_flash_is_german_from_a_german_request():
-    flashed = _run_action("de", "stop")
+    flashed = _contents(_run_action("de", "stop"))
 
     assert _catalog_value("de", "instances.flash.instance_stopped").replace("{{instance}}", "bunkerweb") in flashed, flashed

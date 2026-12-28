@@ -1552,6 +1552,7 @@
     "total": "إجمالي المثيلات",
     "up": "قيد التشغيل",
     "flash": {
+      "instance_reload_busy": "لم تتم إعادة تحميل المثيل {{instance}}: يجري حاليًا دفع الإعدادات. أعد المحاولة بعد قليل.",
       "instances_deleted": "تم حذف المثيلات {{instance}} بنجاح.",
       "instance_reloaded": "تم إعادة تحميل المثيل {{instance}} بنجاح.",
       "instance_stopped": "تم إيقاف المثيل {{instance}} بنجاح.",

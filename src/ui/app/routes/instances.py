@@ -369,7 +369,18 @@ def instances_action(action: Literal["ping", "reload", "stop", "delete"]):  # TO
 
             ret = method()
             if str(ret).startswith("Can't"):
-                flash_from_task(DATA, {"content": ret, "type": "error"})
+                # The API's 409 for an instance that was only busy (`_reload_answer`): nothing is wrong with the configuration.
+                if action == "reload" and ": Not reloaded on " in str(ret):
+                    flash_from_task(
+                        DATA,
+                        {
+                            "content": translated("instances.flash.instance_reload_busy", instance=instance)
+                            or f"Instance {instance} was not reloaded: a configuration push is running. Try again in a moment.",
+                            "type": "warning",
+                        },
+                    )
+                else:
+                    flash_from_task(DATA, {"content": ret, "type": "error"})
                 return
             message = (
                 translated("instances.flash.instance_reloaded", instance=instance)

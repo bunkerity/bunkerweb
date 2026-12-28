@@ -1608,6 +1608,7 @@
     "total": "Total instances",
     "up": "Up",
     "flash": {
+      "instance_reload_busy": "Instance {{instance}} was not reloaded: a configuration push is running. Try again in a moment.",
       "instances_deleted": "Instances {{instance}} deleted successfully.",
       "instance_reloaded": "Instance {{instance}} reloaded successfully.",
       "instance_stopped": "Instance {{instance}} stopped successfully.",

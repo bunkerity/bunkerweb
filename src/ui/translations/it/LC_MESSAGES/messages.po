@@ -5050,6 +5050,9 @@ msgstr "L'istanza %(instance)s non ha un metodo di arresto."
 msgid "instances.flash.instance_not_ui_api_instance_will"
 msgstr "L'istanza %(non_deletable_instance)s non è un'istanza UI/API e non verrà eliminata."
 
+msgid "instances.flash.instance_reload_busy"
+msgstr "L'istanza %(instance)s non è stata ricaricata: è in corso un invio della configurazione. Riprova tra poco."
+
 msgid "instances.flash.instance_reloaded"
 msgstr "L’istanza %(instance)s è stata ricaricata con successo."
 

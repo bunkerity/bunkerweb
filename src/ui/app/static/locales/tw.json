@@ -1552,6 +1552,7 @@
     "total": "總執行個體數",
     "up": "執行中",
     "flash": {
+      "instance_reload_busy": "實例 {{instance}} 未重新載入：正在推送設定。請稍後再試。",
       "instances_deleted": "這些執行個體 {{instance}} 已成功刪除。",
       "instance_reloaded": "執行個體 {{instance}} 已成功重新載入。",
       "instance_stopped": "執行個體 {{instance}} 已成功停止。",

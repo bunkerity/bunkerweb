@@ -5050,6 +5050,9 @@ msgstr "इंस्टेंस %(instance)s में स्टॉप वि�
 msgid "instances.flash.instance_not_ui_api_instance_will"
 msgstr "इंस्टेंस %(non_deletable_instance)s एक UI/API इंस्टेंस नहीं है और इसे हटाया नहीं जाएगा।"
 
+msgid "instances.flash.instance_reload_busy"
+msgstr "इंस्टेंस %(instance)s पुनः लोड नहीं हुआ: एक कॉन्फ़िगरेशन पुश चल रहा है। थोड़ी देर में फिर प्रयास करें।"
+
 msgid "instances.flash.instance_reloaded"
 msgstr "इंस्टेंस %(instance)s सफलतापूर्वक फिर से लोड किया गया।"
 

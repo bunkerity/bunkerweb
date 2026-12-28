@@ -1608,6 +1608,7 @@
     "total": "Número total de instâncias",
     "up": "Ativo",
     "flash": {
+      "instance_reload_busy": "A instância {{instance}} não foi recarregada: um envio de configuração está em andamento. Tente novamente em instantes.",
       "instances_deleted": "As instâncias {{instance}} foram excluídas com sucesso.",
       "instance_reloaded": "A instância {{instance}} foi recarregada com sucesso.",
       "instance_stopped": "A instância {{instance}} foi interrompida com sucesso.",
