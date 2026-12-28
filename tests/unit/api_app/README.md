@@ -46,6 +46,12 @@ being true, pin the archive and add `cargo` to the runner.
 
 ## What is covered
 
+`test_route_sweep_engines.py` calls every route of the API, plugin routers included, on a real database of each engine in
+`--db-engines`, with the ordinary value and odd ones (a NUL byte, a number past 32 bits, a text wider than any column). It
+fails on a 500, and on a database error that is neither an integrity error nor an odd value refused with 400 or 422. CI runs
+it on PostgreSQL (`api-routes` job of `unit-tests.yml`). A new route needs nothing; a free-form body needs an entry in
+`BODIES`, or its write is never reached.
+
 `test_biscuit_run_limit.py`, ported from dev's `src/api/tests/test_biscuit_run_limit.py`
 (`a72deb504`); 1.7 has no `src/api/tests/`. It covers the Datalog run-limit handling of the Biscuit
 guard: that only `max_time` is raised, that genuine denials still return 401/403, and — the point —
