@@ -120,3 +120,18 @@ def test_every_component_reaches_the_api_and_the_broker_of_its_stack(name):
             problems.append(f"{role}: CELERY_BROKER_URL {broker} names no service of the stack")
 
     assert not problems, f"{name}: " + "; ".join(problems)
+
+
+def test_the_quickstart_yaml_parses():
+    """A block `docker compose` or `kubectl` refuses once pasted, a tab-indented one for instance."""
+    broken = []
+    for path in sorted(ROOT.glob("docs/**/quickstart-guide.md")):
+        for match in re.finditer(r"^([ \t]*)```ya?ml[^\n]*\n(.*?)^\1```", path.read_text(encoding="utf-8"), re.DOTALL | re.MULTILINE):
+            block = textwrap.dedent(match.group(2))
+            if re.search(r"^\s*\.\.\.", block, re.MULTILINE):
+                continue
+            try:
+                list(yaml.safe_load_all(block))
+            except yaml.YAMLError as error:
+                broken.append(f"{path.relative_to(ROOT)}: {str(error).splitlines()[0]}")
+    assert not broken, "; ".join(broken)

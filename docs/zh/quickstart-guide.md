@@ -751,9 +751,9 @@
     ```yaml
     services:
       myapp:
-    	  image: bunkerity/bunkerweb-hello:v1.0
-    	  networks:
-    	    - bw-services
+          image: bunkerity/bunkerweb-hello:v1.0
+          networks:
+            - bw-services
 
     networks:
       bw-services:
@@ -795,14 +795,14 @@
     ```yaml
     services:
       myapp:
-    	  image: bunkerity/bunkerweb-hello:v1.0
-    	  networks:
-    	    - bw-services
-    	  labels:
-    	    - "bunkerweb.SERVER_NAME=www.example.com"
-    	    - "bunkerweb.USE_REVERSE_PROXY=yes"
-    	    - "bunkerweb.REVERSE_PROXY_URL=/"
-    	    - "bunkerweb.REVERSE_PROXY_HOST=http://myapp:8080"
+          image: bunkerity/bunkerweb-hello:v1.0
+          networks:
+            - bw-services
+          labels:
+            - "bunkerweb.SERVER_NAME=www.example.com"
+            - "bunkerweb.USE_REVERSE_PROXY=yes"
+            - "bunkerweb.REVERSE_PROXY_URL=/"
+            - "bunkerweb.REVERSE_PROXY_HOST=http://myapp:8080"
 
     networks:
       bw-services:
@@ -824,22 +824,22 @@
     metadata:
       name: app
       labels:
-    	app: app
+        app: app
     spec:
       replicas: 1
       selector:
-    	matchLabels:
-    	  app: app
+        matchLabels:
+          app: app
       template:
-    	metadata:
-    	  labels:
-    		app: app
-    	spec:
-    	  containers:
-    	  - name: app
-    		image: bunkerity/bunkerweb-hello:v1.0
-    		ports:
-    		- containerPort: 8080
+        metadata:
+          labels:
+            app: app
+        spec:
+          containers:
+          - name: app
+            image: bunkerity/bunkerweb-hello:v1.0
+            ports:
+            - containerPort: 8080
     ---
     apiVersion: v1
     kind: Service
@@ -847,11 +847,11 @@
       name: svc-app
     spec:
       selector:
-    	app: app
+        app: app
       ports:
-    	- protocol: TCP
-    	  port: 80
-    	  targetPort: 8080
+        - protocol: TCP
+          port: 80
+          targetPort: 8080
     ```
 
     这是相应的 Ingress 定义，用于服务和保护 Web 应用程序：
