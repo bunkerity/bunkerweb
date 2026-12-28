@@ -278,11 +278,12 @@ def build_save_variables(snapshot: Dict[str, str], current_environ: Mapping[str,
 
     merged = {key: value for key, value in snapshot.items() if not of_plugin(key)}
     merged.update({key: value for key, value in current_environ.items() if key in snapshot or of_plugin(key)})
-    # The snapshot names a `_0` member by its base key. The declared form has to travel too, or its declaration is lost, and it wins over the base key.
+    # The snapshot names a `_0` member by its base key. The declared form has to travel too, or its declaration is lost. The base key keeps its own value:
+    # the save drops it for a valid declared form, and an invalid one must not replace it.
     for key, value in current_environ.items():
         base = key.removesuffix("_0")
         if base != key and base in snapshot and any(multiple_by_id.get(setting_id) for setting_id in readings_of(base)):
-            merged[key] = merged[base] = value
+            merged[key] = value
     return {key: value for key, value in merged.items() if "CUSTOM_CONF" not in key}
 
 

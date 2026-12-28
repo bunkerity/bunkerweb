@@ -13,6 +13,7 @@ from sys import path as sys_path
 
 import pytest
 
+from config_snapshots import read_database_config
 from fixtures.seed import make_core_plugin, make_general_settings, session
 from model import Global_values, Services_settings
 
@@ -304,6 +305,14 @@ class TestTemplateNamedOnTheService:
         assert stack.value("MAX_SIZE") == "5m"
         assert stack.rows("MAX_SIZE", "app2.test") == {}
 
+    def test_saving_another_service_does_not_pin_the_global_value_on_it(self, stack):
+        stack.env(MAX_SIZE="5m", app2__test_USE_TEMPLATE="high")
+        stack.patch_service("app1.test", AUTO_FLAG="yes")
+
+        assert stack.rows("MAX_SIZE", "app2.test") == {}
+        assert stack.value("MAX_SIZE", "app2.test") == "1m"
+        assert stack.value("MAX_SIZE") == "5m"
+
     def test_a_value_the_user_sets_on_it_is_kept(self, stack):
         stack.env(MAX_SIZE="5m", app2__test_USE_TEMPLATE="high")
         stack.patch_service("app2.test", MAX_SIZE="5m")
@@ -396,6 +405,44 @@ class TestWebUiRoundTrip:
         self._save_what_was_read(stack, without=("app1.test_REVERSE_PROXY_HOST_1", "app1.test_REVERSE_PROXY_URL_1"))
 
         assert stack.value("REVERSE_PROXY_HOST") == "http://template:8080"
+
+
+class TestNginxAndVariablesUseOneValue:
+    """BW-3326: the bare names the NGINX templates read hold the values written to ``variables.env``."""
+
+    @pytest.mark.parametrize(
+        "variables",
+        [
+            {"MAX_SIZE": "5m", "app2__test_USE_TEMPLATE": "low"},
+            {"MAX_SIZE": "5m", "USE_TEMPLATE": "low", "app2__test_USE_TEMPLATE": "high"},
+        ],
+        ids=["template on a service", "another template on a service"],
+    )
+    def test_a_template_named_on_a_service(self, stack, variables):
+        stack.env(**variables)
+        config, full_config, _ = read_database_config(stack.db, for_render=True)
+
+        expected = "100m" if variables["app2__test_USE_TEMPLATE"] == "low" else "1m"
+        assert full_config["app2.test_MAX_SIZE"] == expected
+        # A block renders the global keys overridden by the service's own (``Templator._get_server_config``).
+        assert config.get("app2.test_MAX_SIZE", config.get("MAX_SIZE")) == expected
+        assert config.get("app1.test_MAX_SIZE", config.get("MAX_SIZE")) == "5m"
+
+    def test_the_global_template_does_not_leak_into_a_service_with_its_own(self, stack):
+        stack.env(USE_TEMPLATE="low", app2__test_USE_TEMPLATE="high")
+        config, full_config, _ = read_database_config(stack.db, for_render=True)
+
+        # What each block renders: the global keys overridden by the service's own (``Templator._get_server_config``).
+        for service in ("app1.test", "app2.test"):
+            rendered = {key: config.get(f"{service}_{key}", config.get(key)) for key in SETTINGS}
+            assert {key: value for key, value in rendered.items() if value is not None and value != full_config[f"{service}_{key}"]} == {}
+        assert full_config["app2.test_USE_REVERSE_PROXY"] == "no"
+
+    def test_every_stored_key_renders_the_effective_value(self, stack):
+        stack.env(MAX_SIZE="5m", USE_TEMPLATE="low", AUTO_FLAG="no", app2__test_USE_TEMPLATE="high", app1__test_AUTO_FLAG="yes")
+        config, full_config, _ = read_database_config(stack.db, for_render=True)
+
+        assert {key: value for key, value in config.items() if key != "DATABASE_URI" and full_config.get(key, value) != value} == {}
 
 
 class TestEchoesAreNotChoices:

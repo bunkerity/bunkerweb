@@ -53,6 +53,7 @@ from .common import (
     transaction_lost,
 )
 from .services import SERVICE_LOCK_ERROR
+from .config_read import InheritedValue
 from .locations import (
     TransactionLocationConfig,
     location_settings_changed,
@@ -543,7 +544,7 @@ class _TemplateContract:
             if ctx.explicit_only:
                 declared = f"{server_name}_{original_key}" in ctx.explicit_keys
             else:
-                declared = value != self.resolve(own_after, ctx.globals_after, key, suffix)[0]
+                declared = not isinstance(value, InheritedValue) and value != self.resolve(own_after, ctx.globals_after, key, suffix)[0]
                 declared = declared and not self._read_back(row, key, suffix, value)
             if declared:
                 rows_after[(key, suffix)] = value
@@ -611,7 +612,7 @@ class _TemplateContract:
         if key == "SERVER_NAME":
             return False
         full_key = f"{self.server_name}_{original_key}"
-        if ctx.explicit_only and full_key not in ctx.explicit_keys:
+        if isinstance(posted, InheritedValue) or (ctx.explicit_only and full_key not in ctx.explicit_keys):
             return True
         # What the environment declares on a service stays, the inherited value included: a later global value must not reach it.
         # So do autoconf labels: a label stays until it is removed.
@@ -878,8 +879,14 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
             if shadowed := {key[:-2] for key in config if key.endswith("_0") and key[:-2] in config and (method == "autoconf" or key in ctx.explicit_keys)}:
                 multiple = set(session.scalars(select(Settings.id).where(Settings.multiple.isnot(None))))
                 for key in shadowed:
-                    if any(key == setting_id or key.endswith(f"_{setting_id}") for setting_id in multiple):
-                        del config[key]
+                    if not any(key == setting_id or key.endswith(f"_{setting_id}") for setting_id in multiple):
+                        continue
+                    replaced = (config.pop(key, None), config[f"{key}_0"])
+                    if key in multiple and ctx.explicit_only:
+                        # A service's undeclared copy of a global value goes with it: left alone it matches no global and is stored.
+                        for copy in (f"{service}_{key}" for service in str(config.get("SERVER_NAME", "")).split()):
+                            if copy not in ctx.explicit_keys and config.get(copy) in replaced:
+                                del config[copy]
 
             # As early as the save's own validation allows, and BEFORE every validator that reads
             # the database keyed by service id: a rename is applied as an UPDATE of
@@ -2052,6 +2059,8 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
             own_after = None if (server_name, "USE_TEMPLATE", 0) in ctx.removed_rows else before
         elif full_key in ctx.explicit_keys:
             own_after = posted  # declared, by the environment or by the API client
+        elif isinstance(posted, InheritedValue):
+            own_after = before
         elif ctx.explicit_only:
             own_after = None
         elif row or (ctx.method == "autoconf" and posted):
@@ -2249,7 +2258,7 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                     Services_settings(
                         service_id=server_name,
                         setting_id=key,
-                        value=value,
+                        value=str.__str__(value),  # an InheritedValue kept as a member of an anchorless slot is stored as a plain string
                         file_name=target_file_name if setting["type"] == "file" else None,
                         suffix=suffix,
                         method=ctx.method,

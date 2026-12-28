@@ -22,6 +22,13 @@ from sqlalchemy.orm import scoped_session
 from .common import DatabaseMixinBase, canonicalize_setting_value, retry_on_transient_db_errors
 
 
+class InheritedValue(str):
+    """A global or template value shown under a service in the stored view: not a value of that service, should a caller save the view back."""
+
+    def __reduce__(self):  # copies and pickles as a plain string
+        return str, (str(self),)
+
+
 class DatabaseConfigReadMixin(DatabaseMixinBase):
     """Configuration reads and setting validation."""
 
@@ -172,6 +179,7 @@ class DatabaseConfigReadMixin(DatabaseMixinBase):
         with self._db_session() as session:
             config = original_config or {}
             multisite = original_multisite or set()
+            global_copies: Dict[str, Any] = {}
             # The effective global map, kept apart from ``config`` because the latter may expose a
             # global draft to the RAW editor: services must inherit the effective value, never a
             # draft's retained one.
@@ -285,7 +293,9 @@ class DatabaseConfigReadMixin(DatabaseMixinBase):
                         if skip_port_lists and port_list_setting(key) is not None:
                             continue
                         # Keep already-materialized service values (notably *_IS_DRAFT from bw_services).
-                        config.setdefault(f"{service_id}_{key}", value)
+                        copy = config.setdefault(f"{service_id}_{key}", value)
+                        if original_config is None:
+                            global_copies[f"{service_id}_{key}"] = copy
                     # A service without a SERVER_NAME row of its own is named by its id. Inheriting the global
                     # value instead renders `server_name ;` when it is empty (the Linux variables.env ships
                     # `SERVER_NAME=`), and nginx then refuses the whole configuration. A row read below replaces this.
@@ -421,7 +431,8 @@ class DatabaseConfigReadMixin(DatabaseMixinBase):
             if not methods:
                 # Avoid full dictionary copy - iterate over keys and update in place
                 for key in list(config.keys()):
-                    config[key] = config[key]["value"]
+                    entry = config[key]
+                    config[key] = InheritedValue(entry["value"]) if global_copies.get(key) is entry else entry["value"]
 
             return config
 

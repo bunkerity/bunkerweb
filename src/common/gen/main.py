@@ -226,7 +226,7 @@ if __name__ == "__main__":
             full_config = config.copy()
             default_config = config.copy()
         else:
-            config, full_config, default_config = read_database_config(db)
+            config, full_config, default_config = read_database_config(db, for_render=True)
 
         # Database-backed candidates bypass Configurator. Reject them before removing working files.
         validate_audit_log_settings(full_config)
