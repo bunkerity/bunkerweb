@@ -1,0 +1,32 @@
+CHANGELOG.md
+  h_a33a1e80933106 13
+examples/authelia/autoconf.yml
+  h_a33a1e80933106 20,39
+examples/authelia/docker-compose.yml
+  h_a33a1e80933106 37-38
+examples/authelia/kubernetes.yml
+  h_a33a1e80933106 9
+examples/authelia/swarm.yml
+  h_a33a1e80933106 22,43
+examples/authelia/variables.env
+  h_a33a1e80933106 17
+examples/authentik/autoconf.yml
+  h_a33a1e80933106 25,49
+examples/authentik/docker-compose.yml
+  h_a33a1e80933106 38-39
+examples/authentik/kubernetes.yml
+  h_a33a1e80933106 14
+tests/unit/integrations/test_auth_examples.py
+  h_a33a1e80933106 1-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e7fc8add3dd269e277e628fa3e68b92af6dc0619",
+  "prompts": {},
+  "humans": {
+    "h_a33a1e80933106": {
+      "author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
