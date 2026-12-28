@@ -1,0 +1,101 @@
+src/common/core/backup/downgrade-manifest.json
+  s_4bd9c4dc94b5d5::t_a9aa28656bd101 4-5,7,15,27,42,60,73,89,107,120,134,136,139-140,156,170,172,175-176,192,207,226,239,255,275,288,302,304,307-308,324,338,340,343-344,360,375,394,407,423,444,457,471,473,476-477,493,507,509,512-513
+src/common/db/alembic/mariadb_versions/1b6c8f9523a0_upgrade_to_version_1_6_18_rc5.py
+  s_4bd9c4dc94b5d5::t_13e0dd58cc87a6 1-29
+src/common/db/alembic/mariadb_versions/38b984aec6ad_upgrade_to_version_1_6_20.py
+  s_4bd9c4dc94b5d5::t_52e59685deba48 1-29
+src/common/db/alembic/mariadb_versions/899e81ff254e_upgrade_to_version_1_7_0_alpha.py
+  s_4bd9c4dc94b5d5::t_6df25aeea8fbda 3-5,17-18,39,41-42,55,75,90,109,129-130,148-149,151-152,155,179,194-195,216-217,361-362,367,378-379,481-482,484,487,494,496,503,507,510
+src/common/db/alembic/mariadb_versions/9358856bc9ca_upgrade_to_version_1_6_18.py
+  s_4bd9c4dc94b5d5::t_397451f55a6f7d 1-29
+src/common/db/alembic/mariadb_versions/be67baac2a46_upgrade_to_version_1_6_19.py
+  s_4bd9c4dc94b5d5::t_c39c03743746f1 1-29
+src/common/db/alembic/mariadb_versions/befa475066d6_upgrade_to_version_1_6_19_rc2.py
+  s_4bd9c4dc94b5d5::t_e89cd8ff7df67d 1-29
+src/common/db/alembic/mariadb_versions/c1792bed017f_upgrade_to_version_1_6_18_rc4.py
+  s_4bd9c4dc94b5d5::t_552177fe3b74cc 1-29
+src/common/db/alembic/mariadb_versions/d7294ad369cc_upgrade_to_version_1_6_19_rc1.py
+  s_4bd9c4dc94b5d5::t_96f30334147ec2 1-29
+src/common/db/alembic/mysql_versions/0cbff9238b89_upgrade_to_version_1_6_18.py
+  s_4bd9c4dc94b5d5::t_734d5cd2095b1a 1-29
+src/common/db/alembic/mysql_versions/15c0a0000d00_upgrade_to_version_1_6_19_rc2.py
+  s_4bd9c4dc94b5d5::t_59fc68eb849dcc 1-29
+src/common/db/alembic/mysql_versions/1ef49e1f8bc4_upgrade_to_version_1_7_0_alpha.py
+  s_4bd9c4dc94b5d5::t_a07b329aee9013 3-5,17-18,39,41-42,55,75,90,109,129-130,148-149,151-152,155,179,194-195,216-217,361-362,367,378-379,481-482,484,487,494,496,503,507,510
+src/common/db/alembic/mysql_versions/30c84c1dbecf_upgrade_to_version_1_6_19_rc1.py
+  s_4bd9c4dc94b5d5::t_25852323870c5a 1-29
+src/common/db/alembic/mysql_versions/389ede0425a5_upgrade_to_version_1_6_18_rc5.py
+  s_4bd9c4dc94b5d5::t_b2b2170aa97eec 1-29
+src/common/db/alembic/mysql_versions/a353b53c962e_upgrade_to_version_1_6_18_rc4.py
+  s_4bd9c4dc94b5d5::t_e14352339377df 1-29
+src/common/db/alembic/mysql_versions/e6e7d5094bc2_upgrade_to_version_1_6_19.py
+  s_4bd9c4dc94b5d5::t_f11f1d4839faa9 1-29
+src/common/db/alembic/mysql_versions/f2a1f8b0a943_upgrade_to_version_1_6_20.py
+  s_4bd9c4dc94b5d5::t_3d22c05dc88fa8 1-29
+src/common/db/alembic/postgresql_versions/1260a17b68a4_upgrade_to_version_1_6_18_rc4.py
+  s_4bd9c4dc94b5d5::t_27d5089c34a141 1-29
+src/common/db/alembic/postgresql_versions/4b2929b14c05_upgrade_to_version_1_6_20.py
+  s_4bd9c4dc94b5d5::t_c14a0840797fa7 1-29
+src/common/db/alembic/postgresql_versions/6c111c1b3cae_upgrade_to_version_1_7_0_alpha.py
+  s_4bd9c4dc94b5d5::t_da56dec5d97ecf 3-5,18-19,56,58-59,72,92,107,126,146-147,165-166,168-169,172,196,215-216,237-238,309-310,318,322-323,332,334,337-338,358-359,368,384,391,393,411,422-426,431,455-458,462-464,467
+src/common/db/alembic/postgresql_versions/6dc67f56abba_upgrade_to_version_1_6_19.py
+  s_4bd9c4dc94b5d5::t_ff30243adc1715 1-29
+src/common/db/alembic/postgresql_versions/7c247fddd554_upgrade_to_version_1_6_19_rc1.py
+  s_4bd9c4dc94b5d5::t_17b1b9721625c5 1-29
+src/common/db/alembic/postgresql_versions/88180ee86ef3_upgrade_to_version_1_6_18.py
+  s_4bd9c4dc94b5d5::t_0ceaec327477d9 1-29
+src/common/db/alembic/postgresql_versions/d59e799e1857_upgrade_to_version_1_6_19_rc2.py
+  s_4bd9c4dc94b5d5::t_a90f5a6372e652 1-29
+src/common/db/alembic/postgresql_versions/ffb5267cc741_upgrade_to_version_1_6_18_rc5.py
+  s_4bd9c4dc94b5d5::t_af49d2317a3326 1-29
+src/common/db/alembic/sqlite_versions/0bc5df890f28_upgrade_to_version_1_6_19_rc2.py
+  s_4bd9c4dc94b5d5::t_b615d688455934 1-29
+src/common/db/alembic/sqlite_versions/33e9f46bac62_upgrade_to_version_1_6_19_rc1.py
+  s_4bd9c4dc94b5d5::t_d20e917c09e8ea 1-29
+src/common/db/alembic/sqlite_versions/5ff5cb9bed90_upgrade_to_version_1_6_18.py
+  s_4bd9c4dc94b5d5::t_e69b988f7d292f 1-29
+src/common/db/alembic/sqlite_versions/699108755df8_upgrade_to_version_1_6_18_rc4.py
+  s_4bd9c4dc94b5d5::t_e77fdbaa22f923 1-29
+src/common/db/alembic/sqlite_versions/705e4d57a0c3_upgrade_to_version_1_6_19.py
+  s_4bd9c4dc94b5d5::t_c4eb07030170d6 1-29
+src/common/db/alembic/sqlite_versions/b8a1854fea3f_upgrade_to_version_1_7_0_alpha.py
+  s_4bd9c4dc94b5d5::t_5c7ab98eca0631 3-5,17-18,39,41-42,57,77,94,113,135-136,154-155,157-158,161,187,204-205,228-229,352-353,358,366-367,453,462,470,472-474,491-493
+src/common/db/alembic/sqlite_versions/c56acad91aa9_upgrade_to_version_1_6_20.py
+  s_4bd9c4dc94b5d5::t_48bb5761fc5a3a 1-29
+src/common/db/alembic/sqlite_versions/fb96d3f1f52c_upgrade_to_version_1_6_18_rc5.py
+  s_4bd9c4dc94b5d5::t_85b6d2eb14c875 1-29
+tests/unit/backup/test_downgrade_execute.py
+  s_c662d74eec92c8::t_33dfb0d89d1d8a 45
+tests/unit/db/alembic_baseline.py
+  s_4bd9c4dc94b5d5::t_a2418ba33baf54 73-76
+tests/unit/db/test_certificate_migrations.py
+  s_4bd9c4dc94b5d5::t_86682d91c922ad 17-20
+tests/unit/db/test_upgrade_replay_from_1_6_17_rc1.py
+  s_4bd9c4dc94b5d5::t_0971b804c3ecec 1,5,92-95,108-112
+tests/unit/db/test_upgrade_schema_parity.py
+  s_4bd9c4dc94b5d5::t_82938228435d26 71-72,197,704,784-785,791,794-797
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "048e7e47f6acf14b935304b4a05df68e95ee3ea8",
+  "prompts": {},
+  "sessions": {
+    "s_4bd9c4dc94b5d5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5599fb35-c48e-4c2d-b7f8-858a4d968ef3",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_c662d74eec92c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "798202f6-988d-4f51-9834-5f6d1ce612bb",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
