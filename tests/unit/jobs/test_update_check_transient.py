@@ -107,7 +107,7 @@ def test_an_unexpected_exception_still_exits_two(monkeypatch):
     assert logger.errors
 
 
-def test_no_stable_release_exits_two_with_a_single_error(monkeypatch):
+def test_a_line_without_a_release_is_not_a_failure(monkeypatch):
     class _Resp:
         def raise_for_status(self):
             pass
@@ -116,7 +116,6 @@ def test_no_stable_release_exits_two_with_a_single_error(monkeypatch):
             return []
 
     code, logger = _run(monkeypatch, lambda *a, **k: _Resp())
-    assert code == 2
-    # SystemExit must keep its own code and not be relabeled a crash by the outer handler,
-    # which used to add a second ❌ line ("Exception while running update-check.py : 2").
-    assert logger.errors == ["Failed to fetch latest release information"]
+    # The listing answered: the installed line simply has no release yet. SystemExit keeps its own code and is not relabeled a crash.
+    assert code == 0
+    assert logger.errors == []

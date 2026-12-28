@@ -91,12 +91,9 @@ try:
         sys_exit(0)
 
     if not latest_release:
-        # 2, not 1: in the job contract 1 means "changed, ship the cache and reload the fleet"
-        # (`CHANGED_CODES` in src/worker/tasks.py), and `SUCCESS_CODES` would also record this
-        # failure as a success. A failure must do neither.
-        status = 2
-        LOGGER.error("Failed to fetch latest release information")
-        sys_exit(status)
+        # The listing answered and holds nothing for this line: a line has no release until its first one. Not a failure.
+        LOGGER.info(f"No release is published yet for the release line of {current_version}, nothing to compare with")
+        sys_exit(0)
 
     latest_version = latest_release["tag_name"].removeprefix("v")
 

@@ -171,7 +171,8 @@ def test_job_only_logs_upgrade_guide_for_newer_line(monkeypatch):
 def test_job_with_no_matching_release_only_reuses_eligible_cache(monkeypatch, cached):
     get = Mock(return_value=response([release("v1.8.0"), release("v1.6.99")]))
     code, logger, job = run_job(monkeypatch, get, cached=cached, age=7200)
-    assert code == (0 if cached and cached["tag_name"] == "v1.7.0-beta1" else 2)
+    assert code == 0
+    logger.error.assert_not_called()
     assert not any("Latest Version: \033[1;92m1.8" in call.args[0] for call in logger.warning.call_args_list)
     job.cache_file.assert_not_called()
 
