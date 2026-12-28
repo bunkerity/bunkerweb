@@ -810,9 +810,19 @@ $(document).ready(() => {
   });
 
   // Save Settings Button Click
-  $saveSettingsButton.on("click", function (e) {
+  $saveSettingsButton.on("click", async function (e) {
     e.preventDefault();
     if (currentStep !== 4) return;
+    // PROXY protocol makes NGINX refuse this wizard's own connection too: ask before switching it on.
+    // `defaultChecked` is what the server rendered, a value that already applies.
+    const proxyProtocol = document.getElementById("USE_PROXY_PROTOCOL");
+    if (
+      !uiReverseProxy &&
+      proxyProtocol?.checked &&
+      !proxyProtocol.defaultChecked &&
+      !(await window.BWProxyProtocolGuard.confirm("yes", () => false))
+    )
+      return;
     const $subscribeNewsletter = $("#setup-subscribe-newsletter");
     if ($subscribeNewsletter.prop("checked")) {
       const $email = $("#email");

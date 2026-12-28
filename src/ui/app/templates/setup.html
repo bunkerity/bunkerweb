@@ -898,6 +898,7 @@
     <script src="{{ url_for('static', filename='libs/lottie-player/lottie-player.min.js') }}"
             nonce="{{ script_nonce }}"
             defer></script>
+    {% include "models/proxy_protocol_guard.html" %}
     <script src="{{ url_for('static', filename='js/pages/setup.js') }}"
             nonce="{{ script_nonce }}"
             defer

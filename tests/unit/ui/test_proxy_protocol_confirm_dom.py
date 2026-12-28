@@ -19,9 +19,11 @@ from shutil import which
 from subprocess import run
 
 import pytest
+from app.lang_config import SUPPORTED_LANGUAGES
 from app.utils import get_blacklisted_settings, get_filtered_settings
 from flask import Flask
 from jinja2 import ChainableUndefined, ChoiceLoader, DictLoader, Environment, FileSystemLoader
+from _ui_js_port34_driver import run_chunks
 from test_global_settings_propagation import _import_route_module
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -357,6 +359,71 @@ def test_a_plugin_page_that_cannot_switch_it_on_has_no_guard(plugin, service_id)
 def test_the_global_settings_page_includes_the_guard():
     html = _render_page("global_settings.html", mode="raw")
     assert GUARD in html and GUARD_SCRIPT in html
+
+
+def test_the_setup_wizard_includes_the_guard():
+    html = _render_page("setup.html", supported_languages=SUPPORTED_LANGUAGES, ui_locale_code="en", plugins_settings={}, pro_loading=False)
+    assert 'id="USE_PROXY_PROTOCOL"' in html, "the wizard no longer offers the setting"
+    assert GUARD in html and GUARD_SCRIPT in html
+
+
+# The wizard posts with `fetch`, not with the form the guard listens to: its own save handler has to ask.
+WIZARD_SAVE = {
+    "chunks": [["\n  $saveSettingsButton.on(", "\n  // Next and Previous Step Buttons Click"]],
+    "html": '<div id="proxy-protocol-guard" data-state-url="/global-settings?proxy_protocol_state=true" data-title="T" data-message="M"></div>'
+    '<button id="save"></button><input id="REVERSE_PROXY_URL" value="/"><textarea id="LETS_ENCRYPT_DNS_CREDENTIAL_ITEMS"></textarea>',
+    "scripts": [str(STATIC / "js" / "components" / "proxy-protocol-guard.js")],
+}
+
+
+def _wizard_save(tmp_path, box, answer=True, switch_on=False):
+    spec = {
+        **WIZARD_SAVE,
+        "html": WIZARD_SAVE["html"] + box,
+        "pre": f"""
+const asked = []; const posted = [];
+window.BWConfirm = {{ open: async (options) => {{ asked.push(options.title); return {json.dumps(answer)}; }} }};
+const $saveSettingsButton = $("#save"); const currentStep = 4; const uiUser = true; const uiReverseProxy = false; let toastNum = 0;
+const $csrfTokenInput = $("#csrf"); const $window = $(window);
+const getServerName = () => "x.example.com"; const getServerNames = () => "x.example.com";
+$.fn.modal = function () {{ return this; }};
+globalThis.FormData = class {{ constructor() {{ this.fields = {{}}; }} append(key, value) {{ this.fields[key] = value; }} }};
+globalThis.fetch = async (url, options) => {{
+  if (!options || options.method !== "POST") return {{ ok: true, json: async () => ({{ applied: "no", drafted: false }}) }};
+  posted.push(options.body.fields.use_proxy_protocol);
+  return {{ ok: false, status: 403 }};
+}};
+const setTimeout = () => 0; const location = {{ reload: () => {{}} }};
+""",
+        # Switched on by hand: checked, while `defaultChecked` still says what the server rendered. domino ties the two, a browser does not.
+        "call": ('Object.defineProperty(document.getElementById("USE_PROXY_PROTOCOL"), "checked", { get: () => true });\n' if switch_on else "")
+        + """
+$saveSettingsButton.trigger("click");
+for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve));
+return { asked: asked.length, posted };
+""",
+    }
+    out = run_chunks(tmp_path, "setup.js", spec)
+    assert out["error"] is None, out["error"]
+    return out["result"]
+
+
+@needs_dom
+@pytest.mark.parametrize(("answer", "posted"), [(False, []), (True, ["yes"])], ids=["cancel", "confirm"])
+def test_the_wizard_asks_before_switching_it_on(tmp_path, answer, posted):
+    out = _wizard_save(tmp_path, '<input id="USE_PROXY_PROTOCOL" type="checkbox">', answer, switch_on=True)
+    assert out == {"asked": 1, "posted": posted}
+
+
+@needs_dom
+def test_the_wizard_does_not_ask_again_about_a_value_that_already_applies(tmp_path):
+    # `checked` in the markup is what the server rendered.
+    assert _wizard_save(tmp_path, '<input id="USE_PROXY_PROTOCOL" type="checkbox" checked>') == {"asked": 0, "posted": ["yes"]}
+
+
+@needs_dom
+def test_the_wizard_does_not_ask_when_it_stays_off(tmp_path):
+    assert _wizard_save(tmp_path, '<input id="USE_PROXY_PROTOCOL" type="checkbox">') == {"asked": 0, "posted": ["no"]}
 
 
 def test_the_guard_partial_carries_the_address_and_the_translated_texts():

@@ -1,5 +1,5 @@
-{# Confirmation before USE_PROXY_PROTOCOL is switched on, for the two Global Settings pages that can write it: the raw
-   editor and the realip plugin page. The texts are translated here; the script asks the server what applies now. #}
+{# Confirmation before USE_PROXY_PROTOCOL is switched on, for the pages that can write it: the Global Settings raw
+   editor, the global realip plugin page and the setup wizard. The texts are translated here; the script asks the server what applies now. #}
 <div id="proxy-protocol-guard"
      hidden
      data-state-url="{{ url_for('global_settings.global_settings_page', proxy_protocol_state='true') }}"

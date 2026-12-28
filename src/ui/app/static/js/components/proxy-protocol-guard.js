@@ -1,5 +1,5 @@
 /* PROXY protocol makes NGINX refuse every connection that does not start with a PROXY header, the
-   web UI included, so switching it on from Global Settings asks first. The posted value is compared
+   web UI included, so switching it on from Global Settings or the setup wizard asks first. The posted value is compared
    with what applies now, asked from the server at save time: never with a draft, never with the page
    as it was first rendered. Inert without #proxy-protocol-guard (models/proxy_protocol_guard.html). */
 (() => {
@@ -37,7 +37,7 @@
   };
   window.BWProxyProtocolGuard = { confirm };
 
-  // The plugin page posts a real form (the raw editor calls `confirm` itself). Held in the capture
+  // The plugin page posts a real form (the raw editor and the wizard call `confirm` themselves). Held in the capture
   // phase, so the form's own submit listeners never see a submit that does not happen.
   let confirmed = false;
   document.addEventListener(
