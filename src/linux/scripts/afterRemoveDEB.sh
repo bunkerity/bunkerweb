@@ -40,7 +40,7 @@ function remove_path() {
 function print_leftover_hint() {
     echo "ℹ️ Logs and upgrade backups are NEVER auto-removed."
     echo "ℹ️   Logs:    rm -rf /var/log/bunkerweb"
-    echo "ℹ️   Backups: rm -rf /var/backups/bunkerweb; rm -f /var/tmp/bunkerweb_upgrade"
+    echo "ℹ️   Backups: rm -rf /var/backups/bunkerweb"
 }
 
 # Perform actions for package removal

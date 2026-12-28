@@ -92,6 +92,16 @@ def test_removal_still_tightens_the_legacy_files_root_owns(tmp_path, script, dis
         assert stat.S_IMODE((tmp_path / "var/tmp" / name).stat().st_mode) == 0o600, name
 
 
+@pytest.mark.parametrize("script,distro,argument", REMOVE)
+def test_the_uninstall_hint_does_not_name_the_removed_upgrade_marker(tmp_path, script, distro, argument):
+    """postinstall.sh deletes /var/tmp/bunkerweb_upgrade: there is nothing to tell the administrator to remove."""
+    result = _remove(tmp_path, script, distro, argument)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "Backups: rm -rf" in result.stdout
+    assert "bunkerweb_upgrade" not in result.stdout
+
+
 # ---- start.sh / bunkerweb-scheduler.sh: chown -R nginx:nginx $NGINX_CONF_DIR ---------------------------------------
 
 pytestmark_groups = pytest.mark.skipif(not TARGET_GROUPS, reason="needs a supplementary group other than the primary one")
