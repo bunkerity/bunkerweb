@@ -1,0 +1,27 @@
+src/api/app/routers/metrics.py
+  s_c662d74eec92c8::t_09310bbcbb9f8c 2,8,18-20,128-129
+src/api/app/routers/templates.py
+  s_c662d74eec92c8::t_8ccac8112c77d2 69,79
+src/api/app/routers/users.py
+  s_c662d74eec92c8::t_14630693485af9 7,27-40,42,45,47-49,57-60,62,66,70-74,77,79-81,85,87,91,100,104,114,118-119,121-122,124,127-134,137-138,324,338,347,490
+src/api/app/schemas.py
+  s_c662d74eec92c8::t_fad43029a319aa 14,25-29,38-45,93-95,115,847-864
+src/common/core/bunkernet/api/router.py
+  s_c662d74eec92c8::t_5b34d6a117eacc 11-13,16,25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "73f2490625874665cdc0bdfe8f4ace82757b2893",
+  "prompts": {},
+  "sessions": {
+    "s_c662d74eec92c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "798202f6-988d-4f51-9834-5f6d1ce612bb",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
