@@ -419,3 +419,56 @@ def test_a_retry_that_reads_what_is_already_applied_writes_nothing():
 
     controller.update_needed.assert_called_once()
     controller.apply_config.assert_not_called()
+
+
+def _wait_for(condition, timeout=3.0):
+    from time import monotonic, sleep as real_sleep
+
+    deadline = monotonic() + timeout
+    while not condition() and monotonic() < deadline:
+        real_sleep(0.01)
+    return condition()
+
+
+def _lost_event(monkeypatch, **failing):
+    """A controller whose first event is lost, with no settings recheck worker to pick it up (interval 0 or less)."""
+    monkeypatch.setattr(BASE, "EVENT_RETRY_DELAY", 0.05, raising=False)
+    controller = _controller()
+    controller._settings_recheck_interval = 0
+    controller._extra_config = {}
+    controller.settings_changed = Mock(return_value=False)
+    controller.has_pending_work = Mock(return_value=False)
+    for name, side_effect in failing.items():
+        setattr(controller, name, Mock(side_effect=side_effect))
+    return controller
+
+
+def test_a_failed_settings_read_is_retried_soon_with_the_recheck_off(monkeypatch):
+    controller = _lost_event(monkeypatch, _update_settings=[RuntimeError("503 from the API"), RuntimeError("503 from the API"), None])
+
+    _run(controller, [{"Type": "container"}])
+
+    assert _wait_for(lambda: controller.apply_config.call_count == 1), "the event was never tried again"
+    assert controller.apply_config.call_args.kwargs == {"force": False}
+    assert controller._update_settings.call_count == 3
+    assert _wait_for(lambda: not controller._retry_event)
+
+
+def test_a_refused_apply_is_retried_until_it_passes_then_no_more(monkeypatch):
+    controller = _lost_event(monkeypatch, apply_config=[False, False, True])
+
+    _run(controller, [{"Type": "container"}])
+
+    assert _wait_for(lambda: controller.apply_config.call_count == 3), controller.apply_config.call_count
+    assert not _wait_for(lambda: controller.apply_config.call_count > 3, timeout=0.6), "retried a change that was applied"
+
+
+def test_two_lost_events_share_one_retry(monkeypatch):
+    controller = _lost_event(monkeypatch, apply_config=[False, False, True])
+    monkeypatch.setattr(BASE, "EVENT_RETRY_DELAY", 0.3, raising=False)
+
+    _run(controller, [{"n": 1}, {"n": 2}])
+
+    assert controller.apply_config.call_count == 2, "one apply per event"
+    assert _wait_for(lambda: controller.apply_config.call_count == 3)
+    assert not _wait_for(lambda: controller.apply_config.call_count > 3, timeout=1.0), "a second retry chain"

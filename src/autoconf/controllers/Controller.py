@@ -4,7 +4,7 @@ from abc import abstractmethod
 from contextlib import suppress
 from os import getenv
 from pathlib import Path
-from threading import Lock, Thread, get_ident
+from threading import Lock, Thread, Timer, get_ident
 from time import monotonic, sleep, time
 from traceback import format_exc
 
@@ -14,6 +14,9 @@ from logger import getLogger  # type: ignore
 
 LOCK_WATCHDOG_INTERVAL = 30
 LOCK_MAX_HOLD = 600
+# Seconds before a Docker or Swarm event that could not be read or applied is tried again, doubling up to the cap.
+EVENT_RETRY_DELAY = 10
+EVENT_RETRY_MAX_DELAY = 300
 
 
 class HoldTimeLock:
@@ -53,8 +56,10 @@ class HoldTimeLock:
 
 
 class Controller(Config):
-    # A Docker or Swarm event that could not be read or written: no other event reports it, the settings recheck worker does it.
+    # A Docker or Swarm event that could not be read or written: no other event reports it. A timer of its own tries it again soon
+    # (also with the settings recheck worker off), and that worker picks it up too.
     _retry_event = False
+    _retry_timer = None
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -256,41 +261,62 @@ class Controller(Config):
             sleep(self._settings_recheck_interval)
             try:
                 with self._internal_lock:
-                    if self.have_to_wait():
-                        continue
-                    self._update_settings()
-                    forced = self.settings_changed() or self.has_pending_work()
-                    if not forced and not self._retry_event:
-                        continue
-
-                    self._logger.info(
-                        "Available settings changed (e.g. PRO license now valid) or a configuration retry is pending, re-checking autoconf labels..."
-                    )
-                    self._instances = self.get_instances()
-                    self._services = self.get_services()
-                    configs_result = self.get_configs()
-                    # Kubernetes returns (extra_config, configs); others return configs.
-                    if isinstance(configs_result, tuple) and len(configs_result) == 2:
-                        self._extra_config, self._configs = configs_result
-                    else:
-                        self._configs = configs_result
-
-                    # Re-check: the scheduler may have started applying since the first check above.
-                    if self.have_to_wait():
-                        continue
-
-                    if not forced and not self.update_needed(self._instances, self._services, self._configs, self._extra_config):
-                        self._retry_event = False
-                        continue
-
-                    if self.apply_config(force=forced):
-                        self._retry_event = False
-                        self._set_autoconf_loaded()
-                        self._logger.info("Successfully re-applied autoconf configuration after settings change 🚀")
-                    else:
-                        self._logger.error("Error while re-applying autoconf configuration after settings change")
+                    self._recheck()
             except BaseException:
                 self._logger.error(f"Exception in settings recheck worker:\n{format_exc()}")
+
+    def _recheck(self):
+        """One recheck, under the internal lock: re-apply when the settings changed or an apply left work to retry."""
+        if self.have_to_wait():
+            return
+        self._update_settings()
+        forced = self.settings_changed() or self.has_pending_work()
+        if not forced and not self._retry_event:
+            return
+
+        self._logger.info("Available settings changed (e.g. PRO license now valid) or a configuration retry is pending, re-checking autoconf labels...")
+        self._instances = self.get_instances()
+        self._services = self.get_services()
+        configs_result = self.get_configs()
+        # Kubernetes returns (extra_config, configs); others return configs.
+        if isinstance(configs_result, tuple) and len(configs_result) == 2:
+            self._extra_config, self._configs = configs_result
+        else:
+            self._configs = configs_result
+
+        # Re-check: the scheduler may have started applying since the first check above.
+        if self.have_to_wait():
+            return
+
+        if not forced and not self.update_needed(self._instances, self._services, self._configs, self._extra_config):
+            self._retry_event = False
+            return
+
+        if self.apply_config(force=forced):
+            self._retry_event = False
+            self._set_autoconf_loaded()
+            self._logger.info("Successfully re-applied autoconf configuration after settings change 🚀")
+        else:
+            self._logger.error("Error while re-applying autoconf configuration after settings change")
+
+    def _schedule_event_retry(self, lock, delay: float):
+        self._logger.info(f"Trying the lost event again in {delay}s")
+        self._retry_timer = Timer(delay, self._retry_lost_event, args=(lock, delay))
+        self._retry_timer.daemon = True
+        self._retry_timer.start()
+
+    def _retry_lost_event(self, lock, delay: float):
+        with lock:
+            try:
+                if self._retry_event:
+                    self._recheck()
+            except BaseException:
+                self._logger.error(f"Exception while trying a lost event again:\n{format_exc()}")
+            # Decided under the lock, like the start in the event loop: one timer at a time, and none left unstarted.
+            if self._retry_event:
+                self._schedule_event_retry(lock, min(delay * 2, EVENT_RETRY_MAX_DELAY))
+            else:
+                self._retry_timer = None
 
     def _run_event_loop(self, *, events, process_event, label: str, lock, error_suffix: str = ""):
         """Debounce a stream of orchestrator events, then apply the whole batch once it goes quiet.
@@ -385,6 +411,10 @@ class Controller(Config):
                         if applied and not listening_logged:
                             self._logger.info(f"Listening for {label} events ...")
                             listening_logged = True
+
+                    # Still under the lock here: both ways of raising the flag keep it held.
+                    if self._retry_event and self._retry_timer is None:
+                        self._schedule_event_retry(lock, EVENT_RETRY_DELAY)
 
                     if locked:
                         lock.release()
