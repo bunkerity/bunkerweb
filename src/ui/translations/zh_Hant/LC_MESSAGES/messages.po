@@ -4961,7 +4961,7 @@ msgid "general.settings.WORKER_RLIMIT_NOFILE.label"
 msgstr "每個工作處理程序的開啟檔案數"
 
 msgid "general.settings.WORKER_SHUTDOWN_TIMEOUT.help"
-msgstr "工作處理程序正常關閉的逾時時間。超過此延遲後，為避免記憶體用量增加，重新載入期間會強制終止舊的工作處理程序。"
+msgstr "重新載入後，舊的工作處理程序有這段時間完成工作。之後仍開啟的連線會被關閉，包括 WebSocket 及其他長時間工作階段。數值越高，舊的工作處理程序及其記憶體保留越久。"
 
 msgid "general.settings.WORKER_SHUTDOWN_TIMEOUT.label"
 msgstr "工作處理程序關閉逾時"

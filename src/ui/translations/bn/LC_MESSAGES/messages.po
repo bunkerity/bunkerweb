@@ -4961,7 +4961,7 @@ msgid "general.settings.WORKER_RLIMIT_NOFILE.label"
 msgstr "প্রতি ওয়ার্কারের খোলা ফাইল"
 
 msgid "general.settings.WORKER_SHUTDOWN_TIMEOUT.help"
-msgstr "ওয়ার্কার প্রসেসের সুশৃঙ্খল শাটডাউনের জন্য টাইমআউট। এই বিলম্বের পর, মেমরি বৃদ্ধি রোধ করতে রিলোডের সময় পুরনো ওয়ার্কারদের জোরপূর্বক বন্ধ করা হয়।"
+msgstr "রিলোডের পর পুরনো ওয়ার্কার প্রসেসগুলো কাজ শেষ করতে এতটা সময় পায়। এরপর WebSocket ও অন্যান্য দীর্ঘস্থায়ী সেশনসহ তখনও খোলা সংযোগগুলো বন্ধ করা হয়। বেশি মান দিলে পুরনো ওয়ার্কার ও তাদের মেমরি বেশিক্ষণ থাকে।"
 
 msgid "general.settings.WORKER_SHUTDOWN_TIMEOUT.label"
 msgstr "ওয়ার্কার শাটডাউন টাইমআউট"

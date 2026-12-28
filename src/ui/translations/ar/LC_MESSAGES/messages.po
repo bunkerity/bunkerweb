@@ -4961,7 +4961,7 @@ msgid "general.settings.WORKER_RLIMIT_NOFILE.label"
 msgstr "الملفات المفتوحة لكل عملية معالجة"
 
 msgid "general.settings.WORKER_SHUTDOWN_TIMEOUT.help"
-msgstr "مهلة الإيقاف السلس لعمليات المعالجة. بعد هذه المهلة، تُنهى عمليات المعالجة القديمة قسرًا أثناء إعادة التحميل لمنع نمو استهلاك الذاكرة."
+msgstr "بعد إعادة التحميل، تُمنح عمليات المعالجة القديمة هذه المدة لإنهاء عملها. ثم تُغلق الاتصالات التي ما زالت مفتوحة، بما فيها WebSocket والجلسات الطويلة الأخرى. القيمة الأعلى تُبقي العمليات القديمة وذاكرتها مدة أطول."
 
 msgid "general.settings.WORKER_SHUTDOWN_TIMEOUT.label"
 msgstr "مهلة إيقاف عمليات المعالجة"

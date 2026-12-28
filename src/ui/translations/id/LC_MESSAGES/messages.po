@@ -4961,7 +4961,7 @@ msgid "general.settings.WORKER_RLIMIT_NOFILE.label"
 msgstr "File Terbuka per Worker"
 
 msgid "general.settings.WORKER_SHUTDOWN_TIMEOUT.help"
-msgstr "Batas waktu untuk penonaktifan proses worker secara halus. Setelah penundaan ini, worker lama dihentikan secara paksa selama reload untuk mencegah pertumbuhan memori."
+msgstr "Setelah reload, proses worker lama diberi waktu selama ini untuk selesai. Sesudahnya koneksi yang masih terbuka ditutup, termasuk WebSocket dan sesi panjang lainnya. Nilai lebih tinggi mempertahankan worker lama, beserta memorinya, lebih lama."
 
 msgid "general.settings.WORKER_SHUTDOWN_TIMEOUT.label"
 msgstr "Batas Waktu Penonaktifan Worker"

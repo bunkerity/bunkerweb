@@ -5899,7 +5899,7 @@
       },
       "WORKER_SHUTDOWN_TIMEOUT": {
         "label": "Worker-Shutdown-Timeout",
-        "help": "Timeout für ein sauberes Herunterfahren von Worker-Prozessen. Nach dieser Verzögerung werden alte Worker während eines Reloads zwangsweise beendet, um Speicherwachstum zu verhindern."
+        "help": "Nach einem Reload haben alte Worker-Prozesse so lange Zeit, fertig zu werden. Danach werden noch offene Verbindungen geschlossen, auch WebSocket und andere langlebige Sitzungen. Ein höherer Wert hält alte Worker und ihren Speicher länger."
       },
       "DNS_RESOLVERS": {
         "label": "DNS-Resolver",

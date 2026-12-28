@@ -2907,7 +2907,7 @@
       },
       "WORKER_SHUTDOWN_TIMEOUT": {
         "label": "Limit czasu zamknięcia procesu roboczego",
-        "help": "Limit czasu na łagodne zamknięcie procesów roboczych. Po tym opóźnieniu stare procesy robocze są wymuszenie kończone podczas przeładowania, aby zapobiec wzrostowi zużycia pamięci."
+        "help": "Po przeładowaniu stare procesy robocze mają tyle czasu na zakończenie pracy. Potem wciąż otwarte połączenia są zamykane, w tym WebSocket i inne długotrwałe sesje. Wyższa wartość dłużej utrzymuje stare procesy i ich pamięć."
       },
       "DNS_RESOLVERS": {
         "label": "Resolwery DNS",

@@ -4961,7 +4961,7 @@ msgid "general.settings.WORKER_RLIMIT_NOFILE.label"
 msgstr "Arquivos abertos por worker"
 
 msgid "general.settings.WORKER_SHUTDOWN_TIMEOUT.help"
-msgstr "Tempo limite para um encerramento gradual dos processos worker. Após esse atraso, os workers antigos são finalizados à força durante um reload para evitar o crescimento de memória."
+msgstr "Após um reload, os processos worker antigos têm este tempo para terminar. Depois, as conexões ainda abertas são fechadas, incluindo WebSocket e outras sessões longas. Um valor maior mantém os workers antigos, e a memória deles, por mais tempo."
 
 msgid "general.settings.WORKER_SHUTDOWN_TIMEOUT.label"
 msgstr "Tempo limite de encerramento do worker"

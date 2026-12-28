@@ -4961,7 +4961,7 @@ msgid "general.settings.WORKER_RLIMIT_NOFILE.label"
 msgstr "Mga Bukas na File Kada Worker"
 
 msgid "general.settings.WORKER_SHUTDOWN_TIMEOUT.help"
-msgstr "Timeout para sa graceful shutdown ng mga worker process. Pagkatapos ng delay na ito, sapilitang tinatapos ang mga lumang worker habang nag-reload upang maiwasan ang paglaki ng memory."
+msgstr "Pagkatapos ng reload, ganito katagal ang palugit ng mga lumang worker process para matapos. Saka isinasara ang mga koneksyong bukas pa, kasama ang WebSocket at iba pang mahabang session. Mas mataas na halaga, mas matagal mananatili ang mga lumang worker at ang memory nila."
 
 msgid "general.settings.WORKER_SHUTDOWN_TIMEOUT.label"
 msgstr "Worker Shutdown Timeout"

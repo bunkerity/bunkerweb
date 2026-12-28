@@ -4961,7 +4961,7 @@ msgid "general.settings.WORKER_RLIMIT_NOFILE.label"
 msgstr "Otwarte pliki na proces roboczy"
 
 msgid "general.settings.WORKER_SHUTDOWN_TIMEOUT.help"
-msgstr "Limit czasu na łagodne zamknięcie procesów roboczych. Po tym opóźnieniu stare procesy robocze są wymuszenie kończone podczas przeładowania, aby zapobiec wzrostowi zużycia pamięci."
+msgstr "Po przeładowaniu stare procesy robocze mają tyle czasu na zakończenie pracy. Potem wciąż otwarte połączenia są zamykane, w tym WebSocket i inne długotrwałe sesje. Wyższa wartość dłużej utrzymuje stare procesy i ich pamięć."
 
 msgid "general.settings.WORKER_SHUTDOWN_TIMEOUT.label"
 msgstr "Limit czasu zamknięcia procesu roboczego"

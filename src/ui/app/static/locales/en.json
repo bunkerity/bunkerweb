@@ -2907,7 +2907,7 @@
       },
       "WORKER_SHUTDOWN_TIMEOUT": {
         "label": "Worker shutdown timeout",
-        "help": "Timeout for a graceful shutdown of worker processes. After this delay, old workers are forcefully terminated during a reload to prevent memory growth."
+        "help": "After a reload, old worker processes have this long to finish. Then the connections still open are closed, WebSocket and other long-lived sessions included. A higher value keeps old workers, and their memory, longer."
       },
       "DNS_RESOLVERS": {
         "label": "DNS resolvers",

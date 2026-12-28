@@ -4961,7 +4961,7 @@ msgid "general.settings.WORKER_RLIMIT_NOFILE.label"
 msgstr "워커당 열린 파일 수"
 
 msgid "general.settings.WORKER_SHUTDOWN_TIMEOUT.help"
-msgstr "워커 프로세스의 정상 종료를 위한 시간 초과입니다. 이 지연 시간 이후, 메모리 증가를 방지하기 위해 재로드 중에 이전 워커가 강제로 종료됩니다."
+msgstr "재로드 후 이전 워커 프로세스는 이 시간 안에 작업을 마쳐야 합니다. 그 뒤에도 열려 있는 연결은 WebSocket 및 기타 장시간 세션을 포함해 모두 닫힙니다. 값이 클수록 이전 워커와 그 메모리가 더 오래 유지됩니다."
 
 msgid "general.settings.WORKER_SHUTDOWN_TIMEOUT.label"
 msgstr "워커 종료 시간 초과"

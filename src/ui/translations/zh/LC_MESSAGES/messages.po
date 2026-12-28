@@ -4961,7 +4961,7 @@ msgid "general.settings.WORKER_RLIMIT_NOFILE.label"
 msgstr "每个工作进程的打开文件数"
 
 msgid "general.settings.WORKER_SHUTDOWN_TIMEOUT.help"
-msgstr "工作进程优雅关闭的超时时间。超过此延迟后，为防止内存增长，重新加载期间会强制终止旧的工作进程。"
+msgstr "重新加载后，旧的工作进程有这段时间完成工作。之后仍打开的连接会被关闭，包括 WebSocket 及其他长时间会话。数值越大，旧的工作进程及其内存保留得越久。"
 
 msgid "general.settings.WORKER_SHUTDOWN_TIMEOUT.label"
 msgstr "工作进程关闭超时"

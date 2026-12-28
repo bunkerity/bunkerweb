@@ -4961,7 +4961,7 @@ msgid "general.settings.WORKER_RLIMIT_NOFILE.label"
 msgstr "File aperti per worker"
 
 msgid "general.settings.WORKER_SHUTDOWN_TIMEOUT.help"
-msgstr "Timeout per un arresto controllato dei processi worker. Dopo questo ritardo, i vecchi worker vengono terminati forzatamente durante un reload per evitare la crescita della memoria."
+msgstr "Dopo un reload, i vecchi processi worker hanno questo tempo per terminare. Poi le connessioni ancora aperte vengono chiuse, comprese WebSocket e altre sessioni di lunga durata. Un valore più alto mantiene più a lungo i vecchi worker e la loro memoria."
 
 msgid "general.settings.WORKER_SHUTDOWN_TIMEOUT.label"
 msgstr "Timeout di arresto worker"

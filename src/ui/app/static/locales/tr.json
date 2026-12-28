@@ -2907,7 +2907,7 @@
       },
       "WORKER_SHUTDOWN_TIMEOUT": {
         "label": "İşçi Kapatma Zaman Aşımı",
-        "help": "İşçi süreçlerinin düzgün kapatılması için zaman aşımı. Bu gecikmeden sonra, bellek artışını önlemek amacıyla eski işçiler yeniden yükleme sırasında zorla sonlandırılır."
+        "help": "Yeniden yüklemeden sonra eski işçi süreçlerinin bitirmek için bu kadar süresi vardır. Ardından WebSocket ve diğer uzun ömürlü oturumlar dahil hâlâ açık olan bağlantılar kapatılır. Daha yüksek değer, eski işçileri ve belleklerini daha uzun tutar."
       },
       "DNS_RESOLVERS": {
         "label": "DNS Çözümleyicileri",

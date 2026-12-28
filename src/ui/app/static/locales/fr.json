@@ -5899,7 +5899,7 @@
       },
       "WORKER_SHUTDOWN_TIMEOUT": {
         "label": "Délai d'arrêt des workers",
-        "help": "Délai d'expiration pour un arrêt progressif des processus workers. Après ce délai, les anciens workers sont arrêtés de force pendant un rechargement pour éviter une croissance de la mémoire."
+        "help": "Après un rechargement, les anciens processus workers disposent de ce délai pour terminer. Les connexions encore ouvertes sont ensuite fermées, WebSocket et autres sessions longues comprises. Une valeur plus élevée conserve les anciens workers, et leur mémoire, plus longtemps."
       },
       "DNS_RESOLVERS": {
         "label": "Résolveurs DNS",

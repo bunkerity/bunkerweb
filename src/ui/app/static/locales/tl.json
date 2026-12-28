@@ -2907,7 +2907,7 @@
       },
       "WORKER_SHUTDOWN_TIMEOUT": {
         "label": "Worker Shutdown Timeout",
-        "help": "Timeout para sa graceful shutdown ng mga worker process. Pagkatapos ng delay na ito, sapilitang tinatapos ang mga lumang worker habang nag-reload upang maiwasan ang paglaki ng memory."
+        "help": "Pagkatapos ng reload, ganito katagal ang palugit ng mga lumang worker process para matapos. Saka isinasara ang mga koneksyong bukas pa, kasama ang WebSocket at iba pang mahabang session. Mas mataas na halaga, mas matagal mananatili ang mga lumang worker at ang memory nila."
       },
       "DNS_RESOLVERS": {
         "label": "DNS Resolvers",

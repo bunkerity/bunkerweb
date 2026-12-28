@@ -4961,7 +4961,7 @@ msgid "general.settings.WORKER_RLIMIT_NOFILE.label"
 msgstr "Offene Dateien pro Worker"
 
 msgid "general.settings.WORKER_SHUTDOWN_TIMEOUT.help"
-msgstr "Timeout für ein sauberes Herunterfahren von Worker-Prozessen. Nach dieser Verzögerung werden alte Worker während eines Reloads zwangsweise beendet, um Speicherwachstum zu verhindern."
+msgstr "Nach einem Reload haben alte Worker-Prozesse so lange Zeit, fertig zu werden. Danach werden noch offene Verbindungen geschlossen, auch WebSocket und andere langlebige Sitzungen. Ein höherer Wert hält alte Worker und ihren Speicher länger."
 
 msgid "general.settings.WORKER_SHUTDOWN_TIMEOUT.label"
 msgstr "Worker-Shutdown-Timeout"

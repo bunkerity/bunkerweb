@@ -2907,7 +2907,7 @@
       },
       "WORKER_SHUTDOWN_TIMEOUT": {
         "label": "Batas Waktu Penonaktifan Worker",
-        "help": "Batas waktu untuk penonaktifan proses worker secara halus. Setelah penundaan ini, worker lama dihentikan secara paksa selama reload untuk mencegah pertumbuhan memori."
+        "help": "Setelah reload, proses worker lama diberi waktu selama ini untuk selesai. Sesudahnya koneksi yang masih terbuka ditutup, termasuk WebSocket dan sesi panjang lainnya. Nilai lebih tinggi mempertahankan worker lama, beserta memorinya, lebih lama."
       },
       "DNS_RESOLVERS": {
         "label": "Resolver DNS",

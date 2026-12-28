@@ -4961,7 +4961,7 @@ msgid "general.settings.WORKER_RLIMIT_NOFILE.label"
 msgstr "İşçi Başına Açık Dosya"
 
 msgid "general.settings.WORKER_SHUTDOWN_TIMEOUT.help"
-msgstr "İşçi süreçlerinin düzgün kapatılması için zaman aşımı. Bu gecikmeden sonra, bellek artışını önlemek amacıyla eski işçiler yeniden yükleme sırasında zorla sonlandırılır."
+msgstr "Yeniden yüklemeden sonra eski işçi süreçlerinin bitirmek için bu kadar süresi vardır. Ardından WebSocket ve diğer uzun ömürlü oturumlar dahil hâlâ açık olan bağlantılar kapatılır. Daha yüksek değer, eski işçileri ve belleklerini daha uzun tutar."
 
 msgid "general.settings.WORKER_SHUTDOWN_TIMEOUT.label"
 msgstr "İşçi Kapatma Zaman Aşımı"

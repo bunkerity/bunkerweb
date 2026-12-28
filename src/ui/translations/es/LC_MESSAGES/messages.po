@@ -4961,7 +4961,7 @@ msgid "general.settings.WORKER_RLIMIT_NOFILE.label"
 msgstr "Archivos abiertos por worker"
 
 msgid "general.settings.WORKER_SHUTDOWN_TIMEOUT.help"
-msgstr "Tiempo de espera para un apagado ordenado de los procesos worker. Tras este retraso, los workers antiguos se terminan a la fuerza durante una recarga para evitar el crecimiento de memoria."
+msgstr "Tras una recarga, los procesos worker antiguos disponen de este tiempo para terminar. Después se cierran las conexiones aún abiertas, incluidas WebSocket y otras sesiones largas. Un valor mayor mantiene los workers antiguos, y su memoria, más tiempo."
 
 msgid "general.settings.WORKER_SHUTDOWN_TIMEOUT.label"
 msgstr "Tiempo de espera de apagado del worker"
