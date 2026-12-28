@@ -6,7 +6,7 @@ from os.path import join
 from re import fullmatch, split
 from sys import path as sys_path
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from starlette.middleware.gzip import GZipMiddleware
 from traceback import format_exc
@@ -22,6 +22,7 @@ from common_utils import get_version  # type: ignore
 
 from .routers.core import router as core_router
 from .utils import LOGGER
+from .refuse_nul import refuse_nul
 from .rate_limit import setup_rate_limiter, limiter_dep_dynamic
 from .config import api_config
 from .host_allowlist import invalid_host_patterns
@@ -82,6 +83,8 @@ def create_app() -> FastAPI:
         redoc_url=api_config.redoc_url,
         openapi_url=api_config.openapi_url,
         lifespan=lifespan,
+        # Every route, plugin routers included.
+        dependencies=[Depends(refuse_nul)],
     )
     if api_config.API_ROOT_PATH:
         # The constructor argument is deprecated since FastAPI 0.146.

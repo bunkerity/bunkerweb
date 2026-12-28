@@ -19,6 +19,8 @@ class APIUsersMethodsMixin(DatabaseMixinBase):
     # API-convention methods
     def get_api_user(self, *, username: Optional[str] = None, as_dict: bool = False) -> Optional[Union[API_users, dict]]:
         """Get API user. If username is None, return the first admin user."""
+        if username and "\x00" in username:
+            return None  # no column holds it, and PostgreSQL fails the query: an unauthenticated caller chooses this name
         with self._db_session() as session:
             stmt = select(API_users)
             stmt = stmt.filter_by(username=username) if username else stmt.filter_by(admin=True)

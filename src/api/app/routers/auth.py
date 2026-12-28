@@ -62,6 +62,9 @@ async def login(request: Request, credentials: HTTPBasicCredentials | None = Dep
 
     if not creds and not is_admin_override:
         creds = await _from_form() or await _from_json()
+        # This body is read here, so the shared NUL check of the request does not see it.
+        if creds and any("\x00" in value for value in creds):
+            raise HTTPException(status_code=400, detail="NUL bytes are not accepted")
     if not creds and not is_admin_override:
         raise HTTPException(status_code=401, detail="Missing or invalid credentials")
 
