@@ -107,6 +107,17 @@ class TestBuildCmdEnv:
 
         assert "SCHEDULER_LOG_TO_FILE" not in scheduler_main.build_cmd_env()
 
+    def test_ignore_regex_check_reaches_the_config_saver(self, scheduler_main, monkeypatch):
+        """The saver is what validates the settings: the scheduler's own value changes nothing."""
+        monkeypatch.setenv("IGNORE_REGEX_CHECK", "yes")
+
+        assert scheduler_main.build_cmd_env()["IGNORE_REGEX_CHECK"] == "yes"
+
+    def test_an_unset_ignore_regex_check_stays_unset(self, scheduler_main, monkeypatch):
+        monkeypatch.delenv("IGNORE_REGEX_CHECK", raising=False)
+
+        assert "IGNORE_REGEX_CHECK" not in scheduler_main.build_cmd_env()
+
 
 class TestSaveCustomConfigsReportsOnlyRefusals:
     """``err`` is the scheduler's "did the write land" signal: it decides whether

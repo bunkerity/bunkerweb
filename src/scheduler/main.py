@@ -220,7 +220,18 @@ def build_cmd_env() -> Dict[str, str]:
     # SCHEDULER_LOG_TO_FILE has to travel too: `logger.py` derives LOG_FILE_PATH from it, so a
     # file-logging child with no explicit path fell back to stderr, which on Linux means journald
     # while the scheduler's own log file keeps only the one-line "failed" summary.
-    for key in ("TZ", "CUSTOM_LOG_LEVEL", "LOG_TYPES", "LOG_FILE_PATH", "LOG_SYSLOG_ADDRESS", "LOG_SYSLOG_TAG", "SCHEDULER_LOG_TO_FILE", "DATABASE_LOG_LEVEL"):
+    # IGNORE_REGEX_CHECK: the Configurator and Database.save_config read it, and both run in the child.
+    for key in (
+        "TZ",
+        "CUSTOM_LOG_LEVEL",
+        "LOG_TYPES",
+        "LOG_FILE_PATH",
+        "LOG_SYSLOG_ADDRESS",
+        "LOG_SYSLOG_TAG",
+        "SCHEDULER_LOG_TO_FILE",
+        "DATABASE_LOG_LEVEL",
+        "IGNORE_REGEX_CHECK",
+    ):
         value = getenv(key)
         if value:
             cmd_env[key] = value
