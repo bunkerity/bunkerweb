@@ -808,9 +808,29 @@ class LocaleThreadPoolExecutor(ThreadPoolExecutor):
     no request either, only the task's app context with the forced locale: that counts too.
     """
 
+    on_idle = None  # called when the last unfinished task ends
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._unfinished = set()
+
+    def busy(self) -> bool:
+        """Whether a submitted task has not ended: gunicorn must not recycle the process under it (gunicorn.conf.py)."""
+        return bool(self._unfinished)
+
+    def _track(self, future):
+        self._unfinished.add(future)
+        future.add_done_callback(self._ended)
+        return future
+
+    def _ended(self, future):
+        self._unfinished.discard(future)
+        if self.on_idle and not self._unfinished:
+            self.on_idle()
+
     def submit(self, fn, /, *args, **kwargs):
         if not (has_request_context() or has_app_context()):
-            return super().submit(fn, *args, **kwargs)
+            return self._track(super().submit(fn, *args, **kwargs))
 
         from flask import current_app
         from flask_babel import force_locale, get_locale
@@ -827,7 +847,7 @@ class LocaleThreadPoolExecutor(ThreadPoolExecutor):
                 with force_locale(locale):
                     return fn(*args, **kwargs)
 
-        return super().submit(run)
+        return self._track(super().submit(run))
 
 
 def resolve_page_title(path: str) -> Tuple[str, Optional[str]]:

@@ -7,7 +7,7 @@ from pathlib import Path
 from secrets import token_hex
 from stat import S_IRUSR, S_IWUSR
 from subprocess import call
-from sys import exit, path as sys_path
+from sys import exit, maxsize, path as sys_path
 from tempfile import mkstemp
 from time import sleep
 from traceback import format_exc
@@ -138,6 +138,7 @@ graceful_timeout = 30
 # arbiter kills the worker `timeout` seconds after the last heartbeat. The default 30 s killed saves that were
 # still waiting on the scheduler (the API write never happened, no error). It has to outlast the longest
 # save, which is `WAIT_APPLYING_TIMEOUT` plus the write. A wedged worker is now reaped after 120 s, not 30 s.
+# `post_worker_init` below keeps a `max_requests` recycle away from a running task; this budget still covers a HUP.
 timeout = 120
 http_protocols = "h1"  # TODO: add h2 when fixed and h3 when supported
 
@@ -822,6 +823,44 @@ def on_starting(server):
 
 def when_ready(server):
     HEALTH_FILE.write_text("ok", encoding="utf-8")
+
+
+# Requests served past `max_requests` while a write is still in its view, before the worker is recycled anyway.
+RECYCLE_HEADROOM = 100
+
+
+def post_worker_init(worker):
+    # gunicorn counts a request before its view runs, and a worker that reaches `max_requests` stops its heartbeat: the
+    # arbiter kills it `timeout` seconds later with its unfinished tasks (a reload can take longer), and with one worker
+    # nothing is served meanwhile. So its count is switched off, and the recycle is decided after a view or a task.
+    from app.dependencies import CONFIG_TASKS_EXECUTOR
+
+    worker.recycle_at, worker.max_requests = worker.max_requests, maxsize
+    worker.writes = set()
+    CONFIG_TASKS_EXECUTOR.on_idle = lambda: _recycle_if_due(worker)
+
+
+def _recycle_if_due(worker):
+    from app.dependencies import CONFIG_TASKS_EXECUTOR
+
+    if not worker.alive or worker.nr < worker.recycle_at or CONFIG_TASKS_EXECUTOR.busy():
+        return
+    # A write still in its view may not have queued its task yet. Writes that always overlap would hold the recycle off for
+    # ever, hence the limit: a task such a write queues then has `timeout` seconds, as after a HUP.
+    if worker.writes and worker.nr < worker.recycle_at + RECYCLE_HEADROOM:
+        return
+    worker.log.info("Autorestarting worker, max_requests reached.")
+    worker.alive = False
+
+
+def pre_request(worker, req):
+    if req.method not in ("GET", "HEAD", "OPTIONS"):
+        worker.writes.add(id(req))
+
+
+def post_request(worker, req, environ, resp):
+    worker.writes.discard(id(req))
+    _recycle_if_due(worker)
 
 
 def post_fork(server, worker):
