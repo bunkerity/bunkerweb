@@ -38,6 +38,11 @@ Help me configure BunkerWeb <version> with <integration> to protect my applicati
 
 ## Basic setup
 
+!!! warning "The setup page is open until an administrator exists"
+
+    As long as no administrator account exists, the first person to submit the `/setup` form becomes the administrator, without signing in. Restrict access to the server (firewall, private network) before you start BunkerWeb, and until you have finished the wizard. You can also set both `ADMIN_USERNAME` and `ADMIN_PASSWORD` before the web UI first starts: on the `bw-ui` container, on the All-In-One container, or in `/etc/bunkerweb/ui.env` on Linux (the package starts the web UI during installation, so create the file beforehand). The wizard then asks you to sign in with these credentials before it creates the service.
+    {: #protect-the-setup-wizard }
+
 === "All-in-one"
 
     To deploy the all-in-one container, run the following command:

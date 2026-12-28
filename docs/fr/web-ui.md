@@ -36,6 +36,8 @@ L’UI attend que le scheduler/l’API BunkerWeb/le redis/la base soient accessi
 
     Ouvrez le nom d’hôte du scheduler (par ex. `https://www.example.com/changeme`) et lancez l’assistant `/setup` pour configurer l’UI, le scheduler et l’instance.
 
+    Tant qu'aucun administrateur n'existe, toute personne qui atteint `/setup` peut créer ce compte : voir [comment protéger l'assistant de configuration](quickstart-guide.md#protect-the-setup-wizard).
+
 === "Avancé (variables pré-semées)"
 
     Contournez l’assistant en renseignant identifiants et réseau dès le départ ; exemple Compose avec sidecar syslog :

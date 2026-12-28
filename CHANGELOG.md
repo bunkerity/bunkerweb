@@ -106,6 +106,7 @@
 - [DOCS] `installer`: names the Docker client settings the shell still controls.
 - [DOCS] `advanced`: when reverse DNS lookups happen, what they cost and how to choose resolvers.
 - [DOCS] `advanced`: the `dnsmasq` examples keep container names resolving and no longer publish port 53.
+- [DOCS] `web-ui`: `/setup` stays open until an administrator exists; the quickstart guide explains how to protect it.
 - [LINUX] Fedora 44 and 45 packages require NGINX 1.30.9, which replaced 1.30.8 in Fedora's repositories.
 - [LINUX] The Fedora and RHEL packages depend on `util-linux`, whose `setpriv` the services use to run steps as `nginx`.
 - [DEPS] Updated lua-resty-session to v4.5.0

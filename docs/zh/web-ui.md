@@ -36,6 +36,8 @@ UI 需要可访问的 scheduler /（BunkerWeb）API / redis / 数据库。
 
     访问 scheduler 主机名（如 `https://www.example.com/changeme`），运行 `/setup` 向导以配置 UI、scheduler 与实例。
 
+    在创建管理员之前，任何能访问 `/setup` 的人都可以创建该账户：请参阅[如何保护设置向导](quickstart-guide.md#protect-the-setup-wizard)。
+
 === "高级（预设环境变量）"
 
     预置凭据和网络以跳过向导；下面是带 syslog sidecar 的 Compose 示例：

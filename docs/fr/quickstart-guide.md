@@ -38,6 +38,11 @@ Aide-moi à configurer BunkerWeb <version> avec <intégration> pour protéger mo
 
 ## Configuration de base
 
+!!! warning "La page de configuration reste ouverte tant qu'aucun administrateur n'existe"
+
+    Tant qu'aucun compte administrateur n'existe, la première personne qui valide le formulaire de `/setup` devient administrateur, sans se connecter. Restreignez l'accès au serveur (pare-feu, réseau privé) avant de démarrer BunkerWeb et jusqu'à la fin de l'assistant. Vous pouvez aussi définir à la fois `ADMIN_USERNAME` et `ADMIN_PASSWORD` avant le premier démarrage de l'interface web : sur le conteneur `bw-ui`, sur le conteneur All-In-One, ou dans `/etc/bunkerweb/ui.env` sous Linux (le paquet démarre l'interface web pendant l'installation, créez donc le fichier au préalable). L'assistant demande alors de vous connecter avec ces identifiants avant de créer le service.
+    {: #protect-the-setup-wizard }
+
 === "Tout-en-un"
 
     Pour déployer le conteneur tout-en-un, exécutez la commande suivante :

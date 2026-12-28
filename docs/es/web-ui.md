@@ -36,6 +36,8 @@ La UI requiere scheduler/API de BunkerWeb/redis/base de datos accesibles.
 
     Visita el hostname del scheduler (ej. `https://www.example.com/changeme`) y ejecuta el asistente `/setup` para configurar la UI, el scheduler y la instancia.
 
+    Mientras no exista un administrador, cualquiera que llegue a `/setup` puede crear esa cuenta: consulta [cómo proteger el asistente de configuración](quickstart-guide.md#protect-the-setup-wizard).
+
 === "Avanzado (entorno presembrado)"
 
     Omite el asistente precargando credenciales y red; ejemplo Compose con sidecar syslog:
