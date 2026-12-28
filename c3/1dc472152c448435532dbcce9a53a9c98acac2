@@ -1,0 +1,19 @@
+misc/install-bunkerweb.sh
+  s_c662d74eec92c8::t_3dd5d143d4c693 10038-10040
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c31dc472152c448435532dbcce9a53a9c98acac2",
+  "prompts": {},
+  "sessions": {
+    "s_c662d74eec92c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "798202f6-988d-4f51-9834-5f6d1ce612bb",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
