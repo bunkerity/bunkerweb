@@ -1498,9 +1498,19 @@ ngx_http_modsecurity_cleanup_instance(void *data)
      * This cleanup was added first, so it runs last: the rules of the replaced
      * cycle are all freed. glibc keeps them in its bins, where each new worker
      * would rewrite, and so copy, those pages; give them back before it forks.
+     * Trimmed chunks are still unsorted: the first large malloc() of each child
+     * would sort them and write every header, one private page per chunk, more
+     * at each reload. Sort them here; one call places at most 10000 of them.
      */
     if (ngx_process != NGX_PROCESS_WORKER && ngx_process != NGX_PROCESS_HELPER) {
+        ngx_uint_t  i;
+
         malloc_trim(0);
+
+        for (i = 0; i < 64; i++) {
+            void *volatile chunk = malloc(4096);
+            free(chunk);
+        }
     }
 #endif
 }

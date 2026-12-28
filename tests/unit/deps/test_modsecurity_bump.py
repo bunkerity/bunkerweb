@@ -71,6 +71,8 @@ def test_a_reload_does_not_copy_the_rules_into_the_workers():
     bodies = {name: module.split(f"ngx_http_modsecurity_cleanup_{name}(void *data)\n{{")[1].split("\n}")[0] for name in ("rules", "instance")}
     assert bodies["rules"].index("ngx_process == NGX_PROCESS_WORKER") < bodies["rules"].index("return;") < bodies["rules"].index("msc_rules_cleanup")
     assert bodies["instance"].index("msc_cleanup") < bodies["instance"].index("ngx_process != NGX_PROCESS_WORKER") < bodies["instance"].index("malloc_trim(0)")
+    # glibc has not sorted the freed chunks yet: left to the workers, each of them copies one page per chunk.
+    assert bodies["instance"].index("malloc_trim(0)") < bodies["instance"].index("malloc(4096)") < bodies["instance"].index("free(chunk)")
 
 
 @pytest.mark.parametrize("conf", ["errors/confs/server-http/errors.conf", "errors/confs/default-server-http/errors.conf"])
