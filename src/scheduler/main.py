@@ -9,7 +9,7 @@ from datetime import datetime
 from gc import collect
 from io import BytesIO
 from os import _exit, environ, getenv, getpid, sep, walk
-from os.path import join
+from os.path import isfile, join
 from pathlib import Path
 from shutil import rmtree
 from signal import SIGINT, SIGTERM, signal, SIGHUP
@@ -422,6 +422,11 @@ def handle_reload(signum, frame):
                 return
 
             RELOAD_SCAN_CONFIGS = True
+            variables_file = join(sep, "etc", "bunkerweb", "variables.env")
+            if not isfile(variables_file):
+                # Container images ship none: there is nothing to save again, the saver would only fail on it.
+                LOGGER.info(f"No {variables_file} to read again, only the custom configurations are rescanned")
+                return
             cmd_env = build_cmd_env()
 
             proc = subprocess_run(
@@ -431,7 +436,7 @@ def handle_reload(signum, frame):
                     "--settings",
                     BUNKERWEB_PATH.joinpath("settings.json").as_posix(),
                     "--variables",
-                    join(sep, "etc", "bunkerweb", "variables.env"),
+                    variables_file,
                 ],
                 stdin=DEVNULL,
                 stderr=STDOUT,

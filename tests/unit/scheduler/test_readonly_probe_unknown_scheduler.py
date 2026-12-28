@@ -252,6 +252,7 @@ def _namespace(client, calls, logger):
         "sep": "/",
         "join": lambda *parts: "/".join(parts).replace("//", "/"),
         "build_cmd_env": lambda: {},
+        "isfile": lambda path: True,
         "NGINX_TMP_VARIABLES_PATH": Path("/nonexistent/variables.env"),
         "deepcopy": lambda value: value,
         "args": SimpleNamespace(variables=True),

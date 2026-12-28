@@ -68,7 +68,7 @@ Startup -> wait for API -> save_config -> wait for DB init -> scan custom config
 ### Signals
 
 - `SIGTERM`/`SIGINT`: waits up to 30s for `APPLYING_CHANGES` to clear, then shuts down cleanly.
-- `SIGHUP`: runs `save_config.py` to persist the current env vars to the database (used by the Linux integration), then the next tick rescans the custom configs folder.
+- `SIGHUP`: runs `save_config.py` to persist `/etc/bunkerweb/variables.env` to the database (used by the Linux integration; skipped when the file does not exist, as in the images), then the next tick rescans the custom configs folder.
 
 ### Healthchecks
 

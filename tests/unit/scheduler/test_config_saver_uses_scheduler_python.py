@@ -56,6 +56,7 @@ def _namespace(calls):
         "sep": "/",
         "join": lambda *parts: "/".join(parts).replace("//", "/"),
         "build_cmd_env": lambda: {},
+        "isfile": lambda path: True,
         "NGINX_TMP_VARIABLES_PATH": Path("/nonexistent/variables.env"),
         "deepcopy": lambda value: value,
         "args": SimpleNamespace(variables=True),
@@ -77,6 +78,19 @@ def test_sighup_reload_runs_the_saver_with_the_scheduler_python():
     (argv,) = _run("handle_reload", None, None)
 
     assert argv[:2] == [sys.executable, SAVER.as_posix()]
+
+
+def test_sighup_without_a_variables_file_runs_no_saver_and_still_rescans():
+    """Container images ship no ``/etc/bunkerweb/variables.env``: the saver raised FileNotFoundError on it at every SIGHUP."""
+    calls, asked = [], []
+    namespace = _namespace(calls) | {"isfile": lambda path: bool(asked.append(path))}
+    exec(compile(_function("handle_reload"), str(MAIN), "exec"), namespace)  # noqa: S102
+
+    namespace["handle_reload"](None, None)
+
+    assert calls == []
+    assert asked == ["/etc/bunkerweb/variables.env"]
+    assert namespace["RELOAD_SCAN_CONFIGS"] is True, "the custom configurations folder is still read again"
 
 
 def test_plugin_rescan_runs_the_saver_with_the_scheduler_python():
