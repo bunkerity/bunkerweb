@@ -9,6 +9,7 @@ from model import Global_values, Services, Services_settings, Settings, Template
 from common_utils import has_embedded_newline, split_templates  # type: ignore
 
 from default_server import DEFAULT_SERVER_ID, DEFAULT_SERVER_METHOD, strip_default_server_unless_alone  # type: ignore
+from location_claims import LOCATION_FAMILIES, colliding_template_slots  # type: ignore
 
 from resource_group_resolver import value_for_validation  # type: ignore
 
@@ -447,10 +448,13 @@ class DatabaseConfigReadMixin(DatabaseMixinBase):
 
         if filtered_settings and not global_only:
             filtered_settings.update(("SERVER_NAME", "MULTISITE", "USE_TEMPLATE"))
+        # Whether a template's slot is served depends on its path.
+        filtered_settings.update([path for host, path in LOCATION_FAMILIES.values() if path and host in filtered_settings])
 
         config = {}
         multisite = set()
         multiple_groups = {}
+        plugin_defaults = {}
         with self._db_session() as session:
             query = select(
                 Settings.id,
@@ -463,6 +467,7 @@ class DatabaseConfigReadMixin(DatabaseMixinBase):
                 query = query.filter(Settings.id.in_(filtered_settings))
 
             for setting in session.execute(query):
+                plugin_defaults[setting.id] = self._empty_if_none(setting.default)
                 config[setting.id] = {
                     "value": self._empty_if_none(setting.default),
                     "global": True,
@@ -589,6 +594,22 @@ class DatabaseConfigReadMixin(DatabaseMixinBase):
                                     # The owning LAYER, not the list -- see the global branch.
                                     "template": tmpl_id,
                                 }
+
+        # shortcut: a filtered read that leaves a trigger out cannot see a collision; its callers read one path.
+        is_multisite = config.get("MULTISITE", {"value": "no"})["value"] == "yes"
+        if not (global_only and is_multisite):
+            from_template = {key for key, data in config.items() if data.get("template")}
+            reset = colliding_template_slots(
+                {key: data["value"] for key, data in config.items()} if from_template else {},
+                config["SERVER_NAME"]["value"].split() if is_multisite else [],
+                from_template,
+                {key for key, data in config.items() if data.get("method", "default") != "default"},
+                multiple_groups,
+            )
+            for key, (setting_id, source) in reset.items():
+                # Still marked as the template's, so the editors show the blank instead of the global value beneath it.
+                default = plugin_defaults.get(setting_id, "")
+                config[key] = {"value": default, "global": not is_multisite, "method": "default", "default": default, "template": config[source]["template"]}
 
         multiple = {}
         services = config["SERVER_NAME"]["value"].split()

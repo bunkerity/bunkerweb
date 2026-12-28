@@ -311,6 +311,93 @@ class TestTemplateNamedOnTheService:
         assert stack.value("MAX_SIZE", "app2.test") == "5m"
 
 
+class TestTemplateSlotOfAMultipleGroup:
+    """BW-3324: the template's location must not duplicate one the user declared."""
+
+    OWN = {"app1__test_USE_REVERSE_PROXY": "yes", "app1__test_REVERSE_PROXY_HOST_1": "http://own:8080", "app1__test_REVERSE_PROXY_URL_1": "/"}
+
+    def _hosts(self, stack, service="app1.test"):
+        config = stack.db.get_config()
+        prefix = f"{service}_REVERSE_PROXY_HOST"
+        return {key[len(service) + 1 :]: value for key, value in config.items() if key.startswith(prefix) and value}
+
+    def test_the_colliding_template_slot_is_dropped(self, stack):
+        for _ in range(2):
+            stack.env(USE_TEMPLATE="low", **self.OWN)
+
+            assert self._hosts(stack) == {"REVERSE_PROXY_HOST_1": "http://own:8080"}
+            assert self._hosts(stack, "app2.test") == {"REVERSE_PROXY_HOST": "http://template:8080"}
+            assert stack.rows("REVERSE_PROXY_HOST") == {1: ("http://own:8080", "scheduler")}
+
+    def test_it_is_dropped_for_a_template_named_on_the_service(self, stack):
+        stack.env(app1__test_USE_TEMPLATE="low", **self.OWN)
+
+        assert self._hosts(stack) == {"REVERSE_PROXY_HOST_1": "http://own:8080"}
+
+    def test_it_is_dropped_for_rules_set_from_the_api(self, stack):
+        stack.env(USE_TEMPLATE="low")
+        stack.patch_service("app1.test", REVERSE_PROXY_HOST_1="http://own:8080", REVERSE_PROXY_URL_1="/")
+
+        assert self._hosts(stack) == {"REVERSE_PROXY_HOST_1": "http://own:8080"}
+
+    def test_it_is_kept_beside_a_rule_on_another_path(self, stack):
+        stack.env(USE_TEMPLATE="low", **(self.OWN | {"app1__test_REVERSE_PROXY_URL_1": "/api"}))
+
+        assert self._hosts(stack) == {"REVERSE_PROXY_HOST": "http://template:8080", "REVERSE_PROXY_HOST_1": "http://own:8080"}
+
+    def test_the_user_can_still_override_the_template_slot_itself(self, stack):
+        stack.env(USE_TEMPLATE="low", app1__test_REVERSE_PROXY_HOST="http://own:8080")
+
+        assert self._hosts(stack) == {"REVERSE_PROXY_HOST": "http://own:8080"}
+
+    def test_a_single_site_global_rule_drops_it_too(self, stack):
+        stack.env(
+            MULTISITE="no",
+            SERVER_NAME="app1.test",
+            USE_TEMPLATE="low",
+            REVERSE_PROXY_HOST_1="http://own:8080",
+            REVERSE_PROXY_URL_1="/",
+        )
+        config = stack.db.get_config()
+
+        assert config["REVERSE_PROXY_HOST"] == ""
+        assert config["REVERSE_PROXY_HOST_1"] == "http://own:8080"
+        assert stack.global_rows("REVERSE_PROXY_HOST") == {1: ("http://own:8080", "scheduler")}
+
+
+class TestWebUiRoundTrip:
+    """The web UI posts back what it read: template values and the blank of a dropped slot included."""
+
+    def _save_what_was_read(self, stack, without=()):
+        """The snapshot ``models/config.py`` builds from ``reportable_config``, saved as ``ui``."""
+        read = stack.db.get_config(methods=True)
+        config = {key: data["value"] for key, data in read.items() if data.get("method", "default") != "default" or data.get("template")}
+        for key in [key for key in config if key.endswith(without)] if without else []:
+            del config[key]
+        ret = stack.db.save_config(config, "ui")
+        assert not isinstance(ret, str), ret
+
+    def test_it_stores_no_global_or_template_value_on_a_service(self, stack):
+        stack.env(USE_TEMPLATE="low")
+        stack.set_global(MAX_SIZE="5m")
+        self._save_what_was_read(stack)
+
+        assert stack.rows("MAX_SIZE") == {}
+        assert stack.rows("REVERSE_PROXY_HOST") == {}
+        assert stack.value("MAX_SIZE") == "5m"
+
+    def test_the_template_slot_comes_back_once_the_colliding_rule_is_gone(self, stack):
+        stack.env(USE_TEMPLATE="low")
+        stack.patch_service("app1.test", method="ui", REVERSE_PROXY_HOST_1="http://own:8080", REVERSE_PROXY_URL_1="/", MAX_SIZE="7m")
+        self._save_what_was_read(stack)
+
+        assert stack.rows("REVERSE_PROXY_HOST") == {1: ("http://own:8080", "ui")}
+
+        self._save_what_was_read(stack, without=("app1.test_REVERSE_PROXY_HOST_1", "app1.test_REVERSE_PROXY_URL_1"))
+
+        assert stack.value("REVERSE_PROXY_HOST") == "http://template:8080"
+
+
 class TestEchoesAreNotChoices:
     """The global settings page posts each service's current value beside the new global one."""
 
@@ -326,3 +413,10 @@ class TestEchoesAreNotChoices:
 
         assert stack.rows("MAX_SIZE") == {}
         assert stack.value("MAX_SIZE") == "7m"
+
+    def test_a_blank_the_user_stored_on_a_template_slot_is_kept(self, stack):
+        stack.env(USE_TEMPLATE="low")
+        stack.patch_service("app1.test", method="ui", REVERSE_PROXY_HOST="")
+        stack.patch_service("app1.test", method="ui", REVERSE_PROXY_HOST_1="http://own:8080", REVERSE_PROXY_URL_1="/")
+
+        assert stack.rows("REVERSE_PROXY_HOST") == {0: ("", "ui"), 1: ("http://own:8080", "ui")}

@@ -27,7 +27,7 @@ from model import (  # type: ignore
 
 from common_utils import merge_template_settings, split_templates  # type: ignore
 
-from location_claims import LOCATION_TRIGGERS, inline_family_conflict  # type: ignore
+from location_claims import FAMILY_SWITCHES, LOCATION_FAMILIES, LOCATION_TRIGGERS, colliding_template_slots, inline_family_conflict  # type: ignore
 from default_server import DEFAULT_SERVER_ID, is_reserved_default_server  # type: ignore
 from redirect_resolver import config_servers, scan_prefixes  # type: ignore
 from resource_group_resolver import is_rule_key, kind_for_key, validate_resource_group_refs  # type: ignore
@@ -176,6 +176,10 @@ def _draft_intent(ctx: "_SaveConfigContext", full_key: str, setting_id: str, row
     if row_is_draft and explicit is None:
         return "skip", True, None
     return None, bool(explicit), explicit
+
+
+# The settings a location is rendered from: the triggers, the paths and their switches.
+_LOCATION_SETTINGS = frozenset((*LOCATION_TRIGGERS, *(path for _, path in LOCATION_FAMILIES.values() if path), *FAMILY_SWITCHES.values()))
 
 
 def _split_suffix(suffix_rx, key: str) -> Tuple[str, int]:
@@ -492,6 +496,26 @@ def _slot_flags(setting: dict, suffix: int, value: str, template_setting_default
     return (value == slot_default and alive), (not alive)
 
 
+def _colliding_template_keys(cfg: Dict[str, str], stored: Dict[str, str], template_settings: Dict[Tuple[str, int], Any], groups: Dict[str, Any]) -> set:
+    """The keys whose template slot the read path drops (``colliding_template_slots``): blank is what they inherit.
+
+    Judged on the posted keys and again with the ``stored`` rows over them, which is what the caller read: the save that
+    removes the colliding rule still carries the blank of that read, and storing it would keep the slot empty for good.
+    A value that is blank or the template's own is such an echo, not the user's.
+    """
+    collided = set()
+    for config in (cfg, cfg | stored):
+        values = config.copy()
+        template_keys = set()
+        for (setting_id, suffix), default in template_settings.items():
+            key = f"{setting_id}_{suffix}" if suffix else setting_id
+            if values.get(key) in (None, "", default):
+                values[key] = default or ""
+                template_keys.add(key)
+        collided.update(colliding_template_slots(values, [], template_keys, values.keys() - template_keys, groups))
+    return collided
+
+
 class _TemplateContract:
     """What one service inherits under a template, before and after this save, and which posted values are only that.
 
@@ -499,15 +523,46 @@ class _TemplateContract:
     globally, the template selected globally, the plugin default. ``None`` as a service template means it inherits the global one.
     """
 
-    def __init__(self, ctx: _SaveConfigContext, server_name: str, own_after: Optional[str]):
+    def __init__(self, ctx: _SaveConfigContext, server_name: str, service_config: Dict[str, str], suffix_rx, own_after: Optional[str]):
         self.ctx = ctx
         self.server_name = server_name
         stored = ctx.stored_by_service.get(server_name, {})
         self.own_before = stored.get(("USE_TEMPLATE", 0))
         self.own_after = own_after
 
-        self.before = self._inherited(self.own_before, ctx.globals_before)
-        self.after = self._inherited(self.own_after, ctx.globals_after)
+        rows_after = {
+            (key, suffix): value
+            for (key, suffix), value in stored.items()
+            if (server_name, key, suffix) not in ctx.removed_rows and not self._undeclared_scheduler_row(key, suffix)
+        }
+        for original_key, value in service_config.items():
+            key, suffix = _split_suffix(suffix_rx, original_key)
+            if key not in _LOCATION_SETTINGS:
+                continue
+            row = ctx.existing_service_settings_dict.get((server_name, key, suffix))
+            if ctx.explicit_only:
+                declared = f"{server_name}_{original_key}" in ctx.explicit_keys
+            else:
+                declared = value != self.resolve(own_after, ctx.globals_after, key, suffix)[0]
+                declared = declared and not self._read_back(row, key, suffix, value)
+            if declared:
+                rows_after[(key, suffix)] = value
+            elif row and value != row["value"]:
+                rows_after.pop((key, suffix), None)
+
+        self.before = self._inherited(self.own_before, ctx.globals_before, stored)
+        self.after = self._inherited(self.own_after, ctx.globals_after, rows_after)
+
+    def _undeclared_scheduler_row(self, key: str, suffix: int) -> bool:
+        full_key = f"{self.server_name}_{key}" + (f"_{suffix}" if suffix else "")
+        row = self.ctx.existing_service_settings_dict.get((self.server_name, key, suffix))
+        return bool(self.ctx.explicit_only and row and row["method"] == "scheduler" and full_key not in self.ctx.explicit_keys)
+
+    def _read_back(self, row: Optional[dict], key: str, suffix: int, value: str) -> bool:
+        """The Web UI posts what it read: a value the service had without a row is not a new one."""
+        if self.ctx.method not in ("ui", "wizard") or row or self.own_before != self.own_after:
+            return False
+        return value == self.resolve(self.own_before, self.ctx.globals_before, key, suffix)[0]
 
     def layers(self, own: Optional[str], stored: Dict[Tuple[str, int], str]) -> Dict[Tuple[str, int], Any]:
         """The merged settings of the template in force."""
@@ -525,9 +580,30 @@ class _TemplateContract:
             return layers[(key, suffix)] or "", True
         return self.ctx.settings_dict.get(key, {}).get("default", ""), False
 
-    def _inherited(self, own: Optional[str], stored: Dict[Tuple[str, int], str]):
-        # ``inherited(key, suffix)``
-        return lambda key, suffix: self.resolve(own, stored, key, suffix)[0]
+    def _inherited(self, own: Optional[str], stored: Dict[Tuple[str, int], str], rows: Dict[Tuple[str, int], str]):
+        """``inherited(key, suffix)``, a template slot the read path drops being blank."""
+        groups = {key: setting["multiple"] for key, setting in self.ctx.settings_dict.items()}
+        location_groups = {groups.get(path) for _, path in LOCATION_FAMILIES.values() if path} - {None}
+        keys = set(chain(rows, stored, self.layers(own, stored)))
+        values, template_keys, user_keys = {}, set(), set()
+        for key, suffix in (key for key in keys if key[0] in _LOCATION_SETTINGS or groups.get(key[0]) in location_groups):
+            name = f"{key}_{suffix}" if suffix else key
+            if (key, suffix) in rows:
+                values[name], from_template = rows[(key, suffix)], False
+            else:
+                values[name], from_template = self.resolve(own, stored, key, suffix)
+            if from_template:
+                template_keys.add(name)
+            elif (key, suffix) in rows or (key, suffix) in stored:
+                user_keys.add(name)
+        dropped = colliding_template_slots(values, [], template_keys, user_keys, groups)
+
+        def inherited(key: str, suffix: int) -> str:
+            if (f"{key}_{suffix}" if suffix else key) in dropped:
+                return self.ctx.settings_dict.get(key, {}).get("default", "")
+            return self.resolve(own, stored, key, suffix)[0]
+
+        return inherited
 
     def is_default(self, original_key: str, key: str, suffix: int, value: str, posted: Any) -> bool:
         """Whether this posted value is no value of the service: nothing to store, and a row of it can go."""
@@ -1988,7 +2064,7 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
 
         if not (before or own_after or ctx.globals_before.get(("USE_TEMPLATE", 0)) or ctx.globals_after.get(("USE_TEMPLATE", 0))):
             return None
-        return _TemplateContract(ctx, server_name, own_after)
+        return _TemplateContract(ctx, server_name, service_config, self.SUFFIX_RX, own_after)
 
     def _sc_process_service(
         self,
@@ -2527,6 +2603,12 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
             if anchor_value != anchor_default:
                 nm_anchored_slots.add((nm_multiple[anchor_base][1], anchor_suffix))
 
+        stored_globals = {
+            (f"{row.setting_id}_{row.suffix}" if row.suffix else row.setting_id): row.value or ""
+            for row in session.execute(select(Global_values.setting_id, Global_values.suffix, Global_values.value).filter_by(is_draft=False))
+        }
+        collided = _colliding_template_keys(ctx.config, stored_globals, nm_template_defaults, {key: group for key, (_, group) in nm_multiple.items()})
+
         for original_key, value in ctx.config.items():
             if ctx.posted_keys is not None and original_key not in ctx.posted_keys:
                 continue  # stored context only, never written
@@ -2582,6 +2664,13 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                 changed_plugins.add(setting.plugin_id)
             if draft_action:
                 continue
+            # The blank of a template slot the read path drops is not a value the user set.
+            if original_key in collided and original_key not in ctx.explicit_keys and value == setting.default and not desired_is_draft:
+                # Only a scheduler row is removed: a blank the user stored is a choice, their rows stay.
+                if global_value and ctx.method == "scheduler" and method_can_update:
+                    to_delete.append({"model": Global_values, "filter": {"setting_id": key, "suffix": suffix}})
+                if not global_value or ctx.method == "scheduler":
+                    continue
             current_file_name = self._empty_if_none(global_value.file_name) if global_value else ""
             value_changed = bool(global_value and global_value.value != value)
             should_update_value = method_can_update and value_changed

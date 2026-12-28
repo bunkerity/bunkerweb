@@ -452,6 +452,13 @@ def test_a_template_edit_cannot_collide_with_the_inline_settings_of_a_service_us
 
     error = _family_edit(db, "t", template, "/")
 
+    if {inline, template} == {"proxy", "grpc"}:
+        # Both proxy a path: the template's slot gives way to the location the service declares, so nothing collides.
+        assert error == ""
+        host = "REVERSE_PROXY_HOST" if template == "proxy" else "GRPC_HOST"
+        assert db.get_config()[f"{SERVICE}_{host}"] == ""
+        _assert_lock_released(db)
+        return
     assert error.startswith("Cannot save these settings: ")
     assert f"{SERVICE} would serve / " in error
     assert (

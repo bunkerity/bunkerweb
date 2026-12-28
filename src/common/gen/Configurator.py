@@ -18,6 +18,7 @@ if join(sep, "usr", "share", "bunkerweb", "utils") not in sys_path:
     sys_path.append(join(sep, "usr", "share", "bunkerweb", "utils"))
 
 from env_file import make_key_predicate, parse_env_file  # type: ignore
+from location_claims import colliding_template_slots  # type: ignore
 from modsecurity_audit import validate_audit_log_settings  # type: ignore
 
 from common_utils import (  # type: ignore
@@ -483,6 +484,9 @@ class Configurator:
             for setting, data in settings.items():
                 config[setting] = template_settings.get(setting, data["default"])
 
+        # What a template supplies, in the global view and in each service's.
+        template_keys = {setting for setting in config if setting in template_settings}
+
         # Override with variables
         self.explicit_keys = set()
         for variable, value in self.__variables.items():
@@ -509,6 +513,7 @@ class Configurator:
                 self.__logger.warning(f"Ignoring variable {variable} : {err} - value={self._redact_value(value)}")
 
         self.__warn_non_canonical_ipv6_names(config)
+        template_keys -= self.explicit_keys
 
         # Expand variables to each sites if MULTISITE=yes and if not present
         if config.get("MULTISITE", "no") == "yes":
@@ -550,6 +555,11 @@ class Configurator:
                                     config[key] = service_template_settings[setting]
                             elif setting in config:
                                 config[key] = service_template_settings.get(setting, config[setting])
+                                if setting in service_template_settings or (not service_template_settings and setting in template_keys):
+                                    template_keys.add(key)
+
+        if db and template_keys:
+            self.__drop_colliding_template_slots(config, default_settings, template_keys)
 
         # The listen-port report used to run here. It moved to `Templator.__init__`
         # (`_report_port_issues`): this method is only reached on the environment path, and the
@@ -560,6 +570,20 @@ class Configurator:
 
         validate_audit_log_settings(config)
         return config
+
+    def __drop_colliding_template_slots(self, config: Dict[str, str], default_settings: List[Dict[str, Any]], template_keys: Set[str]) -> None:
+        """Reset the template slots that claim a location the variables already serve (``colliding_template_slots``)."""
+        schema = {setting: data for settings in default_settings for setting, data in settings.items()}
+        multisite = config.get("MULTISITE", "no") == "yes"
+        reset = colliding_template_slots(
+            config,
+            config["SERVER_NAME"].split() if multisite else [],
+            template_keys,
+            self.explicit_keys,
+            {setting: data.get("multiple") for setting, data in schema.items()},
+        )
+        for key, (setting, _) in reset.items():
+            config[key] = schema[setting]["default"]
 
     def __warn_non_canonical_ipv6_names(self, config: Dict[str, str]) -> None:
         """Warn about an IPv6 server name that is not written the way a client sends it.

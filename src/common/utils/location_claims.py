@@ -19,7 +19,7 @@ whenever the service also carried a reverse proxy, a gRPC backend or a redirect 
 path.
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 # label -> (trigger, setting holding its path). The trigger is the exact condition each template
 # loops on, so a blanked-out rule frees its path instead of blocking it. Two shapes are allowed
@@ -241,6 +241,80 @@ def family_enabled(config: Dict[str, Any], prefixes: List[str], label: str) -> b
         if value is not None:
             enabled = str(value).strip() == "yes"
     return enabled
+
+
+# The families whose template slot gives way to a user's slot of either on the same location: they proxy a path.
+TEMPLATE_SLOT_FAMILIES = ("reverse proxy", "gRPC")
+
+
+def colliding_template_slots(
+    values: Dict[str, Any], servers: List[str], template_keys: Set[str], user_keys: Set[str], groups: Dict[str, Optional[str]]
+) -> Dict[str, Tuple[str, str]]:
+    """``{key: (setting id, template key it replaces)}`` a caller resets to the plugin default, so a template adds no location the user serves.
+
+    A template fills the slots it declares without knowing the slots of the user, so its ``/`` on slot 0 beside the user's
+    ``/`` on slot 1 renders ``duplicate location`` and NGINX refuses the whole configuration. A slot is the template's when
+    neither its trigger nor its path is the user's; it is dropped when a reverse proxy or gRPC slot of the user claims the
+    same location. Its other slots, a template slot on a path the user does not serve, and a clash with a redirect or PHP
+    stay: the guards refuse the latter.
+
+    ``values`` holds the effective configuration, ``servers`` the services whose ``<server>_`` keys override it (none for one
+    server block), ``groups`` maps a setting id to its ``multiple`` group. The keys returned carry the server's prefix:
+    resetting them there also hides a value inherited from the global scope.
+    """
+    if not template_keys:
+        return {}
+
+    paths = {path for _, path in LOCATION_FAMILIES.values() if path}
+    location_groups = {groups.get(LOCATION_FAMILIES[label][1]) for label in TEMPLATE_SLOT_FAMILIES} - {None}
+    settings = {*LOCATION_TRIGGERS, *paths, *FAMILY_SWITCHES.values(), *(setting for setting, group in groups.items() if group in location_groups)}
+
+    # Bucketed once: the claim scan walks the whole mapping it is given, so one call per service on the fleet would be quadratic.
+    scopes: Dict[str, Dict[str, Any]] = {server: {} for server in ("", *servers)}
+    for key, value in values.items():
+        head, _, tail = key.rpartition("_")
+        base = head if head and tail.isdigit() else key
+        if base in settings:
+            scopes[""][key] = value
+            continue
+        position = base.find("_")
+        while position != -1:
+            if base[:position] in scopes and base[position + 1 :] in settings:  # noqa: E203
+                scopes[base[:position]][key] = value
+                break
+            position = base.find("_", position + 1)
+
+    reset: Dict[str, Tuple[str, str]] = {}
+    for server in servers or [""]:
+        config = scopes[""] | scopes[server]
+        if not config.keys() & template_keys:
+            continue
+        prefixes = ["", f"{server}_"] if server else [""]
+
+        def effective_key(setting: str, index: int) -> str:
+            return next((key for prefix in reversed(prefixes) if (key := suffix_key(f"{prefix}{setting}", index)) in config), "")
+
+        served: Set[str] = set()  # locations the user's own slots render
+        from_template: Dict[Tuple[str, int], str] = {}  # (family, suffix) -> location
+        for label in TEMPLATE_SLOT_FAMILIES:
+            trigger, path_setting = LOCATION_FAMILIES[label]
+            if not family_enabled(config, prefixes, label):
+                continue
+            for index, path in family_occupancy(config, prefixes, trigger, path_setting).items():
+                keys = {effective_key(trigger, index), effective_key(path_setting, index)}
+                if keys & template_keys and not keys & user_keys:
+                    from_template[(label, index)] = rendered_location(path_setting, path)
+                else:
+                    served.add(rendered_location(path_setting, path))
+
+        for (label, index), location in from_template.items():
+            if location in served:
+                trigger, path_setting = LOCATION_FAMILIES[label]
+                group = groups.get(path_setting)
+                for setting in {trigger} | ({setting for setting, name in groups.items() if name == group} if group else set()):
+                    if (source := effective_key(setting, index)) in template_keys:
+                        reset[suffix_key(f"{prefixes[-1]}{setting}", index)] = (setting, source)
+    return reset
 
 
 def inline_family_conflict(config: Dict[str, Any], server: str, prefixes: List[str]) -> str:
