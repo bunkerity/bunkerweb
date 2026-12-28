@@ -72,9 +72,11 @@ def lua_assignments():
     """``{(context, name): {files}}`` for every ``ngx.var.<name> =`` in core Lua and conf Lua blocks."""
     files = list((ROOT / "src" / "common" / "core").glob("*/*.lua")) + list((ROOT / "src" / "bw" / "lua").rglob("*.lua"))
     files += list(CONFS.rglob("*.conf"))
+    # The server blocks' Lua lives in files init_by_lua loads for the confs.
+    files += list(CONFS.glob("bw-lua/*.lua")) + list((ROOT / "src" / "common" / "core").glob("*/confs/bw-lua/*.lua"))
     found = {}
     for path in files:
-        texts = context_texts(path, path.read_text()) if path.suffix == ".conf" else [("http", path.read_text())]
+        texts = context_texts(path, path.read_text()) if path.suffix == ".conf" or "bw-lua" in path.parts else [("http", path.read_text())]
         for context, text in texts:
             for line in code_lines(text):
                 for name in ASSIGN.findall(line):

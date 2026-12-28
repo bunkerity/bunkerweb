@@ -20,6 +20,7 @@ from pathlib import Path
 
 import pytest
 from jinja2 import Environment, FileSystemLoader, Undefined
+from phase_lua import inline_lua  # type: ignore  (tests/unit is on the path)
 
 ROOT = Path(__file__).resolve().parents[3]
 CONFS = ROOT / "src" / "common" / "confs"
@@ -237,7 +238,7 @@ def test_the_service_block_siblings_have_no_allowlist(tmp_path, directive):
         "access_by_lua_block": "server-http/access-lua.conf",
         "header_filter_by_lua_block": "server-http/header-lua.conf",
     }[directive]
-    assert "allowed_plugins" not in render(sibling)
+    assert "allowed_plugins" not in inline_lua(render(sibling))
 
 
 def test_no_curated_plugin_leaves_a_phase_through_ngx_exit():

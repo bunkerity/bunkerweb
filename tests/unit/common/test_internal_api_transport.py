@@ -182,6 +182,8 @@ io.open = function(path)
     return { read = function() return "invalid" end, close = function() end }
 end
 os.execute = function() return true, "exit", 0 end
+-- the phase files init checks live in the rendered tree
+loadfile = function() return function() end end
 
 local ok, err = pcall(function()
 """

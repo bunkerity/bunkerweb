@@ -28,6 +28,8 @@ assert ROUTE, "GET /reload/generation is gone"
 
 HARNESS = r"""
 local INIT_BODY, WORKER_BODY = assert(loadfile([[%(init)s]])), assert(loadfile([[%(worker)s]]))
+-- the phase files init checks live in the rendered tree
+loadfile = function() return function() end end
 local data, marker, fail = {}, nil, nil
 local first_timer
 local retries, logged = {}, {}

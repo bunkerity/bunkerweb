@@ -12,6 +12,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from phase_lua import read_conf  # type: ignore  (tests/unit is on the path)
 
 ROOT = Path(__file__).resolve().parents[3]
 CONFS = ROOT / "src" / "common" / "confs"
@@ -99,7 +100,7 @@ print(table.concat(logs, "\n"))
 
 
 def chunk_of(phase: str) -> str:
-    text = (CONFS / "server-http" / f"{phase}-lua.conf").read_text(encoding="utf-8")
+    text = read_conf(CONFS / "server-http" / f"{phase}-lua.conf")
     match = re.search(r"_by_lua_block[^{]*\{(.*)\}\s*$", text, re.S)
     assert match, f"{phase}-lua.conf: no lua block"
     return match.group(1)
@@ -139,7 +140,7 @@ def test_info_messages_are_lazy_and_visible_output_is_unchanged(tmp_path, phase,
 
 @pytest.mark.parametrize("path", PARTIALS, ids=lambda p: p.name)
 def test_every_info_call_is_guarded_and_info_on_is_declared(path):
-    text = path.read_text(encoding="utf-8")
+    text = read_conf(path)
     calls = re.findall(r"logger:log\((?:ngx\.)?INFO,", text)
     guarded = re.findall(r"if info_on then logger:log\((?:ngx\.)?INFO,", text)
     assert len(calls) == len(guarded), f"{path.name}: {len(calls) - len(guarded)} unguarded INFO call(s)"

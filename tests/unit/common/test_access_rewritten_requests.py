@@ -31,6 +31,7 @@ from pathlib import Path
 
 import pytest
 from jinja2 import Environment, FileSystemLoader, Undefined
+from phase_lua import inline_lua  # type: ignore  (tests/unit is on the path)
 
 ROOT = Path(__file__).resolve().parents[3]
 CONFS = ROOT / "src" / "common" / "confs"
@@ -190,7 +191,7 @@ def env() -> Environment:
 
 def lua_block(template: str, directive: str) -> str:
     """The body of one `*_by_lua_block`, brace-matched (a regex up to the first `}` stops inside a table)."""
-    rendered = env().get_template(template).render()
+    rendered = inline_lua(env().get_template(template).render())
     match = re.search(re.escape(directive) + r"[^\n{]*\{", rendered)
     assert match, f"{directive} not found in {template}"
     start = rendered.index("{", match.end() - 1)

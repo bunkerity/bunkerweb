@@ -30,6 +30,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from phase_lua import read_conf  # type: ignore  (tests/unit is on the path)
 
 ROOT = Path(__file__).resolve().parents[3]
 UTILS_LUA = ROOT / "src" / "bw" / "lua" / "bunkerweb" / "utils.lua"
@@ -131,7 +132,7 @@ def test_configured_whitelist_entries_reach_the_stored_lists():
 
 @pytest.mark.parametrize("conf", [ACCESS_CONF, PREREAD_CONF], ids=["http-access", "stream-preread"])
 def test_a_banned_ip_is_re_checked_against_the_whitelist(conf):
-    body = conf.read_text(encoding="utf-8")
+    body = read_conf(conf)
     assert "local is_ip_whitelisted = utils.is_ip_whitelisted" in body, f"{conf.name}: the helper is not in scope"
     banned = body.index("elseif banned then")
     check = body.index("local whitelisted, wl_info = is_ip_whitelisted(", banned)
@@ -143,7 +144,7 @@ def test_a_banned_ip_is_re_checked_against_the_whitelist(conf):
 def test_detect_mode_survives_in_the_ban_branch(conf):
     """dev's stream hunk predates this branch and always denies. Porting it verbatim would delete
     detect mode from the stream path -- this is the guard against a future re-port doing that."""
-    body = conf.read_text(encoding="utf-8")
+    body = read_conf(conf)
     banned = body.index("elseif banned then")
     end = body.index('logger:log(INFO, "IP " .. ctx.bw.remote_addr .. " is not banned")', banned)
     branch = body[banned:end]
@@ -185,7 +186,7 @@ print(tostring(ctx.bw.is_banned) .. "|" .. tostring(exited) .. "|" .. table.conc
 def ban_branch(conf: Path) -> str:
     """The shipped branch, lifted verbatim. `elseif` becomes `if` so it can stand alone; nothing else
     is rewritten, because a rewritten branch would test the rewrite."""
-    body = conf.read_text(encoding="utf-8")
+    body = read_conf(conf)
     start = body.index("elseif banned then")
     end = body.index('logger:log(INFO, "IP " .. ctx.bw.remote_addr .. " is not banned")', start)
     branch = body[start:end].replace("elseif banned then", "if banned then", 1)

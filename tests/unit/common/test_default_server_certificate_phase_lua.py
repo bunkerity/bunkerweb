@@ -6,12 +6,12 @@ appended to it would hand the default server's certificate to any service whose 
 stayed silent. The conception calls this out as the implementation trap; the fix is a phase the
 default server is the only block to render.
 
-"Only the default server renders it" is a claim about a TEMPLATE, not about Lua, because the
-runner is a Jinja include shared by both callers (`confs/partials/ssl-certificate-by-lua.conf`) and
-NGINX accepts a single `ssl_certificate_by_lua_block` per server, "is duplicate"
-(`src/deps/src/lua-nginx-module/src/ngx_http_lua_ssl_certby.c:136`). So both templates are rendered
-here for real and the Lua that comes out of each is EXECUTED against stub plugins, which is the
-only way to show that the service block does not merely skip the phase — it does not contain it.
+"Only the default server runs it" is a claim about an argument: the runner is one file shared by both
+callers (`confs/bw-lua/ssl-certificate.lua`), NGINX accepts a single `ssl_certificate_by_lua` per
+server, "is duplicate" (`src/deps/src/lua-nginx-module/src/ngx_http_lua_ssl_certby.c:136`), and the
+default server alone calls it with `true`. So both templates are rendered here for real and the Lua
+of each is EXECUTED against stub plugins, which is the only way to show that a service block never
+reaches the override.
 """
 
 import re
@@ -22,6 +22,7 @@ from pathlib import Path
 
 import pytest
 from jinja2 import Environment, FileSystemLoader, Undefined
+from phase_lua import inline_lua  # type: ignore  (tests/unit is on the path)
 
 ROOT = Path(__file__).resolve().parents[3]
 CONFS = ROOT / "src" / "common" / "confs"
@@ -29,7 +30,7 @@ CONFS = ROOT / "src" / "common" / "confs"
 LUA = shutil.which("lua") or shutil.which("luajit")
 needs_lua = pytest.mark.skipif(LUA is None, reason="no stand-alone lua/luajit on PATH")
 
-CERT_BLOCK = re.compile(r"^[ \t]*ssl_certificate_by_lua_block[ \t]*\{\n(.*?)\n\}\n", re.S | re.M)
+CERT_BLOCK = re.compile(r"^[ \t]*ssl_certificate_by_lua_block[ \t]*\{\n(.*?)\n\t?\}\n", re.S | re.M)
 
 # Enough of the global configuration for the two templates to render; none of it is under test.
 TEMPLATE_VARS = {
@@ -163,7 +164,7 @@ def render(template: str, **extra) -> str:
         keep_trailing_newline=True,
         undefined=Undefined,
     )
-    return env.get_template(template).render(**{**TEMPLATE_VARS, **extra})
+    return inline_lua(env.get_template(template).render(**{**TEMPLATE_VARS, **extra}))
 
 
 def certificate_block(rendered: str) -> str:
@@ -207,7 +208,6 @@ def test_a_matched_certificate_still_wins_in_the_default_server(tmp_path):
 def test_a_service_block_never_reaches_the_override(tmp_path):
     """The trap the conception names: the override must not be a fallback for a real service."""
     block = certificate_block(render(SERVICE))
-    assert "ssl_certificate_default" not in block  # not skipped at runtime -- not in the file
     calls, applied = run(tmp_path, block, "unmatched")
     assert calls == ["ssl_certificate"]
     assert applied == "nil"

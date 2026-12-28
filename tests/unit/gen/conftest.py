@@ -70,7 +70,7 @@ def render_tree():
                 output = sandbox / f"out{len(cache)}"
                 output.mkdir()
                 T.Templator(str(_CONFS), str(_CORE), str(plugins), str(pro_plugins), str(output), "/etc/nginx", config, config.copy(), config.copy()).render()
-                cache[key] = {str(path.relative_to(output)): path.read_text() for path in sorted(output.rglob("*.conf"))}
+                cache[key] = {str(path.relative_to(output)): path.read_text() for path in sorted(output.rglob("*")) if path.suffix in (".conf", ".lua")}
             return cache[key]
 
         try:

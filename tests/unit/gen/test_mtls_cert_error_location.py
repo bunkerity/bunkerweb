@@ -9,6 +9,7 @@ renders BunkerWeb's 400 page when the errors plugin owns the 400 code. The strea
 import re
 
 import pytest
+from phase_lua import inline_lua  # type: ignore  (tests/unit is on the path)
 
 
 @pytest.fixture(scope="module")
@@ -18,7 +19,7 @@ def render(render_tree):
 
 def http(render, **variables):
     base = {"MULTISITE": "no", "SERVER_NAME": "no-cached-ca.example.com", "USE_MTLS": "yes", "MTLS_VERIFY_CLIENT": "on"}
-    return render(**(base | variables))["server-http/mtls.conf"]
+    return inline_lua(render(**(base | variables))["server-http/mtls.conf"])
 
 
 def location(text):

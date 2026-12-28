@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 from test_authbasic_harness import requires_lua, run
+from phase_lua import read_conf  # type: ignore  (tests/unit is on the path)
 
 pytestmark = requires_lua
 
@@ -111,7 +112,7 @@ def test_a_refused_variable_write_still_counts_the_login():
 
 
 def access_block():
-    return ACCESS_LUA.read_text()
+    return read_conf(ACCESS_LUA)
 
 
 def test_core_copies_auth_user_into_bw_auth_user_once_and_only_when_it_is_not_empty():

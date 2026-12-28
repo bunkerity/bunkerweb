@@ -29,19 +29,20 @@ def test_every_bunkerweb_error_location_overrides_injection(head, body):
         selector = "= /bwerror400" if code == "400" else f"@bwerror{code}"
         location = re.search(r"location\s+" + re.escape(selector) + r" \{(.*?)\n\}", rendered, re.S)
         assert location is not None, selector
-        assert "\n\tsub_filter '</head>' '</head>';\n\tcontent_by_lua_block {" in location[1], selector
+        assert "\n\tsub_filter '</head>' '</head>';\n\tcontent_by_lua_block { return require(\"bw_phases\")[\"errors-content\"]() }" in location[1], selector
         assert "<style>head</style>" not in location[1] and "<script>body</script>" not in location[1]
 
 
 @pytest.mark.parametrize(
     "errors,digest",
     [
-        ("", "580cea977d3cb8b9bbbc941b63a90d8706576336aa68ce57b01fef9dd23db1cc"),
-        ("400=/errors/400.html 403=/errors/403.html", "fc14f0fdded62aa919fc2168e6b447b14c2726260cbf08a35a692c7ba795defe"),
+        ("", "e7d31dd364497240e7925408a6fb4a79bef551f391d1cab90e469698e751a5df"),
+        ("400=/errors/400.html 403=/errors/403.html", "f11c8431be85ce8b09922ce4dd274873f3970432b6bc550ec58599d63fee4f58"),
     ],
 )
 def test_no_injection_keeps_base_render_byte_identical(errors, digest):
     # Digests from 1.7 HEAD a840a7947 with Templator's lstrip_blocks/trim_blocks/keep_trailing_newline.
+    # Retaken when the inline Lua blocks became one-line calls into `bw_phases`, the only difference.
     rendered = _render("errors", ERRORS=errors, INJECT_HEAD="", INJECT_BODY="")
     assert sha256(rendered.encode()).hexdigest() == digest
 

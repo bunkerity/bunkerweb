@@ -1,22 +1,10 @@
-{#- The ssl_certificate phase runner, shared by every server block and by the default server.
-    It lived inline in server-http/ssl-certificate-lua.conf until the default server needed it too
-    (F-LE-3 part B): an unknown SNI reaches the default server, and without this it could only ever
-    be shown the internal default certificate -- never the wildcard an operator configured for it.
-
-    Kept as a Jinja include rather than an NGINX `include` because the two callers wrap it in
-    different server blocks and NGINX cannot include a file into the middle of a directive context
-    from a path that is rendered per server. Templator only renders templates whose top directory is
-    a known context (Templator._categorize_templates), and "partials" is not one, so this file is
-    reachable by `{% include %}` and is never written out on its own.
-
-    The body carries exactly ONE piece of Jinja, `default_server_certificate_phase`, set by
-    default-server-http.conf right before it includes this file and set by nothing else. It adds
-    the `ssl_certificate_default` phase (the DEFAULT_SERVER_SSL_CERT override) after the shared
-    loop, and it cannot live in a block of its own: NGINX accepts a single
-    ssl_certificate_by_lua_block per server ("is duplicate",
-    src/deps/src/lua-nginx-module/src/ngx_http_lua_ssl_certby.c:136). A service block renders the
-    flag off, so the extra phase is not merely skipped there -- it is not in the file. -#}
-ssl_certificate_by_lua_block {
+-- ssl_certificate phase runner, shared by every server block (ssl_certificate_by_lua) and by the
+-- default server. An unknown SNI reaches the default server, and without this it could only ever be shown
+-- the internal default certificate -- never the wildcard an operator configured for it (F-LE-3 part B).
+-- default-server-http.conf includes this file in its own block, inside a function it calls with `true`:
+-- NGINX accepts a single ssl_certificate_by_lua per server ("is duplicate",
+-- src/deps/src/lua-nginx-module/src/ngx_http_lua_ssl_certby.c), so the extra phase cannot live elsewhere.
+local with_default_certificate = ...
 	local class         = require "middleclass"
 	local clogger       = require "bunkerweb.logger"
 	local helpers       = require "bunkerweb.helpers"
@@ -126,18 +114,17 @@ ssl_certificate_by_lua_block {
 		return false
 	end
 
-{# Default server only. `ssl_certificate_default` serves DEFAULT_SERVER_SSL_CERT, and it runs ONLY
-    when no SNI-indexed provider above claimed the handshake -- so a certificate a service
-    legitimately owns always wins, and the override is confined to hostnames nothing serves. #}
-{% if default_server_certificate_phase is defined and default_server_certificate_phase %}
+-- Default server only (it passes `true`). `ssl_certificate_default` serves DEFAULT_SERVER_SSL_CERT, and it
+-- runs ONLY when no SNI-indexed provider above claimed the handshake -- so a certificate a service
+-- legitimately owns always wins, and the override is confined to hostnames nothing serves.
+if with_default_certificate then
 	if not run_certificate_phase("ssl_certificate") then
 		run_certificate_phase("ssl_certificate_default")
 	end
-{% else %}
+else
 	run_certificate_phase("ssl_certificate")
-{% endif %}
+end
 
 	logger:log(INFO, "ssl_certificate phase ended")
 
 	return true
-}

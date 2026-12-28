@@ -27,6 +27,7 @@ The shared library used by the Scheduler, API, UI, Autoconf, CLI and Worker. It 
 - `core/` — the core plugins. Its own guide: [core/AGENTS.md](core/AGENTS.md).
 - `gen/` — settings validation and NGINX rendering.
 - `confs/` — the Jinja2 templates rendered into NGINX configuration.
+- `confs/bw-lua/`, `core/<plugin>/confs/bw-lua/` — the Lua a server block runs, rendered once into `/etc/nginx/bw-lua/` and shipped with the configuration. `init_by_lua` loads each file into `package.loaded.bw_phases` and the block only calls it (`{ return require("bw_phases")["<name>"]() }`), so a worker never reads the disk at request time: never use `*_by_lua_file` here, a push replaces the directory under running workers. Never write other Lua in the `*_by_lua_block` of a per-service template (one copy per service per worker), and list a new file in `init-lua.conf` or `init-stream-lua.conf`: a block that calls an unlisted name fails at request time.
 - `utils/` — shared helpers.
 - `api/` — the HTTP client for inter-component calls.
 - `cli/` and `helpers/` — data setup, healthchecks, and the `bwcli` wrapper.

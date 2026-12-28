@@ -344,7 +344,7 @@ function customcert:ssl_certificate()
 end
 
 -- Dedicated phase, rendered ONLY into the default server block and reached only after every
--- ssl_certificate provider declined the SNI (confs/partials/ssl-certificate-by-lua.conf). Two
+-- ssl_certificate provider declined the SNI (confs/bw-lua/ssl-certificate.lua). Two
 -- consequences, and both are the point: a certificate a service legitimately owns always wins,
 -- and no service block can ever run this method -- which is why the override could not simply be
 -- another ssl_certificate provider.

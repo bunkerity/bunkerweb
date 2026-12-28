@@ -778,6 +778,7 @@ class Templator:
             "crs-plugins-after": [],
             "server-http": [],
             "server-stream": [],
+            "bw-lua": [],
         }
 
         for template in self.__all_templates:
@@ -1014,6 +1015,8 @@ class Templator:
                 "http",
                 "stream",
                 "default-server-http",
+                # The Lua files init_by_lua loads for the server blocks: rendered once, shipped with the tree.
+                "bw-lua",
             ]
         )
 

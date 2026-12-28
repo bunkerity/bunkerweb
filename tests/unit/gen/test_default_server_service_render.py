@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 
 from default_server import DEFAULT_SERVER_ID, DEFAULT_SERVER_PLUGINS  # type: ignore
+from phase_lua import inline_lua  # type: ignore  (tests/unit is on the path)
 
 pytestmark = pytest.mark.slow
 
@@ -139,7 +140,7 @@ class TestTheThreeRunners:
     def test_the_service_blocks_keep_the_unrestricted_runners(self, render_db_tree):
         """The restriction is the DEFAULT server's, never the product's: a service block still runs
         every plugin, with no allowlist table at all."""
-        service_block = render_db_tree({}, {SERVICE: {}, DEFAULT_SERVER_ID: {}})[f"{SERVICE}/access-lua.conf"]
+        service_block = inline_lua(render_db_tree({}, {SERVICE: {}, DEFAULT_SERVER_ID: {}})[f"{SERVICE}/access-lua.conf"])
         assert "allowed_plugins" not in service_block
 
 

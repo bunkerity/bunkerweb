@@ -80,6 +80,11 @@ package.preload["resty.random"] = function() return {} end
 package.preload["resty.string"] = function() return {} end
 ngx = { config = { subsystem = "http" }, shared = { internalstore = { incr = function() return 1 end, get = function() end } }, INFO = 1, ERR = 2, NOTICE = 3, WARN = 4 }
 local body = assert(loadfile(body_path))
+-- the phase files init checks live in the rendered tree
+loadfile = function(path)
+    if failure == "lua-file" then return nil, "cannot open " .. path end
+    return function() return path end
+end
 io.open = function(path)
     if path == "/var/run/bunkerweb/api-internal.token" then
         return { read = function() return string.rep("a", 64) end, close = function() end }
@@ -107,10 +112,15 @@ local ok, err = pcall(body)
 if failure == "none" or failure == "absent-manifest" then
     assert(ok, tostring(err))
     assert(stored.variables and stored.plugins_order, "valid configuration did not reach the store")
+    -- a server block calls these: they must be kept, not only compiled
+    assert(next(package.loaded.bw_phases or {}), "no phase function kept for the workers")
+    for name, phase in pairs(package.loaded.bw_phases) do
+        assert(phase() == "/etc/nginx/bw-lua/" .. name .. ".lua", name)
+    end
     if failure == "absent-manifest" then assert(#stored.plugins == 0) end
 else
     assert(not ok, "init returned normally after " .. failure .. "; nginx would accept it")
-    if failure == "manifest" or failure == "variables" or failure == "missing-variables" or failure == "order" or failure == "cache" then
+    if failure == "lua-file" or failure == "manifest" or failure == "variables" or failure == "missing-variables" or failure == "order" or failure == "cache" then
         assert(not touched, "rejected init mutated the previous policy")
     end
 end
@@ -120,7 +130,20 @@ end
 @pytest.mark.parametrize("template", ["init-lua.conf", "init-stream-lua.conf"])
 @pytest.mark.parametrize(
     "failure",
-    ["manifest", "missing-variables", "variables", "order", "cache", "flush", "set:plugins", "set:variables", "set:plugins_order", "none", "absent-manifest"],
+    [
+        "lua-file",
+        "manifest",
+        "missing-variables",
+        "variables",
+        "order",
+        "cache",
+        "flush",
+        "set:plugins",
+        "set:variables",
+        "set:plugins_order",
+        "none",
+        "absent-manifest",
+    ],
 )
 def test_init_rejects_invalid_configuration(tmp_path, template, failure):
     source = (ROOT / "src/common/confs" / template).read_text()

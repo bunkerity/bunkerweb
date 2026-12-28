@@ -7,6 +7,7 @@ from pathlib import Path
 
 import jinja2
 import pytest
+from phase_lua import inline_lua  # type: ignore  (tests/unit is on the path)
 
 TEMPLATE = Path(__file__).resolve().parents[3] / "src/common/core/errors/confs/server-http/errors.conf"
 LUA = shutil.which("lua") or shutil.which("luajit")
@@ -16,7 +17,7 @@ def render(**overrides):
     settings = dict(ERRORS="403=/blocked.html", INTERCEPTED_ERROR_CODES="400 403 404", ROOT_FOLDER="", MULTISITE="yes", SERVER_NAME="app.example alias")
     settings.update(overrides)
     env = jinja2.Environment(lstrip_blocks=True, trim_blocks=True, keep_trailing_newline=True)
-    return env.from_string(TEMPLATE.read_text()).render(**settings)
+    return inline_lua(env.from_string(TEMPLATE.read_text()).render(**settings))
 
 
 @pytest.mark.parametrize("code", ["401", "403", "404", "429", "500"])

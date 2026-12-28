@@ -18,6 +18,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from phase_lua import read_conf  # type: ignore  (tests/unit is on the path)
 
 ROOT = Path(__file__).resolve().parents[3]
 METRICS_LUA = ROOT / "src" / "common" / "core" / "metrics" / "metrics.lua"
@@ -294,7 +295,7 @@ def _lua_block(path: Path, directive: str) -> str:
     Comments here quote the very calls the assertions below count, so leaving them in would
     let a test pass on prose after the code itself was removed.
     """
-    source = path.read_text(encoding="utf-8")
+    source = read_conf(path)
     start = source.index(f"{directive}_by_lua_block")
     start = source.index("{", start)
     depth = 0

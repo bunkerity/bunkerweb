@@ -280,7 +280,9 @@ def nginx_t():
     verdict("no set directive declares $bw_auth_user or $bw_log_user", not re.search(r"^\s*set \$bw_(auth|log)_user\b", dump, re.M))
     pro_style = len(re.findall(r'^\s*set \$auth_user "";', dump, re.M))
     verdict("the released-PRO-shaped server-level set is present next to the map", pro_style >= 1, f"({pro_style} server blocks)")
-    _, listing = run_nginx("sh", "-c", "grep -l 'auth_user\\|bw_log_user' /etc/nginx/*stream*.conf /etc/nginx/*/*stream*.conf 2>/dev/null || true")
+    _, listing = run_nginx(
+        "sh", "-c", "grep -l 'auth_user\\|bw_log_user' /etc/nginx/*stream*.conf /etc/nginx/*/*stream*.conf /etc/nginx/bw-lua/*stream*.lua 2>/dev/null || true"
+    )
     verdict("no stream conf mentions the variables", listing.strip() == "", listing.strip())
     # Negative control: the same tree with an undeclared variable in the log format must be refused.
     http_conf = "/etc/nginx/http.conf"

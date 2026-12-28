@@ -5,6 +5,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from phase_lua import read_conf  # type: ignore  (tests/unit is on the path)
 
 ROOT = Path(__file__).resolve().parents[3]
 HTTP = ROOT / "src" / "common" / "confs" / "server-http" / "access-lua.conf"
@@ -25,7 +26,7 @@ DENY_TARGETS = (
 
 
 def _lua_block(path: Path, directive: str) -> str:
-    source = path.read_text(encoding="utf-8")
+    source = read_conf(path)
     start = source.index("{", source.index(f"{directive}_by_lua_block"))
     body_start = start + 1
     depth = 0
