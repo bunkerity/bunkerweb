@@ -229,7 +229,14 @@ function crowdsec:init()
 			end
 		end
 	end
-	local fingerprints = cache_partition.fingerprints(configs)
+	local fingerprints, shared_pulls = cache_partition.fingerprints(configs)
+	if shared_pulls and next(shared_pulls) then
+		self.logger:log(
+			WARN,
+			"services with different CrowdSec scenario filters share one Local API credential, so each of their "
+				.. "stream synchronizations downloads every decision : give each set of filters its own API key"
+		)
+	end
 	-- A later bouncer load may succeed; every sibling must still receive one shared fingerprint.
 	for endpoint in pairs(failed_fingerprints) do
 		local hashes, seen = {}, {}
@@ -278,7 +285,8 @@ function crowdsec:init()
 					USER_AGENT,
 					prefixes[entry.api_url],
 					fingerprints[cache_partition.normalize(entry.api_url)],
-					aliases[cache_partition.normalize(entry.api_url)]
+					aliases[cache_partition.normalize(entry.api_url)],
+					shared_pulls
 				)
 				if not called or not ok then
 					insert(failed, entry.scope)

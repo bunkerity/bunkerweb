@@ -140,7 +140,7 @@ end
 
 -- init function
 -- BW local mod: shared prefix/policy and durable service bindings.
-function csmod.init(configFile, userAgent, cachePrefix, cacheFingerprint, configAliases)
+function csmod.init(configFile, userAgent, cachePrefix, cacheFingerprint, configAliases, sharedPulls)
   local conf, err = config.loadConfig(configFile)
   if conf == nil then
     return nil, err
@@ -161,6 +161,8 @@ function csmod.init(configFile, userAgent, cachePrefix, cacheFingerprint, config
   runtime.cache_prefix = cachePrefix or "(default)"
   runtime.fingerprint = cacheFingerprint or cache_partition.fingerprint(conf)
   local policy = cache_partition.fingerprint(conf)
+  -- A stream position shared with another cache cannot be trusted for what changed: pull everything.
+  runtime.full_pull = sharedPulls ~= nil and sharedPulls[cache_partition.pull_identity(conf)] == true
   -- Bootstrap live entries must never mutate either published stream slot.
   runtime.bootstrap_cache = namespaced_cache(runtime.cache, "bootstrap_" .. policy .. "|")
   runtime.bootstrap_decisions = decision_cache.new(runtime.bootstrap_cache,
@@ -541,7 +543,7 @@ local function stream_query(premature)
     local last = runtime.cache:get("last_refresh")
     if last and fired - last < runtime.conf["UPDATE_FREQUENCY"] then return end
     local startup_request = runtime.cache:get("startup_request")
-    local startup = needs_startup() or runtime.cache:get("startup") == true
+    local startup = runtime.full_pull or needs_startup() or runtime.cache:get("startup") == true
       or startup_request ~= runtime.cache:get("startup_completed")
     -- No TTL: a killed worker releases flock but leaves proof of an uncertain cursor.
     local marked = runtime.cache:safe_set("stream_inflight", true)

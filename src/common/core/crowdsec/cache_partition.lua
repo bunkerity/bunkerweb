@@ -76,15 +76,33 @@ function cache_partition.fingerprint(conf)
 	return cache_partition.hash(encode(policy))
 end
 
+-- Who the Local API takes a pull for: it keeps one stream position per bouncer, which is one credential seen from one
+-- address. Every client certificate counts as the same credential here, at the price of full pulls that may not be
+-- needed.
+function cache_partition.pull_identity(conf)
+	local credential = conf.USE_TLS_AUTH == "true" and "tls" or "key:" .. (conf.API_KEY or "")
+	return cache_partition.normalize(conf.API_URL or "") .. "\n" .. credential
+end
+
 -- One prefix can serve several private bouncers; their shared policy must not alternate on each pull.
+-- Also returns the identities that pull for more than one cache (different scenario filters): each such pull moves
+-- the single stream position on, so the other cache would never be told what that pull carried.
 function cache_partition.fingerprints(configs)
 	local policies, fingerprints = {}, {}
+	local pulled, shared = {}, {}
 	for _, conf in ipairs(configs) do
 		local api = cache_partition.normalize(
 			cache_partition.endpoint(conf.API_URL or "", conf.SCENARIOS_CONTAINING, conf.SCENARIOS_NOT_CONTAINING)
 		)
 		policies[api] = policies[api] or {}
 		policies[api][cache_partition.fingerprint(conf)] = true
+		if conf.MODE == "stream" and (conf.API_URL or "") ~= "" then
+			local identity = cache_partition.pull_identity(conf)
+			if pulled[identity] and pulled[identity] ~= api then
+				shared[identity] = true
+			end
+			pulled[identity] = api
+		end
 	end
 	for api, policies_for_api in pairs(policies) do
 		local hashes = {}
@@ -94,7 +112,7 @@ function cache_partition.fingerprints(configs)
 		table.sort(hashes)
 		fingerprints[api] = cache_partition.hash(table.concat(hashes))
 	end
-	return fingerprints
+	return fingerprints, shared
 end
 
 -- The cache key prefix for one Local API URL, independent of every other API

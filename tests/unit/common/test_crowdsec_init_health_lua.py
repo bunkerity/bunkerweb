@@ -62,7 +62,7 @@ end
 package.loaded["crowdsec.lib.config"] = { loadConfig = function() return nil end }
 package.loaded["crowdsec.cache_partition"] = {
   normalize = function(url) return (url:gsub("/+$", "")) end,
-  fingerprints = function() return {} end,
+  fingerprints = function() return {}, SHARED_PULLS end,
   hash = function() return string.rep("a", 64) end,
   api_url = function(content) return content:match("API_URL=(%%S*)") or "" end,
   prefixes = function(api_urls)
@@ -108,7 +108,10 @@ package.loaded["bunkerweb.utils"] = {
 -- One fresh copy of the vendored bouncer per distinct configuration, as new_bouncer() asks for.
 package.preload["crowdsec.lib.bouncer"] = function()
   local instance = {}
-  instance.init = function(conf_file) INIT_CALLS[#INIT_CALLS + 1] = conf_file return BOUNCER_INIT_OK, "bouncer init refused" end
+  instance.init = function(conf_file, _, _, _, _, shared_pulls)
+    INIT_SHARED = shared_pulls
+    INIT_CALLS[#INIT_CALLS + 1] = conf_file return BOUNCER_INIT_OK, "bouncer init refused"
+  end
   instance.GetCaptchaTemplate = function() return CAPTCHA_TEMPLATE end
   instance.Health = function() return HEALTH_OK, HEALTH_ERR, HEALTH_CHECKED_LAPI end
   instance.ConnectionInfo = function() return { lapi_url = "http://127.0.0.1:8080", appsec_url = "http://127.0.0.1:7422" } end
@@ -150,6 +153,7 @@ DEFAULTS = {
     "HEALTH_ERR": "nil",
     "HEALTH_CHECKED_LAPI": "true",
     "INIT_CALLS": "{}",
+    "SHARED_PULLS": "nil",
     "CHALLENGE_CALLS": "{}",
     "CAPTCHA_TEMPLATE": '"TPL"',
     "BODY_PARAMS": "{}",
@@ -396,3 +400,11 @@ class TestEveryScopeGetsItsOwnChallengeNamespace:
         ping = field(res.stdout, "PING")
         assert "Local API request failed" in ping
         assert "shop.example.com" not in ping, "the missing configuration was hidden by the early return"
+
+
+@pytest.mark.parametrize("shared,warned", [('{ ["http://127.0.0.1:8080\\nkey:k"] = true }', True), ("{}", False), ("nil", False)])
+def test_init_hands_the_shared_stream_identities_to_each_bouncer_and_says_so(shared, warned):
+    res = run('show("INIT", plugin():init())\nprint("SAME=" .. tostring(INIT_SHARED == SHARED_PULLS))', SHARED_PULLS=shared)
+    assert res.returncode == 0, res.stderr
+    assert field(res.stdout, "SAME") == "true"
+    assert any("give each set of filters its own API key" in line for line in fields(res.stdout, "LOG")) is warned
