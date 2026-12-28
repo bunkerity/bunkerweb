@@ -21,8 +21,7 @@
     - 同一个块内的多条 `modsecurity_rules` 和 `modsecurity_rules_file` 指令中，后面的 `SecRuleEngine`、`SecDefaultAction` 或限制现在生效。此前保留的是第一条 `SecRuleEngine` 和限制。请检查您自己的指令：
         - 在 `server-http` 类型的自定义配置中，您的指令先于 BunkerWeb 的规则被读取。其中的 `modsecurity_rules 'SecRuleEngine Off';` 不再关闭检查：此前在那里放行的请求现在可能被拦截。请改为把 `SecRuleEngine Off` 放进 `modsec` 类型的自定义配置。
         - 启用全局 CRS 时，在 `http` 类型的自定义配置中，您的指令在 BunkerWeb 的规则之后被读取。其中的 `modsecurity_rules 'SecRuleEngine Off';` 此前被忽略。现在它会关闭默认服务器上的检查：此前在那里被拦截的请求会放行。
-- **OWASP CRS 4.32.0** 要求 `tx.allowed_methods` 和 `tx.allowed_http_versions` 的每一项都放在竖线之间（`|GET| |POST|`）。BunkerWeb 根据 `ALLOWED_METHODS` 写入方法列表，因此只影响您自己的 `modsec-crs` 和 `crs-plugins-before` 自定义配置。CRS 版本 3 保留旧格式。
-    - 旧格式的 `tx.allowed_http_versions`（规则 `900230`）会让所有请求被规则 `920430` 拦截。请改写，例如 `setvar:'tx.allowed_http_versions=|HTTP/1.0| |HTTP/1.1| |HTTP/2| |HTTP/2.0| |HTTP/3| |HTTP/3.0|'`。
+- **OWASP CRS 4.32.0** 要求 `tx.allowed_methods` 和 `tx.allowed_http_versions` 的每一项都放在竖线之间（`|GET| |POST|`）。BunkerWeb 根据 `ALLOWED_METHODS` 写入方法列表，因此只影响您自己的 `modsec-crs` 和 `crs-plugins-before` 自定义配置。以空格分隔的列表仍会被读取，因此您无需改写自己的列表。在各组件版本不一致期间，请求仍会按照升级前 BunkerWeb 生成的配置接受检查。如果您使用自定义 ModSecurity 配置，请同时升级调度器和实例。CRS 版本 3 保留旧格式。
     - `ALLOWED_METHODS` 现在优先于您自己设置的 `tx.allowed_methods`，启用 `USE_MODSECURITY_GLOBAL_CRS=yes` 时也一样，与按服务配置时的行为一致。请删除您的设置，改用 `ALLOWED_METHODS`。BunkerWeb 的规则现在是 `9800400`，因此现有的 `SecRuleRemoveById 900200` 对它不再起作用。
     - 如果您曾为修复误报而排除规则 `942190`，请同时排除 `942570`：它的部分检查已移到该规则。
     - 新增拦截：以 `.lock` 结尾的 URL（规则 `920440`）、值恰好为 `useragent` 的 User-Agent（`913100`）、包含 PHP 消息 `Session object destruction failed` 的响应（`953100`）、含 Unicode 行终止符的路径（`921290`），以及 `phpinfo()` 输出的页面（`953130`）。如需提供 `.lock` 文件，请添加以下 `modsec-crs` 自定义配置（`yarn.lock` 和 `composer.lock` 此前已被规则 `930130` 拒绝，此配置不会移除该规则）：

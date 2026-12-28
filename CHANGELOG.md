@@ -25,7 +25,7 @@
 - [SECURITY] `modsecurity`: with global CRS, `SecRuleEngine Off` in an `http` custom config now turns inspection off on the default server.
 - [SECURITY] `modsecurity`: in custom rules, regex exclusions only cover their own collection, and phase 2 runs even with `SecRequestBodyAccess Off`.
 - [SECURITY] `modsecurity`: update OWASP CRS v4 to 4.32.0, fixing 10 advisories. `.lock` URLs and a `useragent` User-Agent are now blocked.
-- [SECURITY] `modsecurity`: `ALLOWED_METHODS` now wins over `tx.allowed_methods` in custom configs; `tx.allowed_http_versions` needs the new CRS format.
+- [SECURITY] `modsecurity`: `ALLOWED_METHODS` now wins over `tx.allowed_methods` in custom configs; lists separated by spaces are still read.
 - [SECURITY] `nginx2bw`: the backup directory and tarball are owner-only.
 - [SECURITY] `securitytxt`: later access plugins run on services that serve no `security.txt`.
 - [SECURITY] `ui`: a login for an unknown user costs the same bcrypt work as a wrong password.
