@@ -11,6 +11,7 @@ from pydantic import (
 from typing import Optional, List, Dict, Union, Literal, Annotated, Any
 
 from ip_identity import normalize_ip  # type: ignore
+from model import METHODS_ENUM, Instances  # type: ignore
 from urllib.parse import urlsplit
 
 from custom_configs_validation import (  # type: ignore  # noqa: F401
@@ -20,6 +21,14 @@ from custom_configs_validation import (  # type: ignore  # noqa: F401
     TYPE_ERROR_MESSAGE,
     validate_name as validate_config_name,
 )
+
+
+def _check_method(value: Optional[str]) -> Optional[str]:
+    """A method outside the column's enum: SQLite stores it, and then the rows can no longer be read."""
+    if value and value not in METHODS_ENUM.enums:
+        raise ValueError(f"method must be one of {', '.join(METHODS_ENUM.enums)}")
+    return value
+
 
 # Accepted config types - Literal includes both underscore and hyphen variants for OpenAPI docs.
 # Normalized form (CUSTOM_CONFIG_TYPES, shared with every other write source) uses underscores.
@@ -154,6 +163,11 @@ class InstanceCreateRequest(BaseModel):
     def validate_tls_fingerprint(cls, value: Optional[str]) -> Optional[str]:
         return _normalize_tls_fingerprint(value)
 
+    @field_validator("method")
+    @classmethod
+    def validate_method(cls, value: Optional[str]) -> Optional[str]:
+        return _check_method(value)
+
     @model_validator(mode="after")
     def validate_pinned_fingerprint(self):
         if self.tls_mode == "pinned" and not self.tls_fingerprint:
@@ -204,6 +218,11 @@ class InstanceUpdateRequest(BaseModel):
     @classmethod
     def validate_tls_fingerprint(cls, value: Optional[str]) -> Optional[str]:
         return _normalize_tls_fingerprint(value)
+
+    @field_validator("method")
+    @classmethod
+    def validate_method(cls, value: Optional[str]) -> Optional[str]:
+        return _check_method(value)
 
     @model_validator(mode="after")
     def validate_pinned_fingerprint(self):
@@ -770,6 +789,16 @@ class BulkUpdateInstancesRequest(BaseModel):
     @classmethod
     def _validate_method(cls, v: str) -> str:
         return _validate_instance_bulk_method(v)
+
+    @field_validator("instances")
+    @classmethod
+    def _readable_rows(cls, rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        for row in rows:
+            # SQLite stores a value outside these enums, and then no instance can be read.
+            for name in ("type", "status", "method", "tls_mode"):
+                if row.get(name) and row[name] not in Instances.__table__.columns[name].type.enums:
+                    raise ValueError(f"{name} of an instance must be one of {', '.join(Instances.__table__.columns[name].type.enums)}")
+        return rows
 
 
 class BulkSaveCustomConfigsRequest(BaseModel):
