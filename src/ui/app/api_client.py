@@ -10,8 +10,8 @@ from job_env import MAX_RELOAD_READ_TIMEOUT  # type: ignore
 __all__ = ["ApiClient", "ApiClientError", "ApiUnavailableError"]
 
 # The API declares up to MAX_RELOAD_READ_TIMEOUT to the instance and sends the reload through ApiCaller, which sends it again
-# while the instance answers 503 (a preflight refused after its whole budget included): that is the longest a reload can take
-# there. The client waits 5 s longer. Reloads run in the UI's task executor, so no browser request is held for this long.
+# while the instance answers that it is busy: that is the longest a reload can take there. The client waits 5 s longer.
+# Reloads run in the UI's task executor, so no browser request is held for this long.
 RELOAD_READ_TIMEOUT = BUSY_ATTEMPTS * MAX_RELOAD_READ_TIMEOUT + (BUSY_ATTEMPTS - 1) * BUSY_RETRY_DELAY + 5
 
 

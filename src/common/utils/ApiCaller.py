@@ -20,6 +20,7 @@ for deps_path in [join(sep, "usr", "share", "bunkerweb", *paths) for paths in ((
 
 from API import API  # type: ignore
 from logger import getLogger
+from reload_outcome import NOT_ATTEMPTED_REPLY  # type: ignore
 
 # An instance serialises its push swaps and reloads on one lock and answers 503 while it is held, so
 # a 503 means healthy but busy, not broken. Two reloads reaching the same instance at once is normal
@@ -29,6 +30,13 @@ from logger import getLogger
 BUSY_STATUS = 503
 BUSY_ATTEMPTS = 3
 BUSY_RETRY_DELAY = 2
+
+
+def _worth_resending(body) -> bool:
+    """Whether a 503 can go away by itself. An instance also answers it when a reload's own check ran out of its time budget
+    (`reload not attempted: ...`): that ends the same way every time, unless the swap lock wait used part of the budget."""
+    message = str(body.get("msg") or "") if isinstance(body, dict) else ""
+    return not message.startswith(NOT_ATTEMPTED_REPLY) or "swap lock wait" in message
 
 
 def _without(skip: Callable[[str], bool]):
@@ -127,7 +135,7 @@ class ApiCaller:
 
                 sent, err, status, resp = api.request(method, url, files=files, data=data, timeout=timeout, **extra)
 
-                if status != BUSY_STATUS or attempt == BUSY_ATTEMPTS:
+                if status != BUSY_STATUS or attempt == BUSY_ATTEMPTS or not _worth_resending(resp):
                     return api, sent, err, status, resp
 
                 self.__logger.warning(

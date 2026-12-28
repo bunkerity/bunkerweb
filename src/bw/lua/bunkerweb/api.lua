@@ -793,6 +793,8 @@ end
 -- minus RELOAD_CONFIRM_RESERVE, and a preflight that does not finish in that time is killed and answers 503
 -- ("reload not attempted"): nothing was signalled, the instance still runs its old generation, and the caller
 -- treats the answer as "busy" (no verdict, retry) instead of restoring a snapshot over it.
+-- `ApiCaller` sends it again at once only when the reason names the swap lock wait: a preflight that had the whole
+-- budget to itself would run out of it again, so that refusal is answered to the caller after one try.
 local function reload_locked(test_arg, started, answer_budget)
 	answer_budget = answer_budget or RELOAD_ANSWER_BUDGET
 	local function preflight_seconds()
@@ -802,6 +804,7 @@ local function reload_locked(test_arg, started, answer_budget)
 		ngx.update_time()
 		return started + answer_budget - RELOAD_CONFIRM_RESERVE - ngx.now()
 	end
+	local after_wait = started and ngx.now() - started >= 1 and " after the swap lock wait" or ""
 	local function not_attempted(reason)
 		logger:log(ERR, "reload not attempted : " .. reason)
 		return HTTP_SERVICE_UNAVAILABLE, "error", "reload not attempted: " .. reason
@@ -819,7 +822,7 @@ local function reload_locked(test_arg, started, answer_budget)
 	local valid, validation_error, audit_timed_out = check_audit_storage(VARIABLES_PATH, seconds)
 	if audit_timed_out then
 		return not_attempted(
-			"the ModSecurity audit preflight did not finish inside the " .. answer_budget .. "s budget"
+			"the ModSecurity audit preflight did not finish inside the " .. answer_budget .. "s budget" .. after_wait
 		)
 	end
 	if not valid then
@@ -831,12 +834,15 @@ local function reload_locked(test_arg, started, answer_budget)
 		seconds = preflight_seconds()
 		if seconds and seconds < 1 then
 			return not_attempted(
-				"the ModSecurity audit preflight left no time for nginx -t (" .. answer_budget .. "s budget)"
+				"the ModSecurity audit preflight left no time for nginx -t ("
+					.. answer_budget
+					.. "s budget)"
+					.. after_wait
 			)
 		end
 		local ok, result, test_timed_out = test_nginx_conf(seconds)
 		if test_timed_out then
-			return not_attempted("nginx -t did not finish inside the " .. answer_budget .. "s budget")
+			return not_attempted("nginx -t did not finish inside the " .. answer_budget .. "s budget" .. after_wait)
 		end
 		if not ok then
 			return HTTP_INTERNAL_SERVER_ERROR, "error", "config check failed: " .. result

@@ -64,6 +64,7 @@ def _load_router():
         "bw_inst.config": ModuleType("bw_inst.config"),
         "bw_inst.utils": ModuleType("bw_inst.utils"),
         "common_utils": ModuleType("common_utils"),
+        "job_env": ModuleType("job_env"),
         "db_methods": ModuleType("db_methods"),
         "db_methods.instances": ModuleType("db_methods.instances"),
     }
@@ -89,6 +90,7 @@ def _load_router():
     names["bw_inst.utils"].get_db = Mock()
     names["bw_inst.utils"].LOGGER = Mock()
     names["common_utils"].parse_host = Mock()
+    names["job_env"].reload_timeout = Mock()
     names["API"] = ModuleType("API")
     names["API"].API = Mock()
     names["db_methods.instances"].ENROLLABLE_METHODS = ENROLLABLE_METHODS

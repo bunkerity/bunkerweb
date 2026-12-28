@@ -128,3 +128,51 @@ def test_the_folder_push_budget_scales_with_the_service_count(min_timeout, servi
 
     assert connect == 5, "the connect budget must stay short so a dead host fails fast"
     assert read == expected
+
+
+class _RefusingApi(_Api):
+    """An instance that answers 503 with `message` every time."""
+
+    def __init__(self, message):
+        super().__init__([])
+        self.message = message
+
+    def request(self, method, url, files=None, data=None, timeout=None):
+        self.calls.append(url)
+        return True, "", 503, {"status": "error", "msg": self.message}
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "reload not attempted: nginx -t did not finish inside the 25s budget",
+        "reload not attempted: the ModSecurity audit preflight did not finish inside the 25s budget",
+        "reload not attempted: the `timeout` command is not installed, so the preflight cannot be bounded",
+    ],
+)
+def test_a_reload_that_had_the_whole_budget_is_not_sent_again(message):
+    """The same check would run out of the same budget: three sends only triple the time to the same answer."""
+    api = _RefusingApi(message)
+
+    sent, responses = ApiCaller([api]).send_to_apis("POST", "/reload", response=True)
+
+    assert sent is False
+    assert len(api.calls) == 1
+    assert responses["bw-1"]["msg"] == message, "the caller lost the reason of the deferral"
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "reload not attempted: the swap lock wait left no time for the preflight (25s budget)",
+        "reload not attempted: nginx -t did not finish inside the 25s budget after the swap lock wait",
+        "a configuration swap is still in progress",
+        "a configuration swap is still in progress: a configuration push is running, try again",
+    ],
+)
+def test_a_refusal_caused_by_another_change_is_still_sent_again(message):
+    api = _RefusingApi(message)
+
+    ApiCaller([api]).send_to_apis("POST", "/reload")
+
+    assert len(api.calls) == BUSY_ATTEMPTS

@@ -194,6 +194,20 @@ def test_a_request_that_queued_for_the_lock_gets_a_smaller_share_and_still_answe
     assert elapsed <= BUDGET + 0.1
 
 
+@pytest.mark.parametrize(
+    "durations",
+    [{"nginx_t": 21}, {"audit": 40}, {"audit": 15, "nginx_t": 1}],
+    ids=["nginx_t", "audit", "no_time_left_for_nginx_t"],
+)
+def test_only_a_refusal_after_a_lock_wait_says_so(durations):
+    """`ApiCaller` sends the reload again when the message names the swap lock wait, and not otherwise."""
+    status, _, _, _, message = run_reload(**durations)
+    assert status == 503 and message.startswith("reload not attempted") and "swap lock wait" not in message, message
+
+    status, _, _, _, message = run_reload(queued=9, **durations)
+    assert status == 503 and message.startswith("reload not attempted") and "swap lock wait" in message, message
+
+
 def test_a_request_with_no_time_left_for_the_preflight_is_refused_before_running_it():
     status, _, elapsed, _, message = run_reload(queued=BUDGET)
     assert status == 503 and "left no time" in message
