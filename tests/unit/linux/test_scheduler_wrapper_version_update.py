@@ -1,21 +1,19 @@
 """The version update both scheduler wrappers run once the database is migrated (or has nothing to migrate).
 
-Each test lifts the shipped update block out of the real wrapper, runs it in bash against a real SQLite `Database`
-that holds a `bw_metadata` row, then reads the file back through a second connection. The block must store the
+Each test lifts the shipped update block out of the real wrapper, runs it in bash against a real `Database` on each
+selected engine that holds a `bw_metadata` row, then reads the row back through a second connection. The block must store the
 version it was given, whatever it contains, commit it, and stop the wrapper before the scheduler starts when it fails.
 """
 
 import os
 import re
-import sqlite3
 import sys
 import textwrap
 
 import pytest
 from _t7_helpers import ROOT, bash, source
 from model import Metadata
-
-pytestmark = pytest.mark.sqlite
+from sqlalchemy import text
 
 WRAPPERS = {
     # Both wrappers record the version in the branch taken when the stored version is "dev" or "testing".
@@ -47,7 +45,6 @@ def _program(wrapper):
 
 @pytest.fixture
 def metadata_db(db):
-    assert db.database_uri.startswith("sqlite"), "this test only runs on SQLite"
     with db.sql_engine.begin() as conn:
         conn.execute(Metadata.__table__.insert().values(id=1, is_initialized=True, first_config_saved=True, version="1.6.19~rc2"))
     return db
@@ -55,8 +52,8 @@ def metadata_db(db):
 
 def _stored_version(db):
     # A new connection: it only sees what the wrapper committed.
-    with sqlite3.connect(db.database_uri.removeprefix("sqlite:///")) as conn:
-        return conn.execute("SELECT version FROM bw_metadata WHERE id = 1").fetchone()[0]
+    with db.sql_engine.connect() as conn:
+        return conn.execute(text("SELECT version FROM bw_metadata WHERE id = 1")).scalar_one()
 
 
 def _run(wrapper, db, version, **env):
@@ -73,7 +70,7 @@ def _run(wrapper, db, version, **env):
 
 
 @pytest.mark.parametrize("wrapper", WRAPPERS)
-@pytest.mark.parametrize("version", ["1.6.19~rc3", "1.6.19", "1.6.19-rc3", "1.6.19'; DROP TABLE bw_metadata; --", '1.6.19"x', "a $(true) `b` \\c"])
+@pytest.mark.parametrize("version", ["1.6.19~rc3", "1.6.19", "1.6.19-rc3", "1'; DROP TABLE bw_metadata; --", '1.6.19"x', "a $(true) `b` \\c"])
 def test_the_installed_version_is_stored_and_committed(wrapper, version, metadata_db):
     result = _run(wrapper, metadata_db, version)
     assert result.returncode == 0, result.stderr

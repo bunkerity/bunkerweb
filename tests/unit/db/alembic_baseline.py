@@ -186,8 +186,8 @@ def wipe(uri):
     """Drop everything, not just what the current model declares.
 
     `fixtures.engines.reset_schema` uses `Base.metadata.drop_all`, which leaves behind anything the
-    1.7 model does not name — `alembic_version` above all, whose leftover row would silently make
-    the next `stamp` a no-op. PostgreSQL additionally needs its ENUM *types* gone, and those are not
+    1.7 model does not name, such as the tables only an older release had (`reset_schema` drops
+    `alembic_version` itself, whose leftover row would silently make the next `stamp` a no-op). PostgreSQL additionally needs its ENUM *types* gone, and those are not
     tables; `DROP SCHEMA public CASCADE` is the only wipe that takes both.
     """
     engine = create_engine(uri)

@@ -8,7 +8,7 @@ throwaway containers in ``misc/dev/docker-compose.test-db.yml``.
 
 import socket
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.pool import NullPool
 
@@ -73,6 +73,9 @@ def reset_schema(uri) -> None:
     engine = create_engine(_with_driver(uri), poolclass=NullPool)
     try:
         Base.metadata.drop_all(engine)
+        # Alembic's table is not in the model: a revision left by an earlier test would outlive the reset on a shared server.
+        with engine.begin() as conn:
+            conn.execute(text("DROP TABLE IF EXISTS alembic_version"))
         Base.metadata.create_all(engine)
     finally:
         engine.dispose()

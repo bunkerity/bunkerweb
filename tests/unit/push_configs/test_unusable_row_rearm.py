@@ -68,9 +68,10 @@ def fleet(db):
         connection.execute(text("DELETE FROM bw_instances"))
     for hostname in ("bw-1", "bw-bad"):
         assert db.add_instance(hostname, 5000, "bwapi", "manual") == ""
-    # What 1.6.18 stored; SQLite keeps the text in the integer column.
+    # What 1.6.18 stored: SQLite keeps the text "5000x" in the integer column; the other engines only take the out-of-range number.
+    port = "5000x" if db.sql_engine.dialect.name == "sqlite" else 70000
     with db.sql_engine.begin() as connection:
-        connection.execute(text("UPDATE bw_instances SET port = '5000x' WHERE hostname = 'bw-bad'"))
+        connection.execute(text("UPDATE bw_instances SET port = :port WHERE hostname = 'bw-bad'"), {"port": port})
     return db
 
 
@@ -79,8 +80,6 @@ def _pending(db, scheduler):
 
 
 def test_one_push_then_quiet_and_repairing_the_row_pushes_to_it(tmp_path, fleet):
-    if fleet.sql_engine.dialect.name != "sqlite":
-        pytest.skip("only SQLite can store the unusable port")
     scheduler = _scheduler(fleet)
     assert _pending(fleet, scheduler)
 
@@ -111,7 +110,5 @@ def test_the_environment_reconcile_raises_the_change_too(fleet):
 
 def test_without_the_status_refresh_the_same_row_would_push_forever(tmp_path, fleet):
     """The control: what the loop depends on."""
-    if fleet.sql_engine.dialect.name != "sqlite":
-        pytest.skip("only SQLite can store the unusable port")
     reloads, _ = _intervals(tmp_path, fleet, _scheduler(fleet), 4, refresh=False)
     assert reloads == [["bw-1"]] * 4
