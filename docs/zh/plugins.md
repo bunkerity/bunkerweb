@@ -270,6 +270,7 @@ EXTERNAL_PLUGIN_URLS=https://github.com/bunkerity/bunkerweb-plugins/archive/refs
                 - name: API_URL
                   value: "http://svc-bunkerweb-api.default.svc.cluster.local:8888"
                 - name: API_TOKEN
+                  # 请替换为您自己的密钥，API、worker 和所有客户端使用同一个
                   value: "changeme"
                 - name: CELERY_BROKER_URL
                   value: "redis://svc-bunkerweb-jobs-broker.default.svc.cluster.local:6379/0"

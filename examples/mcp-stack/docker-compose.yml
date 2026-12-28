@@ -50,7 +50,7 @@ services:
       <<: *bw-env
       # API_USERNAME: "admin"
       # API_PASSWORD: "Str0ng&P@ss!"
-      API_WHITELIST_IPS: "127.0.0.0/8 10.20.30.0/24" # bw-api uses API_WHITELIST_IPS (plural), not the anchor's API_WHITELIST_IP
+      API_WHITELIST_IPS: "127.0.0.0/8 10.20.30.0/24 10.20.31.0/24" # bw-api uses API_WHITELIST_IPS (plural), not the anchor's API_WHITELIST_IP
       FORWARDED_ALLOW_IPS: "127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16" # Be careful with this setting; only use it if you are sure that the reverse proxy is the only way to access the API
       API_ROOT_PATH: "/"
     networks:
@@ -158,3 +158,7 @@ networks:
     name: bw-db
   bw-mcp:
     name: bw-mcp
+    ipam:
+      driver: default
+      config:
+        - subnet: 10.20.31.0/24 # bw-mcp calls the API from here: keep it in API_WHITELIST_IPS

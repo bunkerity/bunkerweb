@@ -6,6 +6,7 @@ for ever: nothing is applied and nothing ever says which line of the file is wro
 
 import re
 import textwrap
+from ipaddress import ip_network
 from pathlib import Path
 
 import pytest
@@ -18,20 +19,25 @@ DEFAULTS = {role: re.search(r'"API_URL",[^\n]*?"(http://[^"]+)"', (ROOT / path).
 API_PORT = re.search(r'getenv\("LISTEN_PORT", "(\d+)"\)', (ROOT / "src/api/utils/gunicorn.conf.py").read_text(encoding="utf-8")).group(1)
 IMAGE = re.compile(r"bunkerity/bunkerweb(?:-(api|scheduler|worker|ui|autoconf))?:")
 # The documentation pages that carry whole stacks; the other blocks of these pages are excerpts.
-PAGES = ("integrations.md", "quickstart-guide.md", "web-ui.md", "api.md", "features.md")
+PAGES = ("integrations.md", "quickstart-guide.md", "web-ui.md", "api.md", "features.md", "advanced.md")
+
+
+def _fences(path):
+    """Every YAML block of a page as (line, text), excerpts included."""
+    text = path.read_text(encoding="utf-8")
+    for match in re.finditer(r"^([ \t]*)```ya?ml[^\n]*\n(.*?)^\1```", text, re.DOTALL | re.MULTILINE):
+        yield text[: match.start()].count("\n") + 1, textwrap.dedent(match.group(2))
 
 
 def _blocks(path):
-    text = path.read_text(encoding="utf-8")
-    for match in re.finditer(r"^([ \t]*)```ya?ml[^\n]*\n(.*?)^\1```", text, re.DOTALL | re.MULTILINE):
-        block = textwrap.dedent(match.group(2))
+    for line, block in _fences(path):
         # An excerpt says so with "..."; a whole stack declares its services and its networks.
         if (
             re.search(r"^services:", block, re.MULTILINE)
             and re.search(r"^networks:", block, re.MULTILINE)
             and not re.search(r"^\s*\.\.\.", block, re.MULTILINE)
         ):
-            yield text[: match.start()].count("\n") + 1, block
+            yield line, block
 
 
 def _stacks():
@@ -45,6 +51,11 @@ def _stacks():
             yield f"{path.relative_to(ROOT)}:{line}", block
 
 
+def _env(service):
+    env = service.get("environment") or {}
+    return env if isinstance(env, dict) else dict(item.partition("=")[::2] for item in env)
+
+
 def _parse(text):
     """Return the BunkerWeb components as (role, env) and the addressable services as {name: ports or None}."""
     components, services = [], {}
@@ -53,8 +64,7 @@ def _parse(text):
         if "services" in document:
             for name, service in document["services"].items():
                 services[name] = None
-                env = service.get("environment") or {}
-                containers.append((service.get("image", ""), env if isinstance(env, dict) else dict(item.partition("=")[::2] for item in env)))
+                containers.append((service.get("image", ""), _env(service)))
         elif document.get("kind") == "Service":
             services[document["metadata"]["name"]] = [port["port"] for port in document["spec"].get("ports", [])]
         elif document.get("kind") in ("Deployment", "DaemonSet"):
@@ -82,6 +92,7 @@ def test_there_are_stacks_to_check():
     assert sum(name.startswith("misc/") for name in CONTROL_PLANE) >= 25
     assert sum(name.startswith("examples/") for name in CONTROL_PLANE) >= 40
     assert sum(name.startswith(("docs/", "src/")) for name in CONTROL_PLANE) >= 30
+    assert sum("advanced.md:" in name for name in CONTROL_PLANE) >= 30
 
 
 @pytest.mark.parametrize("role", CLIENTS)
@@ -149,3 +160,56 @@ def test_the_quickstart_yaml_parses():
             except yaml.YAMLError as error:
                 broken.append(f"{path.relative_to(ROOT)}: {str(error).splitlines()[0]}")
     assert not broken, "; ".join(broken)
+
+
+def _documented_compose_blocks():
+    """Every Compose block of the documentation, excerpts included: a reader copies those lines too."""
+    for path in sorted(ROOT.glob("docs/**/*.md")) + sorted(ROOT.glob("src/common/core/*/README*.md")):
+        for line, block in _fences(path):
+            if not re.search(r"^apiVersion:", block, re.MULTILINE):
+                yield f"{path.relative_to(ROOT)}:{line}", block
+
+
+def test_no_documented_compose_block_prints_an_api_token():
+    """The token gives full control of the API: a value printed in the documentation is one everybody knows."""
+    token = re.compile(r"""^\s*(?:#\s*)?(?:-\s*)?["']?\w*API_TOKEN["']?\s*[:=]\s*["']?([^"'\s#]+)""", re.MULTILINE)
+    printed = [f"{name}: {value}" for name, block in _documented_compose_blocks() for value in token.findall(block) if not value.startswith("$")]
+    assert not printed, f"fixed API tokens in the documentation: {printed}"
+
+
+def test_no_documented_compose_value_is_wrapped_in_escaped_quotes():
+    """`KEY: \\"value\\"` is valid YAML, but the backslashes and quotes become part of the value."""
+    escaped = [name for name, block in _documented_compose_blocks() if re.search(r'^\s*(?:-|[\w.]+:)\s+\\"', block, re.MULTILINE)]
+    assert not escaped, f"escaped quotes in {escaped}"
+
+
+def test_no_documented_stack_declares_a_network_named_ipam():
+    """An `ipam:` indented one level short is no address block but a second network, and Compose refuses the file."""
+    misplaced = [name for name, block in _documented_compose_blocks() if re.search(r"^networks:(?:\n(?: .*)?)*?\n  ipam:", block, re.MULTILINE)]
+    assert not misplaced, f"ipam outside its network in {misplaced}"
+
+
+def test_the_api_allowlist_covers_a_network_each_caller_shares_with_it():
+    """With API_WHITELIST_IPS set, a caller on a network outside it gets 403 on every request."""
+    checked, refused = [], []
+    for name, text in _stacks():
+        for document in filter(None, yaml.safe_load_all(text)):
+            services = document.get("services") or {}
+            api = next((service for service in services.values() if "bunkerweb-api:" in service.get("image", "")), {})
+            if not (allowed := [ip_network(item) for item in _env(api).get("API_WHITELIST_IPS", "").split()]):
+                continue
+            for caller, service in services.items():
+                role = IMAGE.search(service.get("image", ""))
+                # The MCP server is the one caller that is no BunkerWeb component.
+                if not (role and role.group(1) in CLIENTS) and "BUNKERWEB_BASE_URL" not in _env(service):
+                    continue
+                subnets = [
+                    ip_network(config["subnet"])
+                    for network in set(service.get("networks") or ()) & set(api.get("networks") or ())
+                    for config in ((document["networks"][network] or {}).get("ipam") or {}).get("config", [])
+                ]
+                checked.append(f"{name} {caller}")
+                if not any(subnet.version == net.version and subnet.subnet_of(net) for subnet in subnets for net in allowed):
+                    refused.append(f"{name} {caller}")
+    assert any(item.startswith("examples/mcp-stack/") and item.endswith(" bw-mcp") for item in checked)
+    assert not refused, f"callers outside API_WHITELIST_IPS: {refused}"

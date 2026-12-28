@@ -18,7 +18,7 @@ BunkerWeb API 是用于管理实例、服务、封禁、插件、任务和自定
 ## 安全清单
 
 - 网络：保持内部流量；绑定到回环或内网接口，并用 `API_WHITELIST_IPS` 限制来源 IP（默认启用）。
-- 认证到位：设置 `API_USERNAME`/`API_PASSWORD`（管理员），需要时用 `API_ACL_BOOTSTRAP_FILE` 添加更多用户/ACL；仅将 `API_TOKEN` 作为应急备用。
+- 认证到位：设置 `API_TOKEN`（调度器、worker、autoconf 和 UI 使用它进行认证），并设置 `API_USERNAME`/`API_PASSWORD`（管理员），需要时用 `API_ACL_BOOTSTRAP_FILE` 添加更多用户/ACL。
 - ACL 范围：config、service、plugin 和 global settings 的**写**权限等同于管理员（其内容会原样渲染进 NGINX/Lua 配置，即代码执行）：只授予完全可信的用户。`instances_create` 和 `instances_update` 也一样，只是路径不同：对已注册实例的每次调用都会带上 `API_TOKEN` 管理员覆盖令牌，且 scheduler 会把生成的配置和缓存（含 TLS 私钥）推送到每个已注册实例。参见“权限与 ACL”一节。
 - 隐藏路径：反向代理时选择不易猜到的 `API_ROOT_PATH`，并在代理上同步。
 - 速率限制：保持启用，除非其他层有同等限制；`/auth` 始终限速。
@@ -37,8 +37,7 @@ BunkerWeb API 是用于管理实例、服务、封禁、插件、任务和自定
     x-bw-env: &bw-env
       # 使用锚点避免在多个服务重复相同配置
       API_WHITELIST_IP: "127.0.0.0/8 10.20.30.0/24" # 设置正确的 IP 范围以便调度器把配置推到实例（内部 BunkerWeb API）
-      # 所有组件都使用此令牌进行认证。请设置您自己的令牌。
-      API_TOKEN: "changeme"
+      API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
       API_URL: "http://bw-api:8888"
       CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
       DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # 请使用更强的数据库密码

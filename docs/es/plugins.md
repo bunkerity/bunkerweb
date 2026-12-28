@@ -270,6 +270,7 @@ El primer paso es instalar el plugin colocando sus archivos dentro de la carpeta
                 - name: API_URL
                   value: "http://svc-bunkerweb-api.default.svc.cluster.local:8888"
                 - name: API_TOKEN
+                  # Sustitúyalo por su propio secreto, el mismo para la API, el worker y todos los clientes
                   value: "changeme"
                 - name: CELERY_BROKER_URL
                   value: "redis://svc-bunkerweb-jobs-broker.default.svc.cluster.local:6379/0"

@@ -270,6 +270,7 @@ The first step is to install the plugin by placing its files inside the correspo
                 - name: API_URL
                   value: "http://svc-bunkerweb-api.default.svc.cluster.local:8888"
                 - name: API_TOKEN
+                  # Replace with your own secret, the same for the API, the worker and every client
                   value: "changeme"
                 - name: CELERY_BROKER_URL
                   value: "redis://svc-bunkerweb-jobs-broker.default.svc.cluster.local:6379/0"

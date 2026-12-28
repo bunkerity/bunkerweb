@@ -577,6 +577,9 @@ Manager 是集群的大脑，运行 Scheduler、数据库以及可选的 Web 界
     x-ui-env: &bw-ui-env
       # 通过锚点避免重复环境变量
       DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # 请使用更强的数据库密码
+      API_URL: "http://bw-api:8888"
+      API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
+      CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
 
     services:
       bw-scheduler:
@@ -586,7 +589,6 @@ Manager 是集群的大脑，运行 Scheduler、数据库以及可选的 Web 界
           BUNKERWEB_INSTANCES: "192.168.1.11 192.168.1.12" # 替换为 Worker IP
           API_WHITELIST_IP: "127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16" # 允许本地网段
           # API_LISTEN_HTTPS: "yes" # 推荐启用 HTTPS 保护内部 API
-          # API_TOKEN: "my_secure_token" # 可选：额外的 Token
           SERVER_NAME: ""
           MULTISITE: "yes"
           USE_REDIS: "yes"
@@ -595,6 +597,7 @@ Manager 是集群的大脑，运行 Scheduler、数据库以及可选的 Web 界
           - bw-storage:/data # 持久化缓存和备份
         restart: "unless-stopped"
         networks:
+          - bw-universe
           - bw-db
           - bw-redis
 
@@ -611,8 +614,42 @@ Manager 是集群的大脑，运行 Scheduler、数据库以及可选的 Web 界
           - bw-ui-data:/data # This is used to persist the UI secrets (Flask secret, TOTP encryption keys, Biscuit keys)
         restart: "unless-stopped"
         networks:
+          - bw-universe
           - bw-db
           - bw-redis
+
+      bw-api:
+        image: bunkerity/bunkerweb-api:1.7.0-alpha
+        environment:
+          <<: *bw-ui-env
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+          - bw-db
+          - bw-redis
+
+      bw-worker:
+        image: bunkerity/bunkerweb-worker:1.7.0-alpha
+        environment:
+          <<: *bw-ui-env
+          BUNKERWEB_INSTANCES: "192.168.1.11 192.168.1.12" # 替换为 Worker IP
+        volumes:
+          - bw-worker-storage:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+          - bw-db
+          - bw-redis
+
+      bw-jobs-broker:
+        image: valkey/valkey:8-alpine
+        # noeviction 和 appendonly：broker 淘汰数据或重启时不得丢失排队中的任务。
+        command: ["valkey-server", "--save", "", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+        volumes:
+          - bw-jobs-broker-data:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
 
       bw-db:
         image: mariadb:11
@@ -648,8 +685,12 @@ Manager 是集群的大脑，运行 Scheduler、数据库以及可选的 Web 界
       bw-storage:
       redis-data:
       bw-ui-data:
+      bw-worker-storage:
+      bw-jobs-broker-data:
 
     networks:
+      bw-universe:
+        name: bw-universe
       bw-db:
         name: bw-db
       bw-redis:
@@ -697,7 +738,8 @@ Worker 负责处理进入的流量。
         environment:
           API_WHITELIST_IP: "127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16"
           # API_LISTEN_HTTPS: "yes" # 推荐开启（需与 Manager 一致）
-          # API_TOKEN: "my_secure_token" # 可选：额外 Token（需与 Manager 一致）
+          # 与 Manager 使用相同的值
+          API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
         restart: "unless-stopped"
     ```
 
@@ -1751,8 +1793,10 @@ BunkerWeb 能够作为**通用的 UDP/TCP 反向代理**，让您可以保护任
     x-bw-api-env: &bw-api-env
       # 我们使用锚点来避免为所有服务重复相同的设置
       API_WHITELIST_IP: "127.0.0.0/8 10.20.30.0/24"
-      # 可选的 API 令牌，用于经过身份验证的 API 调用
-      API_TOKEN: ""
+      API_URL: "http://bw-api:8888"
+      API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
+      CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
+      DATABASE_URI: "sqlite:////var/lib/bunkerweb/db.sqlite3"
 
     services:
       bunkerweb:
@@ -1789,6 +1833,37 @@ BunkerWeb 能够作为**通用的 UDP/TCP 反向代理**，让您可以保护任
         networks:
           - bw-universe
 
+      bw-api:
+        image: bunkerity/bunkerweb-api:1.7.0-alpha
+        environment:
+          <<: *bw-api-env
+        volumes:
+          - bw-storage:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+
+      bw-worker:
+        image: bunkerity/bunkerweb-worker:1.7.0-alpha
+        environment:
+          <<: *bw-api-env
+          BUNKERWEB_INSTANCES: "bunkerweb"
+        volumes:
+          - bw-storage:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+
+      bw-jobs-broker:
+        image: valkey/valkey:8-alpine
+        # noeviction 和 appendonly：broker 淘汰数据或重启时不得丢失排队中的任务。
+        command: ["valkey-server", "--save", "", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+        volumes:
+          - bw-jobs-broker-data:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+
       myapp1:
         image: istio/tcp-echo-server:1.3
         command: [ "9000", "app1" ]
@@ -1803,6 +1878,7 @@ BunkerWeb 能够作为**通用的 UDP/TCP 反向代理**，让您可以保护任
 
     volumes:
       bw-storage:
+      bw-jobs-broker-data:
 
     networks:
       bw-universe:
@@ -2218,6 +2294,10 @@ BunkerWeb 支持使用外部或远程的 [PHP-FPM](https://www.php.net/manual/en
     x-bw-api-env: &bw-api-env
       # 我们使用锚点来避免为所有服务重复相同的设置
       API_WHITELIST_IP: "127.0.0.0/8 10.20.30.0/24"
+      API_URL: "http://bw-api:8888"
+      API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
+      CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
+      DATABASE_URI: "sqlite:////var/lib/bunkerweb/db.sqlite3"
 
     services:
       bunkerweb:
@@ -2252,6 +2332,37 @@ BunkerWeb 支持使用外部或远程的 [PHP-FPM](https://www.php.net/manual/en
         networks:
           - bw-universe
 
+      bw-api:
+        image: bunkerity/bunkerweb-api:1.7.0-alpha
+        environment:
+          <<: *bw-api-env
+        volumes:
+          - bw-storage:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+
+      bw-worker:
+        image: bunkerity/bunkerweb-worker:1.7.0-alpha
+        environment:
+          <<: *bw-api-env
+          BUNKERWEB_INSTANCES: "bunkerweb"
+        volumes:
+          - bw-storage:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+
+      bw-jobs-broker:
+        image: valkey/valkey:8-alpine
+        # noeviction 和 appendonly：broker 淘汰数据或重启时不得丢失排队中的任务。
+        command: ["valkey-server", "--save", "", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+        volumes:
+          - bw-jobs-broker-data:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+
       myapp1:
         image: php:fpm
         volumes:
@@ -2275,6 +2386,7 @@ BunkerWeb 支持使用外部或远程的 [PHP-FPM](https://www.php.net/manual/en
 
     volumes:
       bw-storage:
+      bw-jobs-broker-data:
 
     networks:
       bw-universe:
@@ -2327,6 +2439,10 @@ BunkerWeb 支持使用外部或远程的 [PHP-FPM](https://www.php.net/manual/en
       # 我们使用锚点来避免为所有服务重复相同的设置
       AUTOCONF_MODE: "yes"
       API_WHITELIST_IP: "127.0.0.0/8 10.20.30.0/24"
+      DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # 记得为数据库设置更强的密码
+      API_URL: "http://bw-api:8888"
+      API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
+      CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
 
     services:
       bunkerweb:
@@ -2349,7 +2465,6 @@ BunkerWeb 支持使用外部或远程的 [PHP-FPM](https://www.php.net/manual/en
           BUNKERWEB_INSTANCES: "" # 我们不需要在这里指定 BunkerWeb 实例，因为它们由 autoconf 服务自动检测
           SERVER_NAME: "" # 服务器名称将由服务标签填充
           MULTISITE: "yes" # autoconf 的强制设置
-          DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # 记得为数据库设置更强的密码
         volumes:
           - bw-storage:/data # 用于持久化缓存和备份等其他数据
         restart: "unless-stopped"
@@ -2363,14 +2478,43 @@ BunkerWeb 支持使用外部或远程的 [PHP-FPM](https://www.php.net/manual/en
           - bunkerweb
           - bw-docker
         environment:
-          AUTOCONF_MODE: "yes"
-          DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # 记得为数据库设置更强的密码
+          <<: *bw-api-env
           DOCKER_HOST: "tcp://bw-docker:2375" # Docker 套接字
         restart: "unless-stopped"
         networks:
           - bw-universe
           - bw-docker
           - bw-db
+
+      bw-api:
+        image: bunkerity/bunkerweb-api:1.7.0-alpha
+        environment:
+          <<: *bw-api-env
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+          - bw-db
+
+      bw-worker:
+        image: bunkerity/bunkerweb-worker:1.7.0-alpha
+        environment:
+          <<: *bw-api-env
+        volumes:
+          - bw-worker-storage:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+          - bw-db
+
+      bw-jobs-broker:
+        image: valkey/valkey:8-alpine
+        # noeviction 和 appendonly：broker 淘汰数据或重启时不得丢失排队中的任务。
+        command: ["valkey-server", "--save", "", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+        volumes:
+          - bw-jobs-broker-data:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
 
       bw-docker:
         image: tecnativa/docker-socket-proxy:nightly
@@ -2394,11 +2538,13 @@ BunkerWeb 支持使用外部或远程的 [PHP-FPM](https://www.php.net/manual/en
         volumes:
           - bw-data:/var/lib/mysql
         networks:
-          - bw-docker
+          - bw-db
 
     volumes:
       bw-data:
       bw-storage:
+      bw-worker-storage:
+      bw-jobs-broker-data:
 
     networks:
       bw-universe:
@@ -2411,6 +2557,8 @@ BunkerWeb 支持使用外部或远程的 [PHP-FPM](https://www.php.net/manual/en
         name: bw-services
       bw-docker:
         name: bw-docker
+      bw-db:
+        name: bw-db
     ```
 
     现在您可以创建您的 PHP-FPM 容器，挂载正确的子文件夹并使用标签来配置 BunkerWeb：
@@ -2761,9 +2909,13 @@ Let's Encrypt 目前不为 IPv6 地址签发证书：任务会跳过以 IPv6 命
 x-bw-ipv6-env: &bw-ipv6-env
   USE_IPV6: "yes"
   API_LISTEN_IP: "::"
-  API_WHITELIST_IP: "::1/128 2001:db8:1::24/128"
+  API_WHITELIST_IP: "::1/128 2001:db8:1::24/128 2001:db8:1::25/128 2001:db8:1::26/128"
   BUNKERWEB_INSTANCES: "[2001:db8:1::10]:5000"
   DNS_RESOLVERS: "[2001:db8:1::20]"
+  API_URL: "http://bw-api:8888"
+  API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
+  CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
+  DATABASE_URI: "sqlite:////var/lib/bunkerweb/db.sqlite3"
 
 services:
   bunkerweb:
@@ -2782,9 +2934,49 @@ services:
       - 2001:db8:1::20
     environment:
       <<: *bw-ipv6-env
+    volumes:
+      - bw-storage:/data
     networks:
       bw-universe:
         ipv6_address: 2001:db8:1::24
+
+  bw-api:
+    image: bunkerity/bunkerweb-api:1.7.0-alpha
+    dns:
+      - 2001:db8:1::20
+    environment:
+      <<: *bw-ipv6-env
+      API_LISTEN_ADDR: "::"
+      API_WHITELIST_IPS: "::1/128 2001:db8:1::/64"
+    volumes:
+      - bw-storage:/data
+    restart: "unless-stopped"
+    networks:
+      bw-universe:
+        ipv6_address: 2001:db8:1::25
+
+  bw-worker:
+    image: bunkerity/bunkerweb-worker:1.7.0-alpha
+    dns:
+      - 2001:db8:1::20
+    environment:
+      <<: *bw-ipv6-env
+    volumes:
+      - bw-storage:/data
+    restart: "unless-stopped"
+    networks:
+      bw-universe:
+        ipv6_address: 2001:db8:1::26
+
+  bw-jobs-broker:
+    image: valkey/valkey:8-alpine
+    # noeviction 和 appendonly：broker 淘汰数据或重启时不得丢失排队中的任务。
+    command: ["valkey-server", "--save", "", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - bw-jobs-broker-data:/data
+    restart: "unless-stopped"
+    networks:
+      - bw-universe
 
 networks:
   bw-universe:
@@ -2794,15 +2986,19 @@ networks:
     ipam:
       config:
         - subnet: 2001:db8:1::/64
+
+volumes:
+  bw-storage:
+  bw-jobs-broker-data:
 ```
 
-| 设置                  | 为什么需要                                                                                       |
-| :-------------------- | :----------------------------------------------------------------------------------------------- |
-| `USE_IPV6`            | IPv6 监听器和 AAAA 查询。                                                                        |
-| `API_LISTEN_IP`       | 内部 API 默认监听 `0.0.0.0`，即仅 IPv4。                                                         |
-| `API_WHITELIST_IP`    | 内部 API 默认只接受回环地址：请列出每个调用方的 IPv6 地址（调度器，以及使用时的 Web UI 或 autoconf）。 |
-| `BUNKERWEB_INSTANCES` | 调度器查找核心的位置。IPv6 地址需要方括号和端口。                                                |
-| `DNS_RESOLVERS`       | 默认值是 Docker 的 IPv4 解析器。NGINX 和 Lua 需要用方括号括起来的 IPv6 解析器。                  |
+| 设置                  | 为什么需要                                                                                                          |
+| :-------------------- | :------------------------------------------------------------------------------------------------------------------ |
+| `USE_IPV6`            | IPv6 监听器和 AAAA 查询。                                                                                           |
+| `API_LISTEN_IP`       | 内部 API 默认监听 `0.0.0.0`，即仅 IPv4。                                                                            |
+| `API_WHITELIST_IP`    | 内部 API 默认只接受回环地址：请列出每个调用方的 IPv6 地址（调度器、API、worker，以及使用时的 Web UI 或 autoconf）。 |
+| `BUNKERWEB_INSTANCES` | 调度器查找核心的位置。IPv6 地址需要方括号和端口。                                                                   |
+| `DNS_RESOLVERS`       | 默认值是 Docker 的 IPv4 解析器。NGINX 和 Lua 需要用方括号括起来的 IPv6 解析器。                                     |
 
 `dns:` 条目同样重要：调度器和作业使用容器自身的解析器，而不是 `DNS_RESOLVERS`。这样后端就可以通过 IPv6 地址或带有 AAAA 记录的名称访问：只有 A 记录的上游名称会以 `502` 失败。
 
@@ -2920,8 +3116,9 @@ LOG_LEVEL_1=error
     ```yaml
     x-bw-env: &bw-env # 使用锚点以避免为两个服务重复相同的设置
       API_WHITELIST_IP: "127.0.0.0/8 10.20.30.0/24" # 确保设置正确的 IP 范围，以便调度程序可以将配置发送到实例
-      # 可选：设置 API 令牌并在两个容器中镜像它
-      API_TOKEN: ""
+      API_URL: "http://bw-api:8888"
+      API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
+      CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
       DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # 记得为数据库设置更强的密码
       # 服务日志
       LOG_TYPES: "stderr syslog"
@@ -2975,6 +3172,37 @@ LOG_LEVEL_1=error
           - bw-universe
           - bw-db
 
+      bw-api:
+        image: bunkerity/bunkerweb-api:1.7.0-alpha
+        environment:
+          <<: *bw-env
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+          - bw-db
+
+      bw-worker:
+        image: bunkerity/bunkerweb-worker:1.7.0-alpha
+        environment:
+          <<: *bw-env
+          BUNKERWEB_INSTANCES: "bunkerweb"
+        volumes:
+          - bw-worker-storage:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+          - bw-db
+
+      bw-jobs-broker:
+        image: valkey/valkey:8-alpine
+        # noeviction 和 appendonly：broker 淘汰数据或重启时不得丢失排队中的任务。
+        command: ["valkey-server", "--save", "", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+        volumes:
+          - bw-jobs-broker-data:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+
       bw-db:
         image: mariadb:11
         # 我们设置了最大允许的数据包大小以避免大查询的问题
@@ -3027,14 +3255,16 @@ LOG_LEVEL_1=error
       redis-data:
       bw-logs:
       bw-ui-data:
+      bw-worker-storage:
+      bw-jobs-broker-data:
 
     networks:
       bw-universe:
         name: bw-universe
-      ipam:
-        driver: default
-        config:
-          - subnet: 10.20.30.0/24 # 确保设置正确的 IP 范围，以便调度程序可以将配置发送到实例
+        ipam:
+          driver: default
+          config:
+            - subnet: 10.20.30.0/24 # 确保设置正确的 IP 范围，以便调度程序可以将配置发送到实例
       bw-services:
         name: bw-services
       bw-db:
@@ -3743,7 +3973,7 @@ services:
   bw-api:
     image: bunkerity/bunkerweb-api:1.7.0-alpha
     environment:
-      API_TOKEN: "my-bearer-token-for-mcp"
+      API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
       DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db"
       FORWARDED_ALLOW_IPS: "127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
     networks:
@@ -3757,7 +3987,7 @@ services:
       - "127.0.0.1:8080:8080"
     environment:
       BUNKERWEB_BASE_URL: "http://bw-api:8888"
-      BUNKERWEB_API_TOKEN: "my-bearer-token-for-mcp"
+      BUNKERWEB_API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}"
       BUNKERWEB_LOG_LEVEL: INFO
     networks:
       - bw-mcp

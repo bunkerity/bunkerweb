@@ -579,6 +579,9 @@ The Manager is the brain of the cluster. It runs the Scheduler, Database, and op
     x-ui-env: &bw-ui-env
       # We anchor the environment variables to avoid duplication
       DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Remember to set a stronger password for the database
+      API_URL: "http://bw-api:8888"
+      API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
+      CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
 
     services:
       bw-scheduler:
@@ -588,7 +591,6 @@ The Manager is the brain of the cluster. It runs the Scheduler, Database, and op
           BUNKERWEB_INSTANCES: "192.168.1.11 192.168.1.12" # Replace with your worker IPs
           API_WHITELIST_IP: "127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16" # Allow local networks
           # API_LISTEN_HTTPS: "yes" # Recommended to enable HTTPS for internal API
-          # API_TOKEN: "my_secure_token" # Optional: set a token for added security
           SERVER_NAME: ""
           MULTISITE: "yes"
           USE_REDIS: "yes"
@@ -597,6 +599,7 @@ The Manager is the brain of the cluster. It runs the Scheduler, Database, and op
           - bw-storage:/data # This is used to persist the cache and other data like the backups
         restart: "unless-stopped"
         networks:
+          - bw-universe
           - bw-db
           - bw-redis
 
@@ -613,8 +616,42 @@ The Manager is the brain of the cluster. It runs the Scheduler, Database, and op
           - bw-ui-data:/data # This is used to persist the UI secrets (Flask secret, TOTP encryption keys, Biscuit keys)
         restart: "unless-stopped"
         networks:
+          - bw-universe
           - bw-db
           - bw-redis
+
+      bw-api:
+        image: bunkerity/bunkerweb-api:1.7.0-alpha
+        environment:
+          <<: *bw-ui-env
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+          - bw-db
+          - bw-redis
+
+      bw-worker:
+        image: bunkerity/bunkerweb-worker:1.7.0-alpha
+        environment:
+          <<: *bw-ui-env
+          BUNKERWEB_INSTANCES: "192.168.1.11 192.168.1.12" # Replace with your worker IPs
+        volumes:
+          - bw-worker-storage:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+          - bw-db
+          - bw-redis
+
+      bw-jobs-broker:
+        image: valkey/valkey:8-alpine
+        # noeviction and appendonly: an evicting or restarted broker must not drop queued jobs.
+        command: ["valkey-server", "--save", "", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+        volumes:
+          - bw-jobs-broker-data:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
 
       bw-db:
         image: mariadb:11
@@ -650,8 +687,12 @@ The Manager is the brain of the cluster. It runs the Scheduler, Database, and op
       bw-storage:
       redis-data:
       bw-ui-data:
+      bw-worker-storage:
+      bw-jobs-broker-data:
 
     networks:
+      bw-universe:
+        name: bw-universe
       bw-db:
         name: bw-db
       bw-redis:
@@ -699,7 +740,8 @@ Workers are the nodes that process incoming traffic.
         environment:
           API_WHITELIST_IP: "127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16"
           # API_LISTEN_HTTPS: "yes" # Recommended to enable HTTPS for internal API (must match the Manager setting)
-          # API_TOKEN: "my_secure_token" # Optional: set a token for added security (must match the Manager setting)
+          # Same value as on the Manager
+          API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
         restart: "unless-stopped"
     ```
 
@@ -1761,8 +1803,10 @@ For complete list of settings regarding `stream` mode, please refer to the [feat
     x-bw-api-env: &bw-api-env
       # We use an anchor to avoid repeating the same settings for all services
       API_WHITELIST_IP: "127.0.0.0/8 10.20.30.0/24"
-      # Optional API token for authenticated API calls
-      API_TOKEN: ""
+      API_URL: "http://bw-api:8888"
+      API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
+      CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
+      DATABASE_URI: "sqlite:////var/lib/bunkerweb/db.sqlite3"
 
     services:
       bunkerweb:
@@ -1799,6 +1843,37 @@ For complete list of settings regarding `stream` mode, please refer to the [feat
         networks:
           - bw-universe
 
+      bw-api:
+        image: bunkerity/bunkerweb-api:1.7.0-alpha
+        environment:
+          <<: *bw-api-env
+        volumes:
+          - bw-storage:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+
+      bw-worker:
+        image: bunkerity/bunkerweb-worker:1.7.0-alpha
+        environment:
+          <<: *bw-api-env
+          BUNKERWEB_INSTANCES: "bunkerweb"
+        volumes:
+          - bw-storage:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+
+      bw-jobs-broker:
+        image: valkey/valkey:8-alpine
+        # noeviction and appendonly: an evicting or restarted broker must not drop queued jobs.
+        command: ["valkey-server", "--save", "", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+        volumes:
+          - bw-jobs-broker-data:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+
       myapp1:
         image: istio/tcp-echo-server:1.3
         command: [ "9000", "app1" ]
@@ -1813,6 +1888,7 @@ For complete list of settings regarding `stream` mode, please refer to the [feat
 
     volumes:
       bw-storage:
+      bw-jobs-broker-data:
 
     networks:
       bw-universe:
@@ -2228,6 +2304,10 @@ BunkerWeb supports PHP using external or remote [PHP-FPM](https://www.php.net/ma
     x-bw-api-env: &bw-api-env
       # We use an anchor to avoid repeating the same settings for all services
       API_WHITELIST_IP: "127.0.0.0/8 10.20.30.0/24"
+      API_URL: "http://bw-api:8888"
+      API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
+      CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
+      DATABASE_URI: "sqlite:////var/lib/bunkerweb/db.sqlite3"
 
     services:
       bunkerweb:
@@ -2262,6 +2342,37 @@ BunkerWeb supports PHP using external or remote [PHP-FPM](https://www.php.net/ma
         networks:
           - bw-universe
 
+      bw-api:
+        image: bunkerity/bunkerweb-api:1.7.0-alpha
+        environment:
+          <<: *bw-api-env
+        volumes:
+          - bw-storage:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+
+      bw-worker:
+        image: bunkerity/bunkerweb-worker:1.7.0-alpha
+        environment:
+          <<: *bw-api-env
+          BUNKERWEB_INSTANCES: "bunkerweb"
+        volumes:
+          - bw-storage:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+
+      bw-jobs-broker:
+        image: valkey/valkey:8-alpine
+        # noeviction and appendonly: an evicting or restarted broker must not drop queued jobs.
+        command: ["valkey-server", "--save", "", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+        volumes:
+          - bw-jobs-broker-data:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+
       myapp1:
         image: php:fpm
         volumes:
@@ -2285,6 +2396,7 @@ BunkerWeb supports PHP using external or remote [PHP-FPM](https://www.php.net/ma
 
     volumes:
       bw-storage:
+      bw-jobs-broker-data:
 
     networks:
       bw-universe:
@@ -2337,6 +2449,10 @@ BunkerWeb supports PHP using external or remote [PHP-FPM](https://www.php.net/ma
       # We use an anchor to avoid repeating the same settings for all services
       AUTOCONF_MODE: "yes"
       API_WHITELIST_IP: "127.0.0.0/8 10.20.30.0/24"
+      DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Remember to set a stronger password for the database
+      API_URL: "http://bw-api:8888"
+      API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
+      CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
 
     services:
       bunkerweb:
@@ -2359,7 +2475,6 @@ BunkerWeb supports PHP using external or remote [PHP-FPM](https://www.php.net/ma
           BUNKERWEB_INSTANCES: "" # We don't need to specify the BunkerWeb instance here as they are automatically detected by the autoconf service
           SERVER_NAME: "" # The server name will be filled with services labels
           MULTISITE: "yes" # Mandatory setting for autoconf
-          DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Remember to set a stronger password for the database
         volumes:
           - bw-storage:/data # This is used to persist the cache and other data like the backups
         restart: "unless-stopped"
@@ -2373,14 +2488,43 @@ BunkerWeb supports PHP using external or remote [PHP-FPM](https://www.php.net/ma
           - bunkerweb
           - bw-docker
         environment:
-          AUTOCONF_MODE: "yes"
-          DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Remember to set a stronger password for the database
+          <<: *bw-api-env
           DOCKER_HOST: "tcp://bw-docker:2375" # The Docker socket
         restart: "unless-stopped"
         networks:
           - bw-universe
           - bw-docker
           - bw-db
+
+      bw-api:
+        image: bunkerity/bunkerweb-api:1.7.0-alpha
+        environment:
+          <<: *bw-api-env
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+          - bw-db
+
+      bw-worker:
+        image: bunkerity/bunkerweb-worker:1.7.0-alpha
+        environment:
+          <<: *bw-api-env
+        volumes:
+          - bw-worker-storage:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+          - bw-db
+
+      bw-jobs-broker:
+        image: valkey/valkey:8-alpine
+        # noeviction and appendonly: an evicting or restarted broker must not drop queued jobs.
+        command: ["valkey-server", "--save", "", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+        volumes:
+          - bw-jobs-broker-data:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
 
       bw-docker:
         image: tecnativa/docker-socket-proxy:nightly
@@ -2404,11 +2548,13 @@ BunkerWeb supports PHP using external or remote [PHP-FPM](https://www.php.net/ma
         volumes:
           - bw-data:/var/lib/mysql
         networks:
-          - bw-docker
+          - bw-db
 
     volumes:
       bw-data:
       bw-storage:
+      bw-worker-storage:
+      bw-jobs-broker-data:
 
     networks:
       bw-universe:
@@ -2421,6 +2567,8 @@ BunkerWeb supports PHP using external or remote [PHP-FPM](https://www.php.net/ma
         name: bw-services
       bw-docker:
         name: bw-docker
+      bw-db:
+        name: bw-db
     ```
 
     You can now create your PHP-FPM containers, mount the correct subfolders and use labels to configure BunkerWeb :
@@ -2771,9 +2919,13 @@ BunkerWeb also runs when its containers have no IPv4 address. This was tested on
 x-bw-ipv6-env: &bw-ipv6-env
   USE_IPV6: "yes"
   API_LISTEN_IP: "::"
-  API_WHITELIST_IP: "::1/128 2001:db8:1::24/128"
+  API_WHITELIST_IP: "::1/128 2001:db8:1::24/128 2001:db8:1::25/128 2001:db8:1::26/128"
   BUNKERWEB_INSTANCES: "[2001:db8:1::10]:5000"
   DNS_RESOLVERS: "[2001:db8:1::20]"
+  API_URL: "http://bw-api:8888"
+  API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
+  CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
+  DATABASE_URI: "sqlite:////var/lib/bunkerweb/db.sqlite3"
 
 services:
   bunkerweb:
@@ -2792,9 +2944,49 @@ services:
       - 2001:db8:1::20
     environment:
       <<: *bw-ipv6-env
+    volumes:
+      - bw-storage:/data
     networks:
       bw-universe:
         ipv6_address: 2001:db8:1::24
+
+  bw-api:
+    image: bunkerity/bunkerweb-api:1.7.0-alpha
+    dns:
+      - 2001:db8:1::20
+    environment:
+      <<: *bw-ipv6-env
+      API_LISTEN_ADDR: "::"
+      API_WHITELIST_IPS: "::1/128 2001:db8:1::/64"
+    volumes:
+      - bw-storage:/data
+    restart: "unless-stopped"
+    networks:
+      bw-universe:
+        ipv6_address: 2001:db8:1::25
+
+  bw-worker:
+    image: bunkerity/bunkerweb-worker:1.7.0-alpha
+    dns:
+      - 2001:db8:1::20
+    environment:
+      <<: *bw-ipv6-env
+    volumes:
+      - bw-storage:/data
+    restart: "unless-stopped"
+    networks:
+      bw-universe:
+        ipv6_address: 2001:db8:1::26
+
+  bw-jobs-broker:
+    image: valkey/valkey:8-alpine
+    # noeviction and appendonly: an evicting or restarted broker must not drop queued jobs.
+    command: ["valkey-server", "--save", "", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - bw-jobs-broker-data:/data
+    restart: "unless-stopped"
+    networks:
+      - bw-universe
 
 networks:
   bw-universe:
@@ -2804,15 +2996,19 @@ networks:
     ipam:
       config:
         - subnet: 2001:db8:1::/64
+
+volumes:
+  bw-storage:
+  bw-jobs-broker-data:
 ```
 
-| Setting               | Why it is needed                                                                                                                       |
-| :-------------------- | :------------------------------------------------------------------------------------------------------------------------------------- |
-| `USE_IPV6`            | IPv6 listeners and AAAA lookups.                                                                                                       |
-| `API_LISTEN_IP`       | The internal API listens on `0.0.0.0` by default, which is IPv4 only.                                                                  |
-| `API_WHITELIST_IP`    | The internal API only accepts loopback by default: list the IPv6 address of every caller (scheduler, and the UI or autoconf if used).  |
-| `BUNKERWEB_INSTANCES` | Where the scheduler finds the core. An IPv6 address needs brackets and a port.                                                         |
-| `DNS_RESOLVERS`       | The default is the IPv4 resolver of Docker. NGINX and Lua need an IPv6 resolver, in brackets.                                          |
+| Setting               | Why it is needed                                                                                                                                   |
+| :-------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `USE_IPV6`            | IPv6 listeners and AAAA lookups.                                                                                                                   |
+| `API_LISTEN_IP`       | The internal API listens on `0.0.0.0` by default, which is IPv4 only.                                                                              |
+| `API_WHITELIST_IP`    | The internal API only accepts loopback by default: list the IPv6 address of every caller (scheduler, API, worker, and the UI or autoconf if used). |
+| `BUNKERWEB_INSTANCES` | Where the scheduler finds the core. An IPv6 address needs brackets and a port.                                                                     |
+| `DNS_RESOLVERS`       | The default is the IPv4 resolver of Docker. NGINX and Lua need an IPv6 resolver, in brackets.                                                      |
 
 The `dns:` entries matter too: the scheduler and the jobs use the resolver of the container, not `DNS_RESOLVERS`. Backends are then reached by IPv6 address or by a name that has an AAAA record: an upstream name with only an A record fails with a `502`.
 
@@ -2936,8 +3132,9 @@ With the default `MODSECURITY_SEC_AUDIT_LOG_PARTS` of `BCFH`, part `C` puts the 
     x-bw-env: &bw-env
       # We use an anchor to avoid repeating the same settings for both services
       API_WHITELIST_IP: "127.0.0.0/8 10.20.30.0/24" # Make sure to set the correct IP range so the scheduler can send the configuration to the instance
-      # Optional: set an API token and mirror it in both containers
-      API_TOKEN: ""
+      API_URL: "http://bw-api:8888"
+      API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
+      CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
       DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Remember to set a stronger password for the database
       # Service Logs
       LOG_TYPES: "stderr syslog"
@@ -2991,6 +3188,37 @@ With the default `MODSECURITY_SEC_AUDIT_LOG_PARTS` of `BCFH`, part `C` puts the 
           - bw-universe
           - bw-db
 
+      bw-api:
+        image: bunkerity/bunkerweb-api:1.7.0-alpha
+        environment:
+          <<: *bw-env
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+          - bw-db
+
+      bw-worker:
+        image: bunkerity/bunkerweb-worker:1.7.0-alpha
+        environment:
+          <<: *bw-env
+          BUNKERWEB_INSTANCES: "bunkerweb"
+        volumes:
+          - bw-worker-storage:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+          - bw-db
+
+      bw-jobs-broker:
+        image: valkey/valkey:8-alpine
+        # noeviction and appendonly: an evicting or restarted broker must not drop queued jobs.
+        command: ["valkey-server", "--save", "", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+        volumes:
+          - bw-jobs-broker-data:/data
+        restart: "unless-stopped"
+        networks:
+          - bw-universe
+
       bw-db:
         image: mariadb:11
         # We set the max allowed packet size to avoid issues with large queries
@@ -3043,6 +3271,8 @@ With the default `MODSECURITY_SEC_AUDIT_LOG_PARTS` of `BCFH`, part `C` puts the 
       redis-data:
       bw-logs:
       bw-ui-data:
+      bw-worker-storage:
+      bw-jobs-broker-data:
 
     networks:
       bw-universe:
@@ -3759,7 +3989,7 @@ services:
   bw-api:
     image: bunkerity/bunkerweb-api:1.7.0-alpha
     environment:
-      API_TOKEN: "my-bearer-token-for-mcp"
+      API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
       DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db"
       FORWARDED_ALLOW_IPS: "127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
     networks:
@@ -3773,7 +4003,7 @@ services:
       - "127.0.0.1:8080:8080"
     environment:
       BUNKERWEB_BASE_URL: "http://bw-api:8888"
-      BUNKERWEB_API_TOKEN: "my-bearer-token-for-mcp"
+      BUNKERWEB_API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}"
       BUNKERWEB_LOG_LEVEL: INFO
     networks:
       - bw-mcp
