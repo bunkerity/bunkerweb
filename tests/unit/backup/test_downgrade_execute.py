@@ -94,7 +94,7 @@ class FakeReadOnly(FakeDb):
 @pytest.fixture
 def rig(monkeypatch, tmp_path):
     """Every gate open and every side effect recorded. Each test then shuts exactly one."""
-    calls = {"alembic": [], "backup": [], "restore": [], "rollback": [], "rollback_present": [], "opened": []}
+    calls = {"alembic": [], "backup": [], "restore": [], "rollback": [], "rollback_present": [], "opened": [], "uri": "sqlite:////var/lib/bunkerweb/db.sqlite3"}
     # The database's own state, so "did the fallback land?" is a question the rig can answer
     # wrongly. A constant stub would make `execute_downgrade`'s post-restore check pass for free,
     # which is exactly the check the MANUAL verdict rests on.
@@ -131,7 +131,7 @@ def rig(monkeypatch, tmp_path):
         # The first dump is the safety backup; a later one is the fallback's replay file, in the directory it was given.
         path = tmp_path / "backup-sqlite-2026-09-06_12-00-00.zip" if len(calls["backup"]) == 1 else Path(backup_dir) / "backup-sqlite-half-downgraded.zip"
         path.write_bytes(b"safety")
-        return FakeDb(), path
+        return FakeDb(calls["uri"]), path
 
     def fake_restore(backup_file, db=None, rollback_file=None):
         calls["restore"].append(Path(backup_file))
@@ -419,6 +419,19 @@ class TestTheGateReadsTheDatabaseItWillMigrate:
 
 
 class TestEveryFailureLeavesSomethingStartable:
+    @pytest.fixture(autouse=True)
+    def _mariadb(self, rig):
+        rig["uri"] = "mariadb+pymysql://unit@localhost/unit"  # the only engines whose restore replays a dump
+
+    @pytest.mark.parametrize("uri", ["sqlite:////var/lib/bunkerweb/db.sqlite3", "postgresql+psycopg://unit@localhost/unit"], ids=["sqlite", "postgresql"])
+    def test_no_second_dump_where_the_restore_never_replays_one(self, rig, monkeypatch, uri):
+        rig["uri"] = uri
+        monkeypatch.setattr(downgrade, "run_alembic_downgrade", lambda e, u, r, **k: (rig["state"].update(stamp="half-way"), (1, "boom"))[1])
+        result = run()
+        assert len(rig["backup"]) == 1, "the safety backup only: a second dump of a large database costs its size again"
+        assert rig["rollback"] == [None]
+        assert result["end_state"] == RESTORED
+
     def test_a_failed_migration_is_rolled_back_from_the_backup_it_just_took(self, rig, monkeypatch):
         monkeypatch.setattr(
             downgrade,

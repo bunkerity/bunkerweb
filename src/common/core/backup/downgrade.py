@@ -28,7 +28,7 @@ from os.path import join
 from pathlib import Path
 from shutil import disk_usage, rmtree
 from sys import path as sys_path
-from tempfile import mkdtemp
+from tempfile import gettempdir, mkdtemp
 from time import monotonic, sleep
 from typing import Any, Dict, List, Optional, Tuple
 from uuid import uuid4
@@ -1267,7 +1267,12 @@ def execute_downgrade(
     before = table_counts(db, set(baseline) | {"bw_metadata", "bw_plugins", "bw_services", "bw_settings", "bw_custom_configs", "bw_instances"})
     result["fingerprint_before"] = before
 
-    # 5. the mutation.
+    # 5. the mutation. A killed process says nothing more, so the way back is announced first.
+    replayed = engine in ("mariadb", "mysql")  # SQLite and PostgreSQL restore atomically and never replay a dump
+    LOGGER.warning(
+        f"If this command stops before it reports an outcome, run `bwcli plugin backup restore {result['safety_backup']}` before starting anything."
+        + (f" A failed migration first writes a second dump of the database under {gettempdir()}: it needs as much free space again." if replayed else "")
+    )
     code, log = run_alembic_downgrade(engine, db.database_uri, revision, alembic_dir=alembic_dir)
     result["alembic_log"] = log[-4000:]
     failure = "" if code == 0 else f"`alembic downgrade {revision}` failed with exit code {code}"
@@ -1294,12 +1299,15 @@ def execute_downgrade(
         # Kept out of the backup directory: a half-downgraded dump must never be the "latest backup".
         # The replay is optional and the restore is not, so creating the directory is guarded with the dump.
         rollback_dir = rollback_file = None
-        try:
-            rollback_dir = Path(mkdtemp(prefix="bunkerweb-downgrade-rollback-"))
-            saved = backup_database(datetime.now().astimezone(), db=db, backup_dir=rollback_dir)
-            rollback_file = saved[1] if isinstance(saved, tuple) else None
-        except BaseException as e:  # a failed dump exits the process; a full or read-only temp directory raises
-            LOGGER.warning(f"Could not dump the half-downgraded database before the fallback restore, it has no replay: {type(e).__name__}: {e}")
+        if replayed:
+            try:
+                rollback_dir = Path(mkdtemp(prefix="bunkerweb-downgrade-rollback-"))
+                saved = backup_database(datetime.now().astimezone(), db=db, backup_dir=rollback_dir)
+                rollback_file = saved[1] if isinstance(saved, tuple) else None
+            except BaseException as e:  # a failed dump exits the process; a full or read-only temp directory raises
+                LOGGER.warning(f"Could not dump the half-downgraded database before the fallback restore, it has no replay: {type(e).__name__}: {e}")
+                if rollback_dir:
+                    rmtree(rollback_dir, ignore_errors=True)  # a partial dump would take the space the restore may need
         try:
             restore_database(Path(result["safety_backup"]), db, rollback_file=rollback_file)
         except BaseException as e:
