@@ -74,14 +74,14 @@ def line_for(path):
     return None, None
 
 
-def sender_address(path):
-    """The client address of a request, from its default line, whatever the user slot holds (a line the parser
-    would reject must still tell us who sent it, or "no decision" proves nothing)."""
+def sender_address(paths):
+    """The client address behind any request whose path matches the pattern, from its default line, whatever the user
+    slot holds (a line the parser would reject must still tell us who sent it, or "no decision" proves nothing)."""
     for _ in range(40):
         for line in read_log():
             # Anchored on the access line's own head (host, address, `-`, request id): bunkerweb.log also holds
             # other log lines that quote the request.
-            found = re.match(rf'^\S+ (?P<addr>\S+) - [0-9a-f]{{32}} .*"GET {re.escape(path)} HTTP/1\.1"', line)
+            found = re.match(rf'^\S+ (?P<addr>\S+) - [0-9a-f]{{32}} .*"GET {paths} HTTP/1\.1"', line)
             if found:
                 return found["addr"]
         time.sleep(0.5)
@@ -149,7 +149,8 @@ def do_burst(kind, expect):
     for number in range(1, 31):
         get(f"/cs-burst-{kind}-{number}", basic=name + b":pw")
         time.sleep(0.1)
-    address = sender_address("/cs-burst-%s-30" % kind)
+    # Any line of the burst: the syslog transport can delay or drop one while CrowdSec still has enough to ban
+    address = sender_address(rf"/cs-burst-{kind}-\d+")
     found = False
     for _ in range(30):
         if address in decisions():
