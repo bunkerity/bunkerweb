@@ -1,0 +1,23 @@
+src/linux/scripts/afterRemoveDEB.sh
+  s_c662d74eec92c8::t_a737f529c32b85 43
+src/linux/scripts/afterRemoveRPM.sh
+  s_c662d74eec92c8::t_790d0cd133a84d 43
+tests/unit/linux/test_rootfs_link_hardening.py
+  s_c662d74eec92c8::t_21faf03f5c9081 95-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "950559c271043b638a5a3121fd054cc6d74e4a8f",
+  "prompts": {},
+  "sessions": {
+    "s_c662d74eec92c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "798202f6-988d-4f51-9834-5f6d1ce612bb",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
