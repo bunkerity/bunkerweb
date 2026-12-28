@@ -95,13 +95,13 @@ class TestTheDatabaseIsWhatMakesItDurable:
         ok, message = cli.ban("10.0.0.1", 0, "testing")
         assert ok is True
         assert "has been banned" in message
-        assert "ban sync will push it" in message
+        assert "ban sync will apply it" in message
 
     def test_a_persisted_ban_whose_push_failed_succeeds_with_a_caveat(self):
         cli = _cli(db=_db(), apis=[Mock()], push_ok=False)
         ok, message = cli.ban("10.0.0.1", 0, "testing")
         assert ok is True
-        assert "ban sync will push it" in message
+        assert "ban sync will apply it" in message
 
     def test_a_ban_the_database_refused_and_the_push_failed_is_a_failure(self):
         cli = _cli(db=_db(upsert_error="disk full"), apis=[Mock()], push_ok=False)
@@ -113,7 +113,7 @@ class TestTheDatabaseIsWhatMakesItDurable:
         cli = _cli(db=_db(), apis=[Mock()], push_ok=True)
         ok, message = cli.ban("10.0.0.1", 0, "testing")
         assert ok is True
-        assert "ban sync will push it" not in message
+        assert "ban sync will apply it" not in message
 
     def test_a_revoke_the_database_refused_is_a_failure_even_if_the_push_would_work(self):
         """Refusing a non-durable revoke is deliberate: without the tombstone, sync-bans re-learns
@@ -129,7 +129,27 @@ class TestTheDatabaseIsWhatMakesItDurable:
         ok, message = cli.unban("10.0.0.1")
         assert ok is True
         assert "has been unbanned" in message
-        assert "ban sync will push it" in message
+        assert "ban sync will apply it" in message
+
+
+class TestNobodyWasReached:
+    """Every configured instance missed: the command fails, but the operator must read that the database
+    has the decision and that the ban sync delivers it later, or they take it for lost."""
+
+    @pytest.mark.parametrize("action", ["ban", "unban"])
+    def test_the_failure_says_it_is_stored_and_still_to_be_delivered(self, action):
+        cli = _cli(db=_db(), apis=[Mock()])
+
+        def nobody_answers(*_args, **_kwargs):
+            cli.unreachable = {"bunkerweb"}
+            return False, {}
+
+        cli.send_to_apis = Mock(side_effect=nobody_answers)
+        ok, message = cli.ban("10.0.0.1", 60, "testing") if action == "ban" else cli.unban("10.0.0.1")
+        assert ok is False
+        assert ("Recorded" if action == "ban" else "Revoked") + " in the database" in message
+        assert "ban sync will apply it" in message
+        assert "Instances not reached: bunkerweb" in message
 
 
 class TestBansListingWasNotRegressed:

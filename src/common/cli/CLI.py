@@ -1009,7 +1009,7 @@ class CLI(ApiCaller):
             # send_to_apis returns (ok, responses); testing the tuple itself is always truthy
             ok, _, nobody, note = self.__broadcast("POST", "/unban", data=data)
             if nobody:
-                durable = " Revoked in the database." if self.__db else ""
+                durable = " Revoked in the database; the ban sync will apply it." if self.__db else ""
                 return False, self.__format_error(f"Failed to unban {ip} on any instance.{durable}{note}")
 
             # The tombstone above is what makes a revoke durable on 1.7, so a failed push is not a
@@ -1023,7 +1023,7 @@ class CLI(ApiCaller):
                 else:
                     success_msg = f"{self.ICON_UNLOCK} IP {self.BOLD}{self.WHITE}{ip}{self.RESET} has been unbanned {self.GREEN}globally{self.RESET}"
                 if not self.apis or (not ok and not note):
-                    success_msg += f"\n{self.ICON_INFO} Revoked in the database; no instance applied it yet, the ban sync will push it."
+                    success_msg += f"\n{self.ICON_INFO} Revoked in the database; no instance applied it yet, the ban sync will apply it."
                 return True, self.__format_success(success_msg + note)
             return False, self.__format_error(f"Failed to unban {ip}{note}")
         except BaseException as e:
@@ -1087,7 +1087,7 @@ class CLI(ApiCaller):
             # send_to_apis returns (ok, responses); testing the tuple itself is always truthy
             ok, _, nobody, note = self.__broadcast("POST", "/ban", data=data)
             if nobody:
-                durable = " Recorded in the database." if persisted else ""
+                durable = " Recorded in the database; the ban sync will apply it, unless it expires first." if persisted else ""
                 return False, self.__format_error(f"Failed to ban {ip} on any instance.{durable}{note}")
 
             # A persisted ban is already durable on 1.7, and sync-bans
@@ -1105,7 +1105,9 @@ class CLI(ApiCaller):
                     f"{self.ICON_INFO} Reason: {self.ITALIC}{reason}{self.RESET}"
                 )
                 if not self.apis or (not ok and not note):
-                    success_msg += f"\n{self.ICON_INFO} Recorded in the database; no instance applied it yet, the ban sync will push it."
+                    success_msg += (
+                        f"\n{self.ICON_INFO} Recorded in the database; no instance applied it yet, the ban sync will apply it, unless it expires first."
+                    )
                 return True, self.__format_success(success_msg + note)
             return False, self.__format_error(f"Failed to ban {ip}{note}")
         except BaseException as e:
