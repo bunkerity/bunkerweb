@@ -1,0 +1,41 @@
+src/ui/translations/hi/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_cfc437478a5ccc 5053-5055
+src/ui/translations/id/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_3dbc2c085e9a83 5053-5055
+src/ui/translations/it/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_d7f78165dfeb68 5053-5055
+src/ui/translations/ko/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_4a629ecdf2582a 5053-5055
+src/ui/translations/pl/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_692b5c7a047449 5053-5055
+src/ui/translations/pt/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_07945013342225 5053-5055
+src/ui/translations/pt_BR/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_cf30cc316e3e23 5053-5055
+src/ui/translations/ru/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_a4681d0e9d4539 5053-5055
+src/ui/translations/tr/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_186bbb623a42c5 5053-5055
+src/ui/translations/ur/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_64a0de4f579e1f 5053-5055
+src/ui/translations/zh/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_1365e58c267107 5053-5055
+src/ui/translations/zh_Hant/LC_MESSAGES/messages.po
+  s_c662d74eec92c8::t_31972ac0637eaf 5053-5055
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "27ea5e0ba4490446c9a94ba887768596b49ae951",
+  "prompts": {},
+  "sessions": {
+    "s_c662d74eec92c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "798202f6-988d-4f51-9834-5f6d1ce612bb",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
