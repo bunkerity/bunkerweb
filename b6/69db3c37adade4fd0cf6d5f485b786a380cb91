@@ -1,0 +1,23 @@
+src/ui/app/i18n.py
+  s_c662d74eec92c8::t_0073ca3e884162 811-830,833,850
+src/ui/utils/gunicorn.conf.py
+  s_c662d74eec92c8::t_5b0852e341ade7 10,141,828-865
+tests/unit/ui/test_gunicorn_recycle_running_task.py
+  s_c662d74eec92c8::t_1aeb47601121bb 1-162
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b669db3c37adade4fd0cf6d5f485b786a380cb91",
+  "prompts": {},
+  "sessions": {
+    "s_c662d74eec92c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "798202f6-988d-4f51-9834-5f6d1ce612bb",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
