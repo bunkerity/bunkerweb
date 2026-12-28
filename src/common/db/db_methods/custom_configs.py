@@ -297,14 +297,17 @@ class DatabaseCustomConfigsMixin(DatabaseMixinBase):
             # Services share templates; read each one once.
             template_configs: Dict[str, List[Any]] = {}
 
-            for service_id in allowed_services:
+            # Single-site has no `<service>_` key: its one service takes the global USE_TEMPLATE, and NGINX reads only
+            # the global folders there, so those configs carry no service.
+            multisite = db_config.get("MULTISITE", "no") == "yes"
+            for service_id in allowed_services if multisite else (None,):
                 # `db_config` is NOT limited to USE_TEMPLATE — `get_non_default_settings` adds
                 # SERVER_NAME and MULTISITE, and every service carries an IS_DRAFT. Matching on
                 # the `{service_id}_` prefix therefore took each of those values for a template
                 # id and looked it up: 500 services meant 500 queries for a template named "no",
                 # half a million prefix tests, and 287 ms to return nothing. Ask for the one key
                 # that holds a template id — which is what `get_custom_config` already does.
-                template = db_config.get(f"{service_id}_USE_TEMPLATE")
+                template = db_config.get(f"{service_id}_USE_TEMPLATE" if multisite else "USE_TEMPLATE")
                 if not template:
                     continue
 
@@ -373,11 +376,12 @@ class DatabaseCustomConfigsMixin(DatabaseMixinBase):
             db_config = session.execute(select(*entities).filter_by(service_id=service_id, type=config_type, name=name).limit(1)).first()
 
         if not db_config:
-            if service_id:
-                service_config = self.get_non_default_settings(with_drafts=True, filtered_settings=("USE_TEMPLATE",))
+            service_config = self.get_non_default_settings(with_drafts=True, filtered_settings=("USE_TEMPLATE",))
+            # The global USE_TEMPLATE names a global config in single-site only (see get_custom_configs).
+            if service_id or service_config.get("MULTISITE", "no") != "yes":
                 # Reversed for the same reason as get_custom_configs: the LAST declared layer
                 # that provides this config is the one in effect. First match wins the scan.
-                for template_id in reversed(split_templates(service_config.get(f"{service_id}_USE_TEMPLATE"))):
+                for template_id in reversed(split_templates(service_config.get(f"{service_id}_USE_TEMPLATE" if service_id else "USE_TEMPLATE"))):
                     with self._db_session() as session:
                         template_config = session.scalars(
                             select(Template_custom_configs).filter_by(template_id=template_id, type=config_type, name=name).limit(1)

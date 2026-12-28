@@ -12,8 +12,8 @@ import cache_restore
 import custom_configs_drift
 from api_client import SchedulerApiClient
 from base_api_client import ApiClientError
-from fixtures.seed import add_custom_config_row, seed_minimal, session
-from model import Custom_configs  # type: ignore
+from fixtures.seed import add_custom_config_row, add_global_value, add_service_setting, seed_minimal, session
+from model import Custom_configs, Global_values, Services_settings  # type: ignore
 from test_scheduler_env_and_config_rescan import _MAIN_PATH, _check_configs_changes_source, scheduler_main  # noqa: F401
 
 
@@ -33,6 +33,7 @@ def scan(scheduler_main, db, tmp_path, monkeypatch):  # noqa: F811
 
     client = SchedulerApiClient.__new__(SchedulerApiClient)
     client.get_custom_configs = partial(db.get_custom_configs, with_drafts=True)
+    client.get_templates = partial(db.get_templates)
     client._put = Mock(side_effect=put)
     generate = partial(scheduler_main.generate_custom_configs, original_path=root)
     namespace = vars(scheduler_main).copy()
@@ -590,3 +591,44 @@ def test_a_manifest_without_the_record_behaves_as_before(scan, db):
     scan()
     assert _rows(db) == [("only", "manual", b"# mine")]
     scan.__globals__["LOGGER"].error.assert_not_called()
+
+
+@pytest.mark.parametrize("generate", [False, True], ids=["reload", "boot"])
+@pytest.mark.parametrize("multisite", [False, True], ids=["single-site", "multisite"])
+def test_leaving_a_template_does_not_keep_its_config_as_a_manual_one(scan, db, multisite, generate):
+    for template, configs in (("with", [{"type": "modsec", "name": "tpl", "data": "# tpl"}]), ("without", [])):
+        assert (
+            db.create_template(
+                template,
+                name=template,
+                settings={"USE_REVERSE_PROXY": "yes"},
+                steps=[{"title": "S", "settings": ["USE_REVERSE_PROXY"], "configs": [f"{c['type']}/{c['name']}.conf" for c in configs]}],
+                configs=configs,
+            )
+            == ""
+        )
+    service = "app1.example.com" if multisite else None
+
+    def use(template):
+        with session(db) as s:
+            s.execute(delete(Services_settings if multisite else Global_values).filter_by(setting_id="USE_TEMPLATE"))
+        if not template:
+            return
+        if multisite:
+            add_service_setting(db, service_id=service, setting_id="USE_TEMPLATE", value=template)
+        else:
+            add_global_value(db, setting_id="USE_TEMPLATE", value=template)
+
+    if multisite:
+        add_global_value(db, setting_id="MULTISITE", value="yes")
+    file = scan.root.joinpath("modsec", service or "", "tpl.conf")
+    for leave_to in ("without", None):
+        use("with")
+        _project(scan)
+        assert file.read_bytes() == b"# tpl"
+        use(leave_to)
+        scan(generate=generate)
+        if not generate:
+            _project(scan)  # what a reload asks the main loop for
+        assert not file.exists()
+        assert _rows(db) == []
