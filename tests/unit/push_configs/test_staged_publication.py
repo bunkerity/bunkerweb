@@ -24,6 +24,7 @@ def functions():
         STDOUT=-2,
         ENV_FORMAT_MARKER=ENV_FORMAT_MARKER,
         format_env_line=format_env_line,
+        _OUTGOING=None,  # no completed copy: the folder is sent as copied
     )
     exec(compile(tree, str(JOB), "exec", flags=__future__.annotations.compiler_flag), namespace)
     return namespace
@@ -136,6 +137,7 @@ def test_temporary_cleanup_failure_still_releases_push_lease():
         suppress=suppress,
         publication=publication,
         _PUBLICATION_OWNER=None,  # the finally block reads it to say the hosts nothing settled
+        _OUTGOING=None,
     )
     exec(compile(ast.Module(body=main.finalbody, type_ignores=[]), str(JOB), "exec"), namespace)
     client.delete.assert_called_once_with("push-lease")

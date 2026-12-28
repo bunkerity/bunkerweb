@@ -56,6 +56,7 @@ def push_configs(tmp_path, monkeypatch):
 
     module = _load_definitions()
     module.CUSTOM_CONFIGS_PATH = tmp_path.joinpath("configs")
+    module.BUNKERWEB_PATH = tmp_path.joinpath("bunkerweb")  # no instance on this host, whatever it has installed
     monkeypatch.setattr(custom_configs_drift, "PROJECTION_STATE_PATH", tmp_path.joinpath("projection.json"))
     monkeypatch.setattr(module, "CONFIRMED_SET_PATH", tmp_path.joinpath("state", "accepted"))  # `replaced-configs` goes beside it
     instance_state.take_refusal()  # nothing left over from another test
@@ -246,14 +247,14 @@ def _failing_unlink(monkeypatch, error):
 
 def test_a_stale_file_that_cannot_be_removed_refuses_the_round(push_configs, monkeypatch):
     _put(push_configs.CUSTOM_CONFIGS_PATH, "http/stale.conf", b"# withdrawn")
-    _failing_unlink(monkeypatch, PermissionError(13, "Permission denied"))
+    _failing_unlink(monkeypatch, OSError(16, "Device or resource busy"))
 
     with pytest.raises(SystemExit) as stop:
         push_configs._materialize_custom_configs(_db([_config("keep", b"# k", method="scheduler")]))
 
     assert stop.value.code == 2
     row = _refusal_row()
-    assert row and "Permission denied" not in row
+    assert row and "resource busy" not in row
     assert not push_configs.CUSTOM_CONFIGS_PATH.parent.joinpath("projection.json").exists(), "the projection is not recorded"
 
 
@@ -270,7 +271,7 @@ def test_a_folder_that_cannot_be_listed_refuses_the_round(push_configs, monkeypa
 
     def iterdir(self):
         if self.name == "app.example":
-            raise PermissionError(13, "Permission denied")
+            raise OSError(5, "Input/output error")
         return real(self)
 
     monkeypatch.setattr(Path, "iterdir", iterdir)

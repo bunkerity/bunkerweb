@@ -152,6 +152,7 @@ def test_the_finally_block_of_the_main_flow_says_the_unsettled_hosts_before_it_l
         _UNWRITTEN=[],
         _PUBLICATION_OWNER=owner,
         _say_unsettled=push._say_unsettled,
+        _OUTGOING=None,
     )
     exec(compile(ast.Module(body=main.finalbody, type_ignores=[]), str(JOB_PATH), "exec"), namespace)  # noqa: S102
     notice = _said(push)

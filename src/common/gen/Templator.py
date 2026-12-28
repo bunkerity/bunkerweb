@@ -10,6 +10,7 @@ from importlib import import_module
 from glob import glob
 from math import ceil
 import multiprocessing as mp
+from os import getenv
 from os.path import basename, join, sep
 from pathlib import Path
 from random import choice
@@ -1239,6 +1240,10 @@ class Templator:
         Returns:
             bool: True if .conf files are found, False otherwise.
         """
+        # push-configs sends instances a completed copy of the custom configs folder: the files are looked for in that copy.
+        copy = getenv("CUSTOM_CONFIGS_RENDER_PATH")
+        if copy and path.startswith("/etc/bunkerweb/configs/"):
+            path = path.replace("/etc/bunkerweb/configs", copy, 1)
         return bool(glob(join(path, "*.conf")))
 
     @staticmethod

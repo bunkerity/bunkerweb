@@ -8,15 +8,34 @@
 
 from contextlib import ExitStack, nullcontext, suppress
 from datetime import datetime
-from errno import EINVAL
+from errno import EACCES, EINVAL, EPERM, EROFS
 from hashlib import sha256
 from io import BytesIO
 from json import dumps, loads
-from os import close as os_close, environ, getenv, link as os_link, sep
-from os.path import join
+from os import (
+    O_NONBLOCK,
+    O_RDONLY,
+    R_OK,
+    W_OK,
+    X_OK,
+    access,
+    close as os_close,
+    environ,
+    getegid,
+    geteuid,
+    getenv,
+    link as os_link,
+    open as os_open,
+    scandir,
+    sep,
+    stat,
+    walk,
+)
+from os.path import exists, isdir, islink, join
 from pathlib import Path
+from shlex import quote
 from shutil import copy2, copytree, move, rmtree
-from stat import S_IRGRP, S_IRUSR, S_IWUSR, S_IXGRP, S_IXUSR
+from stat import S_IMODE, S_IRGRP, S_IRUSR, S_IRWXU, S_ISDIR, S_IWUSR, S_IXGRP, S_IXUSR
 from subprocess import DEVNULL, STDOUT, run as subprocess_run
 from sys import exit as sys_exit, path as sys_path
 from tarfile import open as tar_open
@@ -88,6 +107,13 @@ SET_MANIFEST = instance_state.SET_MANIFEST
 _LINKED_COPIES = set()
 # What of the database this run could not write to disk, by name (never an exception text, this reaches the run row). Nothing is acknowledged while it is not empty.
 _UNWRITTEN = []
+# A custom configuration refused with one of these does not stop the run: what is on disk there stays and it is named in `_UNWRITTEN`. Any other error refuses it.
+_DENIED = (EACCES, EPERM, EROFS)
+# Where no instance reads the custom configs folder itself, the completed copy of it that is rendered and sent (`_completed_copy`).
+# None until then, and when CUSTOM_CONFIGS_DRIFT=refuse projects nothing: the folder is then sent as it is, or not at all.
+_OUTGOING = None
+# The copy is a folder inside that temporary one: it takes the mode of the folder it copies, the temporary one stays owner-only.
+_OUTGOING_FOLDER = "configs"
 
 CUSTOM_CONFIGS_DIRS = (
     "http",
@@ -270,11 +296,12 @@ def _drift_policy_value(db: Database) -> str:
     return ""
 
 
-def _remove_tree_except(root: Path, keep: set) -> None:
+def _remove_tree_except(root: Path, keep: set, denied: Optional[dict] = None) -> None:
     """Delete ``root`` and what is below it, except the files in ``keep`` and the folders that hold one. A link is unlinked, never followed.
 
     A path that is already gone is not an error. Any other failure (a file that cannot be unlinked, a folder that cannot be listed) is
-    raised: a withdrawn configuration still on disk is still loaded by NGINX, so the caller refuses the round.
+    raised: a withdrawn configuration still on disk is still loaded by NGINX, so the caller refuses the round. With `denied`, an entry
+    this user may not list or remove is noted there (``{path: error}``) instead, and the others are still removed.
     """
     try:
         if root.is_symlink() or not root.is_dir():
@@ -282,11 +309,19 @@ def _remove_tree_except(root: Path, keep: set) -> None:
                 root.unlink()
             return
         for entry in list(root.iterdir()):
-            _remove_tree_except(entry, keep)
+            _remove_tree_except(entry, keep, denied)
     except FileNotFoundError:
         return
+    except OSError as e:
+        if denied is None or e.errno not in _DENIED:
+            raise
+        denied[root] = e
+        return
+    # A folder a kept file belongs in stays, also while that file could not be written: removing an empty mount point of another
+    # container would detach that mount there.
     with suppress(OSError):  # not empty: it holds a kept file
-        root.rmdir()
+        if not any(root.iterdir()) and not any(root in path.parents for path in keep):
+            root.rmdir()
 
 
 def _refuse_path_collisions(desired: dict) -> None:
@@ -311,40 +346,143 @@ def _describe_config(config: dict) -> str:
     return f"{config.get('type')!r} configuration {config.get('name')!r}" + (f" of service {service!r}" if service else "")
 
 
-def _keep_replaced(wanted: dict, parked: set, previous: Optional[dict]) -> Tuple[Optional[Path], list]:
+def _shares_folder_with_instance() -> bool:
+    """All-in-one and Linux: an instance reads this very folder and a push swaps its entries, so what is sent has to be what is on disk.
+
+    Told by the instance's own Lua code, which the worker image does not hold.
+    """
+    return BUNKERWEB_PATH.joinpath("lua").is_dir()
+
+
+def _denied_entry(path: str) -> bool:
+    """Whether this user may not read the file `path`, or not list and enter the folder. Any other failure is raised."""
+    # `os.path` and `os`, as in `_repair`: before Python 3.14 the `Path` checks raise below a folder that cannot be entered.
+    if islink(path):  # noqa: FURB146
+        return False
+    try:
+        if S_ISDIR(stat(path).st_mode):  # noqa: FURB155
+            stat(join(path, "."))
+            with scandir(path):
+                return False
+        os_close(os_open(path, O_RDONLY | O_NONBLOCK))
+    except OSError as e:
+        if e.errno not in _DENIED:
+            raise
+        return True
+    return False
+
+
+def _unreadable(folder: str, names: list) -> list:
+    """`copytree`'s ignore: what `_denied_entry` refuses. An I/O error is not one: leaving that entry out would delete it on the instances."""
+    return [name for name in names if _denied_entry(join(folder, name))]
+
+
+def _unsendable_entries(root: Path) -> list:
+    """What an instance of this host cannot be sent back as it is: what this user may not read, and the folders their owner may not
+    write (a copy of one could not be removed after the run). The instance's own rescue and staging trees are left as they were."""
+    found = []
+    for folder, folders, files in walk(root):
+        folders[:] = [name for name in folders if not name.startswith(".bw-")]
+        blocked = _unreadable(folder, folders + files)
+        folders[:] = [name for name in folders if name not in blocked]
+        found.extend(Path(folder, name) for name in blocked)
+        found.extend(Path(folder, name) for name in folders if not Path(folder, name).lstat().st_mode & S_IWUSR)
+    return sorted(found)
+
+
+def _holds(path: Path, data: bytes) -> bool:
+    """Whether `path` is a file that already holds `data`: nothing is owed there then."""
+    with suppress(OSError):
+        return not path.is_symlink() and path.read_bytes() == data
+    return False
+
+
+def _repair(path: Path, error: Optional[OSError] = None) -> str:
+    """What to repair for a `path` this job could not read, write or remove, its owner, and the command.
+
+    The entry to repair is the first folder on the way to `path` that this job may not use, else `path` itself (its folder when it is not there).
+    """
+    root = next((root for root in (CUSTOM_CONFIGS_PATH, CONFIRMED_SET_PATH.parent) if root in path.parents), path.parent)
+    folders = [folder for folder in reversed(path.parents) if folder == root or root in folder.parents]
+    blocker = path if exists(path) else path.parent  # noqa: FURB141
+    for folder in folders:
+        if isdir(folder) and not access(folder, R_OK | W_OK | X_OK):  # noqa: FURB146
+            blocker = folder
+            break
+    if error is not None and error.errno == EROFS:
+        return f"{blocker} is on a read-only file system: mount it read-write"
+    try:
+        info = blocker.stat()
+        owner = f"belongs to uid {info.st_uid}, gid {info.st_gid}, mode {S_IMODE(info.st_mode):04o}"
+    except OSError:
+        owner = "cannot be examined"
+    # The images link the root of the custom configs to the data volume: the trailing slash makes `-R` follow it.
+    target = quote(f"{blocker}/" if blocker == CUSTOM_CONFIGS_PATH else str(blocker))
+    return (
+        f"{blocker} {owner}, and this job runs as uid {geteuid()}, gid {getegid()}; as root where the worker runs: "
+        f"chown -R {geteuid()}:{getegid()} {target} && chmod -R u+rwX {target}"
+    )
+
+
+def _config_names(paths) -> str:
+    names = ", ".join(path.relative_to(CUSTOM_CONFIGS_PATH).as_posix() for path in sorted(paths)[:5])
+    return names + (f" and {len(paths) - 5} more" if len(paths) > 5 else "")
+
+
+def _report_denied(denied: dict) -> None:
+    """Name what could not be written or removed, its owner and the command that repairs it, in the log and, through `_UNWRITTEN`, on the job row."""
+    repairs = {}
+    for path, error in denied.items():
+        # A copy that could not be kept aside fails on the state folder, not on the configuration.
+        failed = Path(error.filename) if error.filename and CONFIRMED_SET_PATH.parent in Path(error.filename).parents else path
+        repairs.setdefault(_repair(failed, error), []).append(path)
+    for repair, paths in repairs.items():
+        line = f"custom configuration{'s' if len(paths) > 1 else ''} {_config_names(paths)} ({repair})"
+        LOGGER.error(f"Could not write or remove {line}. What is on disk there stays, the other configurations are written and everything is pushed")
+        _UNWRITTEN.append(line)
+
+
+def _keep_replaced(wanted: dict, parked: set, previous: Optional[dict], held: dict) -> Tuple[Optional[Path], list]:
     """Keep the files about to be overwritten or removed that hold neither what the last projection recorded nor what is about
     to be written, under `replaced-configs/<time>/`. Returns that folder (None when there is nothing to keep) and the
-    ``(file, target)`` pairs that could be neither linked nor copied: the caller moves them where it would have removed them."""
+    ``(file, target)`` pairs that could be neither linked nor copied: the caller moves them where it would have removed them.
+    A file this user may neither keep aside nor move is noted in `held` (``{file: error}``): the caller leaves it as it is."""
     folder = CONFIRMED_SET_PATH.parent.joinpath("replaced-configs")
     run = folder.joinpath(datetime.now().strftime("%Y%m%dT%H%M%S%f"))
     kept, moves = [], []
     try:
         found = {path for sub in CUSTOM_CONFIGS_PATH.iterdir() if sub.is_dir() and not sub.is_symlink() for path in sub.rglob("*")}
         for file in sorted((found | wanted.keys()) - parked):
-            if not file.is_symlink():
-                if not file.exists() or file.is_dir():
-                    continue
-                if file.is_file():
-                    with suppress(OSError):  # unreadable: keep it
-                        if (file in wanted and file.read_bytes() == (wanted[file]["data"] or b"")) or is_as_written(CUSTOM_CONFIGS_PATH, file, previous):
-                            continue
-            name = file.relative_to(CUSTOM_CONFIGS_PATH)
-            target = run / name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            folder.chmod(0o750)
-            with suppress(FileNotFoundError):
-                # A link or a copy leaves the folder as it is until the write. A file that allows neither is another user's unreadable one.
-                try:
-                    os_link(file, target, follow_symlinks=False)
-                except OSError:
+            try:
+                if not file.is_symlink():
+                    if not file.exists() or file.is_dir():
+                        continue
+                    if file.is_file():
+                        with suppress(OSError):  # unreadable: keep it
+                            if (file in wanted and file.read_bytes() == (wanted[file]["data"] or b"")) or is_as_written(CUSTOM_CONFIGS_PATH, file, previous):
+                                continue
+                name = file.relative_to(CUSTOM_CONFIGS_PATH)
+                target = run / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                folder.chmod(0o750)
+                with suppress(FileNotFoundError):
+                    # A link or a copy leaves the folder as it is until the write. A file that allows neither is another user's unreadable one.
                     try:
-                        copy2(file, target, follow_symlinks=False)
+                        os_link(file, target, follow_symlinks=False)
                     except OSError:
-                        # Also below a folder that a wanted file replaces: the write comes before the move.
-                        if file in wanted or not wanted.keys().isdisjoint(file.parents):
-                            raise
-                        moves.append((file, target))
-                kept.append(name.as_posix())
+                        try:
+                            copy2(file, target, follow_symlinks=False)
+                        except OSError:
+                            # Also below a folder that a wanted file replaces: the write comes before the move.
+                            # A move the folder would refuse is not planned either: each retry would leave an empty copy that pushes out a real one.
+                            if file in wanted or not wanted.keys().isdisjoint(file.parents) or not access(file.parent, W_OK | X_OK):
+                                raise
+                            moves.append((file, target))
+                    kept.append(name.as_posix())
+            except OSError as e:
+                if e.errno not in _DENIED:
+                    raise
+                held[file] = e
     except Exception as e:
         LOGGER.error(f"Failed to keep a copy of a custom configuration file in {run}: {e}")
         _refuse(
@@ -352,17 +490,53 @@ def _keep_replaced(wanted: dict, parked: set, previous: Optional[dict]) -> Tuple
             f"Nothing was written or sent; the next dispatch pushes again ({instance_state.row_cause(e)})"
         )
     if not kept:
+        rmtree(run, ignore_errors=True)
         return None, moves
     more = f" and {len(kept) - 10} more ({len(kept)} files)" if len(kept) > 10 else ""
     LOGGER.warning(f"Files of {CUSTOM_CONFIGS_PATH} that the database replaces or removes are kept in {run}: {', '.join(kept[:10])}{more}")
     return run, moves
 
 
+def _completed_copy(wanted: dict) -> TemporaryDirectory:
+    """A copy of the custom configs folder that holds the database version of every wanted file (``{path below it: content}``),
+    whether this job could not write it (missing or stale on disk) or read it. The render looks for the files in this copy and
+    the capture sends it, so an instance includes what it receives. The copy is in `_OUTGOING_FOLDER` of the returned folder.
+
+    Folders are made usable by their owner: without it they can be neither filled, nor removed after the run, nor replaced
+    by the next push on the instance.
+    """
+    copy = TemporaryDirectory(prefix="bw-custom-configs-")
+    root = Path(copy.name, _OUTGOING_FOLDER)
+    copytree(CUSTOM_CONFIGS_PATH, root, symlinks=True, ignore=_unreadable)
+    for folder, _, _ in walk(root):
+        Path(folder).chmod(Path(folder).stat().st_mode | S_IRWXU)
+    for relative, data in wanted.items():
+        target = root / relative
+        # A real folder takes the place of a linked one: nothing is written through a link. From the top, or a lower one is looked up through it.
+        for parent in reversed(target.parents):
+            if root in parent.parents and parent.is_symlink():
+                parent.unlink()
+        if target.is_dir() and not target.is_symlink():
+            rmtree(target)
+        else:
+            target.unlink(missing_ok=True)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+        target.chmod(0o640)
+    return copy
+
+
 def _materialize_custom_configs(db: Database) -> bool:
+    global _OUTGOING
+    _OUTGOING = None
     LOGGER.info("Materializing custom configs from DB ...")
     CUSTOM_CONFIGS_PATH.mkdir(parents=True, exist_ok=True)
     for sub in CUSTOM_CONFIGS_DIRS:
-        CUSTOM_CONFIGS_PATH.joinpath(sub).mkdir(parents=True, exist_ok=True)
+        try:
+            CUSTOM_CONFIGS_PATH.joinpath(sub).mkdir(parents=True, exist_ok=True)
+        except OSError as e:
+            if e.errno not in _DENIED:  # what is wanted there is named when its write fails
+                raise
 
     # Read before the wipe, same reason as the scheduler's `generate_custom_configs`: the drift
     # report needs the on-disk half and the database half at the same time. On the split
@@ -402,8 +576,13 @@ def _materialize_custom_configs(db: Database) -> bool:
     # An operator's file with a dot in its name is not in the database and stays.
     parked = parked_files(CUSTOM_CONFIGS_PATH, configs, previous)
     desired = set(wanted) | parked
-    aside, moves = _keep_replaced(wanted, parked, previous)
+    held = {}
+    aside, moves = _keep_replaced(wanted, parked, previous, held)
+    denied = held.copy()
     for tmp_path, cc in wanted.items():
+        # What could not be kept aside is not overwritten, at this path or below a folder the file would replace.
+        if any(path == tmp_path or tmp_path in path.parents for path in held):
+            continue
         try:
             tmp_path.parent.mkdir(parents=True, exist_ok=True)
             if tmp_path.is_dir() and not tmp_path.is_symlink():
@@ -414,7 +593,13 @@ def _materialize_custom_configs(db: Database) -> bool:
             if tmp_path.stat().st_mode & 0o777 != desired_perms:
                 tmp_path.chmod(desired_perms)
         except Exception as e:
+            permission = isinstance(e, OSError) and e.errno in _DENIED
+            if permission and _holds(tmp_path, cc["data"] or b""):
+                continue
             LOGGER.error(f"Failed to materialize custom config {cc.get('name')!r}: {e}")
+            if permission:
+                denied[tmp_path] = e
+                continue
             # A refusal like the other ones of this run: nothing was sent, nothing was removed, and the next dispatch tries again.
             _refuse(
                 "Not pushing: a custom configuration could not be written, and publishing a folder that is not complete would "
@@ -423,11 +608,25 @@ def _materialize_custom_configs(db: Database) -> bool:
 
     try:
         for file, target in moves:
-            file.rename(target)
+            try:
+                file.rename(target)
+            except OSError as e:
+                if e.errno not in _DENIED:
+                    raise
+                denied[file] = e
+        # What could not be written, kept aside or moved is not removed either.
+        keep = desired | set(denied)
         for sub_dir in CUSTOM_CONFIGS_PATH.iterdir():
             if sub_dir.is_dir() and not sub_dir.is_symlink():
-                for entry in list(sub_dir.glob("*")):
-                    _remove_tree_except(entry, desired)
+                try:
+                    entries = list(sub_dir.iterdir())
+                except OSError as e:
+                    if e.errno not in _DENIED:
+                        raise
+                    denied[sub_dir] = e
+                    continue
+                for entry in entries:
+                    _remove_tree_except(entry, keep, denied)
     except Exception as e:
         LOGGER.error(f"Failed to remove a withdrawn custom configuration: {e}")
         # Before the projection is recorded and before anything is sent: a file that stays is still loaded by NGINX.
@@ -437,11 +636,29 @@ def _materialize_custom_configs(db: Database) -> bool:
         )
 
     # After the write, never before: the manifest must describe what is actually on disk.
-    write_projection(CUSTOM_CONFIGS_PATH, skip=parked, configs=configs)
+    write_projection(CUSTOM_CONFIGS_PATH, skip=parked, held=held, configs=configs)
     # Only after a complete round: a round that is refused and tried again prunes nothing.
     if aside:
         for old in sorted(aside.parent.iterdir())[:-5]:
             rmtree(old, ignore_errors=True)
+    _report_denied(denied)
+    blocked = []
+    try:
+        if _shares_folder_with_instance():
+            blocked = _unsendable_entries(CUSTOM_CONFIGS_PATH)
+        else:
+            _OUTGOING = _completed_copy({path.relative_to(CUSTOM_CONFIGS_PATH): cc["data"] or b"" for path, cc in wanted.items()})
+    except OSError as e:
+        LOGGER.error(f"Failed to read or copy the custom configurations: {e}")
+        _refuse(
+            "Not pushing: the custom configurations could not be read or copied. "
+            f"Nothing was sent; the next dispatch pushes again ({instance_state.row_cause(e)})"
+        )
+    if blocked:
+        _refuse(
+            f"Not pushing: {_config_names(blocked)} cannot be read or copied, and an instance of this host reads the same folder, so a push "
+            f"without it would delete it ({_repair(blocked[0])}). Nothing was sent; the next dispatch pushes again"
+        )
     return True
 
 
@@ -795,6 +1012,9 @@ def _render_nginx_configs(output_path: Path = CONFIG_PATH) -> bool:
         value = getenv(key)
         if value:
             cmd_env[key] = value
+
+    if _OUTGOING is not None:  # the includes follow what is sent, not what this folder holds
+        cmd_env["CUSTOM_CONFIGS_RENDER_PATH"] = join(_OUTGOING.name, _OUTGOING_FOLDER)
 
     LOGGER.info("Rendering NGINX configs via gen/main.py ...")
     proc = subprocess_run(
@@ -1369,7 +1589,10 @@ def _capture_kind(live: Path, destination: Path) -> None:
     The cache is copied without the internal temporaries of its writers (`instance_state.is_internal_cache_name`): a copy that held one would send it and keep it.
     """
     destination.mkdir(mode=0o700, parents=True)
-    copytree(live, destination, symlinks=True, dirs_exist_ok=True, ignore=instance_state.cache_copy_ignore if destination.name == "cache" else None)
+    ignore = instance_state.cache_copy_ignore if destination.name == "cache" else None
+    if destination.name == "custom_configs" and _OUTGOING is not None:
+        live = Path(_OUTGOING.name, _OUTGOING_FOLDER)
+    copytree(live, destination, symlinks=True, dirs_exist_ok=True, ignore=ignore)
 
 
 # The token of the publication this run is (set by the main block before anything is sent): the owner of the pending records `_begin_publications` wrote, and the only run that may put those
@@ -2138,11 +2361,13 @@ finally:
         # The capture is a second copy of everything this run sent, secrets included: it never outlives the run.
         _close_capture(capture_dir)
         rmtree(capture_dir, ignore_errors=True)
-    if render_dir is not None:
+    for temporary in (render_dir, _OUTGOING):
+        if temporary is None:
+            continue
         try:
-            render_dir.cleanup()
+            temporary.cleanup()
         except OSError as exc:
-            LOGGER.warning(f"Could not remove the temporary render: {exc}")
+            LOGGER.warning(f"Could not remove the temporary render or custom configurations: {exc}")
     if lock_acquired and client is not None:
         with suppress(BaseException):
             client.delete(LOCK_KEY)

@@ -45,6 +45,7 @@ from common_utils import (  # type: ignore
 from custom_configs_drift import (  # type: ignore
     DRIFT_SETTING,
     PROJECTION_STATE_PATH,
+    UNRESOLVED,
     custom_config_path,
     forget_projection,
     get_drift_policy,
@@ -1345,6 +1346,14 @@ if __name__ == "__main__":
                         if from_template or (not in_db and content.startswith("# CREATED BY ENV")):
                             saving = False
                             changes = not from_template
+                        # The folder was written while this file could not be read or kept aside: it may be older than the row, or than its deletion.
+                        elif owner != "manual" and (written or {}).get(file.relative_to(CUSTOM_CONFIGS_PATH).as_posix()) == UNRESOLVED:
+                            saving = False
+                            changes = changes or row is None
+                            LOGGER.warning(
+                                f"Custom config file {file} could not be read or kept aside when the folder was last written: it is not imported, "
+                                "and the next write of the folder replaces it with the stored configuration."
+                            )
                         # Nobody edited this file since it was written, so it is only older than a row changed since:
                         # submitting it would undo that change. A `manual` row's file is its source and is always read.
                         elif row is not None and owner != "manual" and is_as_written(CUSTOM_CONFIGS_PATH, file, written):
@@ -1398,7 +1407,8 @@ if __name__ == "__main__":
                     return {"value": (config["data"] or b"").decode("utf-8"), "exploded": exploded, "is_draft": is_draft}
 
                 absent = {file: config for file, config in manual_files.items() if unscanned(config)}
-                withdrawn = {file for file in absent if not file.is_file() and file.relative_to(CUSTOM_CONFIGS_PATH).as_posix() in held}
+                # An `UNRESOLVED` record does not say the folder held the file.
+                withdrawn = {file for file in absent if not file.is_file() and held.get(file.relative_to(CUSTOM_CONFIGS_PATH).as_posix())}
                 retained = [file for file in absent if file not in withdrawn]
                 if not all(file.is_file() for file in retained):
                     LOGGER.warning(

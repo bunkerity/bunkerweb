@@ -57,6 +57,7 @@ from contextlib import suppress
 from json import dumps as json_dumps, loads as json_loads
 from os import getenv, sep
 from pathlib import Path
+from stat import S_ISREG
 from typing import Any, Dict, Iterable, List, NamedTuple, Optional, Set, Union
 
 from common_utils import bytes_hash  # type: ignore
@@ -70,6 +71,9 @@ PROJECTION_STATE_PATH = Path(sep, "var", "lib", "bunkerweb", "custom-configs-pro
 DRIFT_POLICIES = ("overwrite", "refuse")
 DEFAULT_DRIFT_POLICY = "overwrite"
 DRIFT_SETTING = "CUSTOM_CONFIGS_DRIFT"
+
+# The manifest digest of a row's file that no write could read or replace: what it holds was never checked, so no scan imports it.
+UNRESOLVED = ""
 
 # Used in both the advisory manifest comparison and log lines. A 48-bit digest collision can
 # suppress drift; only the disk-equals-current-row suppression compares full bytes.
@@ -196,7 +200,13 @@ def parked_files(root: Union[Path, str], configs: Iterable[Dict[str, Any]], proj
     parked = set()
     for file in set(root.glob("*/*.conf")) | set(root.glob("*/*/*.conf")):
         relative = file.relative_to(root)
-        if "." not in file.stem or relative.parts[0].startswith(".") or file in projected or not (file.is_symlink() or file.is_file()):
+        if "." not in file.stem or relative.parts[0].startswith(".") or file in projected:
+            continue
+        # A folder that may be listed but not entered raises before Python 3.14: nothing in it can be examined.
+        try:
+            if not (file.is_symlink() or file.is_file()):
+                continue
+        except OSError:
             continue
         written = (projection or {}).get(relative.as_posix())
         if written is not None:
@@ -231,9 +241,10 @@ def _projected_files(root: Path) -> List[Path]:
     for file in set(root.glob("*/*.conf")) | set(root.glob("*/*/*.conf")):
         parts = file.relative_to(root).parts
         # Check every component below root; root itself may be a deployment symlink.
-        if parts[0].startswith(".") or any(root.joinpath(*parts[:depth]).is_symlink() for depth in range(1, len(parts) + 1)):
-            continue
-        files.append(file)
+        # A folder that may be listed but not entered raises before Python 3.14: nothing in it can be examined.
+        with suppress(OSError):
+            if not (parts[0].startswith(".") or any(root.joinpath(*parts[:depth]).is_symlink() for depth in range(1, len(parts) + 1))):
+                files.append(file)
     return sorted(files)
 
 
@@ -280,7 +291,12 @@ def read_projection(path: Optional[Union[Path, str]] = None) -> Optional[Dict[st
 
 
 def write_projection(
-    root: Union[Path, str], path: Optional[Union[Path, str]] = None, *, skip: Iterable[Path] = (), configs: Iterable[Dict[str, Any]] = ()
+    root: Union[Path, str],
+    path: Optional[Union[Path, str]] = None,
+    *,
+    skip: Iterable[Path] = (),
+    held: Iterable[Path] = (),
+    configs: Iterable[Dict[str, Any]] = (),
 ) -> None:
     """Record what is on disk now, so the next pass can tell an edit from a stale projection.
 
@@ -293,13 +309,40 @@ def write_projection(
     that a failed write is about to erase anyway was judged the smaller half; the failure itself is
     logged by the projection.
 
-    ``configs`` are the rows the folder was just written from.
+    ``configs`` are the rows the folder was just written from. ``held`` are files whose last record stands: they could be
+    neither kept aside nor replaced, so what they hold is not recorded as ours. A file that cannot be read or listed keeps its
+    record too, and one the database wrote, that no row claims and that is unchanged (its removal failed) stays the database's.
+    A row's file with no record to keep is noted as ``UNRESOLVED`` until a write records it.
 
     Best effort -- an unwritable manifest costs the next pass its drift detection (it reads as
     "no history"), never the projection itself.
     """
     root = Path(root)
-    _save_projection(root, _on_disk(root, skip), _database_files(root, configs), path)
+    skip, configs = set(skip), list(configs)
+    previous = read_projection(path) or {}
+    files = _on_disk(root, skip | set(held))
+    # Without its record, the next scan takes such a file for an operator's and imports it over the row.
+    for name, digest in previous.items():
+        file = root.joinpath(name)
+        if name not in files and file not in skip and _may_be_there(file):
+            files[name] = digest
+    claimed = {custom_config_path(root, config).relative_to(root).as_posix() for config in configs}
+    for name in claimed - files.keys():
+        file = root.joinpath(name)
+        if file not in skip and _may_be_there(file):
+            files[name] = UNRESOLVED
+    left = {name for name in read_database_files(path) - claimed if files.get(name) == previous.get(name)}
+    _save_projection(root, files, _database_files(root, configs) | left, path)
+
+
+def _may_be_there(file: Path) -> bool:
+    """A regular file, or a path that cannot be examined."""
+    try:
+        return S_ISREG(file.lstat().st_mode)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    except OSError:
+        return True
 
 
 def _on_disk(root: Path, skip: Iterable[Path]) -> Dict[str, str]:
@@ -419,7 +462,7 @@ def detect_drift(
             # The projection never wrote this file, so somebody else put it there.
             drifts.append(ConfigDrift(file, "orphan", None, disk, None))
             continue
-        if written == disk:
+        if written in (disk, UNRESOLVED):
             continue
 
         data = config.get("data") if config else None

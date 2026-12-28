@@ -16,6 +16,10 @@ def _refused(*_args, **_kwargs):
     raise PermissionError(1, "Operation not permitted")
 
 
+def _full(*_args, **_kwargs):
+    raise OSError(28, "No space left on device")
+
+
 @pytest.fixture()
 def push(push_configs, tmp_path, monkeypatch):  # noqa: F811
     from cache_restore import write_atomic  # type: ignore
@@ -114,7 +118,7 @@ def test_an_unreadable_file_of_another_user_is_moved_where_it_would_be_removed(p
     monkeypatch.setattr(push, "os_link", _refused)  # what protected_hardlinks answers for a file of another user
 
     with monkeypatch.context() as broken:
-        broken.setattr(push, "_write_atomic", _refused)
+        broken.setattr(push, "_write_atomic", _full)
         with pytest.raises(SystemExit):
             push._materialize_custom_configs(_db([_config("other", b"# stored")]))
     assert unreadable.exists(), "the refused round took it out of the folder: the next scan reads it as deleted"
@@ -129,11 +133,12 @@ def test_an_unreadable_file_of_another_user_is_never_overwritten(push, monkeypat
     unreadable = _unreadable(push, path)
     monkeypatch.setattr(push, "os_link", _refused)
 
-    with pytest.raises(SystemExit):
-        push._materialize_custom_configs(_db([_config(name, b"# stored")]))
+    assert push._materialize_custom_configs(_db([_config(name, b"# stored")])) is True
 
     unreadable.chmod(0o600)
     assert unreadable.read_bytes() == b"# unreadable"
+    (unwritten,) = push._UNWRITTEN
+    assert path in unwritten
 
 
 def test_a_copy_is_made_when_a_hard_link_is_not_possible(push, monkeypatch):
@@ -197,8 +202,8 @@ def test_a_file_that_cannot_be_kept_stops_the_round_before_anything_changes(push
     stale = _put(push.CUSTOM_CONFIGS_PATH, "http/stale.conf", b"# not in the database")
     edited = _put(push.CUSTOM_CONFIGS_PATH, "http/mine.conf", b"# edited")
     monkeypatch.setattr(push, "os_link", _refused)
-    monkeypatch.setattr(push, "copy2", _refused)
-    monkeypatch.setattr(Path, "rename", _refused)
+    monkeypatch.setattr(push, "copy2", _full)
+    monkeypatch.setattr(Path, "rename", _full)
 
     with pytest.raises(SystemExit) as stop:
         push._materialize_custom_configs(_db([_config("mine", b"# stored"), _config("new", b"# new")]))
