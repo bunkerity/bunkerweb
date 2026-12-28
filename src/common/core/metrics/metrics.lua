@@ -1763,6 +1763,17 @@ function metrics:timer()
 		local key = lru_keys[idx]
 		-- Get LRU data
 		local value = lru:get(key)
+		-- A worker that exits before its first tick never loaded the stored values: its timers, tables and sample
+		-- hold only what it saw itself and must not replace them. Counters already start from the stored total.
+		if
+			on_exit
+			and not setup
+			and key ~= "requests"
+			and not key:find("_counter_", 1, true)
+			and self.metrics_datastore:get(key .. "_" .. wid) ~= nil
+		then
+			value = nil
+		end
 		-- get_keys() returns a snapshot and every redis_call below yields, so a
 		-- concurrent log() can evict this key from the (full) LRU in between. A miss
 		-- must never be written out: tostring(nil) stores the literal string "nil" in

@@ -576,3 +576,23 @@ assert(logged, "the failed registration was not logged")
         conf=True,
         setup="FAIL_IMMEDIATE = true\n",
     )
+
+
+def test_exit_before_the_first_tick_keeps_the_stored_tables_and_timers():
+    # Two reloads a few seconds apart: the worker in the middle never ticked, so its LRU holds only what it saw itself.
+    run("""
+local function event(n) return { authbasic = { tables = { authentications = { n = n } }, timers = { access = n } } } end
+local old = new_worker(1)
+local po = old.obj()
+old.block(po, "r1", event(1))
+assert(old.call("flush_on_exit", po).ret)
+local young = new_worker(1)
+local py = young.obj()
+young.block(py, "r2", event(2))
+assert(young.call("flush_on_exit", py).ret)
+local rows = json.decode(SHM:get("authbasic_table_authentications_1"))
+assert(rows[1].n == 1, "the stored table history was overwritten")
+assert(json.decode(SHM:get("authbasic_timer_access_1")).count >= 1)
+assert(json.decode(SHM:get("authbasic_timer_access_1")).sum == 1, "the stored timer aggregate was overwritten")
+assert(table.concat(requests_in_dict(), ",") == "r1,r2", "a report was lost or duplicated")
+""")
