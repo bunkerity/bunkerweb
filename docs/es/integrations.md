@@ -1423,6 +1423,8 @@ Los detalles sobre la autenticación, los permisos (ACL), la limitación de velo
 
 ### Accediendo al asistente de configuración
 
+Mientras no exista un administrador, cualquiera que llegue a `/setup` puede crear esa cuenta: consulta [cómo proteger el asistente de configuración](quickstart-guide.md#protect-the-setup-wizard).
+
 Por defecto, el asistente de configuración se inicia automáticamente cuando ejecutas el contenedor AIO por primera vez. Para acceder a él, sigue estos pasos:
 
 1.  **Inicia el contenedor AIO** como se indicó [anteriormente](#deployment), asegurándote de que `SERVICE_UI=yes` (predeterminado).
@@ -2564,6 +2566,8 @@ Al terminar, el instalador indica los pasos que corresponden al modo elegido.
 | Solo API          | API externa                            | API (8888, por defecto solo local)                                                                                                      | `/etc/bunkerweb/variables.env`, `/etc/bunkerweb/api.env`                                                                    |
 
 **Con el asistente activado (solo Pila completa):**
+
+Mientras no exista un administrador, cualquiera que llegue a `/setup` puede crear esa cuenta: consulta [cómo proteger el asistente de configuración](quickstart-guide.md#protect-the-setup-wizard).
 
 1.  Accede al asistente de configuración en: `https://your-server-ip/setup`
 2.  Sigue la configuración guiada para configurar tu primer servicio protegido
@@ -4467,7 +4471,7 @@ spec:
               number: 443
 ```
 
-Y ahora puedes proceder al asistente de configuración navegando a `https://bunkerweb.example.com/setup`.
+Y ahora puedes proceder al asistente de configuración navegando a `https://bunkerweb.example.com/setup`. Mientras no exista un administrador, cualquiera que llegue a `/setup` puede crear esa cuenta: consulta [cómo proteger el asistente de configuración](quickstart-guide.md#protect-the-setup-wizard).
 
 **Protegiendo una aplicación existente**
 
@@ -5576,7 +5580,7 @@ Puedes desplegar fácilmente BunkerWeb en tu suscripción de Azure de varias man
 
     También puedes ir a través del [Marketplace](https://azuremarketplace.microsoft.com/fr-fr/marketplace/apps/bunkerity.bunkerweb?tab=Overview){:target="_blank"}.
 
-Puedes acceder al asistente de configuración navegando a la URI `https://your-ip-address/setup` de tu máquina virtual.
+Puedes acceder al asistente de configuración navegando a la URI `https://your-ip-address/setup` de tu máquina virtual. Mientras no exista un administrador, cualquiera que llegue a `/setup` puede crear esa cuenta: consulta [cómo proteger el asistente de configuración](quickstart-guide.md#protect-the-setup-wizard).
 
 ## Compilar desde el código fuente
 
