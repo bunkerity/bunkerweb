@@ -1,0 +1,21 @@
+src/common/cli/CLI.py
+  s_cda6c50b3c7cf5::t_391e78b223bb25 29,1394,1451-1455
+tests/unit/cli/test_custom_configs_command.py
+  s_cda6c50b3c7cf5::t_480dded972d9d1 368-424
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "788fd7f29a3f49817b754f9fbced63fcab701a8e",
+  "prompts": {},
+  "sessions": {
+    "s_cda6c50b3c7cf5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c134-4b01-7ea1-892f-2b631887bf40",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
