@@ -11,7 +11,7 @@ data:
   AUTO_LETS_ENCRYPT: "yes"
   REVERSE_PROXY_URL_999: "/outpost.goauthentik.io"
   REVERSE_PROXY_HOST_999: "http://authentik-server.default.svc.cluster.local"
-  REVERSE_PROXY_HEADERS_999: 'X-Original-URL $scheme://$http_host$request_uri;Content-Length ""'
+  REVERSE_PROXY_HEADERS_999: 'X-Original-URL $scheme://$host$request_uri;X-Forwarded-Host $host;Content-Length ""'
   REVERSE_PROXY_HEADERS_CLIENT_999: "Set-Cookie $auth_cookie"
   REVERSE_PROXY_AUTH_REQUEST_SET_999: "$auth_cookie $upstream_http_set_cookie"
   REVERSE_PROXY_PASS_REQUEST_BODY_999: "no"

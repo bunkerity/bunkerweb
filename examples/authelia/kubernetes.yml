@@ -6,7 +6,7 @@ metadata:
     bunkerweb.io/AUTO_LETS_ENCRYPT: "yes"
     bunkerweb.io/REVERSE_PROXY_URL_999: "/authelia"
     bunkerweb.io/REVERSE_PROXY_HOST_999: "http://svc-authelia.default.svc.cluster.local:9091/api/verify"
-    bunkerweb.io/REVERSE_PROXY_HEADERS_999: "X-Original-URL $scheme://$http_host$request_uri;Content-Length ''"
+    bunkerweb.io/REVERSE_PROXY_HEADERS_999: "X-Original-URL $scheme://$host$request_uri;Content-Length ''"
     bunkerweb.io/app1.example.com_REVERSE_PROXY_AUTH_REQUEST: "/authelia"
     bunkerweb.io/app1.example.com_REVERSE_PROXY_AUTH_REQUEST_SIGNIN_URL: "https://auth.example.com/?rd=$scheme%3A%2F%2F$host$request_uri"
     bunkerweb.io/app1.example.com_REVERSE_PROXY_AUTH_REQUEST_SET: "$user $upstream_http_remote_user;$groups $upstream_http_remote_groups;$name $upstream_http_remote_name;$email $upstream_http_remote_email"
