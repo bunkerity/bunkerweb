@@ -170,14 +170,15 @@ function M.new(runtime)
   end
 
   -- File I/O runs in a timer; request handlers wait through an OpenResty semaphore.
-  local function in_stream_timer(fn)
+  -- `run` calls fn under a lock, the stream poller's unless the caller names another way.
+  local function in_stream_timer(fn, run)
     local done = semaphore.new()
     local locked, lock_err
     local cancelled = false
     local function is_cancelled() return cancelled end
     local scheduled, err = ngx.timer.at(0, function(premature)
       if not premature and not cancelled then
-        locked, lock_err = with_stream_lock(function()
+        locked, lock_err = (run or with_stream_lock)(function()
           if not cancelled then fn(is_cancelled) end
         end)
       end
@@ -194,7 +195,7 @@ function M.new(runtime)
     local refreshed
     local locked = in_stream_timer(function(cancelled)
       if not cancelled() then refreshed = not runtime.enforcement.changed() or runtime.enforcement.refresh() end
-    end)
+    end, pcall) -- not the stream lock, held for as long as a stopped or hanging Local API takes to fail
     if not locked or not refreshed then sync_status("Enforcement checkpoint refresh failed") end
     return locked and refreshed
   end

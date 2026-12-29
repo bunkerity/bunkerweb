@@ -262,6 +262,15 @@ contributions live here:
 
 Source: `4c01f201a` and the PRs above. Obsolete: never.
 
+**BW-33. A checkpoint re-read never takes the stream lock.** The stream poller holds that lock across its own request, up to
+`STREAM_REQUEST_TIMEOUT` on a stopped or hanging Local API, so a lookup that had to re-read the checkpoint gave up after two seconds
+and denied an address with no decision (after a restart in stream mode, and in a live service sharing its Local API with a stream one).
+`refresh_enforcement` now only runs in a timer (`in_stream_timer(fn, pcall)`); `../enforcement_state.lua` reads the single checkpoint
+file without a lock and restores the several files under the publication (sequence) lock, which covers local writes only. `save()`
+sets its pending token inside that lock, before any file, so a reader that holds the lock trusts the token it reads there: its
+writer finished or died, and the files are final. A checkpoint that is unreadable or corrupt
+still denies. Source: new. Tests: `test_crowdsec_outage_lua.py`. Obsolete: never.
+
 ### Dropped upstream files
 
 **BW-31. `bitop.lua` dropped, `iputils.lua` uses LuaJIT `bit`.** Upstream's `lib/plugins/crowdsec/bitop.lua` came from

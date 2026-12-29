@@ -76,6 +76,7 @@
 - [BUGFIX] `crowdsec`: a decision with less than a second left no longer makes the whole Local API response count as invalid.
 - [BUGFIX] `crowdsec`: CIDR values in `Ip` decisions now apply to the whole range. Thanks to @fabriziosalmi for the fix. (Fixes #4303)
 - [BUGFIX] `crowdsec`: old decisions no longer fill shared memory on stream startup. Thanks to @m4r1k for the fix. (Fixes #4285)
+- [BUGFIX] `crowdsec`: visitors with no decision are no longer blocked while the Local API is stopped or hangs.
 - [BUGFIX] `greylist`, `whitelist`: a list that changed still reloads when another URL or service fails to download.
 - [BUGFIX] `installer`: Docker upgrades no longer stop at the backup step, which passed `bwcli` an option it reads as `--debug`.
 - [BUGFIX] `installer`: new Docker managers publish Redis (password, no TLS) on a private primary IPv4 so workers reach it. A public one needs `--redis-bind`.
