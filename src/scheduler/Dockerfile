@@ -78,7 +78,7 @@ RUN . /etc/os-release && \
 #   shadow (login.defs passwd) 1:4.17.4-2 -> +deb13u1: CVE-2026-135901
 # Changing APT_REFRESH rebuilds the pin layer to pick up Debian security fixes.
 ARG APT_REFRESH=""
-RUN apt-get update && apt-get install -y --no-install-recommends apt libapt-pkg7.0 gzip libc-bin libc6 liblzma5 libpcre2-8-0 libpcre2-posix3 openssl libssl3t64 openssl-provider-legacy zlib1g ca-certificates libzstd1 login.defs passwd && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends apt libapt-pkg7.0 gzip libc-bin libc6 liblzma5 libpcre2-8-0 libpcre2-posix3 openssl libssl3t64 openssl-provider-legacy zlib1g ca-certificates libzstd1 login.defs passwd libmariadb3 mariadb-client mariadb-client-core mariadb-common && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder --chown=0:101 --chmod=550 /usr/share/bunkerweb /usr/share/bunkerweb
 
@@ -153,7 +153,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends libssh2-1t64 &&
 #   shadow (login.defs passwd) 1:4.17.4-2 -> +deb13u1: CVE-2026-135901
 # Changing APT_REFRESH rebuilds the pin layer to pick up Debian security fixes.
 ARG APT_REFRESH=""
-RUN apt-get update && apt-get install -y --no-install-recommends apt libapt-pkg7.0 bsdutils libblkid1 liblastlog2-2 libmount1 libsmartcols1 libuuid1 login mount util-linux gzip libc-bin libc6 liblzma5 libpcre2-8-0 libpcre2-posix3 openssl libssl3t64 openssl-provider-legacy curl libcurl4t64 zlib1g ca-certificates libbrotli1 libzstd1 login.defs passwd && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends apt libapt-pkg7.0 bsdutils libblkid1 liblastlog2-2 libmount1 libsmartcols1 libuuid1 login mount util-linux gzip libc-bin libc6 liblzma5 libpcre2-8-0 libpcre2-posix3 openssl libssl3t64 openssl-provider-legacy curl libcurl4t64 zlib1g ca-certificates libbrotli1 libzstd1 login.defs passwd libmariadb3 mariadb-client mariadb-client-core mariadb-common && rm -rf /var/lib/apt/lists/*
 
 # Copy dependencies
 COPY --from=builder --chown=0:101 --chmod=550 /usr/share/bunkerweb /usr/share/bunkerweb
