@@ -379,12 +379,8 @@ $(document).ready(() => {
     await Promise.allSettled(Array.from(pendingFileReads));
   };
 
-  const $templateInput = $("#used-template");
-  let usedTemplate = "low";
-  if ($templateInput.length) {
-    const normalizedUsedTemplate = normalizeTemplateId($templateInput.val());
-    usedTemplate = normalizedUsedTemplate !== "" ? normalizedUsedTemplate : "";
-  }
+  // Global settings has no template fields: no template there, so none is posted.
+  const usedTemplate = normalizeTemplateId($("#used-template").val());
 
   let currentTemplate = normalizeTemplateId($("#selected-template").val());
   let currentMode = normalizeTemplateId($("#selected-mode").val());
@@ -435,9 +431,6 @@ $(document).ready(() => {
     JSON.parse($("#raw-draft-settings").val() || "[]"),
   );
 
-  // "No template" is an answer of the service page, not a missing value.
-  if (!currentTemplate && !$("#selected-template").length)
-    currentTemplate = usedTemplate;
   if (!currentMode) currentMode = "easy";
   if (!currentType) currentType = "all";
 
