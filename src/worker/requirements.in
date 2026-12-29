@@ -1,5 +1,7 @@
-celery==5.7.0
+# kombu 5.7.0 sends commands Redis < 6.2 rejects (Ubuntu Jammy ships 6.0): lift both pins with a kombu release that has fix celery/kombu#2820.
+celery==5.6.3
 certbot==5.10.0
 certbot-dns-multi==5.10.2
+kombu==5.6.2
 maxminddb==3.2.0
 redis[hiredis]==8.1.0
