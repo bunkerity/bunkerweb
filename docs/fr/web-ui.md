@@ -36,6 +36,8 @@ L’UI accède à BunkerWeb via l’API. Exécutez-la avec le Scheduler, le Work
 
     Utilisez les images publiées et la structure du [guide de démarrage rapide](quickstart-guide.md#__tabbed_1_3), puis terminez l'assistant dans votre navigateur.
 
+    Tant qu'aucun administrateur n'existe, toute personne qui atteint `/setup` peut créer ce compte : voir [comment protéger l'assistant de configuration](quickstart-guide.md#protect-the-setup-wizard).
+
 === "Avancé (variables pré-semées)"
 
     Contournez l’assistant en renseignant identifiants et réseau dès le départ ; exemple Compose avec sidecar syslog :

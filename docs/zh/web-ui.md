@@ -35,6 +35,8 @@ UI 需要能够访问 BunkerWeb API；控制平面堆栈还需要调度器、任
 
     使用已发布镜像与[快速入门](quickstart-guide.md#__tabbed_1_3)的布局启动栈，然后在浏览器完成向导。
 
+    在创建管理员之前，任何能访问 `/setup` 的人都可以创建该账户：请参阅[如何保护设置向导](quickstart-guide.md#protect-the-setup-wizard)。
+
 === "高级（预设环境变量）"
 
     预置凭据和网络以跳过向导；下面是带 syslog sidecar 的 Compose 示例：

@@ -160,6 +160,7 @@
 - [DOCS] `ssl`: the plugin page documents the hybrid post-quantum key exchange. With `SSL_ECDH_CURVE=auto` (default), `X25519MLKEM768` is offered first when the OpenSSL of the host that renders the configuration (the scheduler) accepts it, and a pinned older `SSL_ECDH_CURVE` value drops it.
 - [DOCS] `integrations`, `plugins`, `backup`: the German, Spanish, French and Chinese pages follow the English ones again (installer options and interactive steps, Traefik compression, all-in-one deployment, official plugins list, failed-restore behaviour of the backup plugin).
 - [DOCS] `realip`: identify the rightmost untrusted address and select `proxy_protocol` in PROXY examples.
+- [DOCS] `web-ui`: `/setup` stays open until an administrator exists; the quickstart guide explains how to protect it.
 - [DOCS] `kubernetes`: query the `mybw-bunkerweb-external` Service in the quickstart.
 - [DOCS] `errors`: explain preserving upstream API error bodies per service or location.
 - [BUGFIX] `antibot`: the Cap.js frame loads `hashwx.wasm` from the Cap.js server, so a strict CSP no longer blocks it; self-hosted widgets need Cap.js 0.1.58 or later.

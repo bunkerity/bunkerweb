@@ -36,6 +36,8 @@ La interfaz accede a BunkerWeb mediante la API. Ejecútala con Scheduler, Worker
     Usa las imágenes publicadas y la estructura de la [guía rápida](quickstart-guide.md#__tabbed_1_3)
     para levantar el stack, y completa el asistente en el navegador.
 
+    Mientras no exista un administrador, cualquiera que llegue a `/setup` puede crear esa cuenta: consulta [cómo proteger el asistente de configuración](quickstart-guide.md#protect-the-setup-wizard).
+
 === "Avanzado (entorno presembrado)"
 
     Omite el asistente precargando credenciales y red; ejemplo Compose con sidecar syslog:

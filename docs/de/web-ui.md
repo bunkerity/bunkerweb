@@ -36,6 +36,8 @@ Die UI erwartet eine erreichbare API sowie Scheduler, Worker, Job-Broker und Dat
 
     Verwenden Sie die veröffentlichten Images und das Layout aus dem [Quickstart-Guide](quickstart-guide.md#__tabbed_1_3). Stack starten, dann den Wizard im Browser abschließen.
 
+    Solange kein Administrator existiert, kann jeder, der `/setup` erreicht, dieses Konto anlegen: siehe [Einrichtungsassistenten absichern](quickstart-guide.md#protect-the-setup-wizard).
+
 
 
 === "Fortgeschritten (vorgefüllte Umgebungsvariablen)"
