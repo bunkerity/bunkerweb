@@ -44,13 +44,14 @@ class _Killed(BaseException):
 
 
 class _Broker:
-    """The two calls the delivery counter makes; everything else a MagicMock (`exists` is falsy: nothing is owed)."""
+    """The two calls the delivery counter makes; everything else a MagicMock (`exists` is falsy: nothing is owed; `get` answers nothing: no step was handed on)."""
 
     def __init__(self, reachable=True):
         self.counts = {}
         self.reachable = reachable
         self.other = MagicMock()
         self.other.exists.return_value = 0
+        self.other.get.return_value = None
 
     def incr(self, key):
         if not self.reachable:

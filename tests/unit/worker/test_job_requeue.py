@@ -18,7 +18,7 @@ from unittest.mock import MagicMock, Mock, patch
 
 import pytest
 
-from jobs import MAX_JOB_REQUEUES, drain_requeue_request, request_requeue
+from jobs import MAX_JOB_CONTINUATIONS, MAX_JOB_REQUEUES, drain_requeue_request, request_requeue
 
 ROOT = Path(__file__).resolve().parents[3]
 TASKS = ROOT / "src" / "worker" / "tasks.py"
@@ -38,6 +38,7 @@ def _load_definitions():
 
 MODULE = _load_definitions()
 
+OLD = "2026-12-28T10:00:00.000000+00:00"
 JOB = {"name": "certbot-new", "plugin_id": "letsencrypt", "file": "certbot-new.py", "path": "/x", "run_id": "run-1"}
 
 
@@ -143,3 +144,45 @@ class TestTheBound:
         logger = Mock()
         MODULE._requeue_if_asked(dict(JOB), logger)
         assert logger.error.called
+
+
+class TestAContinuation:
+    """`progress=True`: the run did part of the work, the next one does the rest (`certbot-new` giving the heavy slot back)."""
+
+    def _continue(self, job):
+        request_requeue(1, "3 certificate order(s) left", Mock(), state={"services": {"a": ["fp", 1, 0]}}, progress=True)
+        MODULE.execute_job.apply_async.reset_mock()
+        return MODULE._requeue_if_asked(job, Mock())
+
+    def test_it_does_not_spend_the_deferral_budget(self):
+        assert self._continue(dict(JOB) | {"requeue_count": MAX_JOB_REQUEUES, "continuation_count": MAX_JOB_REQUEUES}) is None
+        payload = _sent().kwargs["args"][0]
+        assert (payload["requeue_count"], payload["continuation_count"]) == (MAX_JOB_REQUEUES, MAX_JOB_REQUEUES + 1)
+
+    def test_it_is_bounded_too(self):
+        assert self._continue(dict(JOB) | {"continuation_count": MAX_JOB_CONTINUATIONS})
+        MODULE.execute_job.apply_async.assert_not_called()
+
+    def test_it_carries_the_state_and_the_time_of_the_dispatch_it_comes_from(self):
+        self._continue(dict(JOB) | {"dispatch_time": OLD})
+        payload = _sent().kwargs["args"][0]
+        assert payload["requeue_state"] == {"services": {"a": ["fp", 1, 0]}}
+        assert payload["dispatch_time"] == OLD
+
+    def test_a_plain_deferral_keeps_the_state_it_got(self):
+        """The readiness gate defers a continuation: the tries made so far must survive it."""
+        request_requeue(10, "waiting", Mock())
+        MODULE._requeue_if_asked(dict(JOB) | {"requeue_state": {"services": {}}}, Mock())
+        assert _sent().kwargs["args"][0]["requeue_state"] == {"services": {}}
+
+
+class TestAReRunThatCouldNotBeQueued:
+    def test_the_caller_is_told(self):
+        request_requeue(10, "waiting", Mock())
+        MODULE.execute_job.apply_async.side_effect = RuntimeError("redis://secret@broker")
+        message = MODULE._requeue_if_asked(dict(JOB), Mock())
+        assert message and "secret" not in message
+
+    def test_a_refusal_is_told_too(self):
+        request_requeue(10, "waiting", Mock())
+        assert MODULE._requeue_if_asked(dict(JOB) | {"requeue_count": MAX_JOB_REQUEUES}, Mock())

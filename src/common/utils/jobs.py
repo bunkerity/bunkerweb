@@ -348,10 +348,9 @@ def defer_change_acknowledgement(keys: Tuple[str, ...], snapshot: Dict[str, Any]
 #
 # Same constraint as `_PENDING_ACKS` above -- a job cannot reach the broker, so it hands the
 # request over through this module -- plus one of its own: a job whose precondition is not met yet
-# must NOT wait for it in place. Waiting holds one of the worker's heavy prefork children
-# (`--concurrency=2` by default, `src/worker/entrypoint.sh`), and two jobs waiting on the same push
-# deadlock the lane against the very push they are waiting for. So the job returns immediately and
-# leaves the re-run here.
+# must NOT wait for it in place. Waiting holds a slot of its lane (the heavy one has a single slot
+# by default, `src/worker/entrypoint.sh`), and a job waiting there for a push blocks the very push
+# it is waiting for. So the job returns immediately and leaves the re-run here.
 _PENDING_REQUEUE: List[Dict[str, Any]] = []
 
 # How many times the worker honours one dispatch's requeue chain, whatever the job asks for. Jobs
@@ -393,7 +392,27 @@ def drain_requeue_request() -> Optional[Dict[str, Any]]:
     return request
 
 
-def request_requeue(delay_seconds: int, reason: str, logger: Logger) -> None:
+# How many new runs one dispatch may hand its unfinished work to (`request_requeue(..., progress=True)`). Apart from the deferral budget above: each of those
+# runs did part of the work, so hundreds of certificates need hundreds of them.
+MAX_JOB_CONTINUATIONS = 10000
+
+# What the previous run of this chain handed to this one. The worker sets it before each job, through this module like the request itself.
+_REQUEUE_STATE: Dict[str, Any] = {}
+
+
+def set_requeue_state(state: Optional[Dict[str, Any]]) -> None:
+    """Worker side: what `job_requeue_state` answers to the job about to run."""
+    _REQUEUE_STATE.clear()
+    if isinstance(state, dict):
+        _REQUEUE_STATE.update(state)
+
+
+def job_requeue_state() -> Dict[str, Any]:
+    """The `state` the previous run passed to `request_requeue`, empty on a new dispatch."""
+    return _REQUEUE_STATE.copy()
+
+
+def request_requeue(delay_seconds: int, reason: str, logger: Logger, *, state: Optional[Dict[str, Any]] = None, progress: bool = False) -> None:
     """Ask for this job to be dispatched again in `delay_seconds`, and return NOW.
 
     `reason` is logged at WARNING rather than DEBUG on purpose. A job that defers has, from the
@@ -403,10 +422,17 @@ def request_requeue(delay_seconds: int, reason: str, logger: Logger) -> None:
     to be diagnosable at all.
 
     The caller keeps its own exit status: this only queues the re-run.
+
+    `state` is JSON the next run reads with `job_requeue_state`; without it, that run gets what this one got. `progress` says this run did part of the work and the
+    next one does the rest: it spends none of the deferral budget. A new dispatch of the same job does not stop the continuations still queued.
     """
-    remaining = MAX_JOB_REQUEUES - job_requeue_count()
-    logger.warning(f"Deferring this run by {delay_seconds}s: {reason} (deferrals left: {max(0, remaining - 1)})")
-    _PENDING_REQUEUE.append({"delay": max(1, int(delay_seconds)), "reason": reason})  # noqa: FURB123 — third-party job scripts may pass a string
+    if progress:
+        logger.warning(f"Continuing in a new run in {delay_seconds}s: {reason}")
+    else:
+        remaining = MAX_JOB_REQUEUES - job_requeue_count()
+        logger.warning(f"Deferring this run by {delay_seconds}s: {reason} (deferrals left: {max(0, remaining - 1)})")
+    request = {"delay": max(1, int(delay_seconds)), "reason": reason}  # noqa: FURB123 — third-party job scripts may pass a string
+    _PENDING_REQUEUE.append(request | {"state": state, "progress": progress})
 
 
 # Why a job that exited 0 left its change flags raised instead of applying them (e.g.

@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta
 from ipaddress import ip_address
 from json import dumps, loads
+from math import ceil
 from os import getenv, scandir, sep
 from os.path import join
 from pathlib import Path
@@ -12,7 +13,7 @@ from re import MULTILINE, finditer, search
 from shlex import quote
 from subprocess import DEVNULL, PIPE, STDOUT, Popen, run
 from sys import executable as sys_executable, exit as sys_exit, path as sys_path
-from time import sleep
+from time import monotonic, sleep, time
 from threading import Event, Lock, Thread
 from traceback import format_exc
 from typing import Dict, Iterable, List, Optional, Set, Tuple, Union, cast
@@ -33,7 +34,7 @@ for deps_path in [join(sep, "usr", "share", "bunkerweb", *paths) for paths in ((
 from requests import get
 
 from common_utils import bytes_hash, effective_cpu_count, file_hash, parse_duration_int  # type: ignore
-from jobs import Job, can_requeue, job_requeue_count, request_requeue  # type: ignore
+from jobs import Job, can_requeue, job_requeue_count, job_requeue_state, note_deferral, request_requeue  # type: ignore
 from logger import getLogger  # type: ignore
 
 from letsencrypt_utils import (
@@ -71,6 +72,16 @@ RUNNING_LOCK = Lock()
 RUNNING_CERTBOT = 0
 MONITOR_STOP = Event()
 MONITOR_THREAD: Optional[Thread] = None
+
+# Set by the main flow when a dispatcher stands behind this run: no order starts after this `monotonic()` time and a failed order is not waited for. The job
+# then ends and is queued again for the rest, so that the only slot of its lane, which a configuration push waits for, is free in between.
+YIELD_AT = None  # a `monotonic()` time
+# The first order of a run always starts, so that every run makes progress.
+ORDER_STARTED = Event()
+# The orders each service already made in the earlier runs of this chain.
+TRIES = {}
+# ACME accounts this chain retired: the next run restores the database copy, which can still hold them.
+PURGED_ACCOUNTS = set()
 
 
 def hook_command(script: str) -> str:
@@ -313,6 +324,8 @@ PUSH_CONFIGS_ACK_KEYS = ("custom_configs", "external_plugins", "pro_plugins", "i
 # APPLY_RETRY_INTERVAL re-arm so the two do not fight.
 DEFER_SECONDS = 10
 MAX_DEFERRALS = 20
+# How long a run keeps starting orders before it hands the rest to a new run.
+YIELD_AFTER_SECONDS = 60
 
 
 def pending_configuration_changes(db) -> List[str]:
@@ -341,17 +354,16 @@ def pending_configuration_changes(db) -> List[str]:
 def defer_until_configuration_is_delivered(db) -> bool:
     """True when this run deferred and the caller must exit without issuing anything.
 
-    certbot-new and push-configs are dispatched in the same batch and share the two heavy prefork
-    children, so an HTTP-01 validation can start before push-configs has delivered the challenge
-    location (`confs/server-http/lets-encrypt.conf`) and the service's own server block. The
+    certbot-new and push-configs are dispatched in the same batch and share the heavy lane (one slot
+    by default, more where one worker serves every queue), so an HTTP-01 validation can start before
+    push-configs has delivered the challenge location (`confs/server-http/lets-encrypt.conf`) and the service's own server block. The
     validation then hits an instance that does not serve the name yet; with
     LETS_ENCRYPT_MAX_RETRIES defaulting to 0 the whole run is two attempts 30s apart, so a slow
     push costs every service its certificate for that boot. Raising that setting is NOT the fix --
     it trades a readiness race for ACME rate-limit exposure, per service.
 
-    Deferring is a re-dispatch through the broker, never a sleep: waiting here would hold one of
-    the two heavy children, and two waiting certbot runs would deadlock the lane against the very
-    push they are waiting for.
+    Deferring is a re-dispatch through the broker, never a sleep: waiting here would hold the slot
+    of the heavy lane against the very push it is waiting for.
 
     The budget is deliberately finite and running anyway is deliberately the fallback. An instance
     that stays down keeps these flags raised forever, and a gate that can never open would be a
@@ -378,7 +390,49 @@ def defer_until_configuration_is_delivered(db) -> bool:
         return False
 
     request_requeue(DEFER_SECONDS, reason, LOGGER)
+    # A run that only waits must not read as a successful issuance.
+    note_deferral(reason)
     return True
+
+
+def retry_delay(tries: int) -> int:
+    """Seconds to wait after the `tries`-th failed order of a service: 30, 60, 120... capped at 5 minutes."""
+    return min(30 * (2 ** (tries - 1)), 300)
+
+
+def order_fingerprint(config: Dict[str, Union[str, bool, int, Dict[str, str]]]) -> str:
+    """What an order was for: its names and every setting that changes the certificate."""
+    return bytes_hash(repr((config["server_names"], certificate_fingerprint(config))).encode("utf-8"), algorithm="sha256")[:16]
+
+
+def lineage_hash(service: str) -> str:
+    """The certificate the tree of this run holds for `service`, empty without one."""
+    certificate = DATA_PATH.joinpath("live", service, "fullchain.pem")
+    return file_hash(certificate, algorithm="sha256")[:16] if certificate.is_file() else ""
+
+
+def next_run_entries(services: Dict, ordered: List[str], chain: Dict[str, List]) -> Dict[str, List]:
+    """`[fingerprint, orders made, not before, certificate issued and saved]` of every service the chain has to remember after this run's orders.
+
+    `config["exists"]` of an ordered service is True (issued and saved), False (failed, or issued and not saved) or None (not started, the run had held its
+    slot long enough).
+    """
+    entries = {}
+    for service, config in services.items():
+        if not config["activated"]:
+            continue
+        previous = chain.get(service)
+        if service in ordered:
+            tries = TRIES.get(service, 0)
+            if config["exists"]:
+                entries[service] = [order_fingerprint(config), tries + 1, 0, lineage_hash(service)]
+            elif config["exists"] is None:
+                entries[service] = [order_fingerprint(config), tries, 0, ""]
+            else:
+                entries[service] = [order_fingerprint(config), tries + 1, time() + retry_delay(tries + 1), ""]
+        elif previous and (previous[3] or not config["exists"]):
+            entries[service] = previous
+    return entries
 
 
 PSL_URL = "https://publicsuffix.org/list/public_suffix_list.dat"
@@ -1021,13 +1075,21 @@ def certbot_new(
         # and the stale account is restored next run. Non-concurrent: config_dir == DATA_PATH.
         if purge_stale_account(DATA_PATH, account_id, LOGGER):
             STALE_ACCOUNT_PURGED.set()
+            PURGED_ACCOUNTS.add(account_id)
 
     return process.returncode
 
 
 def generate_certificate(
     service: str, config: Dict[str, Union[str, bool, int, Dict[str, str]]], cmd_env: Dict[str, str], concurrent_requests: Optional[bool] = None
-) -> bool:
+) -> Optional[bool]:
+    """True when issued, False when not, None when the run had held its slot too long to start this order."""
+    yielding = YIELD_AT is not None
+    if yielding:
+        if ORDER_STARTED.is_set() and monotonic() >= YIELD_AT:
+            return None
+        ORDER_STARTED.set()
+
     LOGGER.info(
         f"Asking{' wildcard' if config['wildcard'] else ''} certificates for domain(s) : {config['server_names']} (email = {config['email'] or 'not provided'}){' using staging' if config['staging'] else ''} with {config['challenge']} challenge, using {config['profile']!r} profile on {config['acme_server']}..."
     )
@@ -1044,13 +1106,16 @@ def generate_certificate(
     success = False
 
     try:
-        for attempts in range(1, config["retries"] + 2):
+        # A yielding run makes one order and leaves the wait and the next try to a later run; `TRIES` numbers them over the chain.
+        first = TRIES.get(service, 0) + 1 if yielding else 1
+        for attempts in range(first, (first if yielding else config["retries"] + 1) + 1):
             if attempts > 1:
                 LOGGER.warning(f"Certificate generation failed, retrying... (attempt {attempts}/{config['retries'] + 1})")
-                # Wait before retrying (exponential backoff: 30s, 60s, 120s...)
-                wait_time = min(30 * (2 ** (attempts - 2)), 300)  # Cap at 5 minutes
-                LOGGER.info(f"Waiting {wait_time} seconds before retry...")
-                sleep(wait_time)
+                if not yielding:
+                    # Wait before retrying (exponential backoff: 30s, 60s, 120s...)
+                    wait_time = retry_delay(attempts - 1)
+                    LOGGER.info(f"Waiting {wait_time} seconds before retry...")
+                    sleep(wait_time)
 
             with RUNNING_LOCK:
                 global RUNNING_CERTBOT
@@ -1076,11 +1141,14 @@ def generate_certificate(
         LOGGER.error(f"Certificate(s) for {service} were ordered but could not be published, the previous ones are kept.")
         return False
 
-    LOGGER.error(f"Failed to generate certificate(s) for {service} after {config['retries'] + 1} attempts.")
+    if yielding and first <= config["retries"]:
+        LOGGER.error(f"Failed to generate certificate(s) for {service} (attempt {first}/{config['retries'] + 1}), a later run tries again.")
+    else:
+        LOGGER.error(f"Failed to generate certificate(s) for {service} after {config['retries'] + 1} attempts.")
     return False
 
 
-def persist_issued_certificate(service: str) -> None:
+def persist_issued_certificate(service: str) -> bool:
     """Write the Let's Encrypt tree back to the DB cache as soon as a certificate exists on disk.
 
     The single ``cache_dir`` at the very end of this job used to be the only persist, and
@@ -1095,15 +1163,17 @@ def persist_issued_certificate(service: str) -> None:
     Persisting per service bounds the loss to the one certificate in flight. Same guards as the
     final persist, for the same reason: never overwrite a good DB row with a disk state that a
     failed restore left empty or inconsistent.
+
+    False when it was not saved: the next run would restore a tree without this certificate.
     """
     if not JOB.restore_ok:
         LOGGER.error(f"[Service: {service}] Not persisting the issued certificate: the initial cache restore failed, so disk state is not trustworthy.")
-        return
+        return False
 
     consistent, reason = letsencrypt_cache_consistent(DATA_PATH)
     if not consistent:
         LOGGER.error(f"[Service: {service}] Not persisting the issued certificate: Let's Encrypt state is inconsistent ({reason}).")
-        return
+        return False
 
     with le_cache_write_lock():
         cached, err = JOB.cache_dir(DATA_PATH)
@@ -1112,6 +1182,7 @@ def persist_issued_certificate(service: str) -> None:
         LOGGER.error(f"[Service: {service}] Failed to persist the issued certificate to the db cache: {err}")
     else:
         LOGGER.info(f"[Service: {service}] Persisted the issued certificate to the db cache")
+    return bool(cached)
 
 
 try:
@@ -1142,6 +1213,12 @@ try:
 
     # ? Fetch existing certificates
     cmd_env = build_certbot_env(JOB, DEPS_PATH)
+
+    chain_state = job_requeue_state()
+    chain: Dict[str, List] = chain_state.get("services", {})
+    PURGED_ACCOUNTS.update(chain_state.get("purged", []))
+    for account_id in PURGED_ACCOUNTS:
+        purge_stale_account(DATA_PATH, account_id, LOGGER)
 
     # Register an account for any CA whose renewal confs are orphaned and that has none left, so
     # the repoint inside sanitize_and_persist always has somewhere to point. Without it a purged
@@ -1339,17 +1416,42 @@ try:
     pending_services: List[Tuple[str, Dict[str, Union[str, bool, int, Dict[str, str]]]]] = []
 
     for service, config in services.items():
+        fingerprint, tries, not_before, issued = chain.get(service) or ("", 0, 0, "")
+        same_order = bool(fingerprint) and fingerprint == order_fingerprint(config)
+        # An earlier run of this chain issued and saved it, and the restored tree holds that very certificate.
+        delivered = same_order and bool(issued) and issued == lineage_hash(service)
+        # An order of this chain the restored tree does not answer. A listing that failed compared nothing: a certificate on disk is then no proof.
+        if same_order and not delivered and existing_certificates.get(service, {}).get("unparsed"):
+            config["force_renew"] = True
         if existing_certificates.get(service, {}).get("active") and not config["force_renew"] and not config["expand_names"]:
             LOGGER.info(f"Certificate(s) for {service} already exist, skipping generation.")
             config["exists"] = True
             continue
         if not config["activated"]:
             continue
+        # Never a second order for what this chain already delivered, whatever the comparison above says of it.
+        if delivered:
+            LOGGER.info(f"Certificate(s) for {service} were issued by an earlier run of this job, skipping generation.")
+            config["exists"] = True
+            continue
+        if issued and not same_order:
+            tries = 0
+        # Out of tries, or not due yet.
+        if tries > config["retries"] or not_before > time():
+            continue
+        TRIES[service] = tries
         pending_services.append((service, config))
+
+    YIELD_AT = monotonic() + YIELD_AFTER_SECONDS if can_requeue() else None
+    if YIELD_AT is not None:
+        # Services never ordered go before retries.
+        pending_services.sort(key=lambda item: TRIES.get(item[0], 0))
 
     if pending_services:
         issued_any = failed_any = False
-        if concurrent_requests:
+        # A forced renewal orders from a scratch directory that a failed order drops: with its retries in later runs, an account it registered there would be
+        # registered again by each of them.
+        if concurrent_requests or (YIELD_AT is not None and any(config.get("force_renew") and config.get("retries") for _, config in pending_services)):
             required_accounts: Set[Tuple[bool, str]] = set()
             required_zerossl_accounts: Set[Tuple[bool, str]] = set()
             for _, config in pending_services:
@@ -1404,8 +1506,11 @@ try:
                             issued_any = True
                             # Persist now, not at the end of the job: a redelivery restores the
                             # DB blob over DATA_PATH, so anything not yet in the DB is re-ordered.
-                            persist_issued_certificate(service)
-                        else:
+                            if not persist_issued_certificate(service):
+                                # Not saved, so not done: it counts as a try, and the run as failed.
+                                config["exists"] = False
+                                failed_any = True
+                        elif success is not None:
                             failed_any = True
             else:
                 for service, config in pending_services:
@@ -1419,8 +1524,10 @@ try:
                     if config["exists"]:
                         status = 1 if status == 0 else status
                         issued_any = True
-                        persist_issued_certificate(service)
-                    else:
+                        if not persist_issued_certificate(service):
+                            config["exists"] = False
+                            failed_any = True
+                    elif config["exists"] is not None:
                         failed_any = True
         finally:
             stop_progress_monitor()
@@ -1432,6 +1539,24 @@ try:
     if rejected_groups:
         # The refusal was logged where it was decided. Adding the bit keeps an issued certificate published (1 | 2 = 3).
         status |= 2
+
+    if YIELD_AT is not None:
+        entries = next_run_entries(services, [service for service, _ in pending_services], chain)
+        unsettled = {service: entry for service, entry in entries.items() if not services[service]["exists"]}
+        waiting = [entry for service, entry in unsettled.items() if entry[1] <= services[service]["retries"]]
+        given_up = [service for service, entry in unsettled.items() if entry[1] > services[service]["retries"]]
+        issued = status in (1, 3)
+        if waiting:
+            delay = max(1, ceil(min(entry[2] for entry in waiting) - time()))
+            reason = f"{len(waiting)} certificate order(s) left"
+            if given_up:
+                reason += f", no attempt left for {', '.join(given_up[:5])}{' ...' if len(given_up) > 5 else ''}"
+            request_requeue(delay, reason, LOGGER, state={"services": entries, "purged": sorted(PURGED_ACCOUNTS)}, progress=True)
+            note_deferral(f"{reason}; next run in {delay}s")
+            # The failures are reported once, by the run that ends the chain. What this run issued is published now.
+            status = 1 if issued else 0
+        elif given_up:
+            status = 3 if issued else 2
 
     # A purge during the loop above strands every renewal conf naming that account, and the persist
     # at the end refuses an inconsistent tree, so leaving the repair to the next run would never let

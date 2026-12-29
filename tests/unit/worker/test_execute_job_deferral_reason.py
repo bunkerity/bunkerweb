@@ -20,7 +20,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from jobs import JOB_DEFERRAL_PREFIX, drain_deferral_reason, note_deferral
+from jobs import JOB_DEFERRAL_PREFIX, drain_deferral_reason, job_requeue_state, note_deferral, request_requeue
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -153,3 +153,32 @@ def test_the_prefix_is_reserved_for_this_purpose():
     """The UI switches on this exact string (see src/ui/app/templates/jobs.html). Changing it here
     without updating the template silently breaks the "Deferred" status pill."""
     assert JOB_DEFERRAL_PREFIX == "deferred: "
+
+
+class TestAJobThatAsksToBeQueuedAgain:
+    """`certbot-new` gives its worker slot back and hands the rest of its work to a new run."""
+
+    def test_a_publication_that_fails_fails_the_run_instead_of_losing_the_rest_quietly(self, stub_runtime, monkeypatch):
+        monkeypatch.setattr(TASKS.execute_job, "apply_async", Mock(side_effect=RuntimeError("broker down")), raising=False)
+
+        def _part(_data):
+            request_requeue(1, "2 certificate order(s) left", Mock(), state={}, progress=True)
+            note_deferral("2 certificate order(s) left")
+            return 0
+
+        stub_runtime.run = Mock(side_effect=_part)
+
+        call = _run(monkeypatch)
+
+        assert call.args[1] is False
+        assert call.kwargs["error"].startswith("Not queued again")
+
+    def test_the_next_run_reads_what_the_previous_one_handed_over(self, stub_runtime, monkeypatch):
+        seen = []
+        stub_runtime.run = Mock(side_effect=lambda _data: seen.append(job_requeue_state()) or 0)
+        monkeypatch.setattr(TASKS, "get_worker_db", lambda: Mock(add_job_run=Mock(return_value=None)))
+
+        TASKS.execute_job(_Self(), dict(JOB) | {"requeue_state": {"services": {"a": ["fp", 1, 0]}}})
+        TASKS.execute_job(_Self(), dict(JOB))
+
+        assert seen == [{"services": {"a": ["fp", 1, 0]}}, {}]

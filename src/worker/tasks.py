@@ -259,6 +259,7 @@ from reload_outcome import is_unconfirmed_reply  # type: ignore # noqa: E402
 from jobs import (  # type: ignore # noqa: E402
     JOB_DEFERRAL_PREFIX,
     JOB_REQUEUE_COUNT_ENV,
+    MAX_JOB_CONTINUATIONS,
     MAX_JOB_REQUEUES,
     RELOAD_ACK_PENDING_KEY as ACK_PENDING_KEY,
     cache_publication_lock,
@@ -266,6 +267,7 @@ from jobs import (  # type: ignore # noqa: E402
     drain_deferral_reason,
     drain_pending_acks,
     drain_requeue_request,
+    set_requeue_state,
 )
 
 # What a job-driven push ships (`/cache` on the instances); the recovery states keep a copy of it, see `_keep_cache_recovery`.
@@ -435,7 +437,11 @@ def _publish_deferred_acks(broker_url: str, logger) -> None:
         logger.error(f"Could not queue the deferred acknowledgements, leaving those changes pending: {exc}")
 
 
-def _requeue_if_asked(job_data: dict, logger) -> None:
+# How long a step of a re-queued job is remembered (`_handed_on`): far more than the broker takes to deliver a message again.
+CHAIN_STEP_TTL = 7 * 86400
+
+
+def _requeue_if_asked(job_data: dict, logger, broker_url: str = "", code: int = 2) -> Optional[str]:
     """Dispatch this job again later, because it told us its precondition is not met yet.
 
     A NEW task id, not a Celery retry. `_delivery_attempt` counts deliveries per task id to bound
@@ -445,34 +451,86 @@ def _requeue_if_asked(job_data: dict, logger) -> None:
 
     The countdown is served by the broker, so nothing is held in this process and no prefork child
     is occupied while it waits.
+
+    `code` is what the job answered: the record that the step was handed on keeps it, for a later delivery of this message (`_handed_on`).
+
+    Returns what the run row must say when the re-run could not be queued: the rest of the work is then lost until the next dispatch.
     """
     request = drain_requeue_request()
     if not request:
-        return
+        return None
 
-    count = int(job_data.get("requeue_count") or 0) + 1
+    field, limit = ("continuation_count", MAX_JOB_CONTINUATIONS) if request.get("progress") else ("requeue_count", MAX_JOB_REQUEUES)
+    count = int(job_data.get(field) or 0) + 1
     name = job_data.get("name", "unknown")
-    if count > MAX_JOB_REQUEUES:
+    if count > limit:
         # The job is told its budget (JOB_REQUEUE_COUNT_ENV) and is expected to stop asking, so
         # reaching this means a job -- possibly third-party -- ignored it. Refuse loudly rather
         # than re-dispatch forever.
-        logger.error(f"Job {name} asked to be deferred more than {MAX_JOB_REQUEUES} times; refusing to re-dispatch it again")
-        return
+        logger.error(f"Job {name} asked to be deferred more than {limit} times; refusing to re-dispatch it again")
+        return f"Not queued again: the job asked for it more than {limit} times"
 
     payload = job_data.copy()
-    payload["requeue_count"] = count
+    payload[field] = count
     payload["run_id"] = str(uuid4())
+    payload["chain_id"] = job_data.get("chain_id") or job_data.get("run_id", "")
+    if request.get("state") is not None:
+        payload["requeue_state"] = request["state"]
     try:
         execute_job.apply_async(args=[payload], task_id=payload["run_id"], queue=queue_for(name, is_async=job_data.get("async")), countdown=request["delay"])
     except BaseException as exc:
-        # Nothing is lost that was not already lost: the job did no work, and the scheduler
-        # re-dispatches `once` jobs on the next change or restart.
+        # The work left is lost until the scheduler re-dispatches `once` jobs on the next change or restart, so the run is recorded as failed.
         logger.error(f"Could not re-dispatch {name} after it deferred: {exc}")
-        return
+        return f"Not queued again, the rest of the job waits for its next dispatch ({row_kind(exc)})"
+
+    try:
+        _broker_client(broker_url).set(f"{_step_key(job_data)}:done", str(code), ex=CHAIN_STEP_TTL)
+    except BaseException as exc:
+        logger.warning(f"Could not record that {name} was queued again, a redelivery of this run would run it once more: {exc}")
 
     logger.warning(
-        f"Job {name} deferred ({request['reason']}); re-dispatched as {payload['run_id']} in {request['delay']}s (deferral {count}/{MAX_JOB_REQUEUES})"
+        f"Job {name} queued again ({request['reason']}) as {payload['run_id']} in {request['delay']}s ({field.removesuffix('_count')} {count}/{limit})"
     )
+    return None
+
+
+def _chain_step(job_data: dict) -> int:
+    """How many times this dispatch has been queued again: 0 for the dispatch itself."""
+    return int(job_data.get("requeue_count") or 0) + int(job_data.get("continuation_count") or 0)
+
+
+def _step_key(job_data: dict) -> str:
+    return f"bw:job_step:{job_data.get('chain_id') or job_data.get('run_id', '')}:{_chain_step(job_data)}"
+
+
+def _handed_on(job_data: dict, redelivered: bool, broker_url: str, logger) -> Optional[bool]:
+    """None when this delivery must run the job. Otherwise another delivery carries this step of a re-queued job, and the answer is whether the cache may be sent for it.
+
+    A worker that dies before it acknowledges gets its message again, although the run may have queued the next step already: that step is marked with the code of the
+    run (`_requeue_if_asked`). A code the job does not vouch for the disk with (2) means its tree is not to be sent. A death between the publication and the mark makes
+    the redelivery publish the step a second time, under another task id: the first one to start it holds it. Both are atomic in the broker. Fails open: with no
+    answer, the job runs.
+    """
+    step = _chain_step(job_data)
+    if not step and not redelivered:
+        return None
+    key = _step_key(job_data)
+    try:
+        client = _broker_client(broker_url)
+        done = client.get(f"{key}:done")
+        if done is not None:
+            return int(done) in (*SUCCESS_CODES, *CHANGED_CODES)
+        owner = job_data.get("run_id", "")
+        if not step or client.set(key, owner, nx=True, ex=CHAIN_STEP_TTL):
+            return None
+        holder = client.get(key)
+    except BaseException as exc:
+        logger.warning(f"Could not check whether {job_data.get('name', 'unknown')} was already queued again, running it: {exc}")
+        return None
+    if (holder.decode("utf-8", "replace") if isinstance(holder, bytes) else holder) == owner:
+        return None
+    # A twin that lost the claim may be sent for too: an earlier delivery of it ran the job if the claim could not reach the broker then.
+    return True
 
 
 def _apply_deferred_acks(client, claimed, logger) -> None:
@@ -1908,6 +1966,25 @@ def execute_job(self, job_data: dict) -> dict:
     # requeued (reject_on_worker_lost), comes back here, and would loop forever otherwise; the
     # run is recorded as failed so the operator sees the job dying rather than silence.
     attempt = _delivery_attempt(self.request.id or run_id, broker_url, logger)
+
+    # A delivery after the first means an earlier one started this dispatch and never acknowledged it (the worker died, `task_acks_late`): it may have written files the instances never got
+    # (a certificate persisted before its delivery debt was recorded), and this run, which finds that work done, exits 0 and owes nothing by itself. The counter is written to the broker
+    # BEFORE the job starts and survives the process, so it is the signal; Celery's own `redelivered` flag only backs it up when the counter could not be written. When this run
+    # exits 0 (a failed one vouches for nothing on disk), one cache round follows: it sends the whole live cache, which carries what the dead run wrote. A first delivery costs nothing more than the counter it always wrote.
+    redelivered = attempt > 1 or ((getattr(self.request, "delivery_info", None) or {}).get("redelivered") is True)
+
+    # The work of this message is carried by another one: no job, no settings read and no run row (the newest row of a job is the one shown). Before the bound below, since a
+    # job that is not run kills nothing. What the dead run wrote is left to the next cache push as a debt, which needs the broker alone.
+    sendable = _handed_on(job_data, redelivered, broker_url, logger)
+    if sendable is not None:
+        logger.info(f"[{run_id}] Job {plugin}/{name} was already queued again from this step: not running it a second time")
+        if redelivered and sendable:
+            logger.info(
+                f"[{run_id}] Job {plugin}/{name}: the next job run that reaches an instance sends the cache, which carries what the unfinished run wrote"
+            )
+            _mark_reload_owed(broker_url, logger)
+        return {"duration_seconds": 0.0, "name": name, "needs_reload": False, "plugin": plugin, "return_code": 0, "run_id": run_id, "success": True}
+
     if attempt > MAX_DELIVERY_ATTEMPTS:
         logger.error(
             f"[{run_id}] Job {plugin}/{name} has been delivered {attempt} times "
@@ -1938,12 +2015,6 @@ def execute_job(self, job_data: dict) -> dict:
 
     executor = JobExecutor(logger)
 
-    # A delivery after the first means an earlier one started this dispatch and never acknowledged it (the worker died, `task_acks_late`): it may have written files the instances never got
-    # (a certificate persisted before its delivery debt was recorded), and this run, which finds that work done, exits 0 and owes nothing by itself. The counter is written to the broker
-    # BEFORE the job starts and survives the process, so it is the signal; Celery's own `redelivered` flag only backs it up when the counter could not be written. When this run
-    # exits 0 (a failed one vouches for nothing on disk), one cache round follows: it sends the whole live cache, which carries what the dead run wrote. A first delivery costs nothing more than the counter it always wrote.
-    redelivered = attempt > 1 or ((getattr(self.request, "delivery_info", None) or {}).get("redelivered") is True)
-
     logger.info(f"[{run_id}] Starting job {plugin}/{name}" + (f" (delivery {attempt})" if attempt > 1 else ""))
 
     saved_env = os.environ.copy()
@@ -1966,6 +2037,8 @@ def execute_job(self, job_data: dict) -> dict:
     # What the job deferred instead of doing, if anything -- drained in `finally` below, folded
     # into `error` (prefixed) only once we know the run is otherwise a success.
     deferral_reason: Optional[str] = None
+    # Set when the job asked to be queued again and could not be.
+    requeue_error: Optional[str] = None
     # The line a refused full push logged (`instance_state.note_refusal`): the reason of a failed run, in place of its exit code.
     refusal: Optional[str] = None
     # A line for a run that succeeded and could not keep a recovery copy (`instance_state.note_notice`): its own prefix, never a deferral.
@@ -2003,6 +2076,7 @@ def execute_job(self, job_data: dict) -> dict:
             # Which deferral of this dispatch the job is on, so a job that gates itself on a
             # precondition can tell "not ready yet" from "not ready after N tries" and stop waiting.
             os.environ[JOB_REQUEUE_COUNT_ENV] = str(int(job_data.get("requeue_count") or 0))
+            set_requeue_state(job_data.get("requeue_state"))
 
             # What the scheduler forwarded (`job_env`): its settings that jobs read here, in another container. Over the worker's own value, which
             # stays when nothing is forwarded. Nothing else is applied: the dispatch is not a way to set an arbitrary variable in a job.
@@ -2043,7 +2117,14 @@ def execute_job(self, job_data: dict) -> dict:
         _publish_deferred_acks(broker_url, logger)
         # Same reason as above -- re-dispatching needs the broker URL the job did not have. Drained
         # unconditionally so a request cannot leak into whatever runs next in this worker child.
-        _requeue_if_asked(job_data, logger)
+        requeue_error = _requeue_if_asked(job_data, logger, broker_url, ret)
+
+    # What the job itself answered: a refused re-queue fails the run, and changes nothing about what it wrote.
+    job_ret = ret
+    if requeue_error:
+        success = False
+        ret = 3 if ret in CHANGED_CODES else 2
+        error = f"{error}; {requeue_error}" if error else requeue_error
 
     end = datetime.now().astimezone()
     duration = (end - start).total_seconds()
@@ -2056,7 +2137,7 @@ def execute_job(self, job_data: dict) -> dict:
     resolution_failed = False
     # Only a redelivered run that exits 0 owes the round: it found the work the dead run did already done. A run that failed did not vouch for what is on disk (`certbot-renew` and `certbot-new` exit 2
     # when they reject their own tree after a failed restore), so a round would send a tree the job itself refused to publish; it behaves as a first delivery with that code.
-    redelivered_clean = redelivered and ret == 0
+    redelivered_clean = redelivered and job_ret == 0
     try:
         apis = _get_apis(logger)
     except BaseException as exc:

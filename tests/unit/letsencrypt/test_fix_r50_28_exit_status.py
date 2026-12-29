@@ -45,7 +45,7 @@ def _run_pending(outcomes, concurrent, persisted=None):
             "pending_services": pending,
             "services": {service: config for service, config in pending},
             "generate_certificate": generate,
-            "persist_issued_certificate": (persisted.append if persisted is not None else MagicMock()),
+            "persist_issued_certificate": ((lambda service: persisted.append(service) or True) if persisted is not None else MagicMock()),
             "ThreadPoolExecutor": ThreadPoolExecutor,
             "as_completed": as_completed,
             "effective_cpu_count": lambda: 2,
