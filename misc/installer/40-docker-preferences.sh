@@ -45,6 +45,7 @@ _docker_ask_image_tag() {
 
 # Web UI admin username + password — full/manager/ui.
 _docker_ask_admin() {
+    [ "${UI_ADMIN_CREATE:-}" != no ] || return 0
     if [ -z "$UI_ADMIN_USERNAME_INPUT" ]; then
         if [ "$INTERACTIVE_MODE" = "yes" ]; then
             tui_section "👤 Web UI Admin Account"
@@ -604,6 +605,7 @@ _docker_load_existing_env() {
             COMPOSE_PROJECT_NAME) [ -z "$DOCKER_PROJECT_NAME" ]          && DOCKER_PROJECT_NAME="$_v" ;;
             # Bookkeeping written by previous runs of this script.
             BW_TAG)               DOCKER_INSTALLED_TAG="$_v" ;;
+            BW_INSTALL_FASTAPI|_BW_FASTAPI_BIND|BW_INSTALL_UI_DIRECT|_BW_UI_BIND|BW_INSTALL_WIZARD|BW_INSTALL_UI_ADMIN|OVERRIDE_ADMIN_CREDS|\
             BW_INSTALL_REDIS|_BW_REDIS_*|BW_INSTALL_DNS|BW_INSTALL_API_HTTPS)
                 if [ "$DOCKER_STACK_DETECTED" = yes ]; then DOCKER_SAVED[$_k]="$_v"; fi ;;
             BW_INSTALL_CROWDSEC)  DOCKER_CROWDSEC_SAVED="$_v" ;;
@@ -1210,6 +1212,7 @@ ask_docker_preferences() {
     case "$INSTALL_TYPE" in
         full)
             _docker_ask_admin
+            if [ "$SERVICE_API" = yes ]; then _docker_ask_api_creds; fi
             _docker_ask_database
             ;;
         manager)

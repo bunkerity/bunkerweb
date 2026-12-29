@@ -2125,7 +2125,7 @@ Se te pedirá que tomes las siguientes decisiones:
 
 1.  **Tipo de instalación**: Selecciona los componentes que quieres instalar.
     *   **Pila completa (predeterminado)**: Una instalación todo en uno que incluye BunkerWeb, el Programador y la Interfaz de Usuario Web.
-    *   **Gestor**: Instala el Programador y la Interfaz de Usuario Web, destinado a gestionar uno o más trabajadores remotos de BunkerWeb. Puedes incluir el servicio API.
+    *   **Gestor**: Instala el Programador y la Interfaz de Usuario Web, destinado a gestionar uno o más trabajadores remotos de BunkerWeb. (Linux) Puedes incluir el servicio API.
     *   **Trabajador**: Instala solo la instancia de BunkerWeb, que puede ser gestionada por un Gestor remoto.
     *   **Solo Programador**: Instala solo el componente del Programador.
     *   **Solo Interfaz de Usuario Web**: Instala solo el componente de la Interfaz de Usuario Web.
@@ -2134,14 +2134,14 @@ Se te pedirá que tomes las siguientes decisiones:
 3.  **Acceso del gestor a la API**: En el gestor, acepta la IPv4 local detectada o indica una única IPv4 local para autorizar el acceso a la API interna. No se admiten subredes. En un trabajador, indica las IP de los gestores o programadores que lo controlan.
 4.  **Resolución DNS**: En Pila completa, Gestor y Trabajador, **DNS4EU** y **Cloudflare** están preseleccionados. Puedes elegir también **Quad9**, **Google** y **Custom** (las IP de tus propios servidores DNS). La selección se guarda en `DNS_RESOLVERS`.
 5.  **HTTPS para la API interna**: En Pila completa, Gestor y Trabajador puedes habilitar HTTPS para la comunicación entre el programador o gestor y los trabajadores de BunkerWeb. Por defecto se usa HTTP.
-6.  **Acceso a la interfaz web**: En Pila completa, la interfaz se publica detrás de BunkerWeb en los puertos 80/443 por defecto. También puedes publicarla directamente en su propia IP y puerto (por defecto, `7000`). El acceso directo desactiva el asistente. El instalador ofrece crear un administrador (respuesta predeterminada: sí), solicita la dirección y el puerto, y ofrece HTTPS con un certificado autofirmado (activado por defecto).
+6.  (Linux) **Acceso a la interfaz web**: En Pila completa, la interfaz se publica detrás de BunkerWeb en los puertos 80/443 por defecto. También puedes publicarla directamente en su propia IP y puerto (por defecto, `7000`). El acceso directo desactiva el asistente. El instalador ofrece crear un administrador (respuesta predeterminada: sí), solicita la dirección y el puerto, y ofrece HTTPS con un certificado autofirmado (activado por defecto).
 7.  **Asistente de configuración**: Elige si deseas habilitarlo cuando el modo incluya la interfaz web y admita el asistente. El modo Gestor y el acceso directo a la interfaz lo desactivan.
 8.  **Interfaz web del gestor**: Elige si el gestor debe iniciar la interfaz web después de la instalación.
 9.  **Administrador de la interfaz web**: En instalaciones con interfaz web puedes crear el primer administrador por adelantado. Si el asistente está desactivado, se crea por defecto.
-10. **HTTPS en la interfaz del gestor**: Si inicias la interfaz web del gestor, puedes habilitar HTTPS en su dirección de escucha local con un certificado autofirmado.
+10. (Linux) **HTTPS en la interfaz del gestor**: Si inicias la interfaz web del gestor, puedes habilitar HTTPS en su dirección de escucha local con un certificado autofirmado.
 11. **CrowdSec**: El instalador ofrece CrowdSec en instalaciones completas. En Linux también puedes activarlo en el gestor por línea de comandos.
-12. **Servicio API**: En Pila completa y Gestor puedes habilitar la API externa. En Linux está desactivada por defecto.
-13. **Dirección y puerto de la API**: En Pila completa con la API habilitada y en Solo API, elige la dirección IPv4 y el puerto TCP del servicio (por defecto, `127.0.0.1:8888`).
+12. (Linux) **Servicio API**: En Pila completa y Gestor puedes habilitar la API externa. En Linux está desactivada por defecto.
+13. (Linux) **Dirección y puerto de la API**: En Pila completa con la API habilitada y en Solo API, elige la dirección IPv4 y el puerto TCP del servicio (por defecto, `127.0.0.1:8888`).
 14. **CrowdSec AppSec**: Si instalas CrowdSec, puedes añadir el componente AppSec, que incorpora funciones de WAF.
 15. **Redis/Valkey**: En Pila completa y Gestor puedes compartir sesiones, métricas y datos de seguridad para el funcionamiento en clúster y el reparto de carga. Elige un servidor existente o instala Redis o Valkey localmente. Para la instalación local, elige contraseña y límite de memoria y, en el gestor, la dirección de escucha.
 16. **Base de datos**: En Pila completa y Gestor, elige una instalación local de MariaDB o PostgreSQL, una base de datos externa existente o, en Linux, `none` (SQLite). Con Docker, la elección es MariaDB, MySQL, PostgreSQL o una base de datos externa existente.
@@ -2182,6 +2182,16 @@ Los gestores nuevos solo publican el puerto TCP 6379 de forma predeterminada si 
 En instalaciones completas y trabajadores, `--dns-resolvers "IP1 IP2"` configura las direcciones IPv4 de los servidores DNS ascendentes del contenedor BunkerWeb. Docker conserva `127.0.0.11` para resolver los nombres de los servicios. Usa `--dns-resolvers default` para restablecer los valores predeterminados.
 
 Usa `--api-https` en una instalación completa o tanto en el gestor como en los trabajadores. Los trabajadores publican el puerto TCP 5443 en lugar del 5000. Si cambias `--api-port`, incluye el puerto en `--instances` del gestor, por ejemplo `worker.example.org:6500`. Restringe el acceso al gestor. La API interna puede usar HTTP durante la configuración del certificado. Usa `--no-api-https` para volver a HTTP.
+
+#### Interfaz web y API con Docker Compose {#web-ui-and-api-with-docker-compose}
+
+En una pila completa, incluso con `--autoconf`, `--api` añade `bw-api` en `127.0.0.1:8888` con la base de datos compartida. Cambia la dirección y el puerto del host con `--api-listen-ip` y `--api-listen-port` (alias `--fastapi-port`). `--no-api` elimina el contenedor gestionado cuando la pila está lista y conserva el volumen y las credenciales. Si se agota el tiempo de espera, comprueba el puerto y vuelve a intentarlo. Un gestor Docker no admite este servicio adicional.
+
+Por defecto, en una pila completa BunkerWeb usa HTTP interno para acceder a la interfaz web. `--no-wizard` vacía `UI_HOST` y desactiva el proxy de configuración predeterminado. Si no hay un servicio de interfaz configurado, usa `--enable-wizard` o `--ui-direct` para recuperar el acceso. El modo directo publica HTTP en `127.0.0.1:7000` y cambia el puerto del contenedor a 7001 para que los proxies existentes hacia `bw-ui:7000` dejen de funcionar. Revisa las rutas personalizadas. Para volver al modo anterior, usa `--ui-reverse-proxy`. Cambia la dirección y el puerto del host con `--ui-listen-ip` y `--ui-listen-port` (alias `--ui-port`).
+
+El gestor y el modo de solo interfaz admiten las opciones de escucha de la interfaz. El modo de solo API admite las de la API. Los tres publican en todas las interfaces por defecto. Limita el acceso HTTP a clientes de confianza. Docker rechaza `--ui-https-selfsigned` porque el servidor temporal de arranque usa HTTP. Usa un proxy TLS para el acceso remoto.
+
+Docker guarda las opciones en `.env` (0600) y crea un administrador por defecto. `--no-ui-admin` omite las credenciales y conserva las cuentas existentes. Para volver a crear el administrador, indica `--ui-admin-user` y preferiblemente `BW_UI_ADMIN_PASSWORD`. **Si la base de datos no tiene administrador, cualquiera que acceda a la interfaz puede crear la primera cuenta de administrador.** Restringe el acceso antes de arrancar. Desactivar el proxy de configuración no elimina la ruta `/setup` de la aplicación.
 
 #### Base de datos con Docker Compose {#database-with-docker-compose}
 
@@ -2230,7 +2240,7 @@ Para configuraciones no interactivas o automatizadas, el script se puede control
 | `-f, --force`           | Fuerza a que la instalación continúe incluso en una versión de SO no compatible.                                                                                                                                 |
 | `--force-type-change`   | Permite que `--<type>` difiera del tipo detectado al actualizar. Solo para migraciones de alta disponibilidad planificadas.                                                                                      |
 | `-q, --quiet`           | Suprime la salida e implica `--yes`.                                                                                                                                                                             |
-| `--api`, `--enable-api` | Habilita el servicio systemd de la API (FastAPI) (deshabilitado por defecto).                                                                                                                                    |
+| `--api`, `--enable-api` | (`--docker --full` → `bw-api`) Habilita el servicio systemd de la API (FastAPI) (deshabilitado por defecto).                                                                                                                                    |
 | `--no-api`              | Deshabilita explícitamente el servicio de la API.                                                                                                                                                                |
 | `--server-ip IP\|FQDN`  | Host de las URL que se muestran tras instalar: una IPv4 o un nombre de host de 1 a 253 caracteres de `A-Z a-z 0-9 . -`. Si el valor no es válido, se muestra un aviso y se detecta la dirección automáticamente. |
 | `--epel`                | Instala `epel-release` si falta en distribuciones basadas en RHEL.                                                                                                                                               |
@@ -2306,7 +2316,7 @@ Esta tabla describe las instalaciones en el host. Con `--docker`, consulta [Base
 | `--db-no-ssl-verify` | Usa SSL sin verificar el certificado.                                                                                                                            |
 | `--db-skip-probe`    | Omite la prueba de conexión desde este host. Útil si falta el cliente local o solo se puede acceder a la base de datos desde el segmento de red del programador. |
 
-**Administrador de la interfaz web (solo `--full` / `--manager` / `--ui-only`):**
+**Linux · Administrador de la interfaz web (solo `--full` / `--manager` / `--ui-only`):**
 
 Sin opciones de administrador, el instalador interactivo pregunta si debe crear la primera cuenta en los modos con interfaz web. Si el asistente está desactivado (siempre en el gestor, o con `--no-wizard` en otros modos), el valor predeterminado es **Sí**, porque de otro modo no habría una cuenta inicial. Con el asistente activado, el valor es **No**: el asistente crea la cuenta al arrancar por primera vez. Si eliges crearla por adelantado, el asistente omite ese paso.
 
@@ -2318,7 +2328,7 @@ Sin opciones de administrador, el instalador interactivo pregunta si debe crear 
 | `--ui-https-selfsigned`    | Con `--manager` o `--full` más `--ui-direct`, genera un certificado autofirmado y habilita HTTPS en la interfaz web. Activado por defecto con `--full --ui-direct` en modo interactivo.                       |
 | `--no-ui-https-selfsigned` | Con `--manager` o `--full` más `--ui-direct`, desactiva HTTPS con certificado autofirmado en la interfaz web.                                                                                                 |
 
-**Direcciones y puertos de la interfaz web y la API:**
+**Linux · Direcciones y puertos de la interfaz web y la API:**
 
 | Opción                | Descripción                                                                                                                      |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -2467,7 +2477,7 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
 
     **Disponibilidad del servicio API:**
 
-    - El servicio API externo (puerto 8888) está disponible para los tipos de instalación `--full` y `--manager`
+    - El servicio API externo (puerto 8888) está disponible para los tipos de instalación `--full` y `--manager` (Linux)
     - No está disponible para instalaciones `--worker`, `--scheduler-only` o `--ui-only`
     - Usa `--api-only` para una instalación dedicada del servicio API
 

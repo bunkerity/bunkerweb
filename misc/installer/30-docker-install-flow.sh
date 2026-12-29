@@ -14,6 +14,9 @@ _docker_exported_env_names() {
 show_docker_final_info() {
     resolve_display_server_ip
     local ip="${RESOLVED_SERVER_IP:-your-server-ip}"
+    local ui_ip="${UI_LISTEN_ADDR_INPUT:-$ip}" api_ip="${API_LISTEN_ADDR_INPUT:-$ip}"
+    if [ "$ui_ip" = 0.0.0.0 ] || [ -n "$SERVER_IP_INPUT" ]; then ui_ip="$ip"; fi
+    if [ "$api_ip" = 0.0.0.0 ] || [ -n "$SERVER_IP_INPUT" ]; then api_ip="$ip"; fi
     local env_file="$DOCKER_ENV_FILE" _shadowed
     # HTTPS URL port suffix — omitted when the port is the scheme default (443).
     local _https_sfx=""
@@ -50,17 +53,30 @@ show_docker_final_info() {
         echo "  🔑 Secrets (admin password, API token, DB password, ...) are stored in"
         echo "     the generated env file — readable by root only (mode 0600):"
         echo "       $env_file"
-        echo "     Inspect a single value with, e.g.:"
-        echo "       grep '^ADMIN_PASSWORD=' \"$env_file\""
         echo
-        case "$INSTALL_TYPE" in
-            full)
+        if [[ "$INSTALL_TYPE" = manager || "$INSTALL_TYPE" = ui || "$UI_REVERSE_PROXY_INPUT" = no ]]; then
+            echo "  🌐 Web UI:  http://${ui_ip}:${DOCKER_UI_PORT}"
+        elif [ "$INSTALL_TYPE" = full ]; then
+            if [ "$ENABLE_WIZARD" = no ]; then
+                echo "  Web UI setup proxy disabled. Configure a UI service or use --ui-direct to reach it."
+            else
                 echo "  🧙 Finish setup in the web wizard:"
                 echo "       https://${ip}${_https_sfx}/setup"
                 echo "     (self-signed certificate on first boot — accept the browser warning)"
-                echo
-                echo "  👤 Web UI admin username : ${UI_ADMIN_USERNAME_INPUT}"
-                echo "  🔑 Web UI admin password : see ADMIN_PASSWORD in $env_file"
+            fi
+        fi
+        if [[ "$INSTALL_TYPE" =~ ^(full|manager|ui)$ && "$UI_ADMIN_CREATE" != no ]]; then
+            echo "  👤 Web UI admin username : ${UI_ADMIN_USERNAME_INPUT}"
+            echo "  🔑 Web UI admin password : see ADMIN_PASSWORD in $env_file"
+        fi
+        if [ "$SERVICE_API" = yes ] || [ "$INSTALL_TYPE" = api ]; then
+            echo "  🌐 FastAPI service:  http://${api_ip}:${DOCKER_FASTAPI_PORT}"
+            echo "  👤 FastAPI admin username : ${API_USERNAME_INPUT}"
+            echo "  🔑 FastAPI admin password : see API_PASSWORD in $env_file"
+            echo "  🛡️  Put this API behind a BunkerWeb instance before exposing it publicly."
+        fi
+        case "$INSTALL_TYPE" in
+            full)
                 [ "$DOCKER_AUTOCONF" = "yes" ] && {
                     echo
                     echo "  🤖 Autoconf is active — label your service containers with"
@@ -68,10 +84,6 @@ show_docker_final_info() {
                 }
                 ;;
             manager)
-                echo "  🌐 Web UI:  http://${ip}:${DOCKER_UI_PORT}"
-                echo
-                echo "  👤 Web UI admin username : ${UI_ADMIN_USERNAME_INPUT}"
-                echo "  🔑 Web UI admin password : see ADMIN_PASSWORD in $env_file"
                 echo
                 echo "  🔗 Managed worker instances: ${BUNKERWEB_INSTANCES_INPUT:-<none yet>}"
                 echo "  🔑 Shared API token: see API_TOKEN in $env_file"
@@ -95,20 +107,8 @@ show_docker_final_info() {
                 echo "  🗄️  Database: see DATABASE_URI in $env_file"
                 ;;
             ui)
-                echo "  🌐 Web UI:  http://${ip}:${DOCKER_UI_PORT}"
-                echo
-                echo "  👤 Web UI admin username : ${UI_ADMIN_USERNAME_INPUT}"
-                echo "  🔑 Web UI admin password : see ADMIN_PASSWORD in $env_file"
                 echo
                 echo "  🗄️  This UI shares the database — see DATABASE_URI in $env_file"
-                ;;
-            api)
-                echo "  🌐 FastAPI service:  http://${ip}:${DOCKER_FASTAPI_PORT}"
-                echo
-                echo "  👤 FastAPI admin username : ${API_USERNAME_INPUT}"
-                echo "  🔑 FastAPI admin password : see API_PASSWORD in $env_file"
-                echo
-                echo "  🛡️  Put this API behind a BunkerWeb instance before exposing it publicly."
                 ;;
         esac
         case "$INSTALL_TYPE" in
@@ -179,6 +179,17 @@ _docker_owns_redis() {
     case "$info" in
         "$project|redis|$DOCKER_PROJECT_DIR|redis:8-alpine|volume|${project}_redis-data|/data|true;${project}_bw-universe;"|\
         "$project|redis|$DOCKER_PROJECT_DIR|valkey/valkey:8-alpine|volume|${project}_valkey-data|/data|true;${project}_bw-universe;") return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+_docker_owns_api() {
+    local project info
+    project=$(_docker_project_name)
+    info=$(docker inspect -f '{{index .Config.Labels "com.bunkerweb.installer"}}|{{index .Config.Labels "io.bunkerweb.installer.component"}}|{{index .Config.Labels "com.docker.compose.project"}}|{{index .Config.Labels "com.docker.compose.service"}}|{{index .Config.Labels "com.docker.compose.project.working_dir"}}|{{.Config.Image}}|{{range .Mounts}}{{.Type}}|{{.Name}}|{{.Destination}}|{{.RW}};{{end}}{{range $name, $_ := .NetworkSettings.Networks}}{{$name}};{{end}}' "$1") || return 1
+    case "$info" in
+        "install-bunkerweb.sh|api|$project|bw-api|$DOCKER_PROJECT_DIR|bunkerity/bunkerweb-api:"*"|volume|${project}_bw-api-data|/data|true;${project}_bw-db;${project}_bw-universe;"|\
+        "install-bunkerweb.sh|api|$project|bw-api|$DOCKER_PROJECT_DIR|bunkerity/bunkerweb-api:"*"|volume|${project}_bw-api-data|/data|true;${project}_bw-universe;") return 0 ;;
         *) return 1 ;;
     esac
 }
@@ -552,7 +563,16 @@ docker_install_flow() {
     # Docker is installed and verified from here on; nothing is rendered, pulled or started yet.
     _docker_note_ignored_project_variable
     _docker_refuse_leftover_data_volume
-    local _crowdsec_ids="" _redis_ids="" _cid
+    local _crowdsec_ids="" _redis_ids="" _api_ids="" _cid
+    if [ "$INSTALL_TYPE" = full ] && { [ "$SERVICE_API" = yes ] || [ "$DOCKER_FASTAPI_REQUESTED" = no ]; }; then
+        _api_ids=$(docker ps -aq --filter "label=com.docker.compose.project=$(_docker_project_name)" --filter "label=com.docker.compose.service=bw-api") ||
+            _docker_option_error "Could not check existing FastAPI containers."
+        for _cid in $_api_ids; do
+            if [ "$DOCKER_STACK_DETECTED" != yes ] || ! _docker_owns_api "$_cid"; then
+                _docker_option_error "Refusing to replace a bw-api container whose ownership could not be verified."
+            fi
+        done
+    fi
     if [ "$DOCKER_REDIS_REQUESTED" = yes ]; then
         _redis_ids=$(docker ps -aq --filter "label=com.docker.compose.project=$(_docker_project_name)" --filter "label=com.docker.compose.service=redis") ||
             _docker_option_error "Could not check existing Redis containers."
@@ -617,6 +637,9 @@ docker_install_flow() {
     _docker_record_syslog_checksum
 
     if [ "$DOCKER_RECONFIGURATION" = "yes" ]; then
+        if [ "$DOCKER_FASTAPI_REQUESTED" = yes ] && [ -z "$_api_ids" ] && ! _docker_pull_missing_service bw-api; then
+            _docker_option_error "Failed to prepare the FastAPI image. No containers were recreated."
+        fi
         if [[ "$DOCKER_REDIS" = redis || "$DOCKER_REDIS" = valkey ]] && ! _docker_pull_missing_service redis; then
             print_error "Failed to prepare the Redis service image. No containers were recreated."
             exit 1
@@ -674,6 +697,14 @@ docker_install_flow() {
     fi
 
     if [ "$_verified" = "yes" ] && [ "$_timed_out" = "no" ]; then
+        if [ "$DOCKER_FASTAPI_REQUESTED" = no ]; then
+            for _cid in $_api_ids; do
+                if ! _docker_owns_api "$_cid" || ! docker rm -f "$_cid" >/dev/null; then
+                    _docker_option_error "Could not remove the previous FastAPI container. Check its published port and retry --no-api."
+                fi
+                print_status "Removed the previous FastAPI container and kept its data volume."
+            done
+        fi
         if [ "$CROWDSEC_INSTALL" = yes ]; then
             _cid=$(_docker_compose ps -q crowdsec) || _cid=""
             if [ -z "$_cid" ] || [ "$(docker inspect -f '{{.State.Health.Status}}' "$_cid" 2>/dev/null)" != healthy ]; then
@@ -697,6 +728,8 @@ docker_install_flow() {
             done
         fi
         _docker_remove_managed_syslog || print_warning "The stack is ready, but the previous collector was not removed automatically."
+    elif [ "$DOCKER_FASTAPI_REQUESTED" = no ] && [ -n "$_api_ids" ]; then
+        print_warning "FastAPI may still be published. Check access and retry --no-api once the stack is healthy."
     fi
 
     if [ "$UPGRADE_SCENARIO" = "yes" ]; then

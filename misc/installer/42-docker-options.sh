@@ -5,6 +5,8 @@ _docker_option_error() {
 }
 
 _docker_resolve_options() {
+    local fastapi_port=no ui_port=no wizard="" admin=""
+    [ -z "$DOCKER_LISTENER_CONFLICT" ] || _docker_option_error "Conflicting Docker port values for $DOCKER_LISTENER_CONFLICT."
     local flag types redis="" bundled="" external="" disabled="" prompt=no api_port="" policy="" select_bundle=no
     if [ "$INTERACTIVE_MODE" = yes ] && [ "$DRY_RUN" != yes ] && [ "$DOCKER_STACK_DETECTED" != yes ]; then prompt=yes; fi
     if [ -n "$REDIS_PASSWORD_INPUT" ]; then external=BW_REDIS_PASSWORD; fi
@@ -28,9 +30,27 @@ _docker_resolve_options() {
             --manager-ip) types=worker ;;
             --api-https|--no-api-https) types="full manager worker" ;;
             --instances) types="manager scheduler" ;;
-            --ui-port) types="full manager ui" ;;
-            --fastapi-port) types="full api" ;;
-            --ui-admin-user|--ui-admin-password) types="full manager ui" ;;
+            --api|--enable-api)
+                types="full api"
+                [ "$SERVICE_API" = yes ] || _docker_option_error "--api conflicts with --no-api." ;;
+            --no-api)
+                [ "$SERVICE_API" = no ] || _docker_option_error "--api conflicts with --no-api."
+                [ "$INSTALL_TYPE" != api ] || _docker_option_error "--no-api conflicts with --api-only." ;;
+            --fastapi-port|--api-listen-*) types="full api"; if [ "$flag" = --fastapi-port ]; then fastapi_port=yes; fi ;;
+            --ui-direct|--no-ui-reverse-proxy|--ui-reverse-proxy)
+                types=full
+                if [[ "$flag" = --ui-reverse-proxy && "$UI_REVERSE_PROXY_INPUT" = no || "$flag" != --ui-reverse-proxy && "$UI_REVERSE_PROXY_INPUT" = yes ]]; then
+                    _docker_option_error "--ui-direct conflicts with --ui-reverse-proxy."
+                fi ;;
+            -w|--enable-wizard|-n|--no-wizard)
+                if [[ "$flag" = -w || "$flag" = --enable-wizard ]]; then types=full; wizard=yes; else wizard=no; fi
+                [ "$wizard" = "$ENABLE_WIZARD" ] || _docker_option_error "--enable-wizard conflicts with --no-wizard." ;;
+            --ui-port|--ui-listen-*) types="full manager ui"; if [ "$flag" = --ui-port ]; then ui_port=yes; fi ;;
+            --ui-admin-user|--ui-admin-password|--no-ui-admin)
+                if [ "$flag" = --no-ui-admin ]; then admin=no; else types="full manager ui"; admin=yes; fi
+                [ "$admin" = "$UI_ADMIN_CREATE" ] || _docker_option_error "--no-ui-admin conflicts with supplied Web UI admin credentials." ;;
+            --ui-https-selfsigned)
+                _docker_option_error "--ui-https-selfsigned is unavailable with --docker. The temporary Web UI serves HTTP on the same port during startup. Use a TLS proxy." ;;
             --api-token)
                 case "$INSTALL_TYPE" in
                     ui|api) print_warning "--api-token is not used by a Docker $INSTALL_TYPE stack."; continue ;;
@@ -61,10 +81,18 @@ _docker_resolve_options() {
             _docker_option_error "$flag does not apply to a Docker $INSTALL_TYPE stack. Supported Docker types: $types."
         fi
         case "$flag" in
-            --dns-resolvers|--api-https|--no-api-https|--api-port|--http-port|--https-port|--instances|--manager-ip|--ui-port|--fastapi-port|--ui-admin-user|--ui-admin-password)
+            --dns-resolvers|--api-https|--no-api-https|--api-port|--http-port|--https-port|--instances|--manager-ip|--ui-port|--fastapi-port|--ui-admin-user|--ui-admin-password|\
+            --ui-listen-*|--api-listen-*|--ui-direct|--no-ui-reverse-proxy|--ui-reverse-proxy|-w|--enable-wizard)
                 DOCKER_SETTINGS_CHANGE="Docker settings" ;;
+            --api|--enable-api|--no-api)
+                if [ "$INSTALL_TYPE" = full ]; then DOCKER_FASTAPI_REQUESTED="$SERVICE_API"; DOCKER_SETTINGS_CHANGE="Docker settings"; fi ;;
+            --no-ui-admin)
+                case "$INSTALL_TYPE" in full|manager|ui) DOCKER_SETTINGS_CHANGE="Docker settings" ;; esac ;;
+            -n|--no-wizard)
+                case "$INSTALL_TYPE" in full|manager) DOCKER_SETTINGS_CHANGE="Docker settings" ;; esac ;;
         esac
     done
+    _docker_resolve_exposure "$prompt" "$wizard" "$fastapi_port" "$ui_port" "$admin"
     if [ -n "${BW_UI_ADMIN_PASSWORD:-}" ]; then
         case "$INSTALL_TYPE" in
             full|manager|ui) DOCKER_SETTINGS_CHANGE="Docker settings" ;;
@@ -100,6 +128,10 @@ _docker_resolve_options() {
                 print_warning "Scheduler-only Redis is private. Remote workers cannot reach the Compose service 'redis'. Use a manager with --redis-host or --redis-bind."
             fi ;;
     esac
+    if [[ "$INSTALL_TYPE" = manager && "$DOCKER_UI_PORT" = 6379 && "$DOCKER_REDIS" =~ ^(redis|valkey)$ ]] &&
+        [[ -z "$UI_LISTEN_ADDR_INPUT" || "$UI_LISTEN_ADDR_INPUT" = 0.0.0.0 || "$REDIS_BIND_INPUT" = 0.0.0.0 || "$REDIS_BIND_INPUT" = "$UI_LISTEN_ADDR_INPUT" ]]; then
+        _docker_option_error "Web UI port 6379 conflicts with the published manager Redis port."
+    fi
     case "$INSTALL_TYPE" in
         full|worker) _docker_resolve_dns "$prompt" ;;
     esac
@@ -272,4 +304,139 @@ _docker_redis_summary() {
         off) printf 'disabled' ;;
         *) printf '%s (bundled%s)' "${DOCKER_REDIS:-redis}" "${REDIS_BIND_INPUT:+, $REDIS_BIND_INPUT:6379}" ;;
     esac
+}
+
+# Docker publishes the host endpoint. Never bind Gunicorn to a host IP inside the container.
+_docker_listener() {
+    local label="$1" addr="$2" port="$3" alias="$4" explicit="$5" prompt="$6"
+    if [ -n "$alias" ]; then
+        port="$alias"
+    fi
+    if [ "$prompt" = yes ]; then
+        if [ -z "$addr" ]; then addr=$(tui_input "$label Listen Address" "IPv4 to publish on the host:" "127.0.0.1") || exit 1; fi
+        if [ -z "$alias" ] && [ "$explicit" = no ]; then port=$(tui_input "$label Listen Port" "TCP port for the $label:" "$port") || exit 1; fi
+    fi
+    if [ -n "$addr" ] && { ! validate_ipv4 "$addr" || [[ "$addr" =~ (^|\.)0[0-9] ]]; }; then
+        _docker_option_error "Invalid $label listen IPv4 address."
+    fi
+    if ! [[ "$port" =~ ^[0-9]{1,5}$ ]] || ! validate_port "$port"; then _docker_option_error "Invalid $label listen port."; fi
+    if [ "$label" = API ]; then
+        API_LISTEN_ADDR_INPUT="$addr"
+        DOCKER_FASTAPI_PORT="$port"
+    else
+        UI_LISTEN_ADDR_INPUT="$addr"
+        DOCKER_UI_PORT="$port"
+    fi
+}
+
+_docker_resolve_exposure() {
+    local prompt="$1" wizard="$2" api_port="$3" ui_port="$4" admin="$5" bind port
+    if [ "$DOCKER_STACK_DETECTED" = yes ]; then
+        # A lost bind must never turn a restricted listener into an all-interface publication.
+        if [ -z "$API_LISTEN_ADDR_INPUT${DOCKER_SAVED[_BW_FASTAPI_BIND]:-}" ] && grep -q '_BW_FASTAPI_BIND:' "$DOCKER_COMPOSE_FILE"; then
+            _docker_option_error "Restore _BW_FASTAPI_BIND in .env or supply --api-listen-ip."
+        fi
+        if [ -z "$UI_LISTEN_ADDR_INPUT${DOCKER_SAVED[_BW_UI_BIND]:-}" ] && grep -q '_BW_UI_BIND:' "$DOCKER_COMPOSE_FILE"; then
+            _docker_option_error "Restore _BW_UI_BIND in .env or supply --ui-listen-ip."
+        fi
+        if [ "${DOCKER_SAVED[BW_INSTALL_UI_ADMIN]:-}" != no ] && grep -q '^      # Admin provisioning disabled' "$DOCKER_COMPOSE_FILE"; then
+            _docker_option_error "Restore BW_INSTALL_UI_ADMIN=no in .env before continuing."
+        fi
+        if [ "$INSTALL_TYPE" = full ]; then
+            if [ "${DOCKER_SAVED[BW_INSTALL_FASTAPI]:-}" != yes ] && grep -q 'io.bunkerweb.installer.component: "api"' "$DOCKER_COMPOSE_FILE"; then
+                _docker_option_error "Restore BW_INSTALL_FASTAPI=yes in .env."
+            fi
+            if [ "${DOCKER_SAVED[BW_INSTALL_UI_DIRECT]:-}" != yes ] && grep -q '_BW_UI_BIND:' "$DOCKER_COMPOSE_FILE"; then
+                _docker_option_error "Restore BW_INSTALL_UI_DIRECT=yes in .env."
+            fi
+        fi
+        if [ -z "${DOCKER_SAVED[BW_INSTALL_WIZARD]:-}${DOCKER_SAVED[BW_INSTALL_UI_DIRECT]:-}" ] && grep -q '^      UI_HOST: "" # Setup proxy disabled' "$DOCKER_COMPOSE_FILE"; then
+            _docker_option_error "Restore BW_INSTALL_WIZARD=no in .env."
+        fi
+    fi
+    if [ "$INSTALL_TYPE" = full ]; then
+        if [ "$prompt" = yes ] && [ -z "$DOCKER_FASTAPI_REQUESTED" ] && tui_yesno "BunkerWeb API Service" "🧩 Enable the API service?" no; then DOCKER_FASTAPI_REQUESTED=yes; fi
+        SERVICE_API="${DOCKER_FASTAPI_REQUESTED:-${DOCKER_SAVED[BW_INSTALL_FASTAPI]:-no}}"
+        case "$SERVICE_API" in yes|no) ;; *) _docker_option_error "Invalid BW_INSTALL_FASTAPI in .env." ;; esac
+        if [ "$SERVICE_API" = no ] && { [ -n "$API_LISTEN_ADDR_INPUT$API_LISTEN_PORT_INPUT" ] || [ "$api_port" = yes ]; }; then
+            _docker_option_error "FastAPI listener options require --api on a full Docker stack."
+        fi
+    elif [ "$INSTALL_TYPE" = api ]; then SERVICE_API=yes
+    else SERVICE_API=no
+    fi
+    if [ "$SERVICE_API" = yes ]; then
+        bind="${API_LISTEN_ADDR_INPUT:-${DOCKER_SAVED[_BW_FASTAPI_BIND]:-}}"
+        if [ "${DOCKER_SAVED[BW_INSTALL_FASTAPI]:-}" = yes ] && { [ -z "$API_USERNAME_INPUT" ] || [ -z "$API_PASSWORD_INPUT" ]; }; then
+            _docker_option_error "Restore API_USERNAME and API_PASSWORD in .env before continuing."
+        fi
+        if [ "$INSTALL_TYPE" = api ]; then prompt=no; fi
+        _docker_listener API "$bind" "$DOCKER_FASTAPI_PORT" "$API_LISTEN_PORT_INPUT" "$api_port" "$prompt"
+        if [ "$INSTALL_TYPE" = full ]; then API_LISTEN_ADDR_INPUT="${API_LISTEN_ADDR_INPUT:-127.0.0.1}"; fi
+    fi
+    case "$INSTALL_TYPE" in full|manager|ui) ;; *) return 0 ;; esac
+
+    if [ "$INSTALL_TYPE" = full ]; then
+        if [ "$prompt" = yes ] && [ -z "$UI_REVERSE_PROXY_INPUT" ]; then
+            _tui_explain "Direct HTTP bypasses BunkerWeb and disables the setup proxy. Use loopback or a trusted network."
+            if tui_yesno "Web UI Exposure" "🌐 Place the Web UI behind BunkerWeb (reverse-proxied)?" yes; then UI_REVERSE_PROXY_INPUT=yes; else UI_REVERSE_PROXY_INPUT=no; fi
+        fi
+        if [ -z "$UI_REVERSE_PROXY_INPUT" ]; then
+            case "${DOCKER_SAVED[BW_INSTALL_UI_DIRECT]:-no}" in
+                yes) UI_REVERSE_PROXY_INPUT=no ;;
+                no) UI_REVERSE_PROXY_INPUT=yes ;;
+                *) _docker_option_error "Invalid BW_INSTALL_UI_DIRECT in .env." ;;
+            esac
+        fi
+        if [ "$UI_REVERSE_PROXY_INPUT" = no ]; then
+            [ "$wizard" != yes ] || _docker_option_error "--enable-wizard requires --ui-reverse-proxy, not --ui-direct."
+            print_warning "Direct Web UI uses HTTP outside BunkerWeb. Restrict access and check any custom UI proxies."
+        else
+            if [ -n "$UI_LISTEN_ADDR_INPUT$UI_LISTEN_PORT_INPUT" ] || [ "$ui_port" = yes ]; then
+                _docker_option_error "Web UI listener options require --ui-direct on a full Docker stack."
+            fi
+            if [ "$prompt" = yes ] && [ -z "$wizard" ]; then
+                if tui_yesno "BunkerWeb Setup Wizard" "🧙 Enable the setup wizard?" yes; then wizard=yes; else wizard=no; fi
+            fi
+        fi
+    fi
+    # --yes sets ENABLE_WIZARD even on upgrades. Only explicit flags override saved choices.
+    ENABLE_WIZARD="${wizard:-${DOCKER_SAVED[BW_INSTALL_WIZARD]:-yes}}"
+    case "$ENABLE_WIZARD" in yes|no) ;; *) _docker_option_error "Invalid BW_INSTALL_WIZARD in .env." ;; esac
+    if [ "$INSTALL_TYPE" != full ] || [ "$UI_REVERSE_PROXY_INPUT" = no ]; then
+        bind="${UI_LISTEN_ADDR_INPUT:-${DOCKER_SAVED[_BW_UI_BIND]:-}}"
+        if [ "$INSTALL_TYPE" != full ]; then prompt=no; fi
+        _docker_listener "Web UI" "$bind" "$DOCKER_UI_PORT" "$UI_LISTEN_PORT_INPUT" "$ui_port" "$prompt"
+        if [ "$INSTALL_TYPE" = full ]; then
+            UI_LISTEN_ADDR_INPUT="${UI_LISTEN_ADDR_INPUT:-127.0.0.1}"
+            ENABLE_WIZARD=no
+        fi
+    fi
+    if [ -n "${BW_UI_ADMIN_PASSWORD:-}" ]; then
+        [ "$admin" != no ] || _docker_option_error "--no-ui-admin conflicts with BW_UI_ADMIN_PASSWORD."
+        admin=yes
+    fi
+    if [ "$1" = yes ] && [ -z "$admin" ] && ! tui_yesno "Web UI Admin User" "👤 Create the Web UI admin user now?" yes; then admin=no; fi
+    UI_ADMIN_CREATE="${admin:-${DOCKER_SAVED[BW_INSTALL_UI_ADMIN]:-yes}}"
+    case "$UI_ADMIN_CREATE" in
+        yes) ;;
+        no)
+            if [[ "$wizard" = no && ( "$INSTALL_TYPE" != full || "$UI_REVERSE_PROXY_INPUT" = no ) ]]; then
+                _docker_option_error "--no-wizard cannot prevent a directly published UI without admin credentials from offering setup. Supply admin credentials or omit --no-wizard."
+            fi
+            UI_ADMIN_USERNAME_INPUT=""
+            UI_ADMIN_PASSWORD_INPUT=""
+            print_warning "No Web UI admin will be provisioned. If the database has no admin, anyone who reaches the unclaimed setup page can become administrator. Restrict access before startup." ;;
+        *) _docker_option_error "Invalid BW_INSTALL_UI_ADMIN in .env." ;;
+    esac
+    if [ "$INSTALL_TYPE" = full ]; then
+        for port in "$DOCKER_HTTP_PORT" "$DOCKER_HTTPS_PORT"; do
+            if [[ "$SERVICE_API" = yes && "$port" = "$DOCKER_FASTAPI_PORT" || "$UI_REVERSE_PROXY_INPUT" = no && "$port" = "$DOCKER_UI_PORT" ]]; then
+                _docker_option_error "Host port $port is already published by BunkerWeb."
+            fi
+        done
+        if [[ "$SERVICE_API" = yes && "$UI_REVERSE_PROXY_INPUT" = no && "$DOCKER_FASTAPI_PORT" = "$DOCKER_UI_PORT" ]] &&
+            [[ "$API_LISTEN_ADDR_INPUT" = "$UI_LISTEN_ADDR_INPUT" || "$API_LISTEN_ADDR_INPUT" = 0.0.0.0 || "$UI_LISTEN_ADDR_INPUT" = 0.0.0.0 ]]; then
+            _docker_option_error "Web UI and FastAPI cannot share host port $DOCKER_UI_PORT on the same address."
+        fi
+    fi
 }

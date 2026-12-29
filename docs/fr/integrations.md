@@ -2126,7 +2126,7 @@ Il vous sera demandé de faire les choix suivants :
 
 1.  **Type d'installation**: sélectionnez les composants que vous souhaitez installer.
     *   **Full Stack (par défaut)**: une installation tout-en-un comprenant BunkerWeb, le Scheduler et l'interface utilisateur Web.
-    *   **Manager**: Installe le Scheduler et l'interface utilisateur Web, destinés à gérer un ou plusieurs travailleurs BunkerWeb distants. Peut inclure en option le service API.
+    *   **Manager**: Installe le Scheduler et l'interface utilisateur Web, destinés à gérer un ou plusieurs travailleurs BunkerWeb distants. (Linux) Peut inclure en option le service API.
     *   **Worker**: Installe uniquement l'instance BunkerWeb, qui peut être gérée par un gestionnaire distant.
     *   **Planificateur uniquement** : installe uniquement le composant Planificateur.
     *   **Interface utilisateur Web uniquement** : installe uniquement le composant Interface utilisateur Web.
@@ -2135,14 +2135,14 @@ Il vous sera demandé de faire les choix suivants :
 3.  **Accès à l'API du Manager** : pour un Manager, acceptez l'adresse IPv4 locale détectée à mettre en liste blanche pour l'accès à l'API interne, ou saisissez une seule adresse IPv4 locale (un sous-réseau n'est pas accepté). Pour un Worker, saisissez la ou les adresses IP du manager/scheduler qui le contrôle.
 4.  **Résolveurs DNS** : pour les installations Full Stack, Manager et Worker, choisissez les fournisseurs DNS dans une liste : **DNS4EU** et **Cloudflare** sont présélectionnés, **Quad9**, **Google** et **Custom** (vos propres IP de résolveurs) sont facultatifs. Le résultat est écrit dans `DNS_RESOLVERS`.
 5.  **HTTPS de l'API interne** : pour les installations Full Stack, Manager et Worker, choisissez d'activer ou non HTTPS pour la communication de l'API interne entre le scheduler/manager et les instances BunkerWeb/worker (par défaut : HTTP uniquement).
-6.  **Exposition de l'interface Web** : pour les installations Full Stack, choisissez entre placer l'interface Web derrière BunkerWeb sur les ports 80/443 (par défaut) ou l'exposer directement sur sa propre adresse IP et son propre port (`7000` par défaut). Une exposition directe désactive l'assistant d'installation, propose de créer un utilisateur administrateur pendant l'installation (réponse par défaut : oui), demande l'adresse et le port d'écoute, et propose un HTTPS auto-signé (activé par défaut).
+6.  (Linux) **Exposition de l'interface Web** : pour les installations Full Stack, choisissez entre placer l'interface Web derrière BunkerWeb sur les ports 80/443 (par défaut) ou l'exposer directement sur sa propre adresse IP et son propre port (`7000` par défaut). Une exposition directe désactive l'assistant d'installation, propose de créer un utilisateur administrateur pendant l'installation (réponse par défaut : oui), demande l'adresse et le port d'écoute, et propose un HTTPS auto-signé (activé par défaut).
 7.  **Assistant d'installation**: choisissez d'activer ou non l'assistant de configuration Web lorsque le mode sélectionné inclut l'interface Web et prend en charge l'assistant. Le mode Manager désactive toujours l'assistant, tout comme une exposition directe de l'interface Web.
 8.  **Interface Web du Manager** : pour les installations Manager, choisissez de démarrer ou non le service d'interface Web après l'installation.
 9.  **Utilisateur administrateur de l'interface Web** : pour les installations qui incluent l'interface Web, choisissez de pré-créer ou non le premier utilisateur administrateur. L'installateur propose d'en créer un par défaut lorsque l'assistant est désactivé.
-10. **HTTPS de l'interface Web du Manager** : pour les installations Manager qui démarrent l'interface Web, choisissez d'activer ou non HTTPS sur l'écouteur local de l'interface Web avec un certificat auto-signé.
+10. (Linux) **HTTPS de l'interface Web du Manager** : pour les installations Manager qui démarrent l'interface Web, choisissez d'activer ou non HTTPS sur l'écouteur local de l'interface Web avec un certificat auto-signé.
 11. **Intégration CrowdSec**: L’installateur propose CrowdSec pour les installations Full Stack. Sous Linux, vous pouvez également l’activer sur un Manager en ligne de commande.
-12. **Service API** : pour les installations Full Stack et Manager, choisissez d'activer ou non le service API externe optionnel. Il est désactivé par défaut sur les installations Linux.
-13. **Adresse et port d'écoute de l'API** : lorsque le service API est lancé (Full Stack avec l'API activée, ou API Only), choisissez l'adresse IPv4 et le port TCP sur lesquels il écoute (par défaut `127.0.0.1:8888`).
+12. (Linux) **Service API** : pour les installations Full Stack et Manager, choisissez d'activer ou non le service API externe optionnel. Il est désactivé par défaut sur les installations Linux.
+13. (Linux) **Adresse et port d'écoute de l'API** : lorsque le service API est lancé (Full Stack avec l'API activée, ou API Only), choisissez l'adresse IPv4 et le port TCP sur lesquels il écoute (par défaut `127.0.0.1:8888`).
 14. **CrowdSec AppSec**: si vous choisissez d'installer CrowdSec, vous pouvez également activer le composant Application Security (AppSec), qui ajoute des fonctionnalités WAF.
 15. **Intégration Redis/Valkey**: active Redis/Valkey pour partager les sessions, métriques et données de sécurité entre nœuds (clustering et équilibrage de charge). Vous pouvez l'installer localement (en choisissant Redis ou Valkey, l'adresse d'écoute pour un Manager, un mot de passe et une limite de mémoire) ou pointer vers un serveur existant. Disponible pour Full Stack et Manager uniquement.
 16. **Base de données** : pour les installations Full Stack et Manager, choisissez une installation locale de MariaDB ou PostgreSQL, une base de données externe existante, ou `none` (SQLite) sous Linux. Avec Docker, le choix est MariaDB, MySQL, PostgreSQL ou une base de données externe existante.
@@ -2183,6 +2183,16 @@ Par défaut, un nouveau manager ne publie le port TCP 6379 que si son adresse IP
 Sur une stack complète ou un worker, `--dns-resolvers "IP1 IP2"` définit les adresses IPv4 des résolveurs en amont du conteneur BunkerWeb. Docker conserve `127.0.0.11` pour résoudre les noms de services. Utilisez `--dns-resolvers default` pour rétablir les valeurs par défaut.
 
 Utilisez `--api-https` sur une stack complète ou sur le manager et ses workers. Les workers publient le port TCP 5443 au lieu de 5000. Si vous personnalisez `--api-port`, précisez ce port dans `--instances` sur le manager, par exemple `worker.example.org:6500`. Réservez l’accès au manager. L’API interne peut utiliser HTTP pendant la configuration du certificat. Utilisez `--no-api-https` pour revenir à HTTP.
+
+#### Interface Web et API avec Docker Compose {#web-ui-and-api-with-docker-compose}
+
+Sur une stack complète, y compris avec `--autoconf`, `--api` ajoute `bw-api` sur `127.0.0.1:8888` avec la base de données partagée. Réglez l’adresse et le port de l’hôte avec `--api-listen-ip` et `--api-listen-port` (alias `--fastapi-port`). `--no-api` supprime le conteneur géré une fois la stack prête et conserve son volume et ses identifiants. Si le délai expire, vérifiez le port et réessayez. Un manager Docker ne prend pas en charge ce service supplémentaire.
+
+Par défaut, sur une stack complète, BunkerWeb communique avec l’interface Web en HTTP sur le réseau interne. `--no-wizard` vide `UI_HOST` et désactive le proxy de configuration par défaut. Sans service Web déjà configuré pour l’interface, rétablissez l’accès avec `--enable-wizard` ou `--ui-direct`. Le mode direct publie HTTP sur `127.0.0.1:7000` et déplace l’écoute du conteneur sur le port 7001 pour couper les anciens proxys vers `bw-ui:7000`. Vérifiez vos routes personnalisées. Utilisez `--ui-reverse-proxy` pour revenir au mode initial. Réglez l’adresse et le port de l’hôte avec `--ui-listen-ip` et `--ui-listen-port` (alias `--ui-port`).
+
+Le manager et le mode interface seule acceptent les options d’écoute de l’interface. Le mode API seule accepte celles de l’API. Les trois publient sur toutes les interfaces par défaut. Réservez l’accès HTTP aux clients de confiance. Docker refuse `--ui-https-selfsigned` car le serveur temporaire de démarrage utilise HTTP. Pour l’accès distant, utilisez un proxy TLS.
+
+Docker enregistre ces choix dans `.env` (0600) et crée un administrateur par défaut. `--no-ui-admin` omet les identifiants sans supprimer les comptes existants. Pour réactiver la création, indiquez `--ui-admin-user` et de préférence `BW_UI_ADMIN_PASSWORD`. **Si la base ne contient aucun administrateur, toute personne ayant accès à l’interface peut créer le premier compte administrateur.** Limitez l’accès avant le démarrage. La désactivation du proxy de configuration conserve la route `/setup` de l’application.
 
 #### Base de données avec Docker Compose {#database-with-docker-compose}
 
@@ -2231,7 +2241,7 @@ Pour les configurations non interactives ou automatisées, le script peut être 
 | `-f, --force`           | Force l'installation à se poursuivre même sur une version du système d'exploitation non prise en charge.                                                                                                                          |
 | `--force-type-change`   | Autorise `--<type>` à différer du type d'installation détecté lors d'une mise à niveau (uniquement pour des migrations HA intentionnelles).                                                                                       |
 | `-q, --quiet`           | Installation silencieuse (supprime la sortie ; implique `--yes`).                                                                                                                                                                 |
-| `--api`, `--enable-api` | Active le service API (FastAPI) systemd (désactivé par défaut).                                                                                                                                                                   |
+| `--api`, `--enable-api` | (`--docker --full` → `bw-api`) Active le service API (FastAPI) systemd (désactivé par défaut).                                                                                                                                                                   |
 | `--no-api`              | Désactive explicitement le service API.                                                                                                                                                                                           |
 | `--server-ip IP\|FQDN`  | Hôte affiché dans les URL de fin d'installation : une adresse IPv4 ou un nom d'hôte (1 à 253 caractères parmi `A-Z a-z 0-9 . -`). Toute autre valeur est ignorée avec un avertissement et l'adresse est détectée automatiquement. |
 | `--epel`                | Installe `epel-release` sur les distributions de la famille RHEL s'il est absent.                                                                                                                                                 |
@@ -2307,7 +2317,7 @@ Ce tableau décrit les installations sur l'hôte. Avec `--docker`, voir [Base de
 | `--db-no-ssl-verify` | Utilise SSL mais ignore la vérification du certificat.                                                                                                                                                         |
 | `--db-skip-probe`    | Ne teste pas la connectivité à la base externe depuis cet hôte. Utile lorsque le client du moteur n'est pas installé localement, ou lorsque la base n'est joignable que depuis le segment réseau du scheduler. |
 
-**Utilisateur administrateur de l'interface Web (`--full` / `--manager` / `--ui-only` uniquement) :**
+**Linux · Utilisateur administrateur de l'interface Web (`--full` / `--manager` / `--ui-only` uniquement) :**
 
 Lorsqu'aucune option d'administrateur de l'interface n'est fournie, l'installateur interactif propose une invite de création d'utilisateur administrateur pour les types d'installation qui incluent l'interface Web. La réponse par défaut dépend de l'état de l'assistant : **Oui** lorsque l'assistant est désactivé (toujours en mode manager ; dans les autres modes lorsque `--no-wizard` est passé), car sinon l'interface n'a aucun identifiant initial. **Non** lorsque l'assistant est activé, car l'assistant collecte l'utilisateur administrateur au premier démarrage. Les opérateurs peuvent tout de même choisir de pré-créer l'administrateur avec l'assistant activé, ce qui ignore l'étape administrateur de l'assistant.
 
@@ -2319,7 +2329,7 @@ Lorsqu'aucune option d'administrateur de l'interface n'est fournie, l'installate
 | `--ui-https-selfsigned`    | (`--manager`, ou `--full` avec `--ui-direct`) Génère un certificat auto-signé et active HTTPS sur l'écouteur de l'interface Web. Activé par défaut pour `--full --ui-direct` en mode interactif.                                                              |
 | `--no-ui-https-selfsigned` | (`--manager`, ou `--full` avec `--ui-direct`) Désactive le HTTPS auto-signé sur l'écouteur de l'interface Web.                                                                                                                                                |
 
-**Écouteurs de l'interface Web et de l'API :**
+**Linux · Écouteurs de l'interface Web et de l'API :**
 
 | Option                | Description                                                                                                                                                                           |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -2468,7 +2478,7 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
 
     **Disponibilité du service API :**
 
-    - Le service API externe (port 8888) est disponible pour les types d'installation `--full` et `--manager`
+    - Le service API externe (port 8888) est disponible pour les types d'installation `--full` et `--manager` (Linux)
     - Il n'est pas disponible pour les installations `--worker`, `--scheduler-only` ou `--ui-only`
     - Utilisez `--api-only` pour une installation dédiée du service API
 

@@ -2127,7 +2127,7 @@ sudo --preserve-env=HTTP_PROXY,HTTPS_PROXY,NO_PROXY,http_proxy,https_proxy,no_pr
 
 1.  **安装类型**：选择您想要安装的组件。
     *   **完整堆栈（默认）**：一个一体化的安装，包括 BunkerWeb、调度器和 Web UI。
-    *   **管理器**：安装调度器和 Web UI，用于管理一个或多个远程 BunkerWeb 工作节点。可选择包含 API 服务。
+    *   **管理器**：安装调度器和 Web UI，用于管理一个或多个远程 BunkerWeb 工作节点。(Linux) 可选择包含 API 服务。
     *   **工作节点**：仅安装 BunkerWeb 实例，可由远程管理器管理。
     *   **仅调度器**：仅安装调度器组件。
     *   **仅 Web UI**：仅安装 Web UI 组件。
@@ -2136,14 +2136,14 @@ sudo --preserve-env=HTTP_PROXY,HTTPS_PROXY,NO_PROXY,http_proxy,https_proxy,no_pr
 3.  **管理器 API 访问**：对于管理器，接受检测到的本地 IPv4 地址作为内部 API 访问的白名单，或输入单个本地 IPv4 地址（不接受子网）。对于工作节点，输入控制它的管理器/调度器的 IP 地址。
 4.  **DNS 解析器**：对于完整堆栈、管理器和工作节点安装，您可以在列表中选择 DNS 提供商：**DNS4EU** 和 **Cloudflare** 默认选中，**Quad9**、**Google** 和 **Custom**（自定义解析器 IP）可选。结果写入 `DNS_RESOLVERS`。
 5.  **内部 API HTTPS**：对于完整堆栈、管理器和工作节点安装，选择是否为调度器/管理器与 BunkerWeb/工作节点实例之间的内部 API 通信启用 HTTPS（默认：仅 HTTP）。
-6.  **Web UI 暴露方式**：对于完整堆栈安装，选择将 Web UI 置于 BunkerWeb 之后并使用 80/443 端口（默认），或直接在其自己的 IP 地址和端口（默认 `7000`）上暴露。直接暴露会禁用设置向导，在安装期间提供创建管理员用户的选项（默认回答为是），询问监听地址和端口，并提供自签名 HTTPS（默认启用）。
+6.  (Linux) **Web UI 暴露方式**：对于完整堆栈安装，选择将 Web UI 置于 BunkerWeb 之后并使用 80/443 端口（默认），或直接在其自己的 IP 地址和端口（默认 `7000`）上暴露。直接暴露会禁用设置向导，在安装期间提供创建管理员用户的选项（默认回答为是），询问监听地址和端口，并提供自签名 HTTPS（默认启用）。
 7.  **设置向导**：当所选模式包含 Web UI 并支持向导时，选择是否启用基于 Web 的配置向导。管理器模式始终禁用向导，Web UI 直接暴露时同样如此。
 8.  **管理器 Web UI**：对于管理器安装，选择安装后是否启动 Web UI 服务。
 9.  **Web UI 管理员用户**：对于包含 UI 的安装，选择是否预先创建第一个管理员用户。当向导被禁用时，安装器默认创建。
-10. **管理器 Web UI HTTPS**：对于启动 Web UI 的管理器安装，选择是否使用自签名证书在本地 Web UI 监听器上启用 HTTPS。
+10. (Linux) **管理器 Web UI HTTPS**：对于启动 Web UI 的管理器安装，选择是否使用自签名证书在本地 Web UI 监听器上启用 HTTPS。
 11. **CrowdSec 集成**：安装程序会在完整堆栈安装时询问是否启用 CrowdSec。在 Linux 上，也可以通过命令行选项为管理器启用 CrowdSec。
-12. **API 服务**：对于完整堆栈和管理器安装，选择是否启用可选的外部 API 服务。在 Linux 安装中，它默认是禁用的。
-13. **API 监听地址和端口**：当 API 服务运行时（启用 API 的完整堆栈，或仅 API），选择它绑定的 IPv4 地址和 TCP 端口（默认 `127.0.0.1:8888`）。
+12. (Linux) **API 服务**：对于完整堆栈和管理器安装，选择是否启用可选的外部 API 服务。在 Linux 安装中，它默认是禁用的。
+13. (Linux) **API 监听地址和端口**：当 API 服务运行时（启用 API 的完整堆栈，或仅 API），选择它绑定的 IPv4 地址和 TCP 端口（默认 `127.0.0.1:8888`）。
 14. **CrowdSec AppSec**：如果您选择安装 CrowdSec，您还可以启用应用程序安全 (AppSec) 组件，它增加了 WAF 功能。
 15. **Redis/Valkey 集成**：启用 Redis/Valkey 以在节点之间共享会话、指标和安全数据，实现无缝集群与负载均衡。您可以本地安装（选择 Redis 或 Valkey、管理器的绑定地址、密码和内存上限），或指向现有服务器。仅适用于完整堆栈和管理器安装。
 16. **数据库**：对于完整堆栈和管理器安装，选择本地安装 MariaDB 或 PostgreSQL、使用现有的外部数据库，或在 Linux 上选择 `none`（SQLite）。使用 Docker 时可选 MariaDB、MySQL、PostgreSQL 或现有的外部数据库。
@@ -2184,6 +2184,16 @@ sudo ./install-bunkerweb.sh --docker --full --yes --no-syslog
 在完整安装和工作节点上，`--dns-resolvers "IP1 IP2"` 设置 BunkerWeb 容器的上游 DNS 服务器 IPv4 地址。Docker 保留 `127.0.0.11` 用于解析服务名。使用 `--dns-resolvers default` 恢复默认设置。
 
 在完整安装中启用 `--api-https`，或在管理器和工作节点上同时启用此选项。工作节点发布 TCP 端口 5443，取代 5000。如果自定义了 `--api-port`，请在管理器的 `--instances` 中注明该端口，例如 `worker.example.org:6500`。仅允许管理器访问。配置证书期间，内部 API 可能使用 HTTP。使用 `--no-api-https` 恢复 HTTP。
+
+#### Docker Compose 中的 Web UI 和 API {#web-ui-and-api-with-docker-compose}
+
+完整安装（包括 `--autoconf`）可用 `--api` 添加 `bw-api`，默认发布到 `127.0.0.1:8888`，使用共享数据库。通过 `--api-listen-ip` 和 `--api-listen-port`（别名 `--fastapi-port`）更改主机地址和端口。`--no-api` 在堆栈就绪后移除受管容器，保留数据卷和凭据。如果启动超时，请检查端口并重试。Docker 管理器不支持添加该服务。
+
+完整安装默认由 BunkerWeb 通过内部 HTTP 代理 Web UI。`--no-wizard` 清空 `UI_HOST` 并禁用默认设置代理。如果尚未配置 UI 服务，请使用 `--enable-wizard` 或 `--ui-direct` 恢复访问。直接模式将 HTTP 发布到 `127.0.0.1:7000`，并将容器监听端口改为 7001，使原来指向 `bw-ui:7000` 的代理无法再访问 UI。请检查自定义路由。使用 `--ui-reverse-proxy` 切回代理模式。通过 `--ui-listen-ip` 和 `--ui-listen-port`（别名 `--ui-port`）更改主机地址和端口。
+
+管理器和仅 UI 模式支持 UI 监听选项，仅 API 模式支持 API 监听选项。这三种模式仍默认发布到所有网络接口。只允许受信任的客户端通过 HTTP 访问。由于启动期间的临时服务器使用 HTTP，Docker 模式拒绝 `--ui-https-selfsigned`。远程访问请使用 TLS 代理。
+
+Docker 将选项保存在 `.env`（0600）中，默认创建管理员。`--no-ui-admin` 省略凭据并保留已有账户。要恢复创建，请指定 `--ui-admin-user`，建议同时使用 `BW_UI_ADMIN_PASSWORD`。**如果数据库中没有管理员，任何能访问 UI 的人都可以创建首个管理员账户。** 请在启动前限制访问。禁用设置代理不会移除应用的 `/setup` 路由。
 
 #### 使用 Docker Compose 选择数据库 {#database-with-docker-compose}
 
@@ -2232,7 +2242,7 @@ sudo ./install-bunkerweb.sh --docker --yes --database external \
 | `-f, --force`           | 即使在不受支持的操作系统版本上，也强制继续安装。                                                                                          |
 | `--force-type-change`   | 升级时允许 `--<type>` 与检测到的安装类型不同（仅用于有意的 HA 迁移）。                                                                    |
 | `-q, --quiet`           | 静默安装（抑制输出；隐含 `--yes`）。                                                                                                      |
-| `--api`, `--enable-api` | 启用 API (FastAPI) systemd 服务（默认禁用）。                                                                                             |
+| `--api`, `--enable-api` | (`--docker --full` → `bw-api`) 启用 API (FastAPI) systemd 服务（默认禁用）。                                                                                             |
 | `--no-api`              | 明确禁用 API 服务。                                                                                                                       |
 | `--server-ip IP\|FQDN`  | 安装后 URL 中显示的主机：IPv4 地址或主机名（1-253 个字符，由 `A-Z a-z 0-9 . -` 组成）。其他任何值都会被忽略并给出警告，同时自动检测地址。 |
 | `--epel`                | 在 RHEL 系列发行版上，如果缺少则安装 `epel-release`。                                                                                     |
@@ -2308,7 +2318,7 @@ sudo ./install-bunkerweb.sh --docker --yes --database external \
 | `--db-no-ssl-verify` | 使用 SSL 但跳过证书验证。                                                                                 |
 | `--db-skip-probe`    | 不从此主机探测外部数据库的连通性。适用于本地未安装该引擎客户端，或数据库仅能从调度器所在网段访问的情况。  |
 
-**Web UI 管理员用户（仅限 `--full` / `--manager` / `--ui-only`）：**
+**Linux · Web UI 管理员用户（仅限 `--full` / `--manager` / `--ui-only`）：**
 
 未提供任何 UI 管理员标志时，交互式安装器会为包含 UI 的安装类型提供 Web UI 管理员用户提示。默认答案取决于向导状态：向导被禁用时为**是**（管理器模式始终如此；其他模式在传入 `--no-wizard` 时如此），否则 UI 没有初始登录凭据；向导启用时为**否**，因为向导会在首次启动时收集管理员用户。即使启用了向导，操作员仍可选择预先创建管理员，这会跳过向导的管理员步骤。
 
@@ -2320,7 +2330,7 @@ sudo ./install-bunkerweb.sh --docker --yes --database external \
 | `--ui-https-selfsigned`    | （`--manager`，或带 `--ui-direct` 的 `--full`）生成自签名证书并在 Web UI 监听器上启用 HTTPS。交互模式下对 `--full --ui-direct` 默认启用。 |
 | `--no-ui-https-selfsigned` | （`--manager`，或带 `--ui-direct` 的 `--full`）在 Web UI 监听器上禁用自签名 HTTPS。                                                       |
 
-**Web UI 与 API 监听器：**
+**Linux · Web UI 与 API 监听器：**
 
 | 选项                  | 描述                                                                                                                         |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -2469,7 +2479,7 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
 
     **API 服务可用性：**
 
-    - 外部 API 服务（端口 8888）适用于 `--full` 和 `--manager` 安装类型
+    - 外部 API 服务（端口 8888）适用于 `--full` 和 `--manager` (Linux) 安装类型
     - 它不适用于 `--worker`, `--scheduler-only` 或 `--ui-only` 安装
     - 使用 `--api-only` 进行专用的 API 服务安装
 

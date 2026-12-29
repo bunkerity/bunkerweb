@@ -68,7 +68,7 @@ main() {
     case "$INSTALL_TYPE" in
         "manager")
             export MANAGER_MODE=yes
-            export ENABLE_WIZARD=no
+            if [ "$DOCKER_MODE" != yes ]; then export ENABLE_WIZARD=no; fi
             ;;
         "worker")
             export WORKER_MODE=yes

@@ -259,6 +259,19 @@ _docker_env_db_block() {
 }
 
 _docker_env_options() {
+    if [ "$INSTALL_TYPE" = full ]; then
+        if [ "$SERVICE_API" = yes ]; then
+            printf 'BW_INSTALL_FASTAPI=yes\nAPI_USERNAME=%s\nAPI_PASSWORD=%s\nFASTAPI_PORT=%s\n' "$API_USERNAME_INPUT" "$API_PASSWORD_INPUT" "$DOCKER_FASTAPI_PORT"
+        fi
+        if [ "$UI_REVERSE_PROXY_INPUT" = no ]; then
+            printf 'BW_INSTALL_UI_DIRECT=yes\nUI_PORT=%s\n' "$DOCKER_UI_PORT"
+        fi
+    fi
+    if [[ "$ENABLE_WIZARD" = no && ( "$INSTALL_TYPE" = manager || ( "$INSTALL_TYPE" = full && "$UI_REVERSE_PROXY_INPUT" != no ) ) ]]; then
+        printf 'BW_INSTALL_WIZARD=no\n'
+    fi
+    if [ -n "$API_LISTEN_ADDR_INPUT" ]; then printf '_BW_FASTAPI_BIND=%s\n' "$API_LISTEN_ADDR_INPUT"; fi
+    if [ -n "$UI_LISTEN_ADDR_INPUT" ]; then printf '_BW_UI_BIND=%s\n' "$UI_LISTEN_ADDR_INPUT"; fi
     if [ -n "$DNS_RESOLVERS_INPUT" ]; then printf 'BW_INSTALL_DNS=%s\n' "$DNS_RESOLVERS_INPUT"; fi
     if [ "$API_LISTEN_HTTPS_INPUT" = yes ]; then printf 'BW_INSTALL_API_HTTPS=yes\n'; fi
     [ -n "$DOCKER_REDIS" ] || return 0
@@ -278,19 +291,61 @@ _docker_env_options() {
 
 # Apply after the database and log collector rewrites, which use the original service and volume anchors.
 _docker_apply_options() {
-    if [ -z "$DOCKER_REDIS$DNS_RESOLVERS_INPUT" ] && [ "$API_LISTEN_HTTPS_INPUT" != yes ]; then return 0; fi
+    if [ -z "$DOCKER_REDIS$DNS_RESOLVERS_INPUT$UI_LISTEN_ADDR_INPUT$API_LISTEN_ADDR_INPUT" ] &&
+        [ "$API_LISTEN_HTTPS_INPUT" != yes ] && [ "$UI_ADMIN_CREATE" != no ] && [ "$ENABLE_WIZARD" != no ]; then return 0; fi
     local tmp
     tmp=$(mktemp "${DOCKER_COMPOSE_FILE}.XXXXXX") || return 1
     # shellcheck disable=SC2016  # Compose resolves placeholders. The server reads its password on stdin.
     awk -v mode="$DOCKER_REDIS" -v kind="$INSTALL_TYPE" -v memory="$REDIS_MAXMEMORY_MB" -v policy="$REDIS_MAXMEMORY_POLICY" \
-        -v dns="$DNS_RESOLVERS_INPUT" -v https="$API_LISTEN_HTTPS_INPUT" '
+        -v dns="$DNS_RESOLVERS_INPUT" -v https="$API_LISTEN_HTTPS_INPUT" \
+        -v api="$SERVICE_API" -v api_bind="$API_LISTEN_ADDR_INPUT" -v ui_bind="$UI_LISTEN_ADDR_INPUT" \
+        -v wizard="$ENABLE_WIZARD" -v admin="$UI_ADMIN_CREATE" -v db="$(_docker_db_engine)" '
         BEGIN {
             remote = mode == "external"
             omit = remote || mode == "off"
             publish = kind == "manager" && !omit && mode != ""
             count = split(dns, ips, " ")
+            add_api = kind == "full" && api == "yes"
+            direct = kind == "full" && ui_bind != ""
         }
         /^  [^ ]/ { service = $1 }
+        /^  DATABASE_URI:/ { database = $0 }
+        /^  AUTOCONF_MODE: "yes"/ { autoconf = 1 }
+        /^  bw-ui:$/ && add_api {
+            print "  bw-api:"
+            print "    image: bunkerity/bunkerweb-api:${BW_TAG}"
+            print "    labels:"
+            print "      com.bunkerweb.installer: \"install-bunkerweb.sh\""
+            print "      io.bunkerweb.installer.component: \"api\""
+            print "    ports:"
+            print "      - \"${_BW_FASTAPI_BIND:?Missing FastAPI bind}:${FASTAPI_PORT}:8888/tcp\""
+            print "    environment:"
+            print "    " database
+            if (autoconf) print "      AUTOCONF_MODE: \"yes\""
+            print "      API_USERNAME: \"${API_USERNAME:?Missing API username}\""
+            print "      API_PASSWORD: \"${API_PASSWORD:?Missing API password}\""
+            print "    volumes:"
+            print "      - bw-api-data:/data"
+            print "    restart: \"unless-stopped\""
+            print "    networks:"
+            print "      - bw-universe"
+            if (db != "external") print "      - bw-db"
+            print ""
+        }
+        /^volumes:$/ && add_api { print; print "  bw-api-data:"; skip = 0; next }
+        /^      UI_HOST:/ && wizard == "no" { print "      UI_HOST: \"\" # Setup proxy disabled"; next }
+        service == "bw-ui:" && admin == "no" && /^      ADMIN_USERNAME:/ { print "      # Admin provisioning disabled"; next }
+        service == "bw-ui:" && admin == "no" && /^      (ADMIN_USERNAME|ADMIN_PASSWORD|OVERRIDE_ADMIN_CREDS):/ { next }
+        service == "bw-ui:" && direct && /^    environment:$/ {
+            # Keep existing wizard-created proxies to bw-ui:7000 disconnected.
+            print "    ports:"
+            print "      - \"${_BW_UI_BIND:?Missing UI bind}:${UI_PORT}:7001/tcp\""
+            print
+            print "      UI_LISTEN_PORT: \"7001\""
+            next
+        }
+        kind != "full" && ui_bind != "" { sub(/[$]\{UI_PORT\}/, "${_BW_UI_BIND:?Missing UI bind}:${UI_PORT}") }
+        kind == "api" && api_bind != "" { sub(/[$]\{FASTAPI_PORT\}/, "${_BW_FASTAPI_BIND:?Missing FastAPI bind}:${FASTAPI_PORT}") }
         /^  redis:$/ && omit { skip = 1 }
         /^volumes:$/ { skip = 0 }
         skip { next }
@@ -357,15 +412,20 @@ _docker_apply_options() {
 # The Web UI credential + secret block, shared by the full/manager/ui .env.
 # stdout — called inside render_docker_env's redirected { } block.
 _docker_env_admin_block() {
-    printf 'ADMIN_USERNAME=%s\n' "$UI_ADMIN_USERNAME_INPUT"
-    printf 'ADMIN_PASSWORD=%s\n' "$UI_ADMIN_PASSWORD_INPUT"
+    if [ "$UI_ADMIN_CREATE" = no ]; then
+        printf 'BW_INSTALL_UI_ADMIN=no\n'
+    else
+        printf 'ADMIN_USERNAME=%s\n' "$UI_ADMIN_USERNAME_INPUT"
+        printf 'ADMIN_PASSWORD=%s\n' "$UI_ADMIN_PASSWORD_INPUT"
+    fi
     printf 'FLASK_SECRET=%s\n' "$DOCKER_FLASK_SECRET_GENERATED"
     printf '# TOTP_ENCRYPTION_KEYS encrypts 2FA secrets at rest.\n'
     printf 'TOTP_ENCRYPTION_KEYS=%s\n' "$DOCKER_TOTP_KEY_GENERATED"
+    [ "$UI_ADMIN_CREATE" != no ] || return 0
     printf '# OVERRIDE_ADMIN_CREDS=yes makes the UI reset the admin password from\n'
     printf '# ADMIN_PASSWORD on every restart. Set it to "no" after first login if\n'
     printf '# you intend to change the admin password from inside the UI.\n'
-    printf 'OVERRIDE_ADMIN_CREDS=yes\n'
+    printf 'OVERRIDE_ADMIN_CREDS=%s\n' "${DOCKER_SAVED[OVERRIDE_ADMIN_CREDS]:-yes}"
 }
 
 # Write the .env file consumed by docker-compose.yml interpolation. 0600 — it

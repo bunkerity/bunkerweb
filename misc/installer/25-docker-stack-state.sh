@@ -46,6 +46,10 @@ _docker_compose_is_pristine() {
     local CROWDSEC_INSTALL="$DOCKER_CROWDSEC_SAVED" CROWDSEC_APPSEC_INSTALL="$DOCKER_APPSEC_SAVED"
     local DOCKER_REDIS="${DOCKER_SAVED[BW_INSTALL_REDIS]:-}" DNS_RESOLVERS_INPUT="${DOCKER_SAVED[BW_INSTALL_DNS]:-}"
     local API_LISTEN_HTTPS_INPUT="${DOCKER_SAVED[BW_INSTALL_API_HTTPS]:-no}"
+    local SERVICE_API="${DOCKER_SAVED[BW_INSTALL_FASTAPI]:-no}" API_LISTEN_ADDR_INPUT="${DOCKER_SAVED[_BW_FASTAPI_BIND]:-}"
+    local UI_ADMIN_CREATE="${DOCKER_SAVED[BW_INSTALL_UI_ADMIN]:-yes}" UI_LISTEN_ADDR_INPUT="${DOCKER_SAVED[_BW_UI_BIND]:-}"
+    local ENABLE_WIZARD="${DOCKER_SAVED[BW_INSTALL_WIZARD]:-yes}"
+    if [ "${DOCKER_SAVED[BW_INSTALL_UI_DIRECT]:-}" = yes ]; then ENABLE_WIZARD=no; fi
     local REDIS_MAXMEMORY_MB="${DOCKER_SAVED[_BW_REDIS_MAXMEMORY]:-256}" REDIS_MAXMEMORY_POLICY="${DOCKER_SAVED[_BW_REDIS_POLICY]:-volatile-lru}"
     _scratch=$(mktemp) || return 1
     DOCKER_COMPOSE_FILE="$_scratch"
@@ -288,6 +292,9 @@ _docker_restore_env_extras() {
         _k=${_line%%=*}
         # Internal bookkeeping is re-derived on every run, never carried over.
         case "$_k" in
+            BW_INSTALL_FASTAPI|_BW_FASTAPI_BIND|BW_INSTALL_UI_DIRECT|_BW_UI_BIND|BW_INSTALL_UI_ADMIN|BW_INSTALL_WIZARD) continue ;;
+            ADMIN_USERNAME|ADMIN_PASSWORD|OVERRIDE_ADMIN_CREDS) [[ "$UI_ADMIN_CREATE" = no && "$INSTALL_TYPE" =~ ^(full|manager|ui)$ ]] && continue ;;
+            UI_PORT) [ "${DOCKER_SAVED[BW_INSTALL_UI_DIRECT]:-}" = yes ] && continue ;;
             _BW_COMPOSE_SHA256|_BW_SYSLOG_SHA256|_BW_CROWDSEC_API_KEY|BW_INSTALL_DNS|BW_INSTALL_API_HTTPS|BW_INSTALL_REDIS) continue ;;
             _BW_REDIS_HOST|_BW_REDIS_PORT|_BW_REDIS_DATABASE|_BW_REDIS_USERNAME|_BW_REDIS_PASSWORD|_BW_REDIS_SSL|_BW_REDIS_SSL_VERIFY|\
             _BW_REDIS_MAXMEMORY|_BW_REDIS_POLICY|_BW_REDIS_BIND) [ -n "${DOCKER_SAVED[BW_INSTALL_REDIS]:-}" ] && continue ;;
@@ -390,6 +397,10 @@ _docker_prepare_upgrade_verification() {
                         print_error "Cannot reconfigure syslog without a locally available image for $_svc; refusing to let Compose pull BunkerWeb implicitly."
                         return 1
                     }
+                    if [[ "$_svc" = bw-api && "$INSTALL_TYPE" = full && "$DOCKER_FASTAPI_REQUESTED" = yes && -z "$_ids" ]]; then
+                        # The requested new service has no running image to preserve.
+                        continue
+                    fi
                     [ -n "$_ids" ] || {
                         print_error "Cannot reconfigure syslog because no existing $_svc container is available to preserve."
                         return 1

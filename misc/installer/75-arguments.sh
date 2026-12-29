@@ -56,8 +56,14 @@ usage() {
     echo "  --http-port N            Host HTTP port      (default: 80;   bunkerweb)"
     echo "  --https-port N           Host HTTPS/QUIC port (default: 443; bunkerweb)"
     echo "  --api-port N             Worker API host port (5000, or 5443 with --api-https)"
-    echo "  --ui-port N              Host Web UI port    (default: 7000; manager/ui)"
-    echo "  --fastapi-port N         Host FastAPI port   (default: 8888; api)"
+    echo "  --ui-port N              Host Web UI port (7000, alias --ui-listen-port, direct/manager/ui)"
+    echo "  --fastapi-port N         Host FastAPI port (8888, alias --api-listen-port, full --api/api-only)"
+    echo "  --api                    Add bw-api to a full stack on 127.0.0.1 (--api-listen-ip to change)"
+    echo "  --ui-direct              Publish HTTP on 127.0.0.1 (--ui-listen-ip to change). No setup proxy."
+    echo "                           Manager, UI-only and API-only keep all interfaces unless an IP is set."
+    echo "  --no-wizard              Disable the full stack's default setup proxy. Direct UI still has /setup."
+    echo "  --no-ui-admin            Omit admin credentials. Secure access before anyone can claim setup."
+    echo "  --ui-https-selfsigned    Linux only. The Docker startup server requires HTTP."
     echo "                           (remap these to run several stacks on one host)"
     echo "  --api-token TOKEN        Shared API token (required for non-interactive"
     echo "                           --docker manager/worker/scheduler — same on every host)"
@@ -125,9 +131,9 @@ usage() {
     echo "  --ui-direct              (full) Expose the Web UI directly on port 7000 instead of"
     echo "                           reverse-proxying it behind BunkerWeb (default: behind)"
     echo "  --ui-reverse-proxy       (full) Force the UI behind BunkerWeb (the default)"
-    echo "  --ui-listen-ip IP        (full + --ui-direct) IPv4 the UI binds to (default: primary IP)"
+    echo "  --ui-listen-ip IP        (full + --ui-direct) UI IPv4 (Linux: primary IP, Docker: 127.0.0.1)"
     echo "  --ui-listen-port N       (full + --ui-direct) TCP port for the UI (default: 7000)"
-    echo "  --ui-https-selfsigned    Self-signed HTTPS on the UI listener: --manager, or --full"
+    echo "  --ui-https-selfsigned    Linux self-signed HTTPS on the UI listener: --manager, or --full"
     echo "                           with --ui-direct (default ON for --full --ui-direct)"
     echo "  --no-ui-https-selfsigned Disable self-signed HTTPS on the UI listener"
     echo "  --api-listen-ip IP       IPv4 the bunkerweb-api (FastAPI) binds to (default: 127.0.0.1;"
@@ -207,6 +213,13 @@ require_value() {
 
 while [[ $# -gt 0 ]]; do
     DOCKER_FLAGS+=("$1")
+    # Remember repeated port choices even when --docker follows the listener flags.
+    case "$1" in
+        --ui-port|--ui-listen-port)
+            if [ "${DOCKER_UI_PORT:-${UI_LISTEN_PORT_INPUT:-$2}}" != "$2" ]; then DOCKER_LISTENER_CONFLICT="--ui-port / --ui-listen-port"; fi ;;
+        --fastapi-port|--api-listen-port)
+            if [ "${DOCKER_FASTAPI_PORT:-${API_LISTEN_PORT_INPUT:-$2}}" != "$2" ]; then DOCKER_LISTENER_CONFLICT="--fastapi-port / --api-listen-port"; fi ;;
+    esac
     case $1 in
         -v|--version)
             require_value "$1" "$2" "version"
@@ -1138,6 +1151,12 @@ if [ "$DRY_RUN" = "yes" ]; then
                        echo "Database: external (DATABASE_URI required)" ;;
         esac
         case "$_dt" in full|manager) echo "Redis: $(_docker_redis_summary)" ;; esac
+        if [ "$SERVICE_API" = yes ]; then echo "bw-api (HTTP): ${API_LISTEN_ADDR_INPUT:-all interfaces}:$DOCKER_FASTAPI_PORT"; fi
+        if [[ "$_dt" = manager || "$_dt" = ui || "$UI_REVERSE_PROXY_INPUT" = no ]]; then
+            echo "Web UI (HTTP): ${UI_LISTEN_ADDR_INPUT:-all interfaces}:$DOCKER_UI_PORT"
+        elif [ "$_dt" = full ]; then
+            echo "Web UI setup proxy: $ENABLE_WIZARD"
+        fi
         [ -z "$DNS_RESOLVERS_INPUT" ] || echo "Docker DNS upstreams: $DNS_RESOLVERS_INPUT"
         [ "$API_LISTEN_HTTPS_INPUT" != yes ] || echo "Internal API: HTTPS (5443)"
         echo "Pull images: ${DOCKER_PULL}"

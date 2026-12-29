@@ -2127,7 +2127,7 @@ You will be asked to make the following choices:
 
 1.  **Installation Type**: Select the components you want to install.
     *   **Full Stack (default)**: An all-in-one installation including BunkerWeb, the Scheduler, and the Web UI.
-    *   **Manager**: Installs the Scheduler and Web UI, intended to manage one or more remote BunkerWeb workers. Can optionally include the API service.
+    *   **Manager**: Installs the Scheduler and Web UI, intended to manage one or more remote BunkerWeb workers. (Linux) Can optionally include the API service.
     *   **Worker**: Installs only the BunkerWeb instance, which can be managed by a remote Manager.
     *   **Scheduler Only**: Installs only the Scheduler component.
     *   **Web UI Only**: Installs only the Web UI component.
@@ -2136,14 +2136,14 @@ You will be asked to make the following choices:
 3.  **Manager API Access**: For a Manager, accept the detected local IPv4 address to whitelist for internal API access, or enter a single local IPv4 address (a subnet is not accepted). For a Worker, enter the IP address(es) of the manager/scheduler that controls it.
 4.  **DNS Resolvers**: For Full Stack, Manager, and Worker installations, pick the DNS providers from a checklist: **DNS4EU** and **Cloudflare** are preselected, **Quad9**, **Google** and **Custom** (your own resolver IPs) are optional. The result is written to `DNS_RESOLVERS`.
 5.  **Internal API HTTPS**: For Full Stack, Manager, and Worker installations, choose whether to enable HTTPS for internal API communication between the scheduler/manager and BunkerWeb/worker instances (default: HTTP only).
-6.  **Web UI Exposure**: For Full Stack installations, choose between placing the Web UI behind BunkerWeb on ports 80/443 (default) or exposing it directly on its own IP address and port (default `7000`). A direct exposure disables the setup wizard, offers to create an admin user during the install (the default answer is yes), asks for the listen address and port, and offers self-signed HTTPS (enabled by default).
+6.  (Linux) **Web UI Exposure**: For Full Stack installations, choose between placing the Web UI behind BunkerWeb on ports 80/443 (default) or exposing it directly on its own IP address and port (default `7000`). A direct exposure disables the setup wizard, offers to create an admin user during the install (the default answer is yes), asks for the listen address and port, and offers self-signed HTTPS (enabled by default).
 7.  **Setup Wizard**: Choose whether to enable the web-based configuration wizard when the selected mode includes the Web UI and supports the wizard. Manager mode always disables the wizard, and so does a direct Web UI exposure.
 8.  **Manager Web UI**: For Manager installations, choose whether to start the Web UI service after the installation.
 9.  **Web UI Admin User**: For UI-bearing installations, choose whether to pre-create the first admin user. The installer defaults to creating one when the wizard is disabled.
-10. **Manager Web UI HTTPS**: For Manager installations that start the Web UI, choose whether to enable HTTPS on the local Web UI listener with a self-signed certificate.
+10. (Linux) **Manager Web UI HTTPS**: For Manager installations that start the Web UI, choose whether to enable HTTPS on the local Web UI listener with a self-signed certificate.
 11. **CrowdSec Integration**: The installer offers CrowdSec on Full Stack installations. On Linux, you can also enable it on a Manager with CLI flags.
-12. **API Service**: For Full Stack and Manager installations, choose whether to enable the optional external API service. It is disabled by default on Linux installations.
-13. **API Listen Address and Port**: When the API service runs (Full Stack with the API enabled, or API Only), choose the IPv4 address and TCP port it binds to (default `127.0.0.1:8888`).
+12. (Linux) **API Service**: For Full Stack and Manager installations, choose whether to enable the optional external API service. It is disabled by default on Linux installations.
+13. (Linux) **API Listen Address and Port**: When the API service runs (Full Stack with the API enabled, or API Only), choose the IPv4 address and TCP port it binds to (default `127.0.0.1:8888`).
 14. **CrowdSec AppSec**: If you choose to install CrowdSec, you can also enable the Application Security (AppSec) component, which adds WAF capabilities.
 15. **Redis/Valkey Integration**: Enable Redis/Valkey to share session data, metrics, and security data across nodes for seamless clustering and load balancing. You can install locally (choosing Redis or Valkey, the bind address for a Manager, a password and a memory cap) or point to an existing server. Available for Full Stack and Manager installations only.
 16. **Database**: For Full Stack and Manager installations, choose a local MariaDB or PostgreSQL install, an existing external database, or `none` (SQLite) on Linux. With Docker the choice is MariaDB, MySQL, PostgreSQL or an existing external database.
@@ -2184,6 +2184,16 @@ New managers publish TCP 6379 by default only if the primary IPv4 address is pri
 On full and worker stacks, `--dns-resolvers "IP1 IP2"` sets upstream IPv4 addresses for the BunkerWeb container. Docker keeps `127.0.0.11` for service discovery. Use `--dns-resolvers default` to reset.
 
 Use `--api-https` on a full stack or on both manager and workers. Workers publish TCP 5443 instead of 5000. For a custom `--api-port`, include that port in the manager's `--instances` list, for example `worker.example.org:6500`. Restrict access to the manager. The internal API can use HTTP during certificate setup. Use `--no-api-https` to return to HTTP.
+
+#### Web UI and API with Docker Compose
+
+On a full stack, including `--autoconf`, `--api` adds `bw-api` on `127.0.0.1:8888` with the shared database. Use `--api-listen-ip` and `--api-listen-port` (alias `--fastapi-port`) to change the host endpoint. `--no-api` removes the managed container after readiness and retains its volume and credentials. If startup times out, check the port and retry. A Docker manager cannot add this service.
+
+Full stacks proxy the Web UI over internal HTTP by default. `--no-wizard` clears `UI_HOST` and disables the default setup proxy. Without an existing UI service, use `--enable-wizard` or `--ui-direct` to regain access. Direct mode publishes HTTP on `127.0.0.1:7000` and moves the container listener to 7001 so old proxies to `bw-ui:7000` stop working. Review custom routes. Use `--ui-reverse-proxy` to switch back. Change the host endpoint with `--ui-listen-ip` and `--ui-listen-port` (alias `--ui-port`).
+
+Manager and UI-only stacks accept the UI listener options. API-only stacks accept the API listener options. All three still publish on all interfaces by default. Restrict HTTP access to trusted clients. Docker rejects `--ui-https-selfsigned` because the temporary startup server uses HTTP. Use a TLS proxy for remote access.
+
+Docker saves these choices in `.env` (0600) and defaults to creating an admin. `--no-ui-admin` omits credentials and leaves existing accounts intact. To resume provisioning, supply `--ui-admin-user` and preferably `BW_UI_ADMIN_PASSWORD`. **If the database has no admin, anyone who reaches the UI can claim the first account.** Restrict access before starting. Disabling the setup proxy does not remove the application's `/setup` route.
 
 #### Database with Docker Compose
 
@@ -2232,7 +2242,7 @@ For non-interactive or automated setups, the script can be controlled with comma
 | `-f, --force`           | Forces the installation to proceed even on an unsupported OS version.                                                                                                                    |
 | `--force-type-change`   | Allow `--<type>` to differ from the detected install type on upgrade (intentional HA migrations only).                                                                                   |
 | `-q, --quiet`           | Silent installation (suppress output; implies `--yes`).                                                                                                                                  |
-| `--api`, `--enable-api` | Enables the API (FastAPI) systemd service (disabled by default).                                                                                                                         |
+| `--api`, `--enable-api` | (`--docker --full` → `bw-api`) Enables the API (FastAPI) systemd service (disabled by default).                                                                                                                         |
 | `--no-api`              | Explicitly disables the API service.                                                                                                                                                     |
 | `--server-ip IP\|FQDN`  | Host printed in the post-install URLs: an IPv4 address or a host name (1-253 characters of `A-Z a-z 0-9 . -`). Anything else is ignored with a warning and the address is auto-detected. |
 | `--epel`                | Install `epel-release` on RHEL-family distributions if it is missing.                                                                                                                    |
@@ -2308,7 +2318,7 @@ This table describes host installs. With `--docker`, see [Database with Docker C
 | `--db-no-ssl-verify` | Use SSL but skip certificate verification.                                                                                                                                           |
 | `--db-skip-probe`    | Do not probe external DB connectivity from this host. Useful when the engine client is not installed locally, or when the DB is only reachable from the scheduler's network segment. |
 
-**Web UI Admin User (`--full` / `--manager` / `--ui-only` only):**
+**Linux · Web UI Admin User (`--full` / `--manager` / `--ui-only` only):**
 
 When no UI admin flag is provided, the interactive installer offers a Web UI admin-user prompt for UI-bearing install types. The default answer flips based on wizard state: **Yes** when the wizard is disabled (manager mode always; other modes when `--no-wizard` is passed) because otherwise the UI has no initial login. **No** when the wizard is enabled because the wizard collects the admin user on first boot. Operators can still opt in to pre-create the admin even with the wizard enabled, which skips the wizard's admin step.
 
@@ -2320,7 +2330,7 @@ When no UI admin flag is provided, the interactive installer offers a Web UI adm
 | `--ui-https-selfsigned`    | (`--manager`, or `--full` with `--ui-direct`) Generate a self-signed cert and enable HTTPS on the Web UI listener. Enabled by default for `--full --ui-direct` in interactive mode. |
 | `--no-ui-https-selfsigned` | (`--manager`, or `--full` with `--ui-direct`) Disable self-signed HTTPS on the Web UI listener.                                                                                     |
 
-**Web UI and API Listeners:**
+**Linux · Web UI and API Listeners:**
 
 | Option                | Description                                                                                                                                       |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -2469,7 +2479,7 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
 
     **API Service Availability:**
 
-    - The external API service (port 8888) is available for `--full` and `--manager` installation types
+    - The external API service (port 8888) is available for `--full` and `--manager` (Linux) installation types
     - It is not available for `--worker`, `--scheduler-only`, or `--ui-only` installations
     - Use `--api-only` for a dedicated API service installation
 
