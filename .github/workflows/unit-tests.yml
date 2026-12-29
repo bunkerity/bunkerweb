@@ -183,9 +183,33 @@ jobs:
       - name: Prepare coverage output
         run: mkdir -p .cache/unit-coverage
       - name: Measure unit tests (SQLite and legacy subprocesses)
-        env:
-          COVERAGE_FILE: .cache/unit-coverage/sqlite
-        run: timeout -k 30 1500 python -m pytest tests/unit --cov --cov-report=
+        shell: bash
+        run: |
+          out=.cache/unit-coverage
+          declare -A pids
+          measure() {
+            local part=$1
+            shift
+            COVERAGE_FILE="$out/sqlite-$part" timeout -k 30 1500 python -m pytest "$@" \
+              -o "cache_dir=$out/cache-$part" --cov --cov-report= > "$out/$part.log" 2>&1 &
+            pids[$part]=$!
+          }
+
+          # About 500 s each on the runner. Walk tests/unit for the remainder so new suites
+          # are included and the root scripts still run only through legacy/.
+          measure db tests/unit/db tests/unit/gen
+          measure scheduler tests/unit/scheduler tests/unit/jobs tests/unit/ui
+          measure rest tests/unit --ignore=tests/unit/db --ignore=tests/unit/gen \
+            --ignore=tests/unit/scheduler --ignore=tests/unit/jobs --ignore=tests/unit/ui
+
+          status=0
+          for part in "${!pids[@]}"; do
+            wait "${pids[$part]}" || status=$?
+            echo "::group::SQLite coverage ($part)"
+            cat "$out/$part.log"
+            echo "::endgroup::"
+          done
+          exit "$status"
       # The api_app lane imports the API's `app` package, so it runs in its own invocation
       # (tests/unit/api_app/README.md); the default run above ignores the directory.
       - name: Install the api_app lane dependencies
@@ -198,7 +222,7 @@ jobs:
       - name: Combine coverage
         env:
           COVERAGE_FILE: .cache/unit-coverage/combined
-        run: python -m coverage combine --keep .cache/unit-coverage/sqlite .cache/unit-coverage/api
+        run: python -m coverage combine --keep .cache/unit-coverage/{sqlite-db,sqlite-scheduler,sqlite-rest,api}
       # Reporting only, for the README badge: the floors below stay the gate, and a failed upload (or a fork PR,
       # which gets no secret) does not fail the job. fail_ci_if_error makes the action stop before running an
       # uploader whose signature or checksum does not verify; continue-on-error keeps that from failing the job.
