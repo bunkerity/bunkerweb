@@ -1,0 +1,18 @@
+CHANGELOG.md
+  h_a33a1e80933106 77
+misc/installer/30-docker-install-flow.sh
+  h_a33a1e80933106 309-310,316
+tests/unit/linux/test_install_docker_upgrade_backup.py
+  h_a33a1e80933106 1-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "979c37c6379c24f7c3cae9db6534528a9de15ee9",
+  "prompts": {},
+  "humans": {
+    "h_a33a1e80933106": {
+      "author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
