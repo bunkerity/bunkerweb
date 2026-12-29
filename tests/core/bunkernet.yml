@@ -224,7 +224,9 @@ actions:
 
 config:
   USE_BUNKERNET: "yes"
+  # The random client addresses can be real crawlers: 108.174.7.225 (LinkedIn) got 200 instead of 403.
   WHITELIST_ASN: ""
+  WHITELIST_RDNS: ""
   BUNKERNET_SERVER: "http://custom-api:8000/bunkernet"
   USE_REAL_IP: "yes"
   REAL_IP_FROM: "0.0.0.0/0"
