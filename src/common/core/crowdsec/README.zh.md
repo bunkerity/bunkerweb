@@ -413,7 +413,7 @@ CrowdSec 是一种现代的开源安全引擎，它基于行为分析和社区�
 
 - **到本地 API 的 TLS：** `CROWDSEC_API_SSL_VERIFY` 会依据 BunkerWeb 信任的 CA 验证 `https` 的 `CROWDSEC_API` 的证书。默认留空，此时遵循 `CROWDSEC_APPSEC_SSL_VERIFY`（默认 `no`）。设置为 `yes` 或 `no` 则仅对本地 API 生效；`no` 适用于使用自签名证书的本地 API。Web UI 和 API 的管理请求（决策、告警、允许列表、解封）都会验证证书，除非此设置为 `no`，与 `CROWDSEC_APPSEC_SSL_VERIFY` 的值无关。
 - **客户端证书：** 设置 `CROWDSEC_API_TLS_AUTH=yes` 后，bouncer 向本地 API 出示客户端证书而不是 API 密钥。以 scheduler 可读的文件（`CROWDSEC_API_TLS_CERT`、`CROWDSEC_API_TLS_KEY`）或 base64/PEM 数据（`CROWDSEC_API_TLS_CERT_DATA`、`CROWDSEC_API_TLS_KEY_DATA`）提供证书及未加密的密钥；`CROWDSEC_API_TLS_CERT_PRIORITY` 选择使用哪一组。scheduler 会检查两者是否匹配，并为各实例缓存。若证书对缺失或无效，会记录错误，该服务对本地 API 的请求会像本地 API 不可达时一样失败，而 AppSec 仍会继续检查：绝不会回退到 API 密钥。修改任一 CrowdSec 设置会重新生成缓存副本。AppSec 组件仍使用 API 密钥。
-- **场景过滤：** `CROWDSEC_SCENARIOS_CONTAINING` 和 `CROWDSEC_SCENARIOS_NOT_CONTAINING` 将 bouncer 拉取（stream 模式）或查询（live 模式）的决策限制为场景包含或不包含任一逗号分隔子串的决策。两者默认为空：执行所有决策。
+- **场景过滤：** `CROWDSEC_SCENARIOS_CONTAINING` 和 `CROWDSEC_SCENARIOS_NOT_CONTAINING` 将 bouncer 拉取（stream 模式）或查询（live 模式）的决策限制为场景包含或不包含任一逗号分隔子串的决策。两者默认为空：执行所有决策。在 stream 模式下，请为每个使用不同过滤条件的服务分配独立的 `CROWDSEC_API_KEY`：本地 API 对每个 bouncer 密钥只发送一次新决策，因此共用密钥的服务会漏掉部分决策。
 
 #### 按服务的端点
 
