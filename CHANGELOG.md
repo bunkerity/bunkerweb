@@ -125,6 +125,7 @@
 - [LINUX] Drop Fedora 43: its repositories do not ship NGINX 1.30.8 or later. Fedora 44 remains supported.
 - [LINUX] packages: a host that runs the scheduler gets a generated `API_TOKEN` in `/etc/bunkerweb/variables.env` when it has none, because the new API requires it. A script that calls the instance API of that host must now send it.
 - [LINUX] `install-bunkerweb.sh`: the API service runs on every host that runs the scheduler, because the scheduler and the web UI work through it. The API question is gone, and `--no-api` now means that this host uses the API of another host. Every upgrade from 1.6, by the script or by the package manager, copies an API token kept only in `api.env` to `variables.env`.
+- [BUGFIX] `scheduler`: a first start that is stopped while it creates the database tables is finished by the next start, instead of leaving a scheduler that never starts again.
 - [MISC] `linux`: the default `DNS_RESOLVERS` written by the package scripts for a new configuration is now DNS4EU and Cloudflare (`86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1`) instead of Quad9 and Google.
 - [FEATURE] `installer`: the DNS prompt lets you pick DNS4EU, Quad9, Cloudflare, Google or a custom list. The default is DNS4EU and Cloudflare.
 - [BUGFIX] `installer`: passwords given through `BW_DB_PASSWORD`, `BW_UI_ADMIN_PASSWORD` and `BW_REDIS_PASSWORD` are validated like their flags, and a password with a line break is refused.

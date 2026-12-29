@@ -8,11 +8,12 @@ from typing import Any, Dict, List, Literal, Mapping, Optional, Sequence, Set, T
 
 from certificate_utils import ACTIVE_KEY_ENV, KEYS_ENV  # type: ignore
 from common_utils import merge_template_settings, split_templates  # type: ignore
-from model import Global_values, Instances, Metadata, Plugins, Template_settings  # type: ignore
+from model import Base, Global_values, Instances, Metadata, Plugins, Template_settings  # type: ignore
 from reload_outcome import LEGACY_HOST, OMITTED_HOST, PSEUDO_HOSTS, normalize_host, parse_failover_message, render_failover_message  # type: ignore
 
-from sqlalchemy import delete, or_, select, text, update
+from sqlalchemy import delete, inspect, or_, select, text, update
 
+from .blobs import blobs_outside_plugins
 from .common import FAILOVER_LOCK_ERROR, DatabaseMixinBase, lock_refused, refuses_on_lock_loss, retry_on_transient_db_errors, write_session
 
 # Key id of the database-stored fallback keyring. The keyring is a mapping, so a future
@@ -26,10 +27,47 @@ CLEARABLE_CHANGES = ("custom_configs", "external_plugins", "pro_plugins", "insta
 # every stored private key and per-instance credential undecryptable, and planting a known
 # key would compromise everything encrypted afterwards.
 PROTECTED_METADATA_KEYS = frozenset(("certificate_keyring", "certificate_keyring_active"))
+# What init_tables() fills before initialize_db() writes the metadata row.
+FIRST_SETUP_TABLES = frozenset(
+    f"bw_{name}"
+    for name in (
+        "plugins settings selects multiselects jobs plugin_pages cli_commands templates template_steps template_settings "
+        "template_custom_configs resource_groups resource_group_entries"
+    ).split()
+)
 
 
 class DatabaseMetadataMixin(DatabaseMixinBase):
     """Database metadata, versioning and change-flag methods."""
+
+    @staticmethod
+    def unfinished_first_setup(conn) -> bool:
+        """Whether a database without a ``bw_metadata`` row is empty, or a first setup stopped half way that may run again.
+
+        Every table must have the columns of this version (``create_all`` never adds one), and hold nothing but what
+        ``init_tables`` writes. Anything else, a partial restore for instance, is somebody's data.
+        """
+        inspector = inspect(conn)
+        names = set(inspector.get_table_names())
+        ours = sorted(name for name in names if name.startswith("bw_"))
+        if ours and "alembic_version" in names:
+            return False
+
+        for name in ours:
+            table = Base.metadata.tables.get(name)
+            columns = {column["name"] for column in inspector.get_columns(name)}
+            if table is not None and columns != set(table.columns.keys()):
+                return False
+            query = f"SELECT 1 FROM {conn.dialect.identifier_preparer.quote(name)}"  # nosec
+            if name in FIRST_SETUP_TABLES:
+                if "method" not in columns:
+                    continue
+                query += " WHERE method IN ('ui', 'api', 'wizard')"
+            if conn.execute(text(f"{query} LIMIT 1")).first() and (
+                name != "bw_blob_chunks" or not names.issuperset(("bw_plugins", "bw_plugin_pages")) or blobs_outside_plugins(conn)
+            ):
+                return False
+        return True
 
     def initialize_db(self, version: str, integration: str = "Unknown") -> str:
         """Initialize the database"""

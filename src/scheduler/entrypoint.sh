@@ -72,14 +72,14 @@ db = None
 try:
 	db = Database(LOGGER)
 	with db.sql_engine.connect() as conn:
+		row = None
 		# Check if the table exists first
-		inspector = sa.inspect(db.sql_engine)
-		if 'bw_metadata' in inspector.get_table_names():
-			result = conn.execute(sa.text('SELECT version FROM bw_metadata WHERE id = 1'))
-			print(next(result)[0])
-		else:
-			# Table doesn't exist, use installed version
-			print('${installed_version}')
+		if sa.inspect(conn).has_table('bw_metadata'):
+			row = conn.execute(sa.text('SELECT version FROM bw_metadata WHERE id = 1')).first()
+		# An empty database, or a first start stopped before it wrote the row: the init below creates or finishes it
+		if row is None and not db.unfinished_first_setup(conn):
+			raise RuntimeError('bw_metadata has no version and this is not an unfinished first setup: restore a database backup')
+		print(row[0] if row else '${installed_version}')
 except BaseException as e:
 	with open('/var/tmp/bunkerweb/database_error', 'w') as file:
 		file.write(format_exc())

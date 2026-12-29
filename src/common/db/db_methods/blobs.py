@@ -151,6 +151,15 @@ def blob_load(
     return None
 
 
+def blobs_outside_plugins(conn: Any) -> bool:
+    """Whether a chunk set is not the current one of a plugin or a plugin page (the three tables must exist)."""
+    live = set()
+    for table, key, column in (("bw_plugins", Plugins.id, Plugins.data), ("bw_plugin_pages", Plugin_pages.plugin_id, Plugin_pages.data)):
+        rows = conn.execute(select(key, column).where(func.length(column) == BLOB_MARKER_LENGTH))
+        live |= {(f"{table}:{row_key}", _blob_reference(value)) for row_key, value in rows}
+    return any((owner, checksum) not in live for owner, checksum in conn.execute(select(Blob_chunks.owner, Blob_chunks.checksum).distinct()))
+
+
 def blob_sweep(session: Any) -> None:
     """Delete the chunk sets whose owner row is gone or no longer points at them.
 
