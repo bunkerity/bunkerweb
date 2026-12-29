@@ -392,3 +392,9 @@ def test_a_rebooted_host_gets_every_runtime_directory(tmp_path, script):
         assert (tmp_path / directory).is_dir(), f"{directory} was not recreated"
         assert f"nginx:nginx {tmp_path / directory}" in "\n".join(chowns), f"{directory} was not handed to nginx: {chowns}"
     assert (tmp_path / "var/tmp/bunkerweb").stat().st_mode & 0o7777 == 0o2770
+
+
+@pytest.mark.parametrize("definition", sorted(ROOT.glob("src/linux/fpm-fedora-*")) + sorted(ROOT.glob("src/linux/fpm-rhel-*")), ids=lambda p: p.name)
+def test_rpm_packages_depend_on_the_tools_that_drop_to_nginx(definition):
+    """setpriv and runuser come from util-linux, which a minimal Fedora does not have. It is Essential on Debian and Ubuntu."""
+    assert "--depends util-linux " in definition.read_text(encoding="utf-8")
