@@ -1,0 +1,27 @@
+.github/workflows/integration-tests.yml
+  s_661cacd0516b32::t_b083d2c0c7bdf5 232-233
+tests/docker/docker-compose.all-in-one.yml
+  s_661cacd0516b32::t_ae05a5d8869bea 7-8
+tests/docker/docker-compose.bunkerweb.yml
+  s_661cacd0516b32::t_cd878b77282cac 7-8
+tests/unit/harness/test_ci_https_ports.py
+  s_661cacd0516b32::t_eb62864040afb2 1-35
+tests/utils/example.py
+  s_661cacd0516b32::t_3017c8ef15a6e5 259-260
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e122a100c479fd33a595fc27ca9488fae2348402",
+  "prompts": {},
+  "sessions": {
+    "s_661cacd0516b32": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4540b2d-7c49-4761-8491-acaa6a243a32",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
