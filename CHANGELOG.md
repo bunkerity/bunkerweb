@@ -8,6 +8,8 @@
 - [SECURITY] `api`: `POST /auth` answers with `Cache-Control: no-store`.
 - [SECURITY] `api`: `POST /auth` compares `API_TOKEN` in constant time, and a Bearer token with non-ASCII characters no longer causes a 500.
 - [SECURITY] `core`: a setting value that fails its regex is no longer written to the logs.
+- [SECURITY] `core`: a request whose target and `Host` header name different hosts gets a 400. A front proxy that rewrites one must rewrite both.
+- [SECURITY] `core`: with BunkerWeb's error pages, rewrites in custom server configs no longer run for a refused request.
 - [SECURITY] `country`: with `WHITELIST_COUNTRY` set, a request whose country lookup fails is denied instead of allowed.
 - [SECURITY] `crowdsec`: AppSec inspects the body of HTTP/2 and HTTP/3 requests sent without `Content-Length`.
 - [SECURITY] `docker`: update Alpine `busybox` to 1.37.0-r35 and `sqlite` to 3.54.1-r1, fixing CVE-2026-119586, CVE-2026-124747, CVE-2026-38754 and three lower-severity busybox CVEs.
