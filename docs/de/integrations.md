@@ -2171,6 +2171,18 @@ CrowdSec aktiviert automatisch `bw-syslog` und liest die Zugriffs- und Fehlerpro
 
 Bei erneutem Aufruf bleiben die Auswahl und der Bouncer-Schlüssel in `.env` (0600) erhalten. Auf älteren Stacks bleibt CrowdSec bis zur Aktivierung ausgeschaltet. `--no-crowdsec` entfernt den verwalteten Container, sobald der aktualisierte Stack bereit ist. Volumes und Schlüssel bleiben erhalten. Mit `--no-syslog` können Sie zusätzlich die Protokollerfassung abschalten.
 
+#### Redis und Netzwerk mit Docker Compose {#redis-and-networking-with-docker-compose}
+
+Vollständige Installationen enthalten standardmäßig Redis. Mit `--redis-flavor valkey` wählen Sie Valkey, mit `--redis-maxmemory` ändern Sie das Limit von 256 MB und mit `--redis-maxmemory-policy` die Richtlinie `volatile-lru`. Redis und Valkey verwenden getrennte Volumes. Beim Wechsel bleibt das bisherige Volume erhalten. Die Daten werden nicht migriert.
+
+Für einen externen Server verwenden Sie `--redis-host HOST` und die folgenden Verbindungsoptionen. Geben Sie das Passwort vorzugsweise über `BW_REDIS_PASSWORD` an. Geben Sie beim Hostwechsel die Zugangsdaten und TLS-Optionen erneut an. Mit `--no-redis` deaktivieren Sie Redis, mit `--redis` kehren Sie zum integrierten Dienst zurück. Das Installationsprogramm speichert die Auswahl in `.env` (0600).
+
+Neue Manager veröffentlichen TCP-Port 6379 standardmäßig nur, wenn die primäre IPv4-Adresse privat ist. Andernfalls überspringt die unbeaufsichtigte Installation Redis standardmäßig und lehnt die Anforderung des integrierten Dienstes ohne `--redis-bind IP` ab. Für den integrierten Dienst geben Sie mit `--redis-bind IP` oder bei der Abfrage eine für Worker erreichbare Adresse an. Das Installationsprogramm erzeugt ein obligatorisches Passwort. **Beschränken Sie den Zugriff auf vertrauenswürdige Worker in einem privaten Netzwerk. Der Redis-Datenverkehr ist unverschlüsselt.** Bestehende Manager behalten den privaten Dienst, bis Sie eine Redis-Option angeben. Bei `--scheduler-only` bleibt Redis privat und entfernte Worker erreichen ihn nicht über den Dienstnamen.
+
+Bei Vollinstallationen und Workern legt `--dns-resolvers "IP1 IP2"` die IPv4-Adressen der vorgelagerten DNS-Server für den BunkerWeb-Container fest. Docker behält `127.0.0.11` für die Auflösung von Dienstnamen bei. Mit `--dns-resolvers default` setzen Sie die Auswahl zurück.
+
+Verwenden Sie `--api-https` bei einer Vollinstallation oder sowohl beim Manager als auch bei den Workern. Worker veröffentlichen TCP-Port 5443 statt 5000. Geben Sie einen abweichenden `--api-port` beim Manager in `--instances` an, etwa `worker.example.org:6500`. Lassen Sie nur den Manager zugreifen. Während der Zertifikatseinrichtung kann die interne API HTTP verwenden. Mit `--no-api-https` wechseln Sie zurück zu HTTP.
+
 #### Datenbank mit Docker Compose {#database-with-docker-compose}
 
 Bei **vollständigen Docker-Installationen** (`--docker --full`, mit oder ohne `--autoconf`, und `--docker --manager`) wählen Sie die Datenbank mit `--database`. Der interaktive Installer stellt dieselbe Frage und wählt `mariadb` vor.
@@ -2256,8 +2268,8 @@ Existiert ein gespeicherter Zustand einer unterbrochenen Neuinstallation, setzt 
 | Option                            | Beschreibung                                                                                                                                        |
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--instances "IP1 IP2"`           | Durch Leerzeichen getrennte BunkerWeb-Instanzen. Bei Manager und Scheduler optional, Worker können später hinzugefügt werden.                       |
-| `--manager-ip IPs`                | Zugelassene IP-Adressen der Manager/Scheduler (beim Worker im unbeaufsichtigten Modus erforderlich). Beim Manager zählt nur die erste IPv4-Adresse. |
-| `--dns-resolvers "IP1 IP2"`       | Benutzerdefinierte DNS-Resolver-IPs (für Full-, Manager- oder Worker-Installationen).                                                               |
+| `--manager-ip IPs`                | (Linux) Zugelassene IP-Adressen der Manager/Scheduler (beim Worker im unbeaufsichtigten Modus erforderlich). Beim Manager zählt nur die erste IPv4-Adresse. |
+| `--dns-resolvers "IP1 IP2"`       | (Linux) Benutzerdefinierte DNS-Resolver-IPs (für Full-, Manager- oder Worker-Installationen).                                                               |
 | `--api-https`                     | HTTPS für interne API-Kommunikation aktivieren (Standard: nur HTTP).                                                                                |
 | `--backup-dir PATH`               | Verzeichnis zum Speichern der automatischen Sicherung vor dem Upgrade.                                                                              |
 | `--no-auto-backup`                | Automatische Sicherung überspringen (Sie MÜSSEN es manuell getan haben).                                                                            |
@@ -2266,8 +2278,8 @@ Existiert ein gespeicherter Zustand einer unterbrochenen Neuinstallation, setzt 
 | `--redis-database DB`             | Redis-Datenbanknummer.                                                                                                                              |
 | `--redis-username USER`           | Redis-Benutzername (Redis 6+).                                                                                                                      |
 | `--redis-password PASS`           | Redis-Passwort.                                                                                                                                     |
-| `--redis-bind IP`                 | Bind-Adresse für lokales Redis/Valkey beim Manager (Vorgabe bei der Abfrage: `0.0.0.0`).                                                            |
-| `--redis-no-password`             | Erzeugt kein `requirepass`, wenn Redis/Valkey außerhalb der Loopback-Schnittstelle lauscht.                                                         |
+| `--redis-bind IP`                 | (Linux) Bind-Adresse für lokales Redis/Valkey beim Manager (Vorgabe bei der Abfrage: `0.0.0.0`).                                                            |
+| `--redis-no-password`             | (Linux) Erzeugt kein `requirepass`, wenn Redis/Valkey außerhalb der Loopback-Schnittstelle lauscht.                                                         |
 | `--redis-maxmemory MB`            | Speichergrenze in MB. `0` oder `unlimited` behält die Vorgabe der Distribution bei.                                                                 |
 | `--redis-maxmemory-policy POLICY` | Verdrängungsstrategie für lokales Redis/Valkey (Standard: `volatile-lru`).                                                                          |
 | `--redis-ssl`                     | SSL/TLS für die Redis-Verbindung aktivieren.                                                                                                        |
@@ -2335,7 +2347,7 @@ Kombinieren Sie `--docker` mit einem Installationstyp, etwa `--docker --manager`
 | `--docker-wait-timeout N` | Wartezeit in Sekunden, bis der Stack bereit ist (Standard: `600`).                                                          |
 | `--http-port N`           | HTTP-Port auf dem Host (Standard: `80`).                                                                                    |
 | `--https-port N`          | HTTPS-/QUIC-Port auf dem Host (Standard: `443`).                                                                            |
-| `--api-port N`            | Host-Port der internen Worker-API (Standard: `5000`).                                                                       |
+| `--api-port N`            | Host-Port der internen Worker-API (standardmäßig `5000`, mit `--api-https` `5443`). |
 | `--ui-port N`             | Host-Port der Web-UI (Standard: `7000`).                                                                                    |
 | `--fastapi-port N`        | Host-Port des API-Dienstes (Standard: `8888`).                                                                              |
 | `--api-token TOKEN`       | Gemeinsames API-Token, auf allen Hosts identisch. Für unbeaufsichtigte Manager-, Worker- und Scheduler-Stacks erforderlich. |

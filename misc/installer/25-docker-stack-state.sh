@@ -44,6 +44,9 @@ _docker_compose_is_pristine() {
 
     local _real="$DOCKER_COMPOSE_FILE" _scratch _rc _syslog="$DOCKER_SYSLOG"
     local CROWDSEC_INSTALL="$DOCKER_CROWDSEC_SAVED" CROWDSEC_APPSEC_INSTALL="$DOCKER_APPSEC_SAVED"
+    local DOCKER_REDIS="${DOCKER_SAVED[BW_INSTALL_REDIS]:-}" DNS_RESOLVERS_INPUT="${DOCKER_SAVED[BW_INSTALL_DNS]:-}"
+    local API_LISTEN_HTTPS_INPUT="${DOCKER_SAVED[BW_INSTALL_API_HTTPS]:-no}"
+    local REDIS_MAXMEMORY_MB="${DOCKER_SAVED[_BW_REDIS_MAXMEMORY]:-256}" REDIS_MAXMEMORY_POLICY="${DOCKER_SAVED[_BW_REDIS_POLICY]:-volatile-lru}"
     _scratch=$(mktemp) || return 1
     DOCKER_COMPOSE_FILE="$_scratch"
     if [ "$DOCKER_SYSLOG_PREVIOUS" = "yes" ] || [ "$DOCKER_SYSLOG_COMPOSE_MANAGED" = "yes" ]; then
@@ -285,7 +288,9 @@ _docker_restore_env_extras() {
         _k=${_line%%=*}
         # Internal bookkeeping is re-derived on every run, never carried over.
         case "$_k" in
-            _BW_COMPOSE_SHA256|_BW_SYSLOG_SHA256|_BW_CROWDSEC_API_KEY) continue ;;
+            _BW_COMPOSE_SHA256|_BW_SYSLOG_SHA256|_BW_CROWDSEC_API_KEY|BW_INSTALL_DNS|BW_INSTALL_API_HTTPS|BW_INSTALL_REDIS) continue ;;
+            _BW_REDIS_HOST|_BW_REDIS_PORT|_BW_REDIS_DATABASE|_BW_REDIS_USERNAME|_BW_REDIS_PASSWORD|_BW_REDIS_SSL|_BW_REDIS_SSL_VERIFY|\
+            _BW_REDIS_MAXMEMORY|_BW_REDIS_POLICY|_BW_REDIS_BIND) [ -n "${DOCKER_SAVED[BW_INSTALL_REDIS]:-}" ] && continue ;;
             CROWDSEC_API_KEY) [ "$DOCKER_CROWDSEC_SAVED" = yes ] && continue ;;
         esac
         if ! grep -q "^${_k}=" "$DOCKER_ENV_FILE" 2>/dev/null; then

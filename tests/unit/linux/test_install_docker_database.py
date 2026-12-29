@@ -37,6 +37,7 @@ DB_PASSWORD = "dbpass-fixed-123"
 HARNESS = r"""
 script=$1 mode=$2
 shift 2
+ip() { echo "192.0.2.1 src 10.0.0.1"; }
 source "$script" "$@"
 # The harness cannot answer a prompt: stand-ins return the offered default, or what the test queued.
 tui_section() { :; }
@@ -201,12 +202,21 @@ GOLDEN_CASES = {
 
 @pytest.mark.parametrize("name", GOLDEN_CASES)
 @pytest.mark.parametrize("explicit", [False, True], ids=["no-option", "database-mariadb"])
-def test_a_default_install_renders_the_same_bytes_as_before_the_choice_existed(script, tmp_path, name, explicit):
+def test_a_default_install_renders_the_same_bytes_as_before_the_choice_existed(script, tmp_path, name, explicit, stub_env):
     args, _ = GOLDEN_CASES[name]
     # The compose project name comes from the directory name, so the directory name is part of the golden bytes.
     directory = tmp_path / "stack"
     directory.mkdir()
-    compose, env, result = render(script, directory, *args, *(["--database", "mariadb"] if explicit else []))
+    flags = ["--database", "mariadb"] if explicit else []
+    if name == "manager":
+        # Fresh managers publish authenticated Redis. Existing managers keep the original private service.
+        (directory / "docker-compose.yml").write_bytes((GOLDEN / "manager.docker-compose.yml").read_bytes())
+        (directory / ".env").write_text((GOLDEN / "manager.env").read_text().replace("<version>", "1.6.19"))
+        tools, _ = stub_env()
+        result = run(script, "render", "--docker", "--yes", "--compose-dir", str(directory), *flags, env=tools)
+        compose, env = (directory / "docker-compose.yml").read_text(), (directory / ".env").read_text()
+    else:
+        compose, env, result = render(script, directory, *args, *flags)
     assert result.returncode == 0, result.stdout + result.stderr
     assert compose == (GOLDEN / f"{name}.docker-compose.yml").read_text(encoding="utf-8")
     # The golden files hold a placeholder so a release bump does not rewrite them; the tag is asserted on its own.

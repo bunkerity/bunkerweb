@@ -329,9 +329,14 @@ API_PASSWORD_INPUT=""              # FastAPI admin password (api docker type)
 # existing stack, and it can only tell "operator passed --http-port" from "the
 # default kicked in" while the unset value is empty. _docker_default_ports fills
 # whatever is still empty afterwards with the standalone-deploy defaults.
+DOCKER_FLAGS=()
+declare -A DOCKER_SAVED=()
+DOCKER_SETTINGS_CHANGE=""
+DOCKER_REDIS=""                    # redis | valkey | external | off | empty (original private service)
+DOCKER_REDIS_REQUESTED=no
 DOCKER_HTTP_PORT=""                # bunkerweb HTTP      (container 8080) — default 80
 DOCKER_HTTPS_PORT=""               # bunkerweb HTTPS+QUIC (container 8443 tcp+udp) — default 443
-DOCKER_API_PORT=""                 # worker internal API (container 5000) — default 5000
+DOCKER_API_PORT=""                 # worker API (5000, or 5443 with --api-https)
 DOCKER_UI_PORT=""                  # manager/ui Web UI   (container 7000) — default 7000
 DOCKER_FASTAPI_PORT=""             # api FastAPI service (container 8888) — default 8888
 

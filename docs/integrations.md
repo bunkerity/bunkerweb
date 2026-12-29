@@ -2173,6 +2173,18 @@ CrowdSec automatically enables `bw-syslog` and reads the access and error logs f
 
 Re-running the installer keeps the choices and bouncer key in `.env` (0600). Older stacks stay off until you opt in. `--no-crowdsec` removes the managed container once the updated stack is ready and keeps the volumes and key. To stop log collection too, add `--no-syslog`.
 
+#### Redis and networking with Docker Compose
+
+Full stacks bundle Redis by default. Use `--redis-flavor valkey` for Valkey, `--redis-maxmemory` to change the 256 MB limit and `--redis-maxmemory-policy` to change `volatile-lru`. Redis and Valkey keep separate volumes. Switching preserves the previous volume without migrating data.
+
+Use `--redis-host HOST` with the connection options below for an external server. Prefer `BW_REDIS_PASSWORD` over a command-line password. Supply credentials and TLS options again when changing hosts. Use `--no-redis` to disable Redis or `--redis` to return to a bundled service. The installer saves these choices in `.env` (0600).
+
+New managers publish TCP 6379 by default only if the primary IPv4 address is private. Otherwise, unattended installs skip Redis by default and reject requests for bundled Redis without `--redis-bind IP`. To use bundled Redis, pass `--redis-bind IP` or enter an address reachable by workers at the prompt. The installer generates a mandatory password. **Allow only trusted workers on a private network. Redis traffic is unencrypted.** Existing managers keep their private service until you pass a Redis option. With `--scheduler-only`, Redis stays private and remote workers cannot reach it by service name.
+
+On full and worker stacks, `--dns-resolvers "IP1 IP2"` sets upstream IPv4 addresses for the BunkerWeb container. Docker keeps `127.0.0.11` for service discovery. Use `--dns-resolvers default` to reset.
+
+Use `--api-https` on a full stack or on both manager and workers. Workers publish TCP 5443 instead of 5000. For a custom `--api-port`, include that port in the manager's `--instances` list, for example `worker.example.org:6500`. Restrict access to the manager. The internal API can use HTTP during certificate setup. Use `--no-api-https` to return to HTTP.
+
 #### Database with Docker Compose
 
 For **Full Docker** installations (`--docker --full`, with or without `--autoconf`, and `--docker --manager`), choose the database with `--database`. The interactive installer asks the same question and preselects `mariadb`.
@@ -2258,8 +2270,8 @@ When a saved state from an interrupted fresh installation exists, the script res
 | Option                            | Description                                                                                                                 |
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `--instances "IP1 IP2"`           | Space-separated list of BunkerWeb instances (optional for manager/scheduler modes; you can add workers later).              |
-| `--manager-ip IPs`                | Manager/Scheduler IPs to whitelist (required for worker in non-interactive mode). A manager uses only the first IPv4 given. |
-| `--dns-resolvers "IP1 IP2"`       | Custom DNS resolver IPs (for full, manager, or worker installations).                                                       |
+| `--manager-ip IPs`                | (Linux) Manager/Scheduler IPs to whitelist (required for worker in non-interactive mode). A manager uses only the first IPv4 given. |
+| `--dns-resolvers "IP1 IP2"`       | (Linux) Custom DNS resolver IPs (for full, manager, or worker installations).                                                       |
 | `--api-https`                     | Enable HTTPS for internal API communication (default: HTTP only).                                                           |
 | `--backup-dir PATH`               | Directory to store automatic backup before upgrade.                                                                         |
 | `--no-auto-backup`                | Skip automatic backup (you MUST have done it manually).                                                                     |
@@ -2268,8 +2280,8 @@ When a saved state from an interrupted fresh installation exists, the script res
 | `--redis-database DB`             | Redis database number.                                                                                                      |
 | `--redis-username USER`           | Redis username (Redis 6+).                                                                                                  |
 | `--redis-password PASS`           | Redis password.                                                                                                             |
-| `--redis-bind IP`                 | Redis/Valkey bind address for a local Manager install (default prompt: `0.0.0.0`).                                          |
-| `--redis-no-password`             | Skip the auto-generated `requirepass` when binding Redis/Valkey beyond loopback.                                            |
+| `--redis-bind IP`                 | (Linux) Redis/Valkey bind address for a local Manager install (default prompt: `0.0.0.0`).                                          |
+| `--redis-no-password`             | (Linux) Skip the auto-generated `requirepass` when binding Redis/Valkey beyond loopback.                                            |
 | `--redis-maxmemory MB`            | Memory cap in MB; `0` or `unlimited` keeps the distribution default.                                                        |
 | `--redis-maxmemory-policy POLICY` | Eviction policy for local Redis/Valkey (default: `volatile-lru`).                                                           |
 | `--redis-ssl`                     | Enable SSL/TLS for Redis connection.                                                                                        |
@@ -2337,7 +2349,7 @@ Combine `--docker` with an install type, for example `--docker --manager`. Re-ru
 | `--docker-wait-timeout N` | Seconds to wait for the stack to become ready (default: `600`).                                              |
 | `--http-port N`           | Host HTTP port (default: `80`).                                                                              |
 | `--https-port N`          | Host HTTPS/QUIC port (default: `443`).                                                                       |
-| `--api-port N`            | Host port of the internal worker API (default: `5000`).                                                      |
+| `--api-port N`            | Host port of the internal worker API (default `5000`, or `5443` with `--api-https`). |
 | `--ui-port N`             | Host Web UI port (default: `7000`).                                                                          |
 | `--fastapi-port N`        | Host port of the API service (default: `8888`).                                                              |
 | `--api-token TOKEN`       | Shared API token, the same on every host. Required for non-interactive manager, worker and scheduler stacks. |

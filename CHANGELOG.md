@@ -40,6 +40,7 @@
 - [FEATURE] `crowdsec`: new `CROWDSEC_STREAM_REQUEST_TIMEOUT` and `CROWDSEC_APPSEC_DROP_UNREADABLE_BODY` settings.
 - [FEATURE] `crowdsec`: `CROWDSEC_USAGE_METRICS` (`yes`) sends usage metrics to the Local API every 15 minutes, visible in `cscli metrics`.
 - [FEATURE] `installer`: Full Docker installs can enable CrowdSec with `--crowdsec` or include AppSec with `--crowdsec-appsec`. Both enable local logs.
+- [FEATURE] `installer`: Docker installs accept an external Redis, `--no-redis`, Valkey, Redis memory limits, `--dns-resolvers` and `--api-https`.
 - [FEATURE] `ui`: the instances page shows the last reload error of each instance, and the failover banner lists one block per instance.
 - [FEATURE] `ui`: choose a service's template in Easy, Advanced and Raw modes. A new service opened in Advanced or Raw starts with no template, not `low`.
 - [FEATURE] `ui`: the global settings ask for confirmation before enabling `USE_PROXY_PROTOCOL`. Thanks to @gaurav0107 for the fix. (Fixes #3596)
@@ -76,6 +77,7 @@
 - [BUGFIX] `crowdsec`: old decisions no longer fill shared memory on stream startup. Thanks to @m4r1k for the fix. (Fixes #4285)
 - [BUGFIX] `greylist`, `whitelist`: a list that changed still reloads when another URL or service fails to download.
 - [BUGFIX] `installer`: Docker upgrades no longer stop at the backup step, which passed `bwcli` an option it reads as `--debug`.
+- [BUGFIX] `installer`: new Docker managers publish Redis (password, no TLS) on a private primary IPv4 so workers reach it. A public one needs `--redis-bind`.
 - [BUGFIX] `installer`: a Docker `.env` value that Compose would cut or trim, such as `Abc #def1!`, is refused.
 - [BUGFIX] `installer`: `bw-scheduler` waits for a healthy `bw-db`. Older Docker stacks get this on the next run, which recreates `bw-db`.
 - [BUGFIX] `installer`: the installer warns that `.env.bak` keeps the previous `DATABASE_URI` and passwords.

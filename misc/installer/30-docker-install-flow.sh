@@ -171,6 +171,18 @@ _docker_backup_file() {
     esac
 }
 
+# Original Redis containers have no installer label. Match the directory, image, volume and network too.
+_docker_owns_redis() {
+    local project info
+    project=$(_docker_project_name)
+    info=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}|{{index .Config.Labels "com.docker.compose.service"}}|{{index .Config.Labels "com.docker.compose.project.working_dir"}}|{{.Config.Image}}|{{range .Mounts}}{{.Type}}|{{.Name}}|{{.Destination}}|{{.RW}};{{end}}{{range $name, $_ := .NetworkSettings.Networks}}{{$name}};{{end}}' "$1") || return 1
+    case "$info" in
+        "$project|redis|$DOCKER_PROJECT_DIR|redis:8-alpine|volume|${project}_redis-data|/data|true;${project}_bw-universe;"|\
+        "$project|redis|$DOCKER_PROJECT_DIR|valkey/valkey:8-alpine|volume|${project}_valkey-data|/data|true;${project}_bw-universe;") return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
 # Guard against clobbering an existing stack in the target directory.
 # Aborts unless the operator opts in (interactive prompt, or --overwrite-compose).
 _docker_check_existing() {
@@ -214,6 +226,10 @@ your version is kept either way." "yes"; then
                 print_warning "docker-compose.yml looks hand-edited — keeping it; only the image tag changes."
                 print_warning "Pass --overwrite-compose to regenerate it from the current template instead."
             fi
+        fi
+        if [ "$DOCKER_COMPOSE_RENDER_MODE" = preserve ] && [ -n "${DOCKER_SETTINGS_CHANGE:-}" ]; then
+            print_error "Cannot apply Docker settings while preserving an edited docker-compose.yml. Check your changes before using --overwrite-compose."
+            exit 1
         fi
         if [ "$DOCKER_COMPOSE_RENDER_MODE" = preserve ] && { [ "$CROWDSEC_INSTALL" = yes ] || [ -n "$DOCKER_CROWDSEC_FLAG" ]; }; then
             print_error "Cannot manage CrowdSec while preserving an edited docker-compose.yml. Check your custom configuration first."
@@ -536,7 +552,16 @@ docker_install_flow() {
     # Docker is installed and verified from here on; nothing is rendered, pulled or started yet.
     _docker_note_ignored_project_variable
     _docker_refuse_leftover_data_volume
-    local _crowdsec_ids="" _cid
+    local _crowdsec_ids="" _redis_ids="" _cid
+    if [ "$DOCKER_REDIS_REQUESTED" = yes ]; then
+        _redis_ids=$(docker ps -aq --filter "label=com.docker.compose.project=$(_docker_project_name)" --filter "label=com.docker.compose.service=redis") ||
+            _docker_option_error "Could not check existing Redis containers."
+        for _cid in $_redis_ids; do
+            if [ "$DOCKER_STACK_DETECTED" != yes ] || ! _docker_owns_redis "$_cid"; then
+                _docker_option_error "Refusing to replace a Redis container whose ownership could not be verified."
+            fi
+        done
+    fi
     if [ "$CROWDSEC_INSTALL" = yes ] || { [ "$DOCKER_CROWDSEC_FLAG" = --no-crowdsec ] && [ -n "$CROWDSEC_API_KEY" ]; }; then
         _crowdsec_ids=$(_docker_crowdsec_containers) || { print_error "Could not check existing CrowdSec containers."; exit 1; }
         for _cid in $_crowdsec_ids; do
@@ -549,6 +574,8 @@ docker_install_flow() {
 
     if [ "$UPGRADE_SCENARIO" = "yes" ]; then
         print_step "🐳 Upgrading the BunkerWeb Docker stack in $DOCKER_PROJECT_DIR"
+    elif [ "$DOCKER_RECONFIGURATION" = yes ] && [ -n "$DOCKER_SETTINGS_CHANGE" ]; then
+        print_step "🐳 Reconfiguring the Docker stack in $DOCKER_PROJECT_DIR"
     elif [ "$DOCKER_RECONFIGURATION" = yes ] && [ -n "$DOCKER_CROWDSEC_FLAG" ]; then
         print_step "🐳 Reconfiguring CrowdSec in $DOCKER_PROJECT_DIR"
     elif [ "$DOCKER_RECONFIGURATION" = "yes" ] && [ "$DOCKER_DB_REPLACED" = "yes" ] && [ "$DOCKER_SYSLOG_CHANGED" != "yes" ]; then
@@ -590,6 +617,10 @@ docker_install_flow() {
     _docker_record_syslog_checksum
 
     if [ "$DOCKER_RECONFIGURATION" = "yes" ]; then
+        if [[ "$DOCKER_REDIS" = redis || "$DOCKER_REDIS" = valkey ]] && ! _docker_pull_missing_service redis; then
+            print_error "Failed to prepare the Redis service image. No containers were recreated."
+            exit 1
+        fi
         if [ "$DOCKER_SYSLOG" = yes ] && ! _docker_pull_missing_service bw-syslog; then
             print_error "Failed to prepare the bw-syslog image; no containers were recreated."
             exit 1
@@ -655,6 +686,14 @@ docker_install_flow() {
                 else
                     print_warning "Could not verify ownership of the previous CrowdSec container or remove it. Check it manually."
                 fi
+            done
+        fi
+        if [[ "$DOCKER_REDIS" = off || "$DOCKER_REDIS" = external ]]; then
+            for _cid in $_redis_ids; do
+                if ! _docker_owns_redis "$_cid" || ! docker rm -f "$_cid" >/dev/null; then
+                    _docker_option_error "Could not remove the previous Redis container. Check its published port and retry."
+                fi
+                print_status "Removed the previous Redis container and kept its data volume."
             done
         fi
         _docker_remove_managed_syslog || print_warning "The stack is ready, but the previous collector was not removed automatically."

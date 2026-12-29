@@ -258,6 +258,102 @@ _docker_env_db_block() {
     esac
 }
 
+_docker_env_options() {
+    if [ -n "$DNS_RESOLVERS_INPUT" ]; then printf 'BW_INSTALL_DNS=%s\n' "$DNS_RESOLVERS_INPUT"; fi
+    if [ "$API_LISTEN_HTTPS_INPUT" = yes ]; then printf 'BW_INSTALL_API_HTTPS=yes\n'; fi
+    [ -n "$DOCKER_REDIS" ] || return 0
+    printf 'BW_INSTALL_REDIS=%s\n' "$DOCKER_REDIS"
+    case "$DOCKER_REDIS" in
+        external)
+            printf '_BW_REDIS_HOST=%s\n_BW_REDIS_PORT=%s\n_BW_REDIS_DATABASE=%s\n' "$REDIS_HOST_INPUT" "$REDIS_PORT_INPUT" "$REDIS_DATABASE_INPUT"
+            printf '_BW_REDIS_USERNAME=%s\n_BW_REDIS_PASSWORD=%s\n' "$REDIS_USERNAME_INPUT" "$REDIS_PASSWORD_INPUT"
+            printf '_BW_REDIS_SSL=%s\n_BW_REDIS_SSL_VERIFY=%s\n' "$REDIS_SSL_INPUT" "$REDIS_SSL_VERIFY_INPUT" ;;
+        redis|valkey)
+            printf '_BW_REDIS_MAXMEMORY=%s\n_BW_REDIS_POLICY=%s\n' "$REDIS_MAXMEMORY_MB" "$REDIS_MAXMEMORY_POLICY"
+            if [ "$INSTALL_TYPE" = manager ]; then
+                printf '_BW_REDIS_BIND=%s\n_BW_REDIS_HOST=%s\n_BW_REDIS_PASSWORD=%s\n' "$REDIS_BIND_INPUT" "$REDIS_HOST_INPUT" "$REDIS_PASSWORD_INPUT"
+            fi ;;
+    esac
+}
+
+# Apply after the database and log collector rewrites, which use the original service and volume anchors.
+_docker_apply_options() {
+    if [ -z "$DOCKER_REDIS$DNS_RESOLVERS_INPUT" ] && [ "$API_LISTEN_HTTPS_INPUT" != yes ]; then return 0; fi
+    local tmp
+    tmp=$(mktemp "${DOCKER_COMPOSE_FILE}.XXXXXX") || return 1
+    # shellcheck disable=SC2016  # Compose resolves placeholders. The server reads its password on stdin.
+    awk -v mode="$DOCKER_REDIS" -v kind="$INSTALL_TYPE" -v memory="$REDIS_MAXMEMORY_MB" -v policy="$REDIS_MAXMEMORY_POLICY" \
+        -v dns="$DNS_RESOLVERS_INPUT" -v https="$API_LISTEN_HTTPS_INPUT" '
+        BEGIN {
+            remote = mode == "external"
+            omit = remote || mode == "off"
+            publish = kind == "manager" && !omit && mode != ""
+            count = split(dns, ips, " ")
+        }
+        /^  [^ ]/ { service = $1 }
+        /^  redis:$/ && omit { skip = 1 }
+        /^volumes:$/ { skip = 0 }
+        skip { next }
+        /^  redis-data:$/ && omit { next }
+        /^      USE_REDIS:/ && mode == "off" { print "      USE_REDIS: \"no\""; next }
+        /^      REDIS_HOST:/ && (omit || publish) {
+            if (remote || publish) {
+                print "      REDIS_HOST: \"${_BW_REDIS_HOST:?Missing Redis host}\""
+                print "      REDIS_PASSWORD: \"${_BW_REDIS_PASSWORD" (publish ? ":?Missing Redis password" : "") "}\""
+            }
+            if (remote) {
+                n = split("PORT DATABASE USERNAME SSL SSL_VERIFY", keys, " ")
+                for (i = 1; i <= n; i++) print "      REDIS_" keys[i] ": \"${_BW_REDIS_" keys[i] "}\""
+            }
+            next
+        }
+        /^    image: redis:8-alpine$/ && mode != "" {
+            print "    image: " (mode == "valkey" ? "valkey/valkey" : "redis") ":8-alpine"
+            if (publish) {
+                print "    ports:"
+                print "      - \"${_BW_REDIS_BIND:?Missing Redis bind}:6379:6379/tcp\""
+                print "    environment:"
+                print "      REDIS_PASSWORD: \"${_BW_REDIS_PASSWORD:?Missing Redis password}\""
+            }
+            next
+        }
+        service == "redis:" && mode != "" && /^    command: >$/ && publish {
+            print "    command:"
+            print "      - sh"
+            print "      - -ec"
+            print "      - |"
+            print "        exec docker-entrypoint.sh " mode "-server - --maxmemory " memory "mb --maxmemory-policy " policy " --save 60 1000 --appendonly yes <<EOF"
+            print "        requirepass $${REDIS_PASSWORD:?Missing Redis password}"
+            print "        EOF"
+            command = 1
+            next
+        }
+        /^    volumes:/ { command = 0 }
+        command { next }
+        mode == "valkey" { sub(/redis-data:/, "valkey-data:"); sub(/redis-server/, "valkey-server") }
+        mode != "" && /^      --maxmemory / { $0 = "      --maxmemory " memory "mb" }
+        mode != "" && /^      --maxmemory-policy / { $0 = "      --maxmemory-policy " policy }
+        /^    image: bunkerity\/bunkerweb:/ && dns != "" {
+            print
+            print "    dns:"
+            for (i = 1; i <= count; i++) print "      - \"" ips[i] "\""
+            next
+        }
+        https == "yes" {
+            sub(/5000\/tcp/, "5443/tcp")
+            sub(/TCP port 5000/, "TCP port 5443")
+            if (/^    environment:$/ && (service == "bunkerweb:" || service == "bw-scheduler:")) {
+                print
+                print "      API_LISTEN_HTTPS: \"yes\""
+                print "      API_HTTPS_PORT: \"5443\""
+                next
+            }
+        }
+        { print }
+    ' "$DOCKER_COMPOSE_FILE" > "$tmp" || { rm -f "$tmp"; return 1; }
+    mv -f "$tmp" "$DOCKER_COMPOSE_FILE"
+}
+
 # The Web UI credential + secret block, shared by the full/manager/ui .env.
 # stdout — called inside render_docker_env's redirected { } block.
 _docker_env_admin_block() {
@@ -355,6 +451,7 @@ render_docker_env() {
                 printf 'FASTAPI_PORT=%s\n' "$DOCKER_FASTAPI_PORT"
                 ;;
         esac
+        _docker_env_options
     } >> "$tmp"
     mv -f "$tmp" "$DOCKER_ENV_FILE"
     chmod 600 "$DOCKER_ENV_FILE" 2>/dev/null || true
@@ -1105,6 +1202,7 @@ _docker_render_compose_variant() {
             exit 1
             ;;
     esac
+    _docker_apply_options
 }
 
 render_docker_compose() {

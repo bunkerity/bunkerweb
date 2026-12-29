@@ -102,7 +102,13 @@ main() {
     # install, and saying so avoids the operator thinking they are about to
     # replace a running stack from scratch.
     local _confirm_title _confirm_q _confirm_yes _confirm_cancelled
-    if [ "$DOCKER_RECONFIGURATION" = yes ] && [ -n "$DOCKER_CROWDSEC_FLAG" ]; then
+    if [ "$DOCKER_RECONFIGURATION" = yes ] && [ -n "$DOCKER_SETTINGS_CHANGE" ]; then
+        _confirm_title="Reconfigure Docker Stack"
+        _confirm_q="Apply the selected Docker settings in ${DOCKER_PROJECT_DIR}?"
+        _confirm_yes="Reconfigure"
+        _confirm_cancelled="Reconfiguration cancelled"
+        print_status "Reconfiguring the Docker stack in $DOCKER_PROJECT_DIR"
+    elif [ "$DOCKER_RECONFIGURATION" = yes ] && [ -n "$DOCKER_CROWDSEC_FLAG" ]; then
         _confirm_title="Reconfigure CrowdSec"
         _confirm_q="Change CrowdSec and local log collection settings in ${DOCKER_PROJECT_DIR}?"
         _confirm_yes="Reconfigure"

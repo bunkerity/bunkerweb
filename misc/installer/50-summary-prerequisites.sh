@@ -76,14 +76,14 @@ _build_configuration_summary() {
 
         _section "Topology"
         case "$INSTALL_TYPE" in
-            full)      _field "Services" "bunkerweb, bw-scheduler, bw-ui$([ "$(_docker_db_engine)" = "external" ] || echo ", bw-db"), redis$([ "$DOCKER_SYSLOG" = "yes" ] && echo ", bw-syslog")"
+            full)      _field "Services" "bunkerweb, bw-scheduler, bw-ui$([ "$(_docker_db_engine)" = "external" ] || echo ", bw-db")$(_docker_redis_service)$([ "$DOCKER_SYSLOG" = "yes" ] && echo ", bw-syslog")"
                        [ "$CROWDSEC_INSTALL" = yes ] && _field "" "+ crowdsec"
                        [ "$DOCKER_AUTOCONF" = "yes" ] && _field "" "+ bw-autoconf, bw-docker"
                        _field "Database" "$(_docker_db_summary)" ;;
-            manager)   _field "Services" "bw-scheduler, bw-ui$([ "$(_docker_db_engine)" = "external" ] || echo ", bw-db"), redis"
+            manager)   _field "Services" "bw-scheduler, bw-ui$([ "$(_docker_db_engine)" = "external" ] || echo ", bw-db")$(_docker_redis_service)"
                        _field "Database" "$(_docker_db_summary)"
                        _field "Worker instances" "${BUNKERWEB_INSTANCES_INPUT:-<none yet>}" ;;
-            worker)    _field "Services" "bunkerweb (ports 80/443/5000)"
+            worker)    _field "Services" "bunkerweb (ports $DOCKER_HTTP_PORT/$DOCKER_HTTPS_PORT/$DOCKER_API_PORT)"
                        _field "Manager IP(s)" "${MANAGER_IP_INPUT}" ;;
             scheduler) _field "Services" "bw-scheduler, redis"
                        _field "Database" "external (DATABASE_URI)"
@@ -93,6 +93,10 @@ _build_configuration_summary() {
             api)       _field "Services" "bw-api (port 8888)"
                        _field "Database" "external (DATABASE_URI)" ;;
         esac
+
+        case "$INSTALL_TYPE" in full|manager) _field "Redis" "$(_docker_redis_summary)" ;; esac
+        [ -z "$DNS_RESOLVERS_INPUT" ] || _field "Docker DNS upstreams" "$DNS_RESOLVERS_INPUT"
+        [ "$API_LISTEN_HTTPS_INPUT" != yes ] || _field "Internal API" "HTTPS (5443)"
 
         _section "Credentials"
         case "$INSTALL_TYPE" in

@@ -9,7 +9,7 @@ _docker_ask_image_tag() {
     local _default_tag
     _default_tag=$(derive_docker_image_tag "$BUNKERWEB_VERSION")
     if [ "$DOCKER_STACK_DETECTED" = "yes" ] \
-        && { [ "$DOCKER_SYSLOG_EXPLICIT" = "yes" ] || [ -n "$DOCKER_CROWDSEC_FLAG" ]; } \
+        && { [ "$DOCKER_SYSLOG_EXPLICIT" = "yes" ] || [ -n "$DOCKER_CROWDSEC_FLAG$DOCKER_SETTINGS_CHANGE" ]; } \
         && [ "$DOCKER_IMAGE_TAG_EXPLICIT" != "yes" ] \
         && [ "$BUNKERWEB_VERSION_EXPLICIT" != "yes" ] \
         && [ -n "$DOCKER_INSTALLED_TAG" ]; then
@@ -576,7 +576,13 @@ _docker_load_existing_env() {
                                   esac ;;
             TOTP_ENCRYPTION_KEYS) [ -z "$DOCKER_TOTP_KEY_GENERATED" ]     && { DOCKER_TOTP_KEY_GENERATED="$_v";     _loaded="yes"; } ;;
             FLASK_SECRET)         [ -z "$DOCKER_FLASK_SECRET_GENERATED" ] && { DOCKER_FLASK_SECRET_GENERATED="$_v"; _loaded="yes"; } ;;
-            API_TOKEN)            [ -z "$DOCKER_API_TOKEN_GENERATED" ]    && { DOCKER_API_TOKEN_GENERATED="$_v";    _loaded="yes"; } ;;
+            API_TOKEN)
+                if [ -z "$DOCKER_API_TOKEN_GENERATED" ]; then
+                    DOCKER_API_TOKEN_GENERATED="$_v"
+                    _loaded=yes
+                elif [ "$DOCKER_API_TOKEN_GENERATED" != "$_v" ]; then
+                    DOCKER_SETTINGS_CHANGE="Docker settings"
+                fi ;;
             ADMIN_USERNAME)       [ -z "$UI_ADMIN_USERNAME_INPUT" ]       && { UI_ADMIN_USERNAME_INPUT="$_v";       _loaded="yes"; } ;;
             ADMIN_PASSWORD)       [ -z "$UI_ADMIN_PASSWORD_INPUT" ]       && { UI_ADMIN_PASSWORD_INPUT="$_v";       _loaded="yes"; } ;;
             API_USERNAME)         [ -z "$API_USERNAME_INPUT" ]           && { API_USERNAME_INPUT="$_v";            _loaded="yes"; } ;;
@@ -598,6 +604,8 @@ _docker_load_existing_env() {
             COMPOSE_PROJECT_NAME) [ -z "$DOCKER_PROJECT_NAME" ]          && DOCKER_PROJECT_NAME="$_v" ;;
             # Bookkeeping written by previous runs of this script.
             BW_TAG)               DOCKER_INSTALLED_TAG="$_v" ;;
+            BW_INSTALL_REDIS|_BW_REDIS_*|BW_INSTALL_DNS|BW_INSTALL_API_HTTPS)
+                if [ "$DOCKER_STACK_DETECTED" = yes ]; then DOCKER_SAVED[$_k]="$_v"; fi ;;
             BW_INSTALL_CROWDSEC)  DOCKER_CROWDSEC_SAVED="$_v" ;;
             BW_INSTALL_CROWDSEC_APPSEC) DOCKER_APPSEC_SAVED="$_v" ;;
             CROWDSEC_API_KEY)     _key="$_v"; _has_key=yes ;;
@@ -1038,13 +1046,13 @@ _docker_resolve_upgrade_scenario() {
     local _from_tag
     _from_tag=$(derive_docker_image_tag "$_from")
 
-    local _change="" _keep_tag=no
+    local _change="${DOCKER_SETTINGS_CHANGE:-}" _keep_tag=no
     if [ "$DOCKER_SYSLOG_CHANGED" = yes ]; then _change="local log collection"; fi
     # Repeat an explicit request even when .env already changed: a timed-out disable still has its container.
     if [ -n "${DOCKER_CROWDSEC_FLAG:-}" ]; then _change="CrowdSec"; fi
     if [ "$DOCKER_IMAGE_TAG_EXPLICIT" != yes ] && [ "$BUNKERWEB_VERSION_EXPLICIT" != yes ]; then
         _keep_tag=yes
-    elif [ -n "${DOCKER_CROWDSEC_FLAG:-}" ] && [ "$_to" = "$DOCKER_INSTALLED_TAG" ] && _docker_tag_is_floating "$_to"; then
+    elif [ -n "${DOCKER_CROWDSEC_FLAG:-}${DOCKER_SETTINGS_CHANGE:-}" ] && [ "$_to" = "$DOCKER_INSTALLED_TAG" ] && _docker_tag_is_floating "$_to"; then
         _keep_tag=yes
     fi
     if [ -n "$_change" ] && [ "$_keep_tag" = yes ]; then
@@ -1168,6 +1176,7 @@ ask_docker_preferences() {
 
     # Refuse a database option that cannot be honoured now: the same-version exit below would drop it.
     _docker_check_db_options
+    _docker_resolve_options
 
     _docker_ask_image_tag
     _docker_resolve_crowdsec
@@ -1194,9 +1203,6 @@ ask_docker_preferences() {
             fi
         fi
     else
-        if [ "$DOCKER_AUTOCONF" = "yes" ]; then
-            print_warning "--autoconf only applies to the full stack; ignoring it for the '$INSTALL_TYPE' type."
-        fi
         DOCKER_AUTOCONF="no"
     fi
 
@@ -1231,6 +1237,7 @@ ask_docker_preferences() {
             ;;
     esac
 
+    _docker_check_instance_scheme
     # A URI typed at a prompt was not seen by the check above.
     _docker_refuse_sqlite
 

@@ -2173,6 +2173,18 @@ sudo ./install-bunkerweb.sh --docker --full --yes --no-syslog
 
 重新运行安装程序时，`.env`（权限为 0600）中的选项和 Bouncer 密钥会保留。旧版堆栈只有在明确启用后才会使用 CrowdSec。使用 `--no-crowdsec` 时，安装程序会在更新后的堆栈就绪后移除其管理的容器，并保留卷和密钥。若要同时停止收集日志，请加上 `--no-syslog`。
 
+#### Docker Compose 中的 Redis 和网络设置 {#redis-and-networking-with-docker-compose}
+
+完整安装默认内置 Redis。使用 `--redis-flavor valkey` 选择 Valkey，使用 `--redis-maxmemory` 更改 256 MB 的内存上限，使用 `--redis-maxmemory-policy` 更改默认的 `volatile-lru` 策略。Redis 和 Valkey 使用独立的数据卷。切换时会保留原来的卷，不会迁移数据。
+
+如需连接外部服务器，请使用 `--redis-host HOST` 及下方的连接选项。建议通过 `BW_REDIS_PASSWORD` 提供密码，避免在命令行中暴露密码。更换主机时请重新提供凭据和 TLS 选项。使用 `--no-redis` 禁用 Redis，或使用 `--redis` 恢复内置服务。安装程序会将这些选择保存在 `.env`（权限 0600）中。
+
+新安装的管理器默认仅在主 IPv4 地址为私有地址时发布 TCP 端口 6379。否则，无人值守安装默认跳过 Redis。如果明确要求安装内置 Redis 却未指定 `--redis-bind IP`，安装将停止。如需使用内置 Redis，请通过 `--redis-bind IP` 指定工作节点可访问的地址，或在提示时输入该地址。安装程序会生成必须使用的密码。**仅允许专用网络中的可信工作节点访问。Redis 流量未经加密。** 现有管理器会继续使用私有服务，直到您指定 Redis 选项。使用 `--scheduler-only` 时，Redis 仍为私有服务，远程工作节点无法通过服务名访问它。
+
+在完整安装和工作节点上，`--dns-resolvers "IP1 IP2"` 设置 BunkerWeb 容器的上游 DNS 服务器 IPv4 地址。Docker 保留 `127.0.0.11` 用于解析服务名。使用 `--dns-resolvers default` 恢复默认设置。
+
+在完整安装中启用 `--api-https`，或在管理器和工作节点上同时启用此选项。工作节点发布 TCP 端口 5443，取代 5000。如果自定义了 `--api-port`，请在管理器的 `--instances` 中注明该端口，例如 `worker.example.org:6500`。仅允许管理器访问。配置证书期间，内部 API 可能使用 HTTP。使用 `--no-api-https` 恢复 HTTP。
+
 #### 使用 Docker Compose 选择数据库 {#database-with-docker-compose}
 
 对于**完整 Docker 安装**（`--docker --full`，带或不带 `--autoconf`，以及 `--docker --manager`），请用 `--database` 选择数据库。交互式安装程序会提出同样的问题，并预选 `mariadb`。
@@ -2258,8 +2270,8 @@ sudo ./install-bunkerweb.sh --docker --yes --database external \
 | 选项                              | 描述                                                                                         |
 | --------------------------------- | -------------------------------------------------------------------------------------------- |
 | `--instances "IP1 IP2"`           | 以空格分隔的 BunkerWeb 实例列表（管理器/调度器模式下可选；可在安装后添加工作节点）。         |
-| `--manager-ip IPs`                | 管理器/调度器 IP 白名单（在非交互模式下的工作节点中为必需）。管理器只使用给出的第一个 IPv4。 |
-| `--dns-resolvers "IP1 IP2"`       | 自定义 DNS 解析器 IP（用于完整、管理器或工作节点安装）。                                     |
+| `--manager-ip IPs`                | (Linux) 管理器/调度器 IP 白名单（在非交互模式下的工作节点中为必需）。管理器只使用给出的第一个 IPv4。 |
+| `--dns-resolvers "IP1 IP2"`       | (Linux) 自定义 DNS 解析器 IP（用于完整、管理器或工作节点安装）。                                     |
 | `--api-https`                     | 为内部 API 通信启用 HTTPS（默认：仅 HTTP）。                                                 |
 | `--backup-dir PATH`               | 升级前存储自动备份的目录。                                                                   |
 | `--no-auto-backup`                | 跳过自动备份（您必须手动完成）。                                                             |
@@ -2268,8 +2280,8 @@ sudo ./install-bunkerweb.sh --docker --yes --database external \
 | `--redis-database DB`             | Redis 数据库编号。                                                                           |
 | `--redis-username USER`           | Redis 用户名（Redis 6+）。                                                                   |
 | `--redis-password PASS`           | Redis 密码。                                                                                 |
-| `--redis-bind IP`                 | 本地管理器安装的 Redis/Valkey 绑定地址（提示默认值：`0.0.0.0`）。                            |
-| `--redis-no-password`             | 当 Redis/Valkey 绑定到回环地址之外时，跳过自动生成的 `requirepass`。                         |
+| `--redis-bind IP`                 | (Linux) 本地管理器安装的 Redis/Valkey 绑定地址（提示默认值：`0.0.0.0`）。                            |
+| `--redis-no-password`             | (Linux) 当 Redis/Valkey 绑定到回环地址之外时，跳过自动生成的 `requirepass`。                         |
 | `--redis-maxmemory MB`            | 内存上限（MB）；`0` 或 `unlimited` 保持发行版默认值。                                        |
 | `--redis-maxmemory-policy POLICY` | 本地 Redis/Valkey 的淘汰策略（默认：`volatile-lru`）。                                       |
 | `--redis-ssl`                     | 为 Redis 连接启用 SSL/TLS。                                                                  |
@@ -2337,7 +2349,7 @@ sudo ./install-bunkerweb.sh --docker --yes --database external \
 | `--docker-wait-timeout N` | 等待堆栈就绪的秒数（默认：`600`）。                                       |
 | `--http-port N`           | 主机 HTTP 端口（默认：`80`）。                                            |
 | `--https-port N`          | 主机 HTTPS/QUIC 端口（默认：`443`）。                                     |
-| `--api-port N`            | 内部工作节点 API 的主机端口（默认：`5000`）。                             |
+| `--api-port N`            | 工作节点内部 API 的主机端口（默认为 `5000`，使用 `--api-https` 时为 `5443`）。 |
 | `--ui-port N`             | 主机 Web UI 端口（默认：`7000`）。                                        |
 | `--fastapi-port N`        | API 服务的主机端口（默认：`8888`）。                                      |
 | `--api-token TOKEN`       | 共享 API 令牌，所有主机上相同。非交互式管理器、工作节点和调度器堆栈必需。 |

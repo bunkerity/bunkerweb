@@ -2171,6 +2171,18 @@ CrowdSec activa automáticamente `bw-syslog` y lee los registros de acceso y err
 
 Al volver a ejecutar el instalador, se conservan las opciones y la clave del bouncer en `.env` (0600). En instalaciones anteriores, CrowdSec permanece desactivado hasta que lo actives. `--no-crowdsec` elimina el contenedor gestionado cuando la pila actualizada está lista y conserva los volúmenes y la clave. Añade `--no-syslog` para detener también la recopilación de registros.
 
+#### Redis y redes con Docker Compose {#redis-and-networking-with-docker-compose}
+
+Las instalaciones completas incluyen Redis de forma predeterminada. Usa `--redis-flavor valkey` para elegir Valkey, `--redis-maxmemory` para cambiar el límite de 256 MB y `--redis-maxmemory-policy` para cambiar la política `volatile-lru`. Redis y Valkey usan volúmenes separados. Al cambiar de motor se conserva el volumen anterior sin migrar los datos.
+
+Para usar un servidor externo, indica `--redis-host HOST` y las opciones de conexión siguientes. Es preferible usar `BW_REDIS_PASSWORD` en lugar de pasar la contraseña en la línea de comandos. Al cambiar de host, vuelve a indicar las credenciales y las opciones TLS. Usa `--no-redis` para desactivar Redis o `--redis` para volver al servicio integrado. El instalador guarda estas opciones en `.env` (0600).
+
+Los gestores nuevos solo publican el puerto TCP 6379 de forma predeterminada si la dirección IPv4 principal es privada. En caso contrario, la instalación desatendida omite Redis por defecto y se detiene si solicitas Redis integrado sin `--redis-bind IP`. Para usar Redis integrado, pasa `--redis-bind IP` o escribe una dirección accesible desde los trabajadores cuando se te solicite. El instalador genera una contraseña obligatoria. **Limita el acceso a trabajadores de confianza en una red privada. El tráfico de Redis no está cifrado.** Los gestores existentes mantienen el servicio privado hasta que indiques una opción de Redis. Con `--scheduler-only`, Redis sigue siendo privado y los trabajadores remotos no pueden acceder por el nombre del servicio.
+
+En instalaciones completas y trabajadores, `--dns-resolvers "IP1 IP2"` configura las direcciones IPv4 de los servidores DNS ascendentes del contenedor BunkerWeb. Docker conserva `127.0.0.11` para resolver los nombres de los servicios. Usa `--dns-resolvers default` para restablecer los valores predeterminados.
+
+Usa `--api-https` en una instalación completa o tanto en el gestor como en los trabajadores. Los trabajadores publican el puerto TCP 5443 en lugar del 5000. Si cambias `--api-port`, incluye el puerto en `--instances` del gestor, por ejemplo `worker.example.org:6500`. Restringe el acceso al gestor. La API interna puede usar HTTP durante la configuración del certificado. Usa `--no-api-https` para volver a HTTP.
+
 #### Base de datos con Docker Compose {#database-with-docker-compose}
 
 En instalaciones **Full Docker** (`--docker --full`, con o sin `--autoconf`, y `--docker --manager`), elige la base de datos con `--database`. El instalador interactivo hace la misma pregunta y preselecciona `mariadb`.
@@ -2256,8 +2268,8 @@ Si existe un estado guardado de una instalación nueva interrumpida, el script l
 | Opción                            | Descripción                                                                                                                                 |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--instances "IP1 IP2"`           | Lista de instancias de BunkerWeb separadas por espacios. Opcional para el gestor y el programador. Puedes añadir trabajadores más adelante. |
-| `--manager-ip IPs`                | IP permitidas de gestores o programadores (obligatorias para el trabajador en modo desatendido). El gestor solo usa la primera IPv4.        |
-| `--dns-resolvers "IP1 IP2"`       | IPs de resolvers DNS personalizados (para instalaciones full, manager o worker).                                                            |
+| `--manager-ip IPs`                | (Linux) IP permitidas de gestores o programadores (obligatorias para el trabajador en modo desatendido). El gestor solo usa la primera IPv4.        |
+| `--dns-resolvers "IP1 IP2"`       | (Linux) IPs de resolvers DNS personalizados (para instalaciones full, manager o worker).                                                            |
 | `--api-https`                     | Habilitar HTTPS para la comunicación API interna (predeterminado: solo HTTP).                                                               |
 | `--backup-dir PATH`               | Directorio para almacenar la copia de seguridad automática antes de la actualización.                                                       |
 | `--no-auto-backup`                | Omitir copia de seguridad automática (DEBE haberla hecho manualmente).                                                                      |
@@ -2266,8 +2278,8 @@ Si existe un estado guardado de una instalación nueva interrumpida, el script l
 | `--redis-database DB`             | Número de base de datos Redis.                                                                                                              |
 | `--redis-username USER`           | Usuario Redis (Redis 6+).                                                                                                                   |
 | `--redis-password PASS`           | Contraseña Redis.                                                                                                                           |
-| `--redis-bind IP`                 | Dirección de escucha de Redis/Valkey local en el gestor (valor sugerido: `0.0.0.0`).                                                        |
-| `--redis-no-password`             | Omite el `requirepass` automático cuando Redis/Valkey escucha fuera de la interfaz de bucle local.                                          |
+| `--redis-bind IP`                 | (Linux) Dirección de escucha de Redis/Valkey local en el gestor (valor sugerido: `0.0.0.0`).                                                        |
+| `--redis-no-password`             | (Linux) Omite el `requirepass` automático cuando Redis/Valkey escucha fuera de la interfaz de bucle local.                                          |
 | `--redis-maxmemory MB`            | Límite de memoria en MB. `0` o `unlimited` conserva el valor de la distribución.                                                            |
 | `--redis-maxmemory-policy POLICY` | Política de expulsión para Redis/Valkey local (por defecto: `volatile-lru`).                                                                |
 | `--redis-ssl`                     | Habilitar SSL/TLS para la conexión Redis.                                                                                                   |
@@ -2335,7 +2347,7 @@ Combina `--docker` con un tipo de instalación, por ejemplo `--docker --manager`
 | `--docker-wait-timeout N` | Segundos de espera hasta que la pila esté lista (por defecto: `600`).                                                           |
 | `--http-port N`           | Puerto HTTP del host (por defecto: `80`).                                                                                       |
 | `--https-port N`          | Puerto HTTPS/QUIC del host (por defecto: `443`).                                                                                |
-| `--api-port N`            | Puerto del host para la API interna del trabajador (por defecto: `5000`).                                                       |
+| `--api-port N`            | Puerto del host para la API interna del trabajador (`5000` por defecto o `5443` con `--api-https`). |
 | `--ui-port N`             | Puerto del host para la interfaz web (por defecto: `7000`).                                                                     |
 | `--fastapi-port N`        | Puerto del host para el servicio API (por defecto: `8888`).                                                                     |
 | `--api-token TOKEN`       | Token de API compartido e idéntico en todos los hosts. Obligatorio para pilas desatendidas de gestor, trabajador y programador. |

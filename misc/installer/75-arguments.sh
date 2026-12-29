@@ -55,7 +55,7 @@ usage() {
     echo "  --docker-wait-timeout N  Seconds to wait for the stack to become ready (default: 600)"
     echo "  --http-port N            Host HTTP port      (default: 80;   bunkerweb)"
     echo "  --https-port N           Host HTTPS/QUIC port (default: 443; bunkerweb)"
-    echo "  --api-port N             Host worker-API port (default: 5000; worker)"
+    echo "  --api-port N             Worker API host port (5000, or 5443 with --api-https)"
     echo "  --ui-port N              Host Web UI port    (default: 7000; manager/ui)"
     echo "  --fastapi-port N         Host FastAPI port   (default: 8888; api)"
     echo "                           (remap these to run several stacks on one host)"
@@ -77,6 +77,12 @@ usage() {
     echo "  --crowdsec               Install and configure CrowdSec"
     echo "  --no-crowdsec            Skip CrowdSec or disable it on Docker Full (keeps volumes)"
     echo "  --crowdsec-appsec        Install CrowdSec with AppSec component"
+    echo "  Docker full stacks bundle Redis by default. New Docker managers publish TCP 6379"
+    echo "  by default only on a private primary IPv4. Otherwise unattended installs skip"
+    echo "  Redis. To request bundled Redis, pass --redis-bind IP or enter an address"
+    echo "  when prompted. Redis uses a generated password without TLS on managers."
+    echo "  Allow only trusted workers. Use --redis-host HOST and BW_REDIS_PASSWORD"
+    echo "  for an external server to avoid exposing a password on the command line."
     echo "  --redis                  Install and configure Redis (or Valkey, see --redis-flavor)"
     echo "  --no-redis               Skip Redis installation"
     echo "  --redis-flavor FLAVOR    Local install flavor: redis (default) or valkey"
@@ -134,8 +140,11 @@ usage() {
     echo "  --manager-ip IPs         Manager/Scheduler IPs to whitelist (required for --worker in non-interactive mode, overrides auto-detect for --manager)"
     echo "  --server-ip IP|FQDN      Override the detected host in post-install URLs with an IPv4 address or host name (1-253 chars of A-Z a-z 0-9 . -)"
     echo "  --dns-resolvers \"IP1 IP2\"  Custom DNS resolver IPs (for --full, --manager, --worker)"
-    echo "  --api-https              Enable HTTPS for the internal Lua API (port 5000, scheduler↔worker;"
+    echo "                           With Docker, set upstream IPv4 addresses on full or worker, or default to reset."
+    echo "  --api-https              Enable HTTPS for the internal Lua API (port 5443, scheduler↔worker;"
     echo "                           default: HTTP only). Unrelated to the FastAPI service (--api)."
+    echo "  --no-api-https           Restore HTTP for the Docker internal API (full, manager, worker)"
+    echo "                           On managers, replace https:// URLs in --instances with hostnames, IPs or http:// URLs."
     echo "  --backup-dir PATH        Directory to store automatic backup before upgrade"
     echo "  --no-auto-backup         Skip automatic backup (you MUST have done it manually)"
     echo "  --redis-host HOST        Redis host for existing server"
@@ -143,7 +152,7 @@ usage() {
     echo "  --redis-database DB      Redis database number"
     echo "  --redis-username USER    Redis username"
     echo "  --redis-password PASS    Redis password"
-    echo "  --redis-bind IP          Redis bind address for local install (manager mode; default 0.0.0.0)"
+    echo "  --redis-bind IP          Manager Redis bind address (Linux default prompt: 0.0.0.0)"
     echo "  --redis-no-password      Skip the auto-generated REQUIREPASS when binding ≠ loopback"
     echo "  --redis-maxmemory MB     Memory cap in MB (e.g. 128, 256, 512, 1024); 0/unlimited keeps distro default"
     echo "  --redis-maxmemory-policy POLICY  Eviction policy (default volatile-lru). Other valid: allkeys-lru, volatile-ttl, noeviction, ..."
@@ -197,6 +206,7 @@ require_value() {
 }
 
 while [[ $# -gt 0 ]]; do
+    DOCKER_FLAGS+=("$1")
     case $1 in
         -v|--version)
             require_value "$1" "$2" "version"
@@ -734,6 +744,11 @@ while [[ $# -gt 0 ]]; do
             _bw_explicit "$1" DNS_RESOLVERS_INPUT
             shift 2
             ;;
+        --no-api-https)
+            API_LISTEN_HTTPS_INPUT="no"
+            _bw_explicit "$1" API_LISTEN_HTTPS_INPUT
+            shift
+            ;;
         --api-https)
             API_LISTEN_HTTPS_INPUT="yes"
             _bw_explicit "$1" API_LISTEN_HTTPS_INPUT
@@ -853,6 +868,11 @@ unset _bw_xtrace_was_on
 # when DOCKER_MODE=yes. (Kept un-indented to keep the diff reviewable.)
 # ---------------------------------------------------------------------------
 if [ "$DOCKER_MODE" != "yes" ]; then
+
+if [ "$API_LISTEN_HTTPS_INPUT" = no ]; then
+    print_error "--no-api-https requires --docker."
+    exit 1
+fi
 
 if [ "$DOCKER_SYSLOG_EXPLICIT" = "yes" ]; then
     print_error "--syslog/--no-syslog require --docker."
@@ -1061,10 +1081,15 @@ if [ "$DRY_RUN" = "yes" ]; then
         if [ -f "$DOCKER_COMPOSE_FILE" ] && _recorded=$(_docker_marker_type) && [ -n "$_recorded" ]; then
             DOCKER_STACK_DETECTED=yes
             INSTALL_TYPE="${INSTALL_TYPE:-$_recorded}"
+            if [ -z "$DOCKER_AUTOCONF" ] && grep -q '^  bw-autoconf:' "$DOCKER_COMPOSE_FILE"; then DOCKER_AUTOCONF=yes; fi
             _docker_load_existing_env
         fi
         INSTALL_TYPE="${INSTALL_TYPE:-full}"
         _dt="$INSTALL_TYPE"
+        _docker_default_ports
+        _docker_validate_db_options
+        _docker_resolve_options
+        _docker_check_instance_scheme
         _docker_resolve_crowdsec
         _dd="$(_docker_requested_db_engine)"; _dd="${_dd:-mariadb}"
         case "$_dd" in
@@ -1085,14 +1110,17 @@ if [ "$DRY_RUN" = "yes" ]; then
                 echo "CrowdSec: $CROWDSEC_INSTALL (AppSec: $CROWDSEC_APPSEC_INSTALL)"
             fi
         fi
+        if [ -n "$DOCKER_SETTINGS_CHANGE" ] && [ "$BUNKERWEB_VERSION_EXPLICIT" != yes ] && [ -z "$DOCKER_IMAGE_TAG" ]; then
+            DOCKER_IMAGE_TAG="$DOCKER_INSTALLED_TAG"
+        fi
         echo "Image tag: $(derive_docker_image_tag "${DOCKER_IMAGE_TAG:-$BUNKERWEB_VERSION}")"
         echo "Compose directory: ${DOCKER_PROJECT_DIR:-$(pwd -P)}"
         case "$_dt" in
-            full)      echo "Services: bunkerweb, bw-scheduler, bw-ui$([ "$_dd" = external ] || echo ", bw-db"), redis$([ "$_ds" = "yes" ] && echo ", bw-syslog")$([ "$CROWDSEC_INSTALL" = yes ] && echo ", crowdsec")"
+            full)      echo "Services: bunkerweb, bw-scheduler, bw-ui$([ "$_dd" = external ] || echo ", bw-db")$(_docker_redis_service)$([ "$_ds" = "yes" ] && echo ", bw-syslog")$([ "$CROWDSEC_INSTALL" = yes ] && echo ", crowdsec")"
                        [ "${DOCKER_AUTOCONF:-no}" = "yes" ] && echo "         + bw-autoconf, bw-docker"
                        echo "Database: $_dd_text"
                        echo "Host ports: ${DOCKER_HTTP_PORT} (HTTP), ${DOCKER_HTTPS_PORT} (HTTPS/QUIC)" ;;
-            manager)   echo "Services: bw-scheduler, bw-ui$([ "$_dd" = external ] || echo ", bw-db"), redis"
+            manager)   echo "Services: bw-scheduler, bw-ui$([ "$_dd" = external ] || echo ", bw-db")$(_docker_redis_service)"
                        echo "Database: $_dd_text"
                        echo "Host ports: ${DOCKER_UI_PORT} (Web UI)"
                        echo "Requires: remote worker IPs, shared API token" ;;
@@ -1109,6 +1137,9 @@ if [ "$DRY_RUN" = "yes" ]; then
                        echo "Host ports: ${DOCKER_FASTAPI_PORT} (FastAPI)"
                        echo "Database: external (DATABASE_URI required)" ;;
         esac
+        case "$_dt" in full|manager) echo "Redis: $(_docker_redis_summary)" ;; esac
+        [ -z "$DNS_RESOLVERS_INPUT" ] || echo "Docker DNS upstreams: $DNS_RESOLVERS_INPUT"
+        [ "$API_LISTEN_HTTPS_INPUT" != yes ] || echo "Internal API: HTTPS (5443)"
         echo "Pull images: ${DOCKER_PULL}"
         echo "Wait timeout: ${DOCKER_WAIT_TIMEOUT}s"
         echo "(dry run — required flags such as --api-token / --database-uri / --manager-ip are not validated here)"
