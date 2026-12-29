@@ -1,0 +1,24 @@
+docs/de/integrations.md
+  h_a33a1e80933106 1426-1427,2570-2571,4477,5586
+docs/es/integrations.md
+  h_a33a1e80933106 1426-1427,2570-2571,4474,5583
+docs/fr/integrations.md
+  h_a33a1e80933106 1426-1427,2571-2572,4477,5585
+docs/fr/quickstart-guide.md
+  h_a33a1e80933106 511
+docs/integrations.md
+  h_a33a1e80933106 1426-1427,2572-2573,4488,5596
+docs/zh/integrations.md
+  h_a33a1e80933106 1426-1427,2572-2573,4475,5584
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "7d4cd34b787ac87ae17b0e4efe56e109a6812da8",
+  "prompts": {},
+  "humans": {
+    "h_a33a1e80933106": {
+      "author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
