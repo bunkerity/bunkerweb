@@ -1,0 +1,19 @@
+tests/ui/configs.yml
+  s_d7e0dda560015a::t_7f49ff4ce1b26f 110,139,184
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0a0b318041145f9f0e89bf94f1a10bc44050c1e4",
+  "prompts": {},
+  "sessions": {
+    "s_d7e0dda560015a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "019f441f-84e2-4fd0-adb1-aa3c08514160",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
