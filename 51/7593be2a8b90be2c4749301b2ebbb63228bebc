@@ -1,0 +1,22 @@
+CHANGELOG.md
+  h_a33a1e80933106 79
+src/common/core/crowdsec/enforcement_state.lua
+  h_a33a1e80933106 273-274,277-300,359-364,389
+src/common/core/crowdsec/lib/UPSTREAM.md
+  h_a33a1e80933106 265-273
+src/common/core/crowdsec/lib/sync.lua
+  h_a33a1e80933106 173-174,181,198
+tests/unit/common/test_crowdsec_outage_lua.py
+  h_a33a1e80933106 1-279
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "517593be2a8b90be2c4749301b2ebbb63228bebc",
+  "prompts": {},
+  "humans": {
+    "h_a33a1e80933106": {
+      "author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
