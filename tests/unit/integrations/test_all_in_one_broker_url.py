@@ -122,8 +122,8 @@ from types import SimpleNamespace
 tree = ast.parse(Path(sys.argv[1]).read_text())
 initializer = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "init_worker_db")
 initializer.decorator_list = []
-sys.modules["Database"] = SimpleNamespace(Database=lambda logger, retry_timeout: os.environ["DATABASE_URI"])
-CHILD_DATABASE_RETRY_TIMEOUT = 4
+sys.modules["Database"] = SimpleNamespace(Database=lambda logger, **kwargs: os.environ["DATABASE_URI"])
+monotonic = lambda: 0
 sys.modules["logger"] = SimpleNamespace(setup_logger=lambda name: None)
 sys.modules["plugin_extensions"] = SimpleNamespace(register_plugin_models=lambda *args, **kwargs: None)
 exec(compile(ast.Module(body=[initializer], type_ignores=[]), sys.argv[1], "exec"))

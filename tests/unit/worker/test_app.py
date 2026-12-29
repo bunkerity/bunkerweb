@@ -151,6 +151,60 @@ def test_child_that_cannot_set_up_its_database_never_reports_ready(monkeypatch):
     assert APP.get_worker_db() is None
 
 
+@pytest.mark.parametrize("connect_seconds", [0, 4], ids=["refused-at-once", "hangs-4s"])
+def test_a_child_without_its_database_holds_a_stop_no_longer_than_one_retry_period(monkeypatch, tmp_path, connect_seconds):
+    """A warm shutdown waits for a starting child (connect and pause) and Docker kills at 10 s. The pause also paces the restarts: without it a
+    refused connection respawns children without end."""
+    from datetime import datetime, timedelta
+
+    from sqlalchemy.engine import Engine
+    from sqlalchemy.exc import OperationalError
+
+    import Database as database_module
+
+    class Exited(BaseException):
+        pass
+
+    clock = [0.0]
+    attempts = []
+
+    def pass_time(seconds):
+        clock[0] += seconds
+
+    def unreachable(engine):
+        attempts.append(clock[0])
+        pass_time(connect_seconds or 0.001)
+        raise OperationalError("SELECT 1", {}, Exception("unable to reach the database"))
+
+    def exit_process(code):
+        raise Exited(code)
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 1, 1, tzinfo=tz) + timedelta(seconds=clock[0])
+
+    logger_module = ModuleType("logger")
+    logger_module.setup_logger = Mock(return_value=Mock())
+    monkeypatch.setitem(sys.modules, "logger", logger_module)
+    monkeypatch.setitem(sys.modules, "Database", database_module)
+    monkeypatch.setenv("DATABASE_URI", f"sqlite:///{tmp_path}/worker.db")
+    monkeypatch.setenv("DATABASE_URI_READONLY", "")
+    monkeypatch.setattr(Engine, "connect", unreachable)
+    monkeypatch.setattr(database_module, "datetime", Clock)
+    monkeypatch.setattr(database_module, "sleep", pass_time)
+    monkeypatch.setattr(database_module, "_exit", exit_process)
+    monkeypatch.setattr(APP.os, "_exit", exit_process)
+    monkeypatch.setattr(APP, "sleep", pass_time)
+    monkeypatch.setattr(APP, "monotonic", lambda: clock[0], raising=False)
+
+    with pytest.raises(Exited):
+        APP.init_worker_db()
+
+    assert len(attempts) == 1
+    assert clock[0] == pytest.approx(max(5, connect_seconds))
+
+
 def test_route_job_uses_the_manifest_async_flag_when_present():
     assert APP.route_job("task", ({"name": "external-job", "async": True},), {}, {}) == {"queue": "heavy"}
     assert APP.route_job("task", ({"name": "backup-data", "async": False},), {}, {}) == {"queue": "default"}

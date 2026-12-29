@@ -1,5 +1,5 @@
 import os
-from time import sleep
+from time import monotonic, sleep
 from typing import Any, Optional
 
 from celery import Celery
@@ -10,9 +10,10 @@ from job_queues import HEAVY_JOBS, queue_for  # type: ignore # noqa: F401 (HEAVY
 
 app = Celery("bunkerweb", include=["worker.tasks"])
 
-# A pool child reports itself ready once `init_worker_db` returns. While the database is away it retries for this long, then exits and
-# the next child tries again. Kept short: a warm shutdown waits for a child that is still starting.
-CHILD_DATABASE_RETRY_TIMEOUT = 4
+# A pool child reports itself ready once `init_worker_db` returns. Without its database it makes one attempt and exits this long after it
+# started (or when the attempt ends, if that is later), and the next child tries. A warm shutdown waits for a starting child, so this is
+# what a stop during an outage costs: Docker kills after 10 seconds.
+CHILD_DATABASE_RETRY_PERIOD = 5
 
 
 app.conf.update(
@@ -115,15 +116,17 @@ def init_worker_db(**kwargs) -> None:
     from logger import setup_logger  # type: ignore
 
     logger = setup_logger("WORKER")
+    started = monotonic()
     try:
         from Database import Database  # type: ignore
 
-        _worker_db = Database(logger, retry_timeout=CHILD_DATABASE_RETRY_TIMEOUT)
+        # One attempt, and a failure comes back here: left to itself `Database` ends the process, with no pause before the next child.
+        _worker_db = Database(logger, retry_timeout=0, exit_on_error=False)
     except Exception as e:
         # Celery logs and swallows what this handler raises: the child would report itself ready and run jobs on empty settings, which
         # they read as "disabled" and delete what they keep. It exits instead, so its task stays queued. The pause paces the restarts.
         logger.error(f"Could not set up the database, this worker process takes no job: {e}")
-        sleep(5)
+        sleep(max(0.0, CHILD_DATABASE_RETRY_PERIOD - (monotonic() - started)))
         os._exit(1)
 
     # Register plugin-shipped DB models so plugin jobs can query their own tables
