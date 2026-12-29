@@ -1,0 +1,39 @@
+CHANGELOG.md
+  s_cda6c50b3c7cf5::t_38cc2180c5acce 163
+docs/de/quickstart-guide.md
+  s_cda6c50b3c7cf5::t_a4bd9b0543544f 41-45
+docs/de/web-ui.md
+  s_cda6c50b3c7cf5::t_3d977979e66b3d 39-40
+docs/es/quickstart-guide.md
+  s_cda6c50b3c7cf5::t_a9d1799efc19d5 41-45
+docs/es/web-ui.md
+  s_cda6c50b3c7cf5::t_7ea655045df830 39-40
+docs/fr/quickstart-guide.md
+  s_cda6c50b3c7cf5::t_0de85db0026909 41-45
+docs/fr/web-ui.md
+  s_cda6c50b3c7cf5::t_c13db600f2a03f 39-40
+docs/quickstart-guide.md
+  s_cda6c50b3c7cf5::t_32f08cef050a19 41-45
+docs/web-ui.md
+  s_cda6c50b3c7cf5::t_0a8bb507060eda 38-39
+docs/zh/quickstart-guide.md
+  s_cda6c50b3c7cf5::t_b9541b8b963be6 41-45
+docs/zh/web-ui.md
+  s_cda6c50b3c7cf5::t_6c4d43dc978cde 38-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "75e339adcfeccf29fc14ec8dd26e97c26721138b",
+  "prompts": {},
+  "sessions": {
+    "s_cda6c50b3c7cf5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c134-4b01-7ea1-892f-2b631887bf40",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
