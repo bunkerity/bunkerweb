@@ -1,0 +1,14 @@
+tests/core/bunkernet.yml
+  h_a33a1e80933106 227,229
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "7aa5f0b566bd248c4c53195d23eff36397057951",
+  "prompts": {},
+  "humans": {
+    "h_a33a1e80933106": {
+      "author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
