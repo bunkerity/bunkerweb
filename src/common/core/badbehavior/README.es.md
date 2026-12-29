@@ -43,8 +43,14 @@ Siga estos pasos para configurar y utilizar la función de Mal Comportamiento:
 | `BAD_BEHAVIOR_BAN_SCOPE`    | `service`                     | global    | no       | **Ámbito del bloqueo:** Determina si los bloqueos se aplican solo al servicio actual (`service`) o a todos los servicios (`global`). En el servidor predeterminado (`_`), los bloqueos son siempre globales.                                                              |
 | `BAD_BEHAVIOR_REPORT_MAX_EVENTS` | `100` | multisite | no | Número máximo de eventos recientes conservados como evidencia del bloqueo en los informes, también limitado por `BAD_BEHAVIOR_THRESHOLD`. Rango: de `1` a `10000`. |
 | `BAD_BEHAVIOR_REPORT_MAX_STRING_SIZE` | `512` | multisite | no | Máximo de bytes por URL o método en la evidencia del informe, incluido el marcador `...`. Rango: de `4` a `65536`. |
+| `BAD_BEHAVIOR_IGNORE_IP` | | multisite | no | **IP ignoradas:** IPs/CIDRs separados por espacios cuyas respuestas "malas" en este servicio no provocan un bloqueo. Se siguen contando, y las demás comprobaciones se mantienen. |
 
 La evidencia del bloqueo conserva los eventos coincidentes más recientes. Estos límites solo afectan a la evidencia copiada en cada informe, sin cambiar los bloqueos ni `MAX_LRU_HISTORY`. Las cadenas UTF-8 se truncan sin dividir caracteres. Aumentar cualquiera de los límites incrementa el almacenamiento de los informes. El total de solicitudes sigue siendo el contador real del bloqueo, aunque se conserven menos eventos.
+
+!!! info "IP ignoradas"
+    Use `BAD_BEHAVIOR_IGNORE_IP` cuando muchos usuarios comparten una dirección, como una oficina detrás de NAT. A diferencia de la lista blanca, mantiene activas todas las demás comprobaciones de seguridad. No levanta un bloqueo ya existente.
+
+    Con `BAD_BEHAVIOR_BAN_SCOPE=global`, los errores en un servicio que no ignora la IP aún pueden bloquearla en todas partes. Los bloqueos del servidor predeterminado solo siguen el valor global. Defina `BAD_BEHAVIOR_IGNORE_IP` globalmente para cubrir ambos casos. Un servicio con su propia lista la usa en lugar de la global, así que repita la IP en ella.
 
 !!! warning "Falsos positivos"
     Tenga cuidado al establecer el umbral y el tiempo de conteo. Establecer estos valores demasiado bajos puede bloquear inadvertidamente a usuarios legítimos que encuentren errores mientras navegan por su sitio.

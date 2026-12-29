@@ -17,6 +17,7 @@ local remove_ban = utils.remove_ban
 local is_whitelisted = utils.is_whitelisted
 local is_ip_whitelisted = utils.is_ip_whitelisted
 local is_banned = utils.is_banned
+local is_ip_in_networks = utils.is_ip_in_networks
 local get_country = utils.get_country
 local get_security_mode = utils.get_security_mode
 local get_variable = utils.get_variable
@@ -249,16 +250,39 @@ local function record_offence(self, batches, incr, deadline)
 	return true
 end
 
+-- BAD_BEHAVIOR_IGNORE_IP only stops the ban, so it is read here, once the threshold is reached, and never
+-- in the log phase: an ignored IP is still denied and counted. A lookup error must not lift the ban.
+local function is_ban_ignored(self, event)
+	local setting = get_variable("BAD_BEHAVIOR_IGNORE_IP", true, { bw = { server_name = event.server_name } }) or ""
+	local networks = {}
+	for network in setting:gmatch("%S+") do
+		networks[#networks + 1] = network
+	end
+	if #networks == 0 then
+		return false
+	end
+	local ignored, err = is_ip_in_networks(event.ip, networks)
+	if ignored == nil then
+		self:log_throttled(
+			ERR,
+			"ignore_ip_check",
+			"can't check BAD_BEHAVIOR_IGNORE_IP for IP " .. event.ip .. " : " .. err
+		)
+	end
+	return ignored == true
+end
+
 local function select_crossing(self, crossings)
 	if not crossings then
 		return
 	end
 	local first, whitelisted, info
 	for _, event in ipairs(crossings) do
+		event.ban_ignored = is_ban_ignored(self, event)
 		local wl_ip, wl_info = is_ip_whitelisted(event.ip, event.server_name)
 		if wl_ip == nil then
 			self:log_throttled(ERR, "whitelist_check", "can't check whitelist for IP " .. event.ip .. " : " .. wl_info)
-		elseif not wl_ip and event.security_mode == "block" then
+		elseif not wl_ip and not event.ban_ignored and event.security_mode == "block" then
 			return event, wl_ip, wl_info
 		elseif not first then
 			first, whitelisted, info = event, wl_ip, wl_info
@@ -404,6 +428,18 @@ function badbehavior:timer()
 						data.server_name,
 						data.ban_scope,
 						wl_info or "ip"
+					)
+				)
+			elseif data.ban_ignored then
+				self.logger:log(
+					NOTICE,
+					string.format(
+						"skipped badbehavior ban for ignored IP %s (%s/%s) on server %s with scope %s",
+						data.ip,
+						tostring(data.counter),
+						tostring(data.threshold),
+						data.server_name,
+						data.ban_scope
 					)
 				)
 			elseif data.security_mode == "block" then
