@@ -1,0 +1,27 @@
+src/all-in-one/Dockerfile
+  s_c5da28cec70b61::t_c6b3fa075fbcc3 244
+src/api/Dockerfile
+  s_c5da28cec70b61::t_f41f6b861c7f45 80
+src/scheduler/Dockerfile
+  s_c5da28cec70b61::t_86d44d6ff103a2 81,156
+src/ui/Dockerfile
+  s_c5da28cec70b61::t_13e19886c90cc1 132
+src/worker/Dockerfile
+  s_c5da28cec70b61::t_9950dcd547eea4 91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "633aae0dd58e9b9281942ca349ab5ffdf0aefac3",
+  "prompts": {},
+  "sessions": {
+    "s_c5da28cec70b61": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07b3f05c-ce55-49cd-84cb-eb52e412506e",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
