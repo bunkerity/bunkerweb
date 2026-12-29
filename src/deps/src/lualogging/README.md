@@ -52,12 +52,20 @@ For the changelog see the [online documentation](https://lunarmodules.github.io/
 
 ### Releasing a new version
 
- - update changelog in docs (`index.html`, update `history` and `status` sections)
- - update version in `logging.lua`
- - update copyright years if needed
- - update rockspec
+ - create a release branch, e.g. `release/X.Y.Z`
+ - update changelog in `docs/index.html`: finalize the `[unreleased]` entry under the `history`
+   section with the version and date, and update the version number in the `status` section
+ - update version in `src/logging.lua` (the `_VERSION` field)
+ - update copyright years if needed, in:
+   - `COPYRIGHT`
+   - `docs/license.html`
+   - `src/logging.lua` (both the `@copyright` header comment and the `_COPYRIGHT` field)
+   - the `@copyright` header comment in each `src/logging/*.lua` module
+ - add a new rockspec: copy `lualogging-dev-1.rockspec` to `rockspecs/lualogging-X.Y.Z-1.rockspec`
+   and set `package_version` to `X.Y.Z`
  - commit as `release X.Y.Z`
- - tag as `vX.Y.Z`
- - push commit and tag
- - upload to luarocks
+ - open a PR from the release branch and get it merged into `master`
+ - tag `master` as `vX.Y.Z` and push the tag
+ - the `Deploy` workflow uploads the new rockspec to luarocks automatically once it lands on
+   `master` or the tag is pushed
  - test luarocks installation

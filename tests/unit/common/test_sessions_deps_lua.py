@@ -1,4 +1,4 @@
-"""What the bundled lua-resty-session 4.5.0 needs from BunkerWeb's own session code.
+"""What the bundled lua-resty-session 4.5.1 needs from BunkerWeb's own session code.
 
 * ``sessions:init()`` reads revocations straight from the shared dictionary (no worker-local cache, no error cache): a
   cached revocation or lookup error would let a destroyed cookie session live on in another worker.

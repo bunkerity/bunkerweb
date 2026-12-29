@@ -285,6 +285,10 @@
         SecRule REQUEST_BASENAME "@streq flake.lock" "id:1000,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=920440"
         ```
 
+!!! info "PRO SAML with Redis sessions"
+
+    A login in progress during the upgrade fails once and has to be started again.
+
 !!! warning "Mutual TLS: the Worker reads the client CA bundle and CRL"
 
     The Worker now reads `MTLS_CA_CERTIFICATE` and `MTLS_CRL`. It validates the files and delivers them to every instance. What changes depends on the release that you upgrade from:

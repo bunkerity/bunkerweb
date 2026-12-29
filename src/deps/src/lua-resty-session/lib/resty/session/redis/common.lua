@@ -1,5 +1,5 @@
 ---
--- Common Redis functions shared between Redis,
+-- Common Redis functions shared between the Redis,
 -- Redis Cluster and Redis Sentinel implementations.
 --
 -- @module resty.session.redis.common
@@ -24,10 +24,10 @@ local null = ngx.null
 -- @tparam string value session value
 -- @tparam number ttl session ttl
 -- @tparam number current_time current time
--- @tparam[opt] string old_key old session id
--- @tparam string stale_ttl stale ttl
+-- @tparam[opt] string old_key storage key of the old session
+-- @tparam number stale_ttl stale ttl
 -- @tparam[opt] table metadata table of metadata
--- @treturn true|nil ok
+-- @treturn string|table|nil `"OK"`, or the pipeline results when `old_key` or `metadata` is given
 -- @treturn string error message
 local function SET(storage, red, name, key, value, ttl, current_time, old_key, stale_ttl, metadata)
   if not metadata and not old_key then
@@ -128,6 +128,7 @@ end
 -- @tparam table red the redis instance
 -- @tparam string name cookie name
 -- @tparam string key session key
+-- @tparam number current_time current time
 -- @treturn string|nil session data
 -- @treturn string error message
 local function GET(storage, red, name, key)
@@ -144,8 +145,8 @@ end
 -- @tparam string name cookie name
 -- @tparam string key session key
 -- @tparam number current_time current time
--- @tparam[opt] table metadata session meta data
--- @treturn boolean|nil session data
+-- @tparam[opt] table metadata session metadata
+-- @treturn number|table|nil number of deleted keys, or the pipeline results when `metadata` is given
 -- @treturn string error message
 local function UNLINK(storage, red, name, key, current_time, metadata)
   if not metadata then
@@ -175,10 +176,10 @@ end
 -- @tparam table storage the storage
 -- @tparam table red the redis instance
 -- @tparam string name cookie name
--- @tparam string audience session key
--- @tparam string subject session key
+-- @tparam string audience session audience
+-- @tparam string subject session subject
 -- @tparam number current_time current time
--- @treturn table|nil session metadata
+-- @treturn table|nil session storage keys mapped to their expiry times, as returned by Redis (the sorted set scores as strings)
 -- @treturn string error message
 local function READ_METADATA(storage, red, name, audience, subject, current_time)
   local meta_key = get_name(storage, name, audience, subject)

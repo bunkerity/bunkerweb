@@ -282,6 +282,10 @@
         SecRule REQUEST_BASENAME "@streq flake.lock" "id:1000,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=920440"
         ```
 
+!!! info "PRO-SAML mit Redis-Sitzungen"
+
+    Eine Anmeldung, die während des Upgrades läuft, schlägt einmal fehl und muss neu gestartet werden.
+
 !!! warning "Mutual TLS: Der Worker liest das Client-CA-Bundle und die CRL"
 
     Der Worker liest jetzt `MTLS_CA_CERTIFICATE` und `MTLS_CRL`. Er validiert die Dateien und verteilt sie an jede Instanz. Was sich ändert, hängt von der Version ab, von der Sie aktualisieren:

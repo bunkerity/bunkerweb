@@ -1,5 +1,5 @@
 ---
--- Memcached backend for session library
+-- Memcached backend for the session library.
 --
 -- @module resty.session.memcached
 
@@ -130,7 +130,7 @@ local function SET(self, memc, name, key, value, ttl, current_time, old_key, sta
       end
     end
 
-    -- no need to clean up every time we write
+    -- no need to clean up every time we write;
     -- it is just beneficial when a key is used a lot
     if random() < CLEANUP_PROBABILITY then
       cleanup(memc, meta_key, current_time)
@@ -281,10 +281,10 @@ end
 -- @tparam string value session value
 -- @tparam number ttl session ttl
 -- @tparam number current_time current time
--- @tparam[opt] string old_key old session id
--- @tparam string stale_ttl stale ttl
+-- @tparam[opt] string old_key storage key of the old session
+-- @tparam number stale_ttl stale ttl
 -- @tparam[opt] table metadata table of metadata
--- @treturn true|nil ok
+-- @treturn number|true|nil truthy value on success
 -- @treturn string error message
 function metatable:set(...)
   return exec(self, SET, ...)
@@ -329,6 +329,7 @@ end
 -- @function instance:get
 -- @tparam string name cookie name
 -- @tparam string key session key
+-- @tparam number current_time current time
 -- @treturn string|nil session data
 -- @treturn string error message
 function metatable:get(...)
@@ -342,8 +343,9 @@ end
 -- @function instance:delete
 -- @tparam string name cookie name
 -- @tparam string key session key
--- @tparam[opt] table metadata session meta data
--- @treturn boolean|nil session data
+-- @tparam number current_time current time
+-- @tparam[opt] table metadata session metadata
+-- @treturn number|nil `1` on success
 -- @treturn string error message
 function metatable:delete(...)
   return exec(self, DELETE, ...)
@@ -355,10 +357,10 @@ end
 --
 -- @function instance:read_metadata
 -- @tparam string name cookie name
--- @tparam string audience session key
--- @tparam string subject session key
+-- @tparam string audience session audience
+-- @tparam string subject session subject
 -- @tparam number current_time current time
--- @treturn table|nil session metadata
+-- @treturn table|nil session storage keys mapped to their expiry times
 -- @treturn string error message
 function metatable:read_metadata(...)
   return exec(self, read_metadata, ...)
@@ -374,21 +376,21 @@ local storage = {}
 
 
 ---
--- Distributed shared memory storage backend configuration
--- @field prefix Prefix for the keys stored in memcached.
--- @field suffix Suffix for the keys stored in memcached.
--- @field host The host to connect (defaults to `"127.0.0.1"`).
--- @field port The port to connect (defaults to `11211`).
+-- Memcached storage backend configuration.
+-- @field prefix The prefix for the keys stored in memcached.
+-- @field suffix The suffix for the keys stored in memcached.
+-- @field host The host to connect to (defaults to `"127.0.0.1"`).
+-- @field port The port to connect to (defaults to `11211`).
 -- @field socket The socket file to connect to (defaults to `nil`).
--- @field connect_timeout Controls the default timeout value used in TCP/unix-domain socket object's `connect` method.
--- @field send_timeout Controls the default timeout value used in TCP/unix-domain socket object's `send` method.
--- @field read_timeout Controls the default timeout value used in TCP/unix-domain socket object's `receive` method.
+-- @field connect_timeout Controls the default timeout value used in the TCP/unix-domain socket object's `connect` method.
+-- @field send_timeout Controls the default timeout value used in the TCP/unix-domain socket object's `send` method.
+-- @field read_timeout Controls the default timeout value used in the TCP/unix-domain socket object's `receive` method.
 -- @field keepalive_timeout Controls the default maximal idle time of the connections in the connection pool.
 -- @field pool A custom name for the connection pool being used.
 -- @field pool_size The size of the connection pool.
--- @field backlog A queue size to use when the connection pool is full (configured with @pool_size).
+-- @field backlog The queue size to use when the connection pool is full (configured with @pool_size).
 -- @field ssl Enable SSL (defaults to `false`).
--- @field ssl_verify Verify server certificate (defaults to `nil`).
+-- @field ssl_verify Verify the server certificate (defaults to `nil`).
 -- @field server_name The server name for the new TLS extension Server Name Indication (SNI).
 -- @table configuration
 

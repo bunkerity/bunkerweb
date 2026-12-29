@@ -4914,8 +4914,27 @@ Credits
 
 This project receives contribution from following developers:
 
-- [@nasrullo](https://github.com/nasrullo)
-- [@vinayakhulawale](https://github.com/vinayakhulawale)
+<!-- contributors:start -->
+<p>
+  <a href="https://github.com/aboudreault"><img src="https://avatars.githubusercontent.com/u/532356?v=4" width="48" height="48" alt="@aboudreault" title="@aboudreault"></a>
+  <a href="https://github.com/adanegit"><img src="https://avatars.githubusercontent.com/u/9010653?v=4" width="48" height="48" alt="@adanegit" title="@adanegit"></a>
+  <a href="https://github.com/alfred-green-rand"><img src="https://avatars.githubusercontent.com/u/140778317?v=4" width="48" height="48" alt="@alfred-green-rand" title="@alfred-green-rand"></a>
+  <a href="https://github.com/anvouk"><img src="https://avatars.githubusercontent.com/u/11825235?v=4" width="48" height="48" alt="@anvouk" title="@anvouk"></a>
+  <a href="https://github.com/catbro666"><img src="https://avatars.githubusercontent.com/u/38037704?v=4" width="48" height="48" alt="@catbro666" title="@catbro666"></a>
+  <a href="https://github.com/fffonion"><img src="https://avatars.githubusercontent.com/u/2135445?v=4" width="48" height="48" alt="@fffonion" title="@fffonion"></a>
+  <a href="https://github.com/fl0ppy-d1sk"><img src="https://avatars.githubusercontent.com/u/54334437?v=4" width="48" height="48" alt="@fl0ppy-d1sk" title="@fl0ppy-d1sk"></a>
+  <a href="https://github.com/GUI"><img src="https://avatars.githubusercontent.com/u/12112?v=4" width="48" height="48" alt="@GUI" title="@GUI"></a>
+  <a href="https://github.com/jschmid1"><img src="https://avatars.githubusercontent.com/u/6840312?v=4" width="48" height="48" alt="@jschmid1" title="@jschmid1"></a>
+  <a href="https://github.com/leafo"><img src="https://avatars.githubusercontent.com/u/15198?v=4" width="48" height="48" alt="@leafo" title="@leafo"></a>
+  <a href="https://github.com/nasrullo"><img src="https://avatars.githubusercontent.com/u/4549133?v=4" width="48" height="48" alt="@nasrullo" title="@nasrullo"></a>
+  <a href="https://github.com/perfgao"><img src="https://avatars.githubusercontent.com/u/17939517?v=4" width="48" height="48" alt="@perfgao" title="@perfgao"></a>
+  <a href="https://github.com/Roxanne63"><img src="https://avatars.githubusercontent.com/u/86017556?v=4" width="48" height="48" alt="@Roxanne63" title="@Roxanne63"></a>
+  <a href="https://github.com/Tieske"><img src="https://avatars.githubusercontent.com/u/1077043?v=4" width="48" height="48" alt="@Tieske" title="@Tieske"></a>
+  <a href="https://github.com/vinayakhulawale"><img src="https://avatars.githubusercontent.com/u/1005757?v=4" width="48" height="48" alt="@vinayakhulawale" title="@vinayakhulawale"></a>
+  <a href="https://github.com/Water-Melon"><img src="https://avatars.githubusercontent.com/u/8458369?v=4" width="48" height="48" alt="@Water-Melon" title="@Water-Melon"></a>
+  <a href="https://github.com/zhuizhuhaomeng"><img src="https://avatars.githubusercontent.com/u/4002750?v=4" width="48" height="48" alt="@zhuizhuhaomeng" title="@zhuizhuhaomeng"></a>
+</p>
+<!-- contributors:end -->
 
 [Back to TOC](#table-of-contents)
 

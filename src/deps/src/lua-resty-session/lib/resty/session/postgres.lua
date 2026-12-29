@@ -1,5 +1,5 @@
 ---
--- Postgres backend for session library.
+-- Postgres backend for the session library.
 --
 -- The values are quoted with the `escape_literal` of pgmoon, which doubles the
 -- quotes, so the server must run with `standard_conforming_strings` on (the
@@ -16,7 +16,7 @@
 ---
 -- Sessions table.
 --
--- Database table that stores session data.
+-- The database table that stores the session data.
 --
 -- @usage
 -- CREATE TABLE IF NOT EXISTS sessions (
@@ -148,10 +148,10 @@ end
 -- @tparam string value session value
 -- @tparam number ttl session ttl
 -- @tparam number current_time current time
--- @tparam[opt] string old_key old session id
--- @tparam string stale_ttl stale ttl
+-- @tparam[opt] string old_key storage key of the old session
+-- @tparam number stale_ttl stale ttl
 -- @tparam[opt] table metadata table of metadata
--- @treturn true|nil ok
+-- @treturn table|nil query result
 -- @treturn string error message
 function metatable:set(name, key, value, ttl, current_time, old_key, stale_ttl, metadata)
   local table = self.table
@@ -242,6 +242,7 @@ end
 -- @function instance:get
 -- @tparam string name cookie name
 -- @tparam string key session key
+-- @tparam number current_time current time
 -- @treturn string|nil session data
 -- @treturn string error message
 function metatable:get(name, key, current_time) -- luacheck: ignore
@@ -270,8 +271,9 @@ end
 -- @function instance:delete
 -- @tparam string name cookie name
 -- @tparam string key session key
--- @tparam[opt] table metadata session meta data
--- @treturn boolean|nil session data
+-- @tparam number current_time current time
+-- @tparam[opt] table metadata session metadata
+-- @treturn table|nil query result
 -- @treturn string error message
 function metatable:delete(name, key, current_time, metadata) -- luacheck: ignore
   SQL:reset():putf(DELETE, self.table, escape_literal(key))
@@ -289,10 +291,10 @@ end
 --
 -- @function instance:read_metadata
 -- @tparam string name cookie name
--- @tparam string audience session key
--- @tparam string subject session key
+-- @tparam string audience session audience
+-- @tparam string subject session subject
 -- @tparam number current_time current time
--- @treturn table|nil session metadata
+-- @treturn table|nil session storage keys mapped to their expiry times, as returned by the database (the `TIMESTAMP WITH TIME ZONE` values as strings)
 -- @treturn string error message
 function metatable:read_metadata(name, audience, subject, current_time) -- luacheck: ignore
   local t = exec(self, fmt(GET_META, self.table_meta, self.table, escape_literal(audience), escape_literal(subject), current_time))
@@ -320,24 +322,24 @@ local storage = {}
 
 
 ---
--- Postgres storage backend configuration
--- @field host The host to connect (defaults to `"127.0.0.1"`).
--- @field port The port to connect (defaults to `5432`).
+-- Postgres storage backend configuration.
+-- @field host The host to connect to (defaults to `"127.0.0.1"`).
+-- @field port The port to connect to (defaults to `5432`).
 -- @field application Set the name of the connection as displayed in pg_stat_activity (defaults to `"pgmoon"`).
--- @field username The database username to authenticate (defaults to `"postgres"`).
--- @field password Password for authentication, may be required depending on server configuration.
--- @field database The database name to connect.
--- @field table_name Name of database table to which to store session data (can be `database schema` prefixed) (defaults to `"sessions"`).
--- @field table_name_meta Name of database meta data table to which to store session meta data (can be `database schema` prefixed) (defaults to `"sessions_meta"`).
--- @field connect_timeout Controls the default timeout value used in TCP/unix-domain socket object's `connect` method.
--- @field send_timeout Controls the default timeout value used in TCP/unix-domain socket object's `send` method.
--- @field read_timeout Controls the default timeout value used in TCP/unix-domain socket object's `receive` method.
+-- @field username The database username to authenticate with (defaults to `"postgres"`).
+-- @field password The password for authentication, which may be required depending on the server configuration.
+-- @field database The database name to connect to.
+-- @field table The name of the database table in which to store the session data (can be `database schema` prefixed) (defaults to `"sessions"`).
+-- @field table_meta The name of the database metadata table in which to store the session metadata (can be `database schema` prefixed) (defaults to the `table` name with a `_meta` suffix, e.g. `"sessions_meta"`).
+-- @field connect_timeout Controls the default timeout value used in the TCP/unix-domain socket object's `connect` method.
+-- @field send_timeout Controls the default timeout value used in the TCP/unix-domain socket object's `send` method.
+-- @field read_timeout Controls the default timeout value used in the TCP/unix-domain socket object's `receive` method.
 -- @field keepalive_timeout Controls the default maximal idle time of the connections in the connection pool.
 -- @field pool A custom name for the connection pool being used.
 -- @field pool_size The size of the connection pool.
--- @field backlog A queue size to use when the connection pool is full (configured with @pool_size).
+-- @field backlog The queue size to use when the connection pool is full (configured with @pool_size).
 -- @field ssl Enable SSL (defaults to `false`).
--- @field ssl_verify Verify server certificate (defaults to `nil`).
+-- @field ssl_verify Verify the server certificate (defaults to `nil`).
 -- @field ssl_required Abort the connection if the server does not support SSL connections (defaults to `nil`).
 -- @table configuration
 

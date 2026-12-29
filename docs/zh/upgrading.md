@@ -196,6 +196,10 @@
         SecRule REQUEST_BASENAME "@streq flake.lock" "id:1000,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=920440"
         ```
 
+!!! info "使用 Redis 会话的 PRO SAML"
+
+    升级期间正在进行的登录会失败一次，需要重新发起。
+
 !!! warning "双向 TLS：由 Worker 读取客户端 CA 证书包和 CRL"
 
     现在由 Worker 读取 `MTLS_CA_CERTIFICATE` 和 `MTLS_CRL`。它会验证这些文件并分发到每个实例。具体变化取决于您从哪个版本升级：

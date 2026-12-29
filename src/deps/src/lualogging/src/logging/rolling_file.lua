@@ -5,7 +5,7 @@
 --
 -- @author Tiago Cesar Katcipis (tiagokatcipis@gmail.com)
 --
--- @copyright 2004-2010 Kepler Project, 2011-2013 Neopallium, 2020-2023 Thijs Schreijer
+-- @copyright 2004-2010 Kepler Project, 2011-2013 Neopallium, 2020-2026 Thijs Schreijer
 ---------------------------------------------------------------------------
 
 local logging = require"logging"

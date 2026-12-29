@@ -229,6 +229,10 @@ Si l'une des deux est absente ou inactive, consultez [Les jobs ne s'exécutent j
         SecRule REQUEST_BASENAME "@streq flake.lock" "id:1000,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=920440"
         ```
 
+!!! info "SAML PRO avec sessions Redis"
+
+    Une connexion en cours pendant la mise à niveau échoue une fois et doit être relancée.
+
 !!! warning "TLS mutuel : le Worker lit le bundle d'AC client et la CRL"
 
     Le Worker lit désormais `MTLS_CA_CERTIFICATE` et `MTLS_CRL`. Il valide les fichiers et les distribue à chaque instance. Ce qui change dépend de la version depuis laquelle vous mettez à niveau :

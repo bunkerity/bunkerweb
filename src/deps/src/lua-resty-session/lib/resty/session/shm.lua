@@ -1,5 +1,5 @@
 ---
--- Shared Memory (SHM) backend for session library
+-- Shared Memory (SHM) backend for the session library.
 --
 -- @module resty.session.shm
 
@@ -118,8 +118,8 @@ end
 -- @tparam string value session value
 -- @tparam number ttl session ttl
 -- @tparam number current_time current time
--- @tparam[opt] string old_key old session id
--- @tparam string stale_ttl stale ttl
+-- @tparam[opt] string old_key storage key of the old session
+-- @tparam number stale_ttl stale ttl
 -- @tparam[opt] table metadata table of metadata
 -- @treturn true|nil ok
 -- @treturn string error message
@@ -177,7 +177,7 @@ function metatable:set(name, key, value, ttl, current_time, old_key, stale_ttl, 
       end
     end
 
-    -- no need to clean up every time we write
+    -- no need to clean up every time we write;
     -- it is just beneficial when a key is used a lot
     if random() < CLEANUP_PROBABILITY then
       cleanup(dict, meta_key, current_time)
@@ -244,6 +244,7 @@ end
 -- @function instance:get
 -- @tparam string name cookie name
 -- @tparam string key session key
+-- @tparam number current_time current time
 -- @treturn string|nil session data
 -- @treturn string error message
 function metatable:get(name, key)
@@ -262,9 +263,9 @@ end
 -- @function instance:delete
 -- @tparam string name cookie name
 -- @tparam string key session key
--- @tparam[opt] table metadata session meta data
--- @treturn boolean|nil session data
--- @treturn string error message
+-- @tparam number current_time current time
+-- @tparam[opt] table metadata session metadata
+-- @treturn true ok
 function metatable:delete(name, key, current_time, metadata)
   local dict = self.dict
 
@@ -300,10 +301,10 @@ end
 --
 -- @function instance:read_metadata
 -- @tparam string name cookie name
--- @tparam string audience session key
--- @tparam string subject session key
+-- @tparam string audience session audience
+-- @tparam string subject session subject
 -- @tparam number current_time current time
--- @treturn table|nil session metadata
+-- @treturn table|nil session storage keys mapped to their expiry times
 -- @treturn string error message
 function metatable:read_metadata(name, audience, subject, current_time)
   local meta_key = get_name(self, name, audience, subject)
@@ -320,10 +321,10 @@ local storage = {}
 
 
 ---
--- Shared memory storage backend configuration
--- @field prefix Prefix for the keys stored in SHM.
--- @field suffix Suffix for the keys stored in SHM.
--- @field zone A name of shared memory zone (defaults to `sessions`).
+-- Shared memory storage backend configuration.
+-- @field prefix The prefix for the keys stored in SHM.
+-- @field suffix The suffix for the keys stored in SHM.
+-- @field zone The name of the shared memory zone (defaults to `sessions`).
 -- @table configuration
 
 
@@ -333,7 +334,7 @@ local storage = {}
 
 
 ---
--- Create a SHM storage.
+-- Create an SHM storage.
 --
 -- This creates a new shared memory storage instance.
 --

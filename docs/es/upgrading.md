@@ -276,6 +276,10 @@
         SecRule REQUEST_BASENAME "@streq flake.lock" "id:1000,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=920440"
         ```
 
+!!! info "SAML PRO con sesiones en Redis"
+
+    Un inicio de sesión en curso durante la actualización falla una vez y debe iniciarse de nuevo.
+
 !!! warning "TLS mutuo: el Worker lee el paquete de CA de clientes y la CRL"
 
     El Worker lee ahora `MTLS_CA_CERTIFICATE` y `MTLS_CRL`. Valida los archivos y los distribuye a cada instancia. Lo que cambia depende de la versión desde la que actualizas:

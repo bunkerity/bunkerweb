@@ -2,6 +2,22 @@
 
 All notable changes to `lua-resty-session` will be documented in this file.
 
+## [4.5.1] - 2026-12-15
+### Fixed
+- fix(session): `storage = "cookie"` (or `false`) and `revocation = false` passed to `session.new`
+  (or to the other constructors and helpers) did not override the `storage` and `revocation`
+  configured with `session.init`, so the session still used them; now they do
+- fix(session): `bind = {}` kept the empty table as the binding flags; now it binds nothing
+- fix(utils): `utils.load_storage` of `"memcached"`, `"mysql"`, and `"postgres"` (and their
+  aliases) raised an error without a configuration
+- fix(utils): `utils.table_is_empty` returned `true` for a non-empty table when
+  `table.isempty` is not available
+- docs: fixed the documentation where it contradicted the code, e.g. the MySQL and Postgres
+  table options are `table` and `table_meta` (not `table_name` and `table_name_meta`), the
+  Redis Sentinel `socket` option does not exist, the storage `get` and `delete` methods are
+  also given the current time, and PBKDF2 derives the keys from the IKM
+
+
 ## [4.5.0] - 2026-12-07
 ### Added
 - feat(session): `session:set_sid` and `session:get_sid` to keep the session id of an
