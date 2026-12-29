@@ -10,12 +10,14 @@ actions:
     # CrowdSec restart; the image digest does not pin it. The filter groups by source IP and
     # counts distinct paths returning 403/404. Six list entries provide twice the current
     # three-event overflow threshold and buffer upstream filter/capacity drift plus log loss.
+    # One request at a time: each writes about 80 debug lines to the UDP log sink, and six at once
+    # overflow its receive buffer, which drops the very access lines CrowdSec has to count.
     script:
       - "python3"
       - "-c"
       - |
-        from concurrent.futures import ThreadPoolExecutor
         from http.client import HTTPConnection
+        from time import sleep
 
         paths = ("/admin", "/manager", "/phpmyadmin", "/pma", "/wp-admin", "/wp-login")
         assert len(set(paths)) == len(paths)
@@ -30,8 +32,9 @@ actions:
             finally:
                 connection.close()
 
-        with ThreadPoolExecutor(max_workers=len(paths)) as executor:
-            list(executor.map(probe, paths))
+        for path in paths:
+            probe(path)
+            sleep(0.3)
     restart_stack: false
   blocked_live:
     type: status
@@ -52,8 +55,8 @@ actions:
       - "python3"
       - "-c"
       - |
-        from concurrent.futures import ThreadPoolExecutor
         from http.client import HTTPConnection
+        from time import sleep
 
         paths = ("/admin", "/manager", "/phpmyadmin", "/pma", "/wp-admin", "/wp-login")
         assert len(set(paths)) == len(paths)
@@ -68,8 +71,9 @@ actions:
             finally:
                 connection.close()
 
-        with ThreadPoolExecutor(max_workers=len(paths)) as executor:
-            list(executor.map(probe, paths))
+        for path in paths:
+            probe(path)
+            sleep(0.3)
     config:
       CROWDSEC_MODE: "stream"
       # An hour away: no pull can interfere with the scan or deliver the decision, so the next
@@ -206,8 +210,8 @@ actions:
       - "python3"
       - "-c"
       - |
-        from concurrent.futures import ThreadPoolExecutor
         from http.client import HTTPConnection
+        from time import sleep
 
         paths = ("/admin", "/manager", "/phpmyadmin", "/pma", "/wp-admin", "/wp-login")
         assert len(set(paths)) == len(paths)
@@ -222,8 +226,9 @@ actions:
             finally:
                 connection.close()
 
-        with ThreadPoolExecutor(max_workers=len(paths)) as executor:
-            list(executor.map(probe, paths))
+        for path in paths:
+            probe(path)
+            sleep(0.3)
     # Back to the spec's baseline collections. The recreation that applies this -- and the
     # restored acquisition file -- is the one the previous action's `full_clean` triggers, before
     # this script runs.
@@ -380,8 +385,8 @@ actions:
       - "python3"
       - "-c"
       - |
-        from concurrent.futures import ThreadPoolExecutor
         from http.client import HTTPConnection
+        from time import sleep
 
         paths = ("/admin", "/manager", "/phpmyadmin", "/pma", "/wp-admin", "/wp-login")
 
@@ -399,8 +404,9 @@ actions:
             finally:
                 connection.close()
 
-        with ThreadPoolExecutor(max_workers=len(paths)) as executor:
-            list(executor.map(probe, paths))
+        for path in paths:
+            probe(path)
+            sleep(0.3)
     restart_stack: false
 
   the_workflow_answers_instead_of_crowdsec:
@@ -453,7 +459,6 @@ actions:
         import json
         import sys
         import time
-        from concurrent.futures import ThreadPoolExecutor
         from http.client import HTTPConnection
         from subprocess import run
 
@@ -535,8 +540,9 @@ actions:
         def probe(path):
             assert get(path) in (403, 404), path
 
-        with ThreadPoolExecutor(max_workers=len(PATHS)) as executor:
-            list(executor.map(probe, PATHS))
+        for path in PATHS:
+            probe(path)
+            time.sleep(0.3)
         say("six-path provocation sent")
 
         # The decision lands asynchronously after the third event; the first deny it causes is the
@@ -668,7 +674,6 @@ actions:
         import json
         import sys
         import time
-        from concurrent.futures import ThreadPoolExecutor
         from http.client import HTTPConnection
         from subprocess import run
 
@@ -766,8 +771,9 @@ actions:
             # Resent until the ban lands: the scenario blackholes an address for a minute after an
             # overflow, so the provocation of a second case right behind the first is swallowed.
             for _ in range(40):
-                with ThreadPoolExecutor(max_workers=len(PATHS)) as executor:
-                    list(executor.map(probe, PATHS))
+                for path in PATHS:
+                    probe(path)
+                    time.sleep(0.3)
                 if get() == 403:
                     break
                 time.sleep(3)
