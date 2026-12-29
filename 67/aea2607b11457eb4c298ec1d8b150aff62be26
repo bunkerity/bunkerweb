@@ -1,0 +1,29 @@
+src/api/app/routers/configs.py
+  s_8029d959d923b6::t_6ed362e1116e93 14,269,333-335,425-427
+src/common/db/db_methods/common.py
+  s_8029d959d923b6::t_28609038224e41 53,193-211,235-250,263-274
+src/common/db/db_methods/custom_configs.py
+  s_8029d959d923b6::t_48ad467f8eadde 11-19,440,443-452,463-466,504-505
+tests/unit/api_app/test_save_refusal_status.py
+  s_8029d959d923b6::t_58afc24b54b4b1 12,14,35-44
+tests/unit/db/test_savepoint_first_error.py
+  s_8029d959d923b6::t_5935ccaab4150f 1-102
+tests/unit/db/test_suppressed_lock_refusal.py
+  s_8029d959d923b6::t_7189a91ca16500 126-128,192-197
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "67aea2607b11457eb4c298ec1d8b150aff62be26",
+  "prompts": {},
+  "sessions": {
+    "s_8029d959d923b6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ef21aed7-3eee-46dc-b480-d3e51e801f6e",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
