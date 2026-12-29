@@ -123,6 +123,7 @@
 - [BUGFIX] `sessions`: sessions over 1 kB, such as OpenID Connect logins, are restored again on the Linux packages instead of failing with `INFLATE: data error` and ending in a login redirect loop. The bundled zlib is now bound to its own symbols. (Fixes #4237)
 - [BUGFIX] `sessions`: when the revocation write fails for a session destroyed because its IP address or User-Agent changed, the failure is logged as a warning and the request gets a new session instead of failing.
 - [LINUX] Drop Fedora 43: its repositories do not ship NGINX 1.30.8 or later. Fedora 44 remains supported.
+- [LINUX] packages: a host that runs the scheduler gets a generated `API_TOKEN` in `/etc/bunkerweb/variables.env` when it has none, because the new API requires it. A script that calls the instance API of that host must now send it.
 - [MISC] `linux`: the default `DNS_RESOLVERS` written by the package scripts for a new configuration is now DNS4EU and Cloudflare (`86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1`) instead of Quad9 and Google.
 - [FEATURE] `installer`: the DNS prompt lets you pick DNS4EU, Quad9, Cloudflare, Google or a custom list. The default is DNS4EU and Cloudflare.
 - [BUGFIX] `installer`: passwords given through `BW_DB_PASSWORD`, `BW_UI_ADMIN_PASSWORD` and `BW_REDIS_PASSWORD` are validated like their flags, and a password with a line break is refused.

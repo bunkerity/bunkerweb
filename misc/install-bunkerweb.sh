@@ -6569,7 +6569,6 @@ configure_manager_api_defaults() {
     if [ -n "$API_LISTEN_HTTPS_INPUT" ] && [ "$API_LISTEN_HTTPS_INPUT" = "yes" ]; then
         set_config_kv "$config_file" "API_LISTEN_HTTPS" "yes"
     fi
-    set_config_kv "$config_file" "API_TOKEN" ""
     # MULTISITE=yes whenever UI runs. Manager UI hardening: SERVICE_UI=no defers start
     # until admin/TLS provisioning; start_manager_ui re-enables. UI still runs → write yes here.
     if [ "${SERVICE_UI:-yes}" != "no" ] || [ "${MANAGER_UI_DEFERRED:-no}" = "yes" ]; then

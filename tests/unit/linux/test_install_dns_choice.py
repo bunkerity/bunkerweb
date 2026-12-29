@@ -185,7 +185,7 @@ def test_every_shipped_default_is_the_same_dns_list():
     # Literal values only: start.sh also holds `DNS_RESOLVERS=${DNS_RESOLVERS}`.
     pattern = re.compile(r'DNS_RESOLVERS\]?=\\?"?([0-9][0-9. ]*[0-9])')
     expected_counts = {
-        "src/linux/scripts/postinstall.sh": 1,
+        "src/linux/scripts/postinstall.sh": 2,
         "src/linux/scripts/bunkerweb-scheduler.sh": 1,
         "src/linux/scripts/start.sh": 2,
         "misc/install-bunkerweb.sh": 1,

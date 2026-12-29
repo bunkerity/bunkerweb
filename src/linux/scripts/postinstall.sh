@@ -291,6 +291,87 @@ function resolve_topology() {
     return 0
 }
 
+# True where this host's scheduler talks to this host's API, so a generated token matches on both sides. An instance
+# (worker) keeps an empty token, or the manager's calls would be refused; a UI-only or API-only host and a remote
+# API_URL take the token of the other host.
+function api_token_belongs_here() {
+    local url host
+    # A token set for one service only is the operator's to manage.
+    grep -qs '^API_TOKEN=.' /etc/bunkerweb/scheduler.env /etc/bunkerweb/api.env && return 1
+    url=$(grep -hs '^API_URL=' /etc/bunkerweb/variables.env /etc/bunkerweb/scheduler.env | tail -n1 | cut -d= -f2- | tr -d "\"' \r")
+    # The host alone, compared exactly: a prefix match would take 127.0.0.10 or localhost.example.org for this host.
+    host=${url#*://}
+    host=${host%%[/?#]*}
+    host=${host##*@}
+    case "$host" in
+        \[*) host=${host#\[} host=${host%%]*} ;;
+        *) host=${host%:*} ;;
+    esac
+    case "${host,,}" in
+        "" | 127.0.0.1 | localhost | ::1) ;;
+        *) return 1 ;;
+    esac
+    # A bare upgrade declares nothing: only a host that really runs a scheduler is repaired.
+    if [ "$TOPOLOGY_DECLARED" = "no" ]; then
+        upgrade_leg_runs_worker && host_runs_scheduler
+        return
+    fi
+    case "$RESOLVED_INSTALL_TYPE" in
+        manager | scheduler) return 0 ;;
+        # No scheduler but BunkerWeb kept is an instance driven from elsewhere. With both off, the installer is
+        # deferring the start of a full stack.
+        full) [ "${SERVICE_SCHEDULER:-}" != "no" ] || [ "${SERVICE_BUNKERWEB:-}" = "no" ] ;;
+        # A UI that runs beside its own API shares the token with it.
+        ui) [ "${SERVICE_API:-}" = "yes" ] ;;
+        *) return 1 ;;
+    esac
+}
+
+# Resolve the single API_TOKEN shared by the scheduler and the API. The scheduler sends
+# `Authorization: Bearer $API_TOKEN`; the API guard rejects an empty or mismatched token. Both units read
+# /etc/bunkerweb/variables.env. Precedence: a token already in that file, then the operator's env API_TOKEN, then a
+# generated one. An empty or missing line is filled, and a missing file is created before start.sh writes its
+# tokenless dummy. BW_API_TOKEN is reused in the wizard's default variables.env, which overwrites the file.
+function provision_api_token() {
+    local env_file=/etc/bunkerweb/variables.env current="" content
+    if [ -f "$env_file" ]; then
+        # The last line wins, as in export_env_file
+        current=$(sed -n 's/^API_TOKEN=//p' "$env_file" | tail -n1) || { echo "❌ Could not read $env_file" >&2; exit 1; }
+    fi
+    BW_API_TOKEN="${current:-${API_TOKEN:-}}"
+    export BW_API_TOKEN
+    [ -z "$current" ] || return 0
+    if [ -z "$BW_API_TOKEN" ]; then
+        api_token_belongs_here || return 0
+        BW_API_TOKEN="$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+    fi
+
+    # /etc/bunkerweb is nginx's: a link left in place of the file would take the write (and the chown) to its target,
+    # and an administrator's link is theirs to maintain. The regular file is rebuilt in a root-only directory and renamed.
+    if [ -L "$env_file" ]; then
+        bw_fs_warn "$env_file is a symbolic link: add API_TOKEN to its target yourself"
+        return 0
+    fi
+    echo "🔑 Provisioning a shared API_TOKEN for the scheduler and API..."
+    if [ -f "$env_file" ]; then
+        # Read as nginx: a link swapped in after the test above can then only show what nginx could read anyway.
+        content=$(bw_as_nginx cat "$env_file") || { echo "❌ Could not read $env_file" >&2; exit 1; }
+        content=$(sed '/^API_TOKEN=/d' <<< "$content")
+    else
+        # The dummy file of start.sh, which leaves an existing file alone
+        content='# remove IS_LOADING=yes when your config is ready
+IS_LOADING=yes
+SERVER_NAME=
+DNS_RESOLVERS=86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1
+HTTP_PORT=80
+HTTPS_PORT=443
+API_LISTEN_IP=127.0.0.1
+KEEP_CONFIG_ON_RESTART=yes'
+    fi
+    # do_and_check_cmd's exit only leaves the pipeline's subshell: the status is checked here (pipefail is on).
+    printf '%s\nAPI_TOKEN=%s\n' "$content" "$BW_API_TOKEN" | do_and_check_cmd bw_write_file "$env_file" 660 root:nginx || exit 1
+}
+
 # The unit tests source this script to drive the functions above against a fake
 # systemctl; nothing below it is safe to run outside a real package install.
 [ -n "${BW_POSTINSTALL_LIB_ONLY:-}" ] && return 0
@@ -430,44 +511,15 @@ else
     echo "/var/www/html directory already exists, skipping copy..."
 fi
 
-# Resolve a single shared API_TOKEN BEFORE any unit starts. The scheduler sends
-# `Authorization: Bearer $API_TOKEN`; the API guard rejects an empty/mismatched token and the
-# scheduler then loops forever on "Database is not initialized" (it confirms init via the API).
-# Both units source /etc/bunkerweb/variables.env, so the same token reaches both. Precedence:
-# operator-supplied env API_TOKEN > an existing token in variables.env > a freshly generated one.
-# BW_API_TOKEN is reused below in the migrate path AND in the wizard's default variables.env so
-# every install path ends up with the same shared token (the wizard heredoc overwrites the file).
-if [ -n "${API_TOKEN:-}" ]; then
-    BW_API_TOKEN="$API_TOKEN"
-elif [ -f /etc/bunkerweb/variables.env ] && grep -q "^API_TOKEN=" /etc/bunkerweb/variables.env; then
-    BW_API_TOKEN="$(grep "^API_TOKEN=" /etc/bunkerweb/variables.env | head -n1 | cut -d '=' -f2-)"
-else
-    BW_API_TOKEN="$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
-fi
-export BW_API_TOKEN
-
-# Migrate path: variables.env already exists (restored/migrated) but lacks a token → append it.
-if [ -f /etc/bunkerweb/variables.env ] && ! grep -q "^API_TOKEN=" /etc/bunkerweb/variables.env; then
-    echo "🔑 Provisioning a shared API_TOKEN for the scheduler and API..."
-    # /etc/bunkerweb is nginx's: a link left in place of the file would take the append (and the chown) to its target,
-    # and an administrator's link is theirs to maintain. The regular file is rebuilt in a root-only directory and renamed.
-    if [ -L /etc/bunkerweb/variables.env ]; then
-        bw_fs_warn "/etc/bunkerweb/variables.env is a symbolic link: add API_TOKEN to its target yourself"
-    else
-        # Read as nginx: a link swapped in after the test above can then only show what nginx could read anyway.
-        current_variables=$(bw_as_nginx cat /etc/bunkerweb/variables.env) || { echo "❌ Could not read /etc/bunkerweb/variables.env" >&2; exit 1; }
-        # do_and_check_cmd's exit only leaves the pipeline's subshell: the status is checked here (pipefail is on).
-        printf '%s\nAPI_TOKEN=%s\n' "$current_variables" "$BW_API_TOKEN" | do_and_check_cmd bw_write_file /etc/bunkerweb/variables.env 660 root:nginx || exit 1
-    fi
-fi
+# The token is provisioned before any unit is started or restarted: they read it when they start.
+resolve_topology
+provision_api_token
 
 do_and_check_cmd systemctl daemon-reload
 
 # Always stop and disable nginx service
 echo "🛑 Stopping and disabling the nginx service..."
 do_and_check_cmd systemctl disable --now nginx
-
-resolve_topology
 
 # Manage the BunkerWeb service
 echo "Configuring BunkerWeb service..."

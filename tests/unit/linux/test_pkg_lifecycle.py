@@ -836,6 +836,8 @@ def test_a_current_upgrade_does_not_enable_a_scheduler_that_was_not_running(host
 def test_a_failed_api_token_write_stops_postinstall_before_any_unit_starts(host):
     """The token write sits in a pipeline: the helper's `exit` only left that subshell, so services started without a token."""
     (host.root / "etc/bunkerweb/variables.env").write_text("CURRENT=yes\n")
+    # An upgrade only provisions a token on a host that runs a scheduler.
+    (host.root / "enabled-bunkerweb-scheduler").touch()
     # Only the staged copy of variables.env fails to take its owner; every other chown keeps working.
     host.stub("chown", 'echo "chown $*" >> "$CALLS"\n[ "$1" != -R ] || shift\ncase "$2" in */.bw-stage.*/file) exit 1 ;; esac\n[ "$#" -ge 2 ]')
 
