@@ -2264,7 +2264,7 @@ sudo --preserve-env=HTTP_PROXY,HTTPS_PROXY,NO_PROXY,http_proxy,https_proxy,no_pr
 
 1.  **安装类型**：选择您想要安装的组件。
     *   **完整堆栈（默认）**：一个一体化的安装，包括 BunkerWeb、调度器和 Web UI。
-    *   **管理器**：安装调度器和 Web UI，用于管理一个或多个远程 BunkerWeb 工作节点。可以选择包含 API 服务。
+    *   **管理器**：安装调度器和 Web UI，用于管理一个或多个远程 BunkerWeb 工作节点。包含 API 服务，调度器和 Web UI 通过它工作。
     *   **工作节点**：仅安装 BunkerWeb 实例，可由远程管理器管理。
     *   **仅调度器**：仅安装调度器组件。
     *   **仅 Web UI**：仅安装 Web UI 组件。
@@ -2277,7 +2277,7 @@ sudo --preserve-env=HTTP_PROXY,HTTPS_PROXY,NO_PROXY,http_proxy,https_proxy,no_pr
 7.  **Web UI 管理员用户**：对于包含 UI 的安装，选择是否预先创建第一个管理员用户。当向导被禁用时，安装程序默认创建一个。
 8.  **DNS 解析器**：对于完整堆栈、管理器和工作节点安装，可选择 DNS4EU、Quad9、Cloudflare、Google 和/或自定义的解析器 IP 列表。默认是 DNS4EU 和 Cloudflare（`86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1`）。
 9.  **内部 API HTTPS**：对于完整堆栈、管理器和工作节点安装，选择是否为调度器/管理器与 BunkerWeb/工作节点实例之间的内部 API 通信启用 HTTPS（默认：仅 HTTP）。
-10. **API 服务**：对于完整堆栈和管理器安装，选择是否启用可选的外部 API 服务。在 Linux 安装中，它默认是禁用的。
+10. **API 服务**：完整堆栈、管理器和仅调度器安装总是运行 API 服务，调度器和 Web UI 通过它工作。安装程序不会就此提问。
 
 !!! info "管理器和调度器安装"
     如果您选择**管理器**或**仅调度器**安装类型，系统还会提示您提供您的 BunkerWeb 工作节点实例的 IP 地址或主机名。安装期间此列表是可选的；如果留空，安装程序会发出警告，您可以稍后再添加工作节点。
@@ -2298,8 +2298,8 @@ sudo --preserve-env=HTTP_PROXY,HTTPS_PROXY,NO_PROXY,http_proxy,https_proxy,no_pr
 | `--no-tui`              | 禁用所有 TUI 层级并使用纯文本提示。等同于 `BW_INSTALL_TUI=no`。 |
 | `-f, --force`           | 即使在不受支持的操作系统版本上，也强制继续安装。                |
 | `-q, --quiet`           | 静默安装（抑制输出，隐含 `--yes`）。                                          |
-| `--api`, `--enable-api` | 启用 API (FastAPI) systemd 服务（默认禁用）。                   |
-| `--no-api`              | 明确禁用 API 服务。                                             |
+| `--api`, `--enable-api` | 运行 API（FastAPI）systemd 服务（完整堆栈、管理器和仅调度器安装始终启用）。 |
+| `--no-api`              | 本机不运行 API：需将 `API_URL` 和 `API_TOKEN` 指向另一台主机上的 API。 |
 | `--force-type-change` | 允许升级时 `--<type>` 与检测出的安装类型不同，仅用于有意的 HA 迁移。 |
 | `--server-ip IP` | 安装后 URL 中显示的 IPv4 地址或主机名（1 到 253 个由 `A-Za-z0-9.-` 组成的字符），覆盖自动检测。不会从环境变量中读取。 |
 | `--epel` | RHEL 系发行版缺少 `epel-release` 时安装它。 |
@@ -2479,8 +2479,8 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
 
     **API 服务可用性：**
 
-    - 外部 API 服务（端口 8888）适用于 `--full` 和 `--manager` 安装类型
-    - 它不适用于 `--worker`, `--scheduler-only` 或 `--ui-only` 安装
+    - 外部 API 服务（端口 8888）在 `--full`、`--manager` 和 `--scheduler-only` 安装类型中总是运行
+    - 它不适用于 `--worker` 或 `--ui-only` 安装
     - 使用 `--api-only` 进行专用的 API 服务安装
 
     **Instances 要求：**
@@ -2564,8 +2564,8 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
 
 | 模式       | 组件                       | 端口                                                                     | 配置文件                                                                                                                  |
 | ---------- | -------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| 完整堆栈   | BunkerWeb + 调度器 + UI    | HTTP/HTTPS (80/443)、UI (7000)、内部 API (5000)，可选：外部 API (8888)  | `/etc/bunkerweb/variables.env`、`/etc/bunkerweb/scheduler.env`、`/etc/bunkerweb/ui.env`，可选：`/etc/bunkerweb/api.env`  |
-| 管理器     | 调度器 + UI                | UI (7000)、内部 API (5000)，可选：外部 API (8888)                        | `/etc/bunkerweb/scheduler.env`、`/etc/bunkerweb/ui.env`、`/etc/bunkerweb/variables.env`，可选：`/etc/bunkerweb/api.env`  |
+| 完整堆栈   | BunkerWeb + 调度器 + UI    | HTTP/HTTPS (80/443)、UI (7000)、内部 API (5000)，外部 API (8888)  | `/etc/bunkerweb/variables.env`、`/etc/bunkerweb/scheduler.env`、`/etc/bunkerweb/ui.env`，`/etc/bunkerweb/api.env`  |
+| 管理器     | 调度器 + UI                | UI (7000)、内部 API (5000)，外部 API (8888)                        | `/etc/bunkerweb/scheduler.env`、`/etc/bunkerweb/ui.env`、`/etc/bunkerweb/variables.env`，`/etc/bunkerweb/api.env`  |
 | 工作节点   | 仅 BunkerWeb               | HTTP/HTTPS (80/443)                                                      | `/etc/bunkerweb/variables.env`                                                                                            |
 | 仅调度器   | 调度器                     | 内部 API (5000)                                                          | `/etc/bunkerweb/scheduler.env`、`/etc/bunkerweb/variables.env`                                                            |
 | 仅 UI      | Web UI                     | UI (7000)                                                                | `/etc/bunkerweb/ui.env`                                                                                                   |

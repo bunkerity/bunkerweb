@@ -453,7 +453,7 @@ flowchart LR
     BunkerWeb 有两个不同的 API 概念：
 
     - **内部 API**：自动连接 Manager 与 Worker 以完成编排。始终启用，无需手动配置。
-    - 可选的 **API 服务**（`bunkerweb-api`）：为自动化工具（bwcli、CI/CD 等）提供公开的 REST 接口。Linux 安装默认禁用，与内部 Manager↔Worker 通信无关。
+    - **API 服务**（`bunkerweb-api`）：为自动化工具（bwcli、CI/CD 等）提供公开的 REST 接口。调度器和 Web UI 也通过它工作，因此在运行调度器的主机上它总是运行。它与内部 Manager↔Worker 通信无关。
 
 ### 前提条件
 

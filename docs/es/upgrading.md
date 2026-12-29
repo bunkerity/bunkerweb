@@ -794,7 +794,7 @@ también.
 
             Comportamientos clave / notas:
 
-            * El script NO modifica tu `/etc/bunkerweb/variables.env` ni el contenido de la base de datos.
+            * La actualización puede añadir `API_TOKEN`, `API_URL` y la dirección del broker de tareas (`CELERY_BROKER_URL`) a `/etc/bunkerweb/variables.env`. En un host que ejecuta el Scheduler y su API, un token definido solo en `api.env` se copia allí, junto con `API_URL` si `api.env` define su propia dirección o puerto de escucha sin TLS. El script no modifica el contenido de la base de datos.
             * Si la copia de seguridad automática falló (o se deshabilitó), aún puedes hacer una restauración manual usando la sección de Reversión a continuación.
             * El modo de actualización nunca degrada NGINX ni instala una versión distinta de la que ancla el BunkerWeb de destino: los módulos no cargan contra un NGINX que no coincide.
             * Los registros para la solución de problemas permanecen en `/var/log/bunkerweb/`.
@@ -802,7 +802,7 @@ también.
         * **Comportamiento según el modo**:
 
             - El instalador reutiliza la misma lógica de selección durante la actualización: el modo manager mantiene el asistente deshabilitado, vincula la API a `0.0.0.0` y sigue exigiendo una IP para la lista blanca (proporciónala con `--manager-ip` en ejecuciones no interactivas), mientras que el modo worker continúa obligando a indicar las IP del manager.
-            - Las actualizaciones del manager pueden decidir si se inicia el servicio Web UI, y el resumen indica explícitamente el estado del servicio API para que puedas controlarlo con `--api` / `--no-api`.
+            - Las actualizaciones del manager pueden decidir si se inicia el servicio Web UI. El servicio API siempre se ejecuta donde se ejecuta el Scheduler, que funciona a través de él, salvo que pases `--no-api` para usar una API en otro host.
             - Las opciones de CrowdSec siguen limitadas a las actualizaciones full stack, y el script continúa validando el sistema operativo y la arquitectura de CPU antes de modificar paquetes; las combinaciones no soportadas siguen requiriendo `--force`.
 
             Resumen de la reversión:

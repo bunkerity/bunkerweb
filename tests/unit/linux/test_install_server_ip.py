@@ -250,6 +250,7 @@ UPGRADE_SCENARIO=no; ENABLE_WIZARD=yes; UI_SELFSIGNED_INPUT=no; DB_DSN_GENERATED
 DISTRO_FAMILY=debian; REDIS_INSTALL=no; MANAGER_IP_INPUT=10.9.9.9; BUNKERWEB_INSTANCES_INPUT="127.0.0.1"
 UI_ADMIN_PASSWORD_GENERATED=""; UI_ADMIN_CREATE=no; REDIS_REQUIREPASS_LOCAL=""; UI_REVERSE_PROXY_INPUT=yes
 SERVICE_API=no; SERVICE_UI=yes; SERVER_IP_INPUT=""
+_warn_no_local_api() { :; }
 DOCKER_RECONFIGURATION=no; DOCKER_ENV_FILE=/opt/bunkerweb/.env; DOCKER_HTTPS_PORT=443
 DOCKER_PROJECT_DIR=/opt/bunkerweb; DOCKER_IMAGE_TAG=1.6.19; DOCKER_AUTOCONF=no; DOCKER_SYSLOG=no
 UI_ADMIN_USERNAME_INPUT=admin; DOCKER_UI_PORT=7000; DOCKER_API_PORT=5000; DOCKER_FASTAPI_PORT=8888
@@ -326,6 +327,11 @@ def test_final_summaries_print_no_note_with_server_ip(name, part, given):
 def test_final_summaries_print_no_note_after_the_first_install(name, part, state):
     out = _summary(name, part, "full", state=state)
     assert "ℹ️" not in out and "--server-ip" not in out, out
+
+
+def test_the_upgrade_summary_still_warns_about_no_api():
+    out = _summary("show_final_info", "", "full", state="UPGRADE_SCENARIO=yes\n_warn_no_local_api() { echo NO_API_WARNING; }")
+    assert "NO_API_WARNING" in out
 
 
 def test_the_status_screen_sets_the_installed_version_before_it_shows_the_summary():

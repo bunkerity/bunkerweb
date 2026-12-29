@@ -94,7 +94,7 @@
     - 当安装器通过管道运行（`curl … | bash`）或 stdin 不是 TTY 时，会以清晰的错误退出，而不会静默接受每个默认值。对于非交互式安装，请使用 `--yes` 配合相应的 `--*` 标志 / `*_INPUT` 环境变量。
     - 交互式流程允许选择安装配置（Full Stack、Manager、Worker 等）；Manager 模式会将内部 API 监听器绑定到 `0.0.0.0`、禁用设置向导并要求提供白名单 IP（非交互式运行可通过 `--manager-ip` 传入），而 Worker 模式会强制收集 Manager IP 以填充其白名单。
     - 即使向导被禁用，Manager 安装仍可决定是否启动 Web UI 服务。
-    - 汇总信息会显示 FastAPI 服务是否会启动，便于使用 `--api` / `--no-api` 明确启用或禁用它。
+    - 汇总信息会显示 FastAPI 服务是否会启动。调度器通过它工作，因此在运行调度器的主机上它总是启动，除非使用 `--no-api` 改用另一台主机上的 API。
     - 交互式安装只会在 Full Stack 模式下询问 CrowdSec。通过 CLI 使用时，`--crowdsec` 和 `--crowdsec-appsec` 适用于 Full Stack 和 Manager；Worker、Scheduler-only、UI-only 和 API-only 模式会拒绝这些选项。
 
     有关高级安装方法（包管理器、安装类型、非交互式标志、CrowdSec 集成等），请参阅[Linux 集成](integrations.md#linux)。

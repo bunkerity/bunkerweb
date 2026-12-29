@@ -8,7 +8,7 @@ from _t7_helpers import bash, retarget
 
 TEXT = installer_text()
 HARNESS = r"""
-source "$1" --yes --no-tui --version "$2"
+source "$1" --yes --no-tui --version "$2" ${NO_API:+--no-api}
 TEST_DISTRO_ID=$3 TEST_DISTRO_VERSION=$4 TEST_DISTRO_CODENAME=$5
 check_root() { :; }
 tui_init() { :; }
@@ -36,6 +36,7 @@ package_transaction() {
     case " $* " in
         *' --download-only '*|*' --downloadonly '*) [ "$FAILURE" != preflight ] ;;
         *)
+            echo "package SERVICE_API=$(printenv SERVICE_API)"
             if [ "$FAILURE" = install ]; then echo "$INSTALL_LEAVES" > "$SERVICE_STATE/pkgstate"; return 1; fi
             echo new > "$SERVICE_STATE/pkgstate" ;;
     esac
@@ -103,6 +104,8 @@ systemctl() {
         'list-unit-files bunkerweb-scheduler.service') echo 'bunkerweb-scheduler.service enabled enabled' ;;
         'is-active --quiet bunkerweb-ui'|'is-active --quiet bunkerweb-scheduler')
             [ ! -f "$SERVICE_STATE/$3" ] ;;
+        'is-active --quiet bunkerweb-api') [ -n "$API_ACTIVE" ] && [ ! -f "$SERVICE_STATE/$3" ] ;;
+        'disable --now bunkerweb-api') echo 'disable bunkerweb-api' ;;
         'is-active --quiet '*) return 3 ;;
         'stop '*)
             echo "stop $2"; touch "$SERVICE_STATE/$2"
@@ -169,6 +172,8 @@ def _upgrade(
     installed_version="1.6.17",
     interrupt="",
     resolve="",
+    no_api=False,
+    api_active=False,
 ):
     script = tmp_path / "installer.sh"
     script.write_text(retarget(TEXT.removesuffix('main "$@"\n'), tmp_path, "/etc/dnf", "/usr/share/bunkerweb", "/run"), encoding="utf-8")
@@ -222,6 +227,8 @@ def _upgrade(
             "INTERRUPT": interrupt,
             "RESOLVE": resolve,
             "PIN": pin,
+            "NO_API": "1" if no_api else "",
+            "API_ACTIVE": "1" if api_active else "",
             "LOCK_FILE": str(locks),
             "HOLD_FILE": str(holds),
             "SERVICE_STATE": str(tmp_path),
@@ -456,3 +463,38 @@ def test_a_failing_start_after_an_interrupt_is_reported_and_does_not_stop_the_ot
     output = _interrupted(result, ["start bunkerweb-scheduler", "start bunkerweb-ui"])
     assert "Command failed: systemctl start bunkerweb-scheduler" in output
     assert not (tmp_path / "bunkerweb-ui").exists()
+
+
+@pytest.mark.parametrize(("distro", "release", "codename", "pin"), [("debian", "12", "bookworm", "1.30.8-1~bookworm"), ("rocky", "9.7", "", "2:1.30.8")])
+@pytest.mark.parametrize("api_active", [False, True], ids=["inactive", "active"])
+def test_native_upgrade_with_no_api_leaves_the_api_stopped_and_disabled(tmp_path, distro, release, codename, pin, api_active):
+    result, _, _, _ = _upgrade(tmp_path, distro, release, codename, "1.6.18", pin, no_api=True, api_active=api_active)
+    assert result.returncode == 0, result.stdout + result.stderr
+    output = result.stdout.splitlines()
+    assert "package SERVICE_API=no" in output, output
+    assert output.index("package SERVICE_API=no") < output.index("disable bunkerweb-api")
+    assert "start bunkerweb-api" not in output and "start bunkerweb-scheduler" in output
+
+
+def test_native_upgrade_without_the_flag_restarts_an_active_api(tmp_path):
+    result, _, _, _ = _upgrade(tmp_path, "debian", "12", "bookworm", "1.6.18", "1.30.8-1~bookworm", api_active=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    output = result.stdout.splitlines()
+    assert "package SERVICE_API=" in output and "disable bunkerweb-api" not in output
+    assert "start bunkerweb-api" in output
+
+
+def test_a_failed_no_api_upgrade_puts_the_api_back(tmp_path):
+    result, _, _, _ = _upgrade(tmp_path, "debian", "12", "bookworm", "1.6.18", "1.30.8-1~bookworm", "install", no_api=True, api_active=True)
+    assert result.returncode != 0, result.stdout + result.stderr
+    output = result.stdout.splitlines()
+    assert "start bunkerweb-api" in output and "disable bunkerweb-api" not in output
+
+
+@pytest.mark.parametrize("how", [{"interrupt": "pin"}, {"failure": "install", "leaves": "new"}], ids=["interrupted", "failed-after-the-install"])
+def test_an_unfinished_no_api_upgrade_to_the_new_package_leaves_the_api_off(tmp_path, how):
+    result, _, _, _ = _upgrade(tmp_path, "debian", "12", "bookworm", "1.6.18", "1.30.8-1~bookworm", no_api=True, api_active=True, **how)
+    assert result.returncode != 0, result.stdout + result.stderr
+    output = result.stdout.splitlines()
+    assert "start bunkerweb-scheduler" in output and "start bunkerweb-api" not in output
+    assert "disable bunkerweb-api" in output

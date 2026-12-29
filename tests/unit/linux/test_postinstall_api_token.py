@@ -150,8 +150,8 @@ def test_upgrade_leaves_the_empty_token_of_a_host_without_a_scheduler(tmp_path, 
 
 @pytest.mark.parametrize(
     "name, line",
-    [("scheduler.env", "API_TOKEN=own\n"), ("api.env", "API_TOKEN=own\n"), ("scheduler.env", "API_URL=http://10.0.0.5:8888\n")],
-    ids=["scheduler-token", "api-token", "remote-api"],
+    [("scheduler.env", "API_TOKEN=own\n"), ("scheduler.env", "API_URL=http://10.0.0.5:8888\n")],
+    ids=["scheduler-token", "remote-api"],
 )
 def test_a_per_service_token_or_a_remote_api_is_left_alone(tmp_path, name, line):
     _seed(tmp_path, "API_TOKEN=\n")
@@ -223,3 +223,124 @@ def test_the_installer_keeps_the_token_of_a_manager(tmp_path):
     assert result.returncode == 0, result.stderr
     assert "API_LISTEN_IP=0.0.0.0" in _conf(tmp_path).read_text(encoding="utf-8")
     assert _tokens(tmp_path) == [TOKEN]
+
+
+def _upgrade_16(tmp_path, variables, api, *, env=None, marker=None, enabled=("bunkerweb-scheduler",)):
+    """A bare apt/dnf upgrade of a 1.6 host: the token lives in api.env alone."""
+    if variables is not None:
+        _seed(tmp_path, variables)
+    _seed(tmp_path, api, "api.env")
+    return _run(tmp_path, env=env, upgrade=True, marker=marker, enabled=enabled)
+
+
+def _variables(tmp_path):
+    return _conf(tmp_path).read_text(encoding="utf-8") if _conf(tmp_path).exists() else None
+
+
+def _urls(tmp_path):
+    return re.findall(r"^API_URL=(.*)$", _variables(tmp_path), re.M)
+
+
+@pytest.mark.parametrize(
+    "variables",
+    [None, "SERVER_NAME=www.example.com", "SERVER_NAME=www.example.com\nAPI_TOKEN=\n"],
+    ids=["no-file", "no-newline", "empty-token"],
+)
+@pytest.mark.parametrize(
+    "api, token",
+    [(f"API_TOKEN={TOKEN}\n", TOKEN), (f'API_TOKEN=old\nAPI_TOKEN="{TOKEN}"', f'"{TOKEN}"')],
+    ids=["plain", "last-line-quoted"],
+)
+def test_an_upgrade_takes_the_token_of_api_env(tmp_path, variables, api, token):
+    # The operator's environment does not override it: api.env is what the API reads.
+    output = _upgrade_16(tmp_path, variables, api, env={"API_TOKEN": "from-the-environment"})
+    assert _tokens(tmp_path) == [token] and _urls(tmp_path) == []
+    assert TOKEN not in output
+    assert _conf(tmp_path).stat().st_mode & 0o777 == 0o660
+    if variables:
+        assert "SERVER_NAME=www.example.com\n" in _variables(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "variables, kwargs",
+    [
+        ("API_TOKEN=\nAPI_URL=http://10.0.0.5:8888\n", {}),
+        ("API_TOKEN=\n", {"env": {"SERVICE_API": "no"}}),
+        ("API_TOKEN=\n", {"marker": "worker"}),
+        ("API_TOKEN=\n", {"marker": "api"}),
+        ("API_TOKEN=\n", {"marker": "ui"}),
+        ("API_TOKEN=\n", {"env": {"SERVICE_BUNKERWEB": "no", "SERVICE_SCHEDULER": "no", "SERVICE_UI": "yes", "SERVICE_API": "yes"}}),
+        ("API_TOKEN=\n", {"enabled": ()}),
+    ],
+    ids=["remote-api", "no-api", "worker", "api-only", "ui", "ui-with-api", "no-scheduler"],
+)
+def test_the_token_of_api_env_stays_there_where_it_does_not_apply(tmp_path, variables, kwargs):
+    output = _upgrade_16(tmp_path, variables, f"API_TOKEN={TOKEN}\nLISTEN_PORT=9999\n", **kwargs)
+    assert _variables(tmp_path) == variables
+    assert TOKEN not in output
+
+
+def test_two_different_tokens_are_reported_and_left(tmp_path):
+    output = _upgrade_16(tmp_path, "API_TOKEN=the-instance-token\n", f"API_TOKEN={TOKEN}\n")
+    (warning,) = [line for line in output.splitlines() if "must be equal" in line]
+    assert "/etc/bunkerweb/variables.env" in warning and "/etc/bunkerweb/api.env" in warning
+    assert TOKEN not in output and "the-instance-token" not in output
+    assert _variables(tmp_path) == "API_TOKEN=the-instance-token\n"
+
+
+@pytest.mark.parametrize(
+    "variables, env",
+    [(f"API_TOKEN={TOKEN}\n", {}), ("API_TOKEN=other\nAPI_URL=http://10.0.0.5:8888\n", {}), ("API_TOKEN=other\n", {"SERVICE_API": "no"})],
+    ids=["equal", "remote-api", "no-api"],
+)
+def test_no_token_warning(tmp_path, variables, env):
+    assert "must be equal" not in _upgrade_16(tmp_path, variables, f"API_TOKEN={TOKEN}\n", env=env)
+    assert _variables(tmp_path) == variables
+
+
+@pytest.mark.parametrize(
+    "listen, url",
+    [
+        ("LISTEN_ADDR=127.0.0.1\nLISTEN_PORT=8888\n", None),
+        ("LISTEN_PORT=9999\n", "http://127.0.0.1:9999"),
+        ("LISTEN_ADDR=0.0.0.0\n", None),
+        ("LISTEN_ADDR=0.0.0.0\nLISTEN_PORT=9999\n", "http://127.0.0.1:9999"),
+        ("LISTEN_ADDR=192.0.2.10\n", "http://192.0.2.10:8888"),
+        ("API_LISTEN_ADDR=192.0.2.10\nLISTEN_ADDR=127.0.0.1\n", "http://192.0.2.10:8888"),
+        ("LISTEN_ADDR=::\n", "http://[::1]:8888"),
+        ("LISTEN_PORT=9999\nAPI_SSL_ENABLED=yes\n", None),
+        ("LISTEN_PORT=9999\nSSL_ENABLED=True\n", None),
+        ("LISTEN_PORT=9999 # mine\n", None),
+    ],
+    ids=["default", "port", "any-address", "any-address-port", "address", "api-prefixed", "any-ipv6", "tls", "tls-short-name", "malformed"],
+)
+def test_an_upgrade_points_the_scheduler_at_a_custom_api_listener(tmp_path, listen, url):
+    output = _upgrade_16(tmp_path, "SERVER_NAME=\n", f"API_TOKEN={TOKEN}\n{listen}")
+    assert _tokens(tmp_path) == [TOKEN]
+    assert _urls(tmp_path) == ([url] if url else [])
+    assert ("WHITELIST_IPS" in output) is bool(url and "192.0.2.10" in url)
+
+
+def test_an_api_url_of_the_operator_is_kept(tmp_path):
+    _upgrade_16(tmp_path, "API_URL=http://127.0.0.1:7777\n", f"API_TOKEN={TOKEN}\nLISTEN_PORT=9999\n")
+    assert _urls(tmp_path) == ["http://127.0.0.1:7777"] and _tokens(tmp_path) == [TOKEN]
+
+
+def test_a_custom_listener_without_a_token_in_api_env_gets_both(tmp_path):
+    _assert_generated(tmp_path, _upgrade_16(tmp_path, "SERVER_NAME=\n", "LISTEN_PORT=9999\n"))
+    assert _urls(tmp_path) == ["http://127.0.0.1:9999"]
+
+
+@pytest.mark.parametrize("variables, warned", [("", True), ("API_URL=http://127.0.0.1:9999\n", False)], ids=["no-url", "url-set"])
+def test_a_custom_listener_beside_an_existing_token_is_reported(tmp_path, variables, warned):
+    variables += f"API_TOKEN={TOKEN}\n"
+    output = _upgrade_16(tmp_path, variables, "LISTEN_PORT=9999\n")
+    assert ("set API_URL=http://127.0.0.1:9999" in output) is warned
+    assert TOKEN not in output and _variables(tmp_path) == variables
+
+
+@pytest.mark.parametrize("ui, shared", [("", False), ("API_TOKEN=the-token-of-the-other-host\n", True)], ids=["no-token", "own-token"])
+def test_a_token_is_not_shared_with_a_web_ui_that_uses_a_remote_api(tmp_path, ui, shared):
+    _seed(tmp_path, f"API_URL=http://10.0.0.5:8888\n{ui}", "ui.env")
+    _upgrade_16(tmp_path, "SERVER_NAME=\n", f"API_TOKEN={TOKEN}\n")
+    assert _tokens(tmp_path) == ([TOKEN] if shared else [])

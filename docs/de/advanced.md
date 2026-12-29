@@ -453,7 +453,7 @@ flowchart LR
     BunkerWeb unterscheidet zwei API-Konzepte:
 
     - Eine **interne API**, die Manager und Worker automatisch für die Orchestrierung verbindet. Sie ist immer aktiv und benötigt keine manuelle Konfiguration.
-    - Einen optionalen **API-Dienst** (`bunkerweb-api`), der eine öffentliche REST-Schnittstelle für Automatisierungstools (bwcli, CI/CD usw.) bereitstellt. Er ist auf Linux-Installationen standardmäßig deaktiviert und unabhängig von der internen Kommunikation zwischen Manager und Workern.
+    - Einen **API-Dienst** (`bunkerweb-api`), der eine öffentliche REST-Schnittstelle für Automatisierungstools (bwcli, CI/CD usw.) bereitstellt. Auch der Scheduler und die Web-UI arbeiten über ihn, daher läuft er überall, wo der Scheduler läuft. Er ist unabhängig von der internen Kommunikation zwischen Manager und Workern.
 
 ### Voraussetzungen
 

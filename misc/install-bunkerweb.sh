@@ -73,7 +73,10 @@ _bw_install_cleanup() {
         # Also after the install: an interrupt while re-pinning or restarting leaves units down. The restart
         # loop empties the list, so a normal run starts nothing here.
         case "$_BW_UPGRADE_PHASE" in
-            stopping | installing | installed) _upgrade_restart_stopped ;;
+            stopping | installing | installed)
+                case "$_upgrade_state $_BW_UPGRADE_RESTART" in new*bunkerweb-api*) _upgrade_drop_refused_api || true ;; esac
+                _upgrade_restart_stopped
+                ;;
         esac
     fi
     # Until recreation begins, restore the complete original upgrade configuration.
@@ -244,6 +247,8 @@ UI_LISTEN_PORT_INPUT=""
 API_LISTEN_PORT_INPUT=""
 MANAGER_UI_DEFERRED=""
 FULL_API_DEFERRED=""
+# This run keeps postinstall from starting a full stack; configure_full_config starts it. Never saved.
+FULL_START_DEFERRED=""
 INSTALL_TYPE=""
 BUNKERWEB_INSTANCES_INPUT=""
 MANAGER_IP_INPUT=""
@@ -5041,23 +5046,12 @@ automated threat remediation."
             CROWDSEC_INSTALL="no"
         fi
 
-        # API service prompt (skipped for worker/scheduler/ui-only/api-only).
-        if [[ "$INSTALL_TYPE" != "worker" && "$INSTALL_TYPE" != "scheduler" && "$INSTALL_TYPE" != "ui" && "$INSTALL_TYPE" != "api" ]] && [ -z "$SERVICE_API" ]; then
-            tui_section "🧩 BunkerWeb API Service"
-            _tui_explain "The BunkerWeb API provides a programmatic interface (FastAPI) to
-manage instances, perform actions (reload/stop), and integrate with
-external systems. Optional, disabled by default on Linux."
-            if tui_yesno "BunkerWeb API Service" \
-                "🧩 Enable the API service?" "no"; then
-                SERVICE_API=yes
-            else
-                SERVICE_API=no
-            fi
-        elif [[ "$INSTALL_TYPE" = "worker" || "$INSTALL_TYPE" = "scheduler" || "$INSTALL_TYPE" = "ui" || "$INSTALL_TYPE" = "api" ]]; then
+        # No API question: a host that runs the scheduler cannot work without one (see main).
+        if [[ "$INSTALL_TYPE" = "worker" || "$INSTALL_TYPE" = "ui" || "$INSTALL_TYPE" = "api" ]]; then
             SERVICE_API=no
         fi
 
-        # API listen address/port — when the bunkerweb-api service runs (full + API, or --api-only),
+        # API listen address/port — on a full install that passed --api, or on --api-only,
         # let the operator bind it. Defaults 127.0.0.1:8888 (local; behind BunkerWeb / SSH tunnel).
         if { [ "$INSTALL_TYPE" = "full" ] && [ "${SERVICE_API:-no}" = "yes" ]; } || [ "$INSTALL_TYPE" = "api" ]; then
             if [ -z "$API_LISTEN_ADDR_INPUT" ]; then
@@ -5677,12 +5671,12 @@ _build_configuration_summary() {
             _field "Setup wizard" "n/a (this mode)"
             ;;
     esac
-    if [[ "$INSTALL_TYPE" = "worker" || "$INSTALL_TYPE" = "scheduler" || "$INSTALL_TYPE" = "ui" ]]; then
+    if [[ "$INSTALL_TYPE" = "worker" || "$INSTALL_TYPE" = "ui" ]]; then
         _field "FastAPI service" "n/a (this mode)"
-    elif [ "${SERVICE_API:-no}" = "yes" ] || [ "$INSTALL_TYPE" = "api" ]; then
-        _field "FastAPI service" "Enabled (port 8888)"
+    elif [ "${SERVICE_API:-yes}" != "no" ] || [ "$INSTALL_TYPE" = "api" ]; then
+        _field "FastAPI service" "Enabled (port ${API_LISTEN_PORT_INPUT:-8888})"
     else
-        _field "FastAPI service" "Disabled"
+        _field "FastAPI service" "Disabled (--no-api: an API elsewhere)"
     fi
 
     # ── Security ──
@@ -6576,6 +6570,12 @@ configure_manager_api_defaults() {
     fi
     apply_optional_integrations "$config_file"
 
+    # Deferred in main like the scheduler: started now that variables.env holds its settings, and before the
+    # scheduler that calls it.
+    if [ "$FULL_API_DEFERRED" = "yes" ]; then
+        svc_restart_or_start bunkerweb-api
+    fi
+
     print_status "Enabling and starting BunkerWeb Scheduler and Worker with configured settings..."
     run_cmd systemctl enable --now bunkerweb-scheduler
     # Peer of the scheduler: it executes every job the scheduler dispatches. Manager installs
@@ -6644,16 +6644,30 @@ configure_full_config() {
         needs_reload=true
     fi
 
-    if [ "$ENABLE_WIZARD" = "yes" ] || [ "${SERVICE_UI:-no}" = "yes" ]; then
+    if [ "$ENABLE_WIZARD" = "yes" ] || [ "${SERVICE_UI:-yes}" != "no" ]; then
         set_config_kv "$config_file" "MULTISITE" "yes"
         needs_reload=true
     fi
 
     apply_optional_integrations "$config_file" "needs_reload"
 
-    # A local/external DB defers bunkerweb + scheduler start in main(); without a reload
-    # trigger here they would never come up (e.g. --yes --no-wizard --full --db mariadb).
-    if [[ "$DB_INSTALL" =~ ^(mariadb|postgresql|external)$ ]]; then
+    local has_api="no"
+    if [ "$FULL_API_DEFERRED" = "yes" ] || [ "${SERVICE_API:-}" = "yes" ]; then has_api="yes"; fi
+
+    # The scheduler and the UI dial 127.0.0.1:8888 unless API_URL says otherwise (--api-listen-ip/-port).
+    local api_host="${API_LISTEN_ADDR_INPUT:-127.0.0.1}" api_port="${API_LISTEN_PORT_INPUT:-8888}"
+    if [ "$api_host" = "0.0.0.0" ]; then api_host="127.0.0.1"; fi
+    if [ "$has_api" = "yes" ] && [ "${api_host}:${api_port}" != "127.0.0.1:8888" ]; then
+        set_config_kv "$config_file" "API_URL" "http://${api_host}:${api_port}"
+        # A call to one of this host's addresses comes from that address.
+        if [ "$api_host" != "127.0.0.1" ]; then
+            set_config_kv /etc/bunkerweb/api.env "WHITELIST_IPS" "127.0.0.1 ${api_host}"
+        fi
+        needs_reload=true
+    fi
+
+    # main() deferred the start (database, Redis, DNS, ...): whatever was asked for, the stack starts here.
+    if [ "$FULL_START_DEFERRED" = "yes" ]; then
         needs_reload=true
     fi
 
@@ -6662,6 +6676,10 @@ configure_full_config() {
     # Order: scheduler before bunkerweb (scheduler renders templates first).
     if [ "$needs_reload" = true ]; then
         print_status "Enabling and (re)starting services with configured settings..."
+        # The API first: the scheduler waits for it.
+        if [ "$has_api" = "yes" ]; then
+            svc_restart_or_start bunkerweb-api
+        fi
         # Order: scheduler before bunkerweb (scheduler renders templates first).
         svc_restart_or_start bunkerweb-scheduler
         # Peer of the scheduler: it executes every job the scheduler dispatches. postinstall
@@ -6671,8 +6689,9 @@ configure_full_config() {
         svc_restart_or_start bunkerweb-worker
         svc_restart_or_start bunkerweb-worker-heavy
         svc_restart_or_start bunkerweb
-        if [ "$FULL_API_DEFERRED" = "yes" ]; then
-            svc_restart_or_start bunkerweb-api
+        # postinstall starts the UI only for the wizard or SERVICE_UI=yes, and it reads its settings at start.
+        if [ "${SERVICE_UI:-yes}" != "no" ]; then
+            svc_restart_or_start bunkerweb-ui
         fi
     fi
 }
@@ -7335,6 +7354,16 @@ install_redis() {
 BROKER_CONF="/etc/bunkerweb/broker.conf"
 BROKER_UNIT="/etc/systemd/system/bunkerweb-broker.service"
 BROKER_DEFAULT_PORT=6380
+
+# --no-api on a host that runs a scheduler: nothing here works until it is pointed at an API elsewhere.
+_warn_no_local_api() {
+    case "${INSTALL_TYPE:-full}" in
+        full|manager|scheduler) ;;
+        *) return 0 ;;
+    esac
+    if [ "${SERVICE_API:-}" != "no" ] || [ "$FULL_API_DEFERRED" = "yes" ]; then return 0; fi
+    print_warning "--no-api: the scheduler and the web UI of this host need the API of another host. Set API_URL and API_TOKEN in /etc/bunkerweb/variables.env to that API and its token, then restart bunkerweb-scheduler and bunkerweb-ui."
+}
 
 # Topologies that run a local Celery worker. NOTE: INSTALL_TYPE=worker is a BunkerWeb
 # data-plane node (nginx only, no scheduler) — it is NOT a Celery worker.
@@ -8224,19 +8253,19 @@ show_final_info() {
             echo
             echo "📝 Scheduler-only mode information:"
             echo "  • Workers' internal Lua API listens on port 5000 (set via API_HTTP_PORT)"
-            echo "  • Install the Web UI separately for graphical management"
+            echo "  • Install the Web UI separately for graphical management (it needs this host's API: API_URL and API_TOKEN)"
             echo "  • All instances must share the same database backend"
             ;;
         "ui")
             echo "Next steps:"
-            echo "  1. Configure database connection in /etc/bunkerweb/variables.env"
-            echo "     Set DATABASE_URI to the same database as your scheduler"
+            echo "  1. Set API_URL and API_TOKEN in /etc/bunkerweb/ui.env to your API host's address and token"
+            echo "     (API_URL defaults to http://127.0.0.1:8888, an API on this host)"
             echo "  2. Restart the UI: systemctl restart bunkerweb-ui"
             echo "  3. Access the Web UI at: http://${_server_ip}:7000"
             echo
             echo "📝 UI-only mode information:"
-            echo "  • The UI must connect to the same database as the scheduler"
-            echo "  • Requires an existing scheduler instance managing workers"
+            echo "  • The UI reads and writes everything through that API, never the database"
+            echo "  • The API must listen on an address this host reaches and allow it (WHITELIST_IPS in api.env)"
             echo "  • Default UI port: 7000"
             ;;
         "api")
@@ -8304,6 +8333,7 @@ show_final_info() {
         "worker"|"scheduler") ;;
         *) print_server_ip_note ;;
     esac
+    _warn_no_local_api
     echo
 
     # RHEL DB-client hints — only when no DB auto-installed.
@@ -8417,10 +8447,11 @@ usage() {
     echo "  -y, --yes                Non-interactive mode, use defaults"
     echo "      --tui                Force a TUI (gum or whiptail). Hard fail if neither can be installed."
     echo "      --no-tui             Disable all TUI layers and use the legacy plain-read prompts."
-    echo "      --api, --enable-api  Enable the FastAPI service (bunkerweb-api.service, port 8888;"
-    echo "                           disabled by default on Linux). Distinct from the internal Lua"
-    echo "                           API used between scheduler and workers (see --api-https)."
-    echo "      --no-api             Explicitly disable the API service"
+    echo "      --api, --enable-api  Run the FastAPI service (bunkerweb-api.service, port 8888), which the"
+    echo "                           scheduler and the web UI work through. Always on for --full, --manager"
+    echo "                           and --scheduler-only. Distinct from the internal Lua API (see --api-https)."
+    echo "      --no-api             Run no API on this host: its scheduler and web UI then need API_URL and"
+    echo "                           API_TOKEN of an API on another host"
     echo "  -f, --force              Force installation on unsupported OS versions"
     echo "      --force-type-change  Allow --type X to differ from the detected install type"
     echo "                           on upgrade (use for intentional HA migrations only)"
@@ -10046,6 +10077,13 @@ _upgrade_package_state() {
     fi
 }
 
+# --no-api, once the new package is in place: postinstall does not start the API but leaves an enabled one enabled.
+_upgrade_drop_refused_api() {
+    [ "${SERVICE_API:-}" = "no" ] || return 0
+    _BW_UPGRADE_RESTART=${_BW_UPGRADE_RESTART//bunkerweb-api /}
+    run_cmd --return-status systemctl disable --now bunkerweb-api
+}
+
 _upgrade_restart_stopped() {
     local _svc
     [ -n "$_BW_UPGRADE_RESTART" ] || return 0
@@ -10133,6 +10171,8 @@ to /etc/bunkerweb and the database schema."
     fi
 
     print_status "Upgrade mode: $INSTALLED_VERSION -> $BUNKERWEB_VERSION"
+    # postinstall runs inside the package transaction: it must know the API of this host is not wanted.
+    if [ "${SERVICE_API:-}" = "no" ]; then export SERVICE_API; fi
     print_step "Checking the BunkerWeb and NGINX upgrade transaction"
     local _bunkerweb_pkg _nginx_pkg _metadata _target _pin _lock_backup _holds _pkg _dnf_version _dnf5=no
     local -a _install _preflight
@@ -10235,6 +10275,7 @@ to /etc/bunkerweb and the database schema."
     run_cmd "${_install[@]}" "$_bunkerweb_pkg" "$_nginx_pkg"
     _BW_UPGRADE_PHASE=installed
     local _upgrade_status=0 _start_status
+    _upgrade_drop_refused_api || _upgrade_status=$?
     if [ "${_install[0]}" = dnf ]; then
         if run_cmd --return-status dnf versionlock add bunkerweb nginx; then
             _lock_backup=$_BW_RPM_LOCK_BACKUP
@@ -10271,6 +10312,8 @@ to /etc/bunkerweb and the database schema."
         if [ "$_needs_broker" = "yes" ]; then
             print_step "Provisioning the dedicated job broker (the shared Redis cannot serve both roles)"
             ensure_job_broker
+            # postinstall has already started the new API and workers: the broker just written needs a restart.
+            run_cmd --return-status systemctl try-restart bunkerweb-api bunkerweb-worker bunkerweb-worker-heavy || _upgrade_status=$?
         fi
     fi
 
@@ -10480,6 +10523,17 @@ ${_confirm_q}"
     # Gate phase complete — persists the full config snapshot used for resume.
     [ "$_BW_RESUMING" = "yes" ] || _bw_phase_done preferences
 
+    # The scheduler and the web UI work through the API, so a host that runs a scheduler has one unless --no-api
+    # says it uses the API of another host. FULL_API_DEFERRED (saved for a resume) means that SERVICE_API=no
+    # only keeps postinstall from starting it too early.
+    case "${INSTALL_TYPE:-full}" in
+        full|manager|scheduler)
+            [ "$FULL_API_DEFERRED" = "yes" ] || SERVICE_API="${SERVICE_API:-yes}"
+            export SERVICE_API
+            _warn_no_local_api
+            ;;
+    esac
+
     # upgrade_only() exits earlier — everything below runs only on a FRESH install.
     # Each install phase below is checkpointed: on resume the completed phases
     # are skipped and the interrupted one re-runs from scratch (the install
@@ -10594,12 +10648,13 @@ ${_confirm_q}"
     # Prevent postinstall from starting services we still need to configure.
     # ALWAYS runs (fresh + resume): SERVICE_SCHEDULER/SERVICE_BUNKERWEB are
     # unconditionally re-derived here every run, so their state-file values are
-    # never read. SERVICE_API/SERVICE_UI ARE persisted (in _BW_STATE_VARS) and
-    # honoured on resume — e.g. `export SERVICE_API="${SERVICE_API:-no}"` below
-    # preserves a --api full install's intent across an interrupt — so they must
-    # stay in _BW_STATE_VARS.
+    # never read. SERVICE_API/SERVICE_UI/FULL_API_DEFERRED ARE persisted (in
+    # _BW_STATE_VARS) and honoured on resume, which preserves --no-api and a
+    # deferred API start across an interrupt — so they must stay in _BW_STATE_VARS.
+    local _defer_api="no"
     if [ "$INSTALL_TYPE" = "manager" ]; then
         export SERVICE_SCHEDULER=no
+        _defer_api="yes"
         # Defer UI start when admin creds / self-signed TLS still to provision.
         if [ "$UI_ADMIN_CREATE" = "yes" ] || [ "$UI_SELFSIGNED_INPUT" = "yes" ]; then
             export SERVICE_UI=no
@@ -10608,18 +10663,19 @@ ${_confirm_q}"
     elif [ "$INSTALL_TYPE" = "worker" ]; then
         export SERVICE_BUNKERWEB=no
     elif [ "$INSTALL_TYPE" = "full" ] || [ -z "$INSTALL_TYPE" ]; then
-        # Propagate --api to postinstall — defaults to no otherwise.
-        export SERVICE_API="${SERVICE_API:-no}"
         # Only defer start if we have config to apply.
         if [ -n "$DNS_RESOLVERS_INPUT" ] || [ -n "$API_LISTEN_HTTPS_INPUT" ] || [ -n "$REDIS_HOST_INPUT" ] || [ "$REDIS_INSTALL" = "yes" ] || [ -n "$REDIS_PORT_INPUT" ] || [ -n "$REDIS_DATABASE_INPUT" ] || [ -n "$REDIS_USERNAME_INPUT" ] || [ -n "$REDIS_PASSWORD_INPUT" ] || [ -n "$REDIS_SSL_INPUT" ] || [ -n "$REDIS_SSL_VERIFY_INPUT" ] || [ "$CROWDSEC_INSTALL" = "yes" ] || [ "$CROWDSEC_APPSEC_INSTALL" = "yes" ] || [ "$DB_INSTALL" = "mariadb" ] || [ "$DB_INSTALL" = "postgresql" ] || [ "$DB_INSTALL" = "external" ]; then
             export SERVICE_BUNKERWEB=no
             export SERVICE_SCHEDULER=no
-            # Defer API too — boots after DSN/Redis settings land in variables.env.
-            if [ "$SERVICE_API" = "yes" ]; then
-                FULL_API_DEFERRED="yes"
-                export SERVICE_API=no
-            fi
+            FULL_START_DEFERRED="yes"
+            _defer_api="yes"
         fi
+    fi
+
+    # Defer the API too — it boots after DSN/Redis settings land in variables.env.
+    if [ "$_defer_api" = "yes" ] && [ "${SERVICE_API:-}" = "yes" ]; then
+        FULL_API_DEFERRED="yes"
+        export SERVICE_API=no
     fi
 
     if _bw_phase_pending package; then

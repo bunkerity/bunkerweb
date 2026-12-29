@@ -291,14 +291,10 @@ function resolve_topology() {
     return 0
 }
 
-# True where this host's scheduler talks to this host's API, so a generated token matches on both sides. An instance
-# (worker) keeps an empty token, or the manager's calls would be refused; a UI-only or API-only host and a remote
-# API_URL take the token of the other host.
-function api_token_belongs_here() {
+# True unless the last API_URL of the files names another host.
+function api_url_is_local() {
     local url host
-    # A token set for one service only is the operator's to manage.
-    grep -qs '^API_TOKEN=.' /etc/bunkerweb/scheduler.env /etc/bunkerweb/api.env && return 1
-    url=$(grep -hs '^API_URL=' /etc/bunkerweb/variables.env /etc/bunkerweb/scheduler.env | tail -n1 | cut -d= -f2- | tr -d "\"' \r")
+    url=$(grep -hs '^API_URL=' "$@" | tail -n1 | cut -d= -f2- | tr -d "\"' \r")
     # The host alone, compared exactly: a prefix match would take 127.0.0.10 or localhost.example.org for this host.
     host=${url#*://}
     host=${host%%[/?#]*}
@@ -308,9 +304,20 @@ function api_token_belongs_here() {
         *) host=${host%:*} ;;
     esac
     case "${host,,}" in
-        "" | 127.0.0.1 | localhost | ::1) ;;
+        "" | 127.0.0.1 | localhost | ::1) return 0 ;;
         *) return 1 ;;
     esac
+}
+
+# True where this host's scheduler talks to this host's API, so a generated token matches on both sides. An instance
+# (worker) keeps an empty token, or the manager's calls would be refused; a UI-only or API-only host and a remote
+# API_URL take the token of the other host.
+function api_token_belongs_here() {
+    # A token set for the scheduler only is the operator's to manage.
+    grep -qs '^API_TOKEN=.' /etc/bunkerweb/scheduler.env && return 1
+    api_url_is_local /etc/bunkerweb/variables.env /etc/bunkerweb/scheduler.env || return 1
+    # The web UI sends the token of variables.env too, unless ui.env has its own.
+    grep -qs '^API_TOKEN=.' /etc/bunkerweb/ui.env || api_url_is_local /etc/bunkerweb/variables.env /etc/bunkerweb/ui.env || return 1
     # A bare upgrade declares nothing: only a host that really runs a scheduler is repaired.
     if [ "$TOPOLOGY_DECLARED" = "no" ]; then
         upgrade_leg_runs_worker && host_runs_scheduler
@@ -327,29 +334,84 @@ function api_token_belongs_here() {
     esac
 }
 
+# api.env describes the API of this host's scheduler: not under --no-api (the API is elsewhere) nor on a UI host.
+function api_env_applies_here() {
+    [ "${SERVICE_API:-}" != "no" ] && [ "$RESOLVED_INSTALL_TYPE" != "ui" ] && api_token_belongs_here
+}
+
+# A listen setting as the API reads it: api.env is exported after variables.env, the last line wins.
+function api_env_value() {
+    bw_as_nginx grep -hs "^$1=" /etc/bunkerweb/variables.env /etc/bunkerweb/api.env | tail -n1 | cut -d= -f2-
+}
+
+# The URL the scheduler and the web UI must dial for a custom API listener. Nothing for the default 127.0.0.1:8888,
+# nor for a TLS listener: they would need its certificate too.
+function api_env_url() {
+    local tls host port url
+    tls=$(api_env_value API_SSL_ENABLED)
+    tls=${tls:-$(api_env_value SSL_ENABLED)}
+    case "${tls,,}" in 1 | true | yes | on) return 0 ;; esac
+    host=$(api_env_value API_LISTEN_ADDR)
+    host=${host:-$(api_env_value LISTEN_ADDR)}
+    port=$(api_env_value API_LISTEN_PORT)
+    port=${port:-$(api_env_value LISTEN_PORT)}
+    case "$host" in
+        "" | 0.0.0.0) host=127.0.0.1 ;;
+        ::) host="[::1]" ;;
+        \[*) ;;
+        *:*) host="[$host]" ;;
+    esac
+    url="http://$host:${port:-8888}"
+    [[ "$url" != http://127.0.0.1:8888 && "$url" =~ ^http://(\[[0-9A-Fa-f:]+\]|[A-Za-z0-9.-]+):[0-9]+$ ]] || return 0
+    echo "$url"
+}
+
 # Resolve the single API_TOKEN shared by the scheduler and the API. The scheduler sends
 # `Authorization: Bearer $API_TOKEN`; the API guard rejects an empty or mismatched token. Both units read
-# /etc/bunkerweb/variables.env. Precedence: a token already in that file, then the operator's env API_TOKEN, then a
-# generated one. An empty or missing line is filled, and a missing file is created before start.sh writes its
-# tokenless dummy. BW_API_TOKEN is reused in the wizard's default variables.env, which overwrites the file.
+# /etc/bunkerweb/variables.env. Precedence: a token already in that file, then the one of api.env (1.6 read it from
+# there alone) where api.env applies, then the operator's env API_TOKEN, then a generated one. An empty or missing line
+# is filled, and a missing file is created before start.sh writes its tokenless dummy. BW_API_TOKEN is reused in the
+# wizard's default variables.env, which overwrites the file.
 function provision_api_token() {
-    local env_file=/etc/bunkerweb/variables.env current="" content
+    local env_file=/etc/bunkerweb/variables.env current="" content api_token="" api_url=""
     if [ -f "$env_file" ]; then
         # The last line wins, as in export_env_file
         current=$(sed -n 's/^API_TOKEN=//p' "$env_file" | tail -n1) || { echo "❌ Could not read $env_file" >&2; exit 1; }
     fi
     BW_API_TOKEN="${current:-${API_TOKEN:-}}"
     export BW_API_TOKEN
-    [ -z "$current" ] || return 0
-    if [ -z "$BW_API_TOKEN" ]; then
-        api_token_belongs_here || return 0
+    if [ -f /etc/bunkerweb/api.env ]; then
+        # Quotes are part of the value, as in export_env_file. Read as nginx, like variables.env below: the value is
+        # copied into a file nginx can read.
+        api_token=$(bw_as_nginx sed -n 's/^API_TOKEN=//p' /etc/bunkerweb/api.env | tail -n1) || {
+            bw_fs_warn "could not read /etc/bunkerweb/api.env: set the same API_TOKEN in it and in $env_file"
+            return 0
+        }
+    fi
+    if api_env_applies_here && ! grep -qs '^API_URL=.' "$env_file" /etc/bunkerweb/scheduler.env; then
+        api_url=$(api_env_url)
+    fi
+    if [ -n "$current" ]; then
+        if [ -n "$api_token" ] && [ "$api_token" != "$current" ] && api_env_applies_here; then
+            bw_fs_warn "API_TOKEN differs between $env_file and /etc/bunkerweb/api.env: they must be equal, or the API refuses the scheduler and the web UI"
+        fi
+        if [ -n "$api_url" ]; then
+            bw_fs_warn "the API of this host listens on a custom address: set API_URL=$api_url in $env_file, or the scheduler and the web UI do not reach it"
+        fi
+        return 0
+    fi
+    if [ -n "$api_token" ] && api_env_applies_here; then
+        BW_API_TOKEN="$api_token"
+    elif [ -z "$BW_API_TOKEN" ]; then
+        # Never a generated token beside the one of api.env: the API reads that one.
+        [ -z "$api_token" ] && api_token_belongs_here || return 0
         BW_API_TOKEN="$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
     fi
 
     # /etc/bunkerweb is nginx's: a link left in place of the file would take the write (and the chown) to its target,
     # and an administrator's link is theirs to maintain. The regular file is rebuilt in a root-only directory and renamed.
     if [ -L "$env_file" ]; then
-        bw_fs_warn "$env_file is a symbolic link: add API_TOKEN to its target yourself"
+        bw_fs_warn "$env_file is a symbolic link: add API_TOKEN${api_token:+ (the one of /etc/bunkerweb/api.env)}${api_url:+ and API_URL=$api_url} to its target yourself"
         return 0
     fi
     echo "🔑 Provisioning a shared API_TOKEN for the scheduler and API..."
@@ -368,8 +430,13 @@ HTTPS_PORT=443
 API_LISTEN_IP=127.0.0.1
 KEEP_CONFIG_ON_RESTART=yes'
     fi
+    content+=$'\n'"API_TOKEN=$BW_API_TOKEN"
+    if [ -n "$api_url" ]; then
+        content+=$'\n'"API_URL=$api_url"
+        [[ "$api_url" =~ //(127\.|\[::1\]|localhost) ]] || bw_fs_warn "the API must allow this host's own address: check WHITELIST_IPS in /etc/bunkerweb/api.env ($api_url)"
+    fi
     # do_and_check_cmd's exit only leaves the pipeline's subshell: the status is checked here (pipefail is on).
-    printf '%s\nAPI_TOKEN=%s\n' "$content" "$BW_API_TOKEN" | do_and_check_cmd bw_write_file "$env_file" 660 root:nginx || exit 1
+    printf '%s\n' "$content" | do_and_check_cmd bw_write_file "$env_file" 660 root:nginx || exit 1
 }
 
 # The unit tests source this script to drive the functions above against a fake

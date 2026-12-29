@@ -779,7 +779,7 @@ Before starting, stop or firewall anything that writes to the API directly. The 
 
             Key behaviors / notes:
 
-            * The script does NOT modify your `/etc/bunkerweb/variables.env` or database content.
+            * The upgrade can add `API_TOKEN`, `API_URL` and the job broker address (`CELERY_BROKER_URL`) to `/etc/bunkerweb/variables.env`. On a host that runs the Scheduler and its API, a token set only in `api.env` is copied there, with `API_URL` if `api.env` sets its own listen address or port without TLS. The script does not modify your database content.
             * If automatic backup failed (or was disabled) you can still do a manual restore using the Rollback section below.
             * Upgrade mode never downgrades NGINX, and never installs a version other than the one the target BunkerWeb pins — the modules fail to load against a mismatched NGINX.
             * Logs for troubleshooting remain in `/var/log/bunkerweb/`.
@@ -787,7 +787,7 @@ Before starting, stop or firewall anything that writes to the API directly. The 
         * **Mode-aware behavior**:
 
             - The installer reuses the same installation-type logic during upgrades: manager mode keeps the setup wizard disabled, binds the internal API listener to `0.0.0.0`, and requires a whitelist IP (pass `--manager-ip` for unattended runs), while worker mode still enforces the manager IP list.
-            - Manager upgrades can opt to start or skip the Web UI service, and the summary explicitly reports the API service state so you can decide whether to enable it via `--api` / `--no-api`.
+            - Manager upgrades can opt to start or skip the Web UI service. The API service always runs where the Scheduler runs, which works through it, unless you pass `--no-api` to use an API on another host.
             - CrowdSec is prompted interactively for Full Stack upgrades. The CLI flags remain valid for Full Stack and Manager upgrades, and the script continues to reject CrowdSec for Worker, Scheduler-only, UI-only, and API-only modes.
 
             Rollback summary:

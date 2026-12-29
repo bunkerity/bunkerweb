@@ -2286,7 +2286,7 @@ Se te pedirá que tomes las siguientes decisiones:
 
 1.  **Tipo de instalación**: Selecciona los componentes que quieres instalar.
     *   **Pila completa (predeterminado)**: Una instalación todo en uno que incluye BunkerWeb, el Programador y la Interfaz de Usuario Web.
-    *   **Gestor**: Instala el Programador y la Interfaz de Usuario Web, destinado a gestionar uno o más trabajadores remotos de BunkerWeb. Puede incluir opcionalmente el servicio API.
+    *   **Gestor**: Instala el Programador y la Interfaz de Usuario Web, destinado a gestionar uno o más trabajadores remotos de BunkerWeb. Incluye el servicio API, a través del cual funcionan el Programador y la Interfaz de Usuario Web.
     *   **Trabajador**: Instala solo la instancia de BunkerWeb, que puede ser gestionada por un Gestor remoto.
     *   **Solo Programador**: Instala solo el componente del Programador.
     *   **Solo Interfaz de Usuario Web**: Instala solo el componente de la Interfaz de Usuario Web.
@@ -2299,7 +2299,7 @@ Se te pedirá que tomes las siguientes decisiones:
 7.  **Usuario administrador de la UI web**: Para las instalaciones que incluyen la UI, elige si crear de antemano el primer usuario administrador. El instalador propone crearlo por defecto cuando el asistente está deshabilitado.
 8.  **Resolvers DNS**: Para instalaciones de Pila completa, Gestor y Trabajador, elija DNS4EU, Quad9, Cloudflare, Google y/o una lista personalizada de IPs de resolvers. El valor predeterminado es DNS4EU y Cloudflare (`86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1`).
 9.  **API interna HTTPS**: Para instalaciones de Pila completa, Gestor y Trabajador, elija si habilitar HTTPS para la comunicación API interna entre el programador/gestor y las instancias BunkerWeb/trabajador (predeterminado: solo HTTP).
-10. **Servicio de API**: Para instalaciones de Pila completa y Gestor, elige si habilitar el servicio API externo opcional. Está deshabilitado por defecto en las instalaciones de Linux.
+10. **Servicio de API**: Las instalaciones Pila completa, Gestor y Solo Programador ejecutan siempre el servicio API, a través del cual funcionan el Programador y la Interfaz de Usuario Web. No se pregunta.
 
 !!! info "Instalaciones de Gestor y Programador"
     Si eliges el tipo de instalación **Gestor** o **Solo Programador**, también se te pedirá que proporciones las direcciones IP o los nombres de host de tus instancias de trabajador de BunkerWeb. Esta lista es opcional durante la instalación; si la dejas vacía, el instalador avisa y puedes añadir workers más tarde.
@@ -2321,8 +2321,8 @@ Para configuraciones no interactivas o automatizadas, el script se puede control
 | `-f, --force`           | Fuerza a que la instalación continúe incluso en una versión de SO no compatible.                                                                                                     |
 | `--force-type-change`   | Permite que `--<type>` difiera del tipo de instalación detectado al actualizar (solo para migraciones HA intencionadas).                                                             |
 | `-q, --quiet`           | Instalación silenciosa (suprime la salida; implica `--yes`).                                                                                                                         |
-| `--api`, `--enable-api` | Habilita el servicio systemd de la API (FastAPI) (deshabilitado por defecto).                                                                                                        |
-| `--no-api`              | Deshabilita explícitamente el servicio de la API.                                                                                                                                    |
+| `--api`, `--enable-api` | Ejecuta el servicio API (FastAPI, systemd); siempre activo en Pila completa, Gestor y Solo Programador. |
+| `--no-api`              | Sin API en este host: define `API_URL` y `API_TOKEN` hacia una API de otro host. |
 | `--server-ip IP`        | Dirección IPv4 o nombre de host (de 1 a 253 caracteres de `A-Za-z0-9.-`) que se muestra en las URL posteriores a la instalación. Anula la detección automática. No se lee del entorno. |
 | `--epel`                | Instala `epel-release` en las distribuciones de la familia RHEL si falta.                                                                                                            |
 | `--no-epel`             | No instala `epel-release` en las distribuciones de la familia RHEL.                                                                                                                  |
@@ -2502,8 +2502,8 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
 
     **Disponibilidad del servicio API:**
 
-    - El servicio API externo (puerto 8888) está disponible para los tipos de instalación `--full` y `--manager`
-    - No está disponible para instalaciones `--worker`, `--scheduler-only` o `--ui-only`
+    - El servicio API externo (puerto 8888) se ejecuta siempre con los tipos de instalación `--full`, `--manager` y `--scheduler-only`
+    - No está disponible para instalaciones `--worker` o `--ui-only`
     - Usa `--api-only` para una instalación dedicada del servicio API
 
     **Requisitos de las instancias:**
@@ -2589,8 +2589,8 @@ Una vez completada la instalación, el script ofrece los siguientes pasos espec�
 
 | Modo           | Componentes                | Puertos                                                                                | Archivos de configuración                                                                                                    |
 | -------------- | -------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Pila completa  | BunkerWeb + Scheduler + UI | HTTP/HTTPS (80/443), UI (7000), API interna (5000), Opcional: API externa (8888)       | `/etc/bunkerweb/variables.env`, `/etc/bunkerweb/scheduler.env`, `/etc/bunkerweb/ui.env`, Opcional: `/etc/bunkerweb/api.env`  |
-| Gestor         | Scheduler + UI             | UI (7000), API interna (5000), Opcional: API externa (8888)                            | `/etc/bunkerweb/scheduler.env`, `/etc/bunkerweb/ui.env`, `/etc/bunkerweb/variables.env`, Opcional: `/etc/bunkerweb/api.env`  |
+| Pila completa  | BunkerWeb + Scheduler + UI | HTTP/HTTPS (80/443), UI (7000), API interna (5000), API externa (8888)       | `/etc/bunkerweb/variables.env`, `/etc/bunkerweb/scheduler.env`, `/etc/bunkerweb/ui.env`, `/etc/bunkerweb/api.env`  |
+| Gestor         | Scheduler + UI             | UI (7000), API interna (5000), API externa (8888)                            | `/etc/bunkerweb/scheduler.env`, `/etc/bunkerweb/ui.env`, `/etc/bunkerweb/variables.env`, `/etc/bunkerweb/api.env`  |
 | Trabajador     | Solo BunkerWeb             | HTTP/HTTPS (80/443)                                                                    | `/etc/bunkerweb/variables.env`                                                                                               |
 | Solo Scheduler | Scheduler                  | API interna (5000)                                                                     | `/etc/bunkerweb/scheduler.env`, `/etc/bunkerweb/variables.env`                                                               |
 | Solo UI        | UI web                     | UI (7000)                                                                              | `/etc/bunkerweb/ui.env`                                                                                                      |

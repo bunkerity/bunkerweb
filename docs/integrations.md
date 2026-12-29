@@ -2275,7 +2275,7 @@ You will be asked to make the following choices:
 
 1.  **Installation Type**: Select the components you want to install.
     *   **Full Stack (default)**: An all-in-one installation including BunkerWeb, the Scheduler, and the Web UI.
-    *   **Manager**: Installs the Scheduler and Web UI, intended to manage one or more remote BunkerWeb workers. Can optionally include the API service.
+    *   **Manager**: Installs the Scheduler and Web UI, intended to manage one or more remote BunkerWeb workers. Includes the API service, which the Scheduler and the Web UI work through.
     *   **Worker**: Installs only the BunkerWeb instance, which can be managed by a remote Manager.
     *   **Scheduler Only**: Installs only the Scheduler component.
     *   **Web UI Only**: Installs only the Web UI component.
@@ -2288,7 +2288,7 @@ You will be asked to make the following choices:
 7.  **Web UI Admin User**: For UI-bearing installations, choose whether to pre-create the first admin user. The installer defaults to creating one when the wizard is disabled.
 8.  **DNS Resolvers**: For Full Stack, Manager, and Worker installations, pick DNS4EU, Quad9, Cloudflare, Google and/or a custom list of resolver IPs. The default is DNS4EU and Cloudflare (`86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1`).
 9.  **Internal API HTTPS**: For Full Stack, Manager, and Worker installations, choose whether to enable HTTPS for internal API communication between the scheduler/manager and BunkerWeb/worker instances (default: HTTP only).
-10. **API Service**: For Full Stack and Manager installations, choose whether to enable the optional external API service. It is disabled by default on Linux installations.
+10. **API Service**: Full Stack, Manager, and Scheduler Only installations always run the API service, which the Scheduler and the Web UI work through. No question is asked.
 
 !!! info "Manager and Scheduler installations"
     If you choose the **Manager** or **Scheduler Only** installation type, you will also be prompted for the IP addresses or hostnames of your BunkerWeb worker instances. This list is optional during install; if you leave it empty, the installer warns and you can add workers later.
@@ -2310,8 +2310,8 @@ For non-interactive or automated setups, the script can be controlled with comma
 | `-f, --force`           | Forces the installation to proceed even on an unsupported OS version.                                  |
 | `--force-type-change`   | Allow `--<type>` to differ from the detected install type on upgrade (intentional HA migrations only). |
 | `-q, --quiet`           | Silent installation (suppress output; implies `--yes`).                                                |
-| `--api`, `--enable-api` | Enables the API (FastAPI) systemd service (disabled by default).                                       |
-| `--no-api`              | Explicitly disables the API service.                                                                   |
+| `--api`, `--enable-api` | Runs the API (FastAPI) systemd service (always on for Full Stack, Manager and Scheduler Only). |
+| `--no-api`              | Runs no API on this host: set `API_URL` and `API_TOKEN` to an API on another host. |
 | `--server-ip IP`        | IPv4 address or host name (1 to 253 characters of `A-Za-z0-9.-`) printed in the post-install URLs. Overrides auto-detection. It is not read from the environment. |
 | `--epel`                | Install `epel-release` on RHEL-family distributions if it is missing.                                  |
 | `--no-epel`             | Do not install `epel-release` on RHEL-family distributions.                                            |
@@ -2491,8 +2491,8 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
 
     **API Service Availability:**
 
-    - The external API service (port 8888) is available for `--full` and `--manager` installation types
-    - It is not available for `--worker`, `--scheduler-only`, or `--ui-only` installations
+    - The external API service (port 8888) always runs with the `--full`, `--manager`, and `--scheduler-only` installation types
+    - It is not available for `--worker` or `--ui-only` installations
     - Use `--api-only` for a dedicated API service installation
 
     **Instances Requirements:**
@@ -2578,8 +2578,8 @@ Once installation is complete, the script provides mode-specific next steps to h
 
 | Mode           | Components                 | Ports                                                                              | Configuration Files                                                                                                         |
 | -------------- | -------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Full Stack     | BunkerWeb + Scheduler + UI | HTTP/HTTPS (80/443), UI (7000), Internal API (5000), Optional: External API (8888) | `/etc/bunkerweb/variables.env`, `/etc/bunkerweb/scheduler.env`, `/etc/bunkerweb/ui.env`, Optional: `/etc/bunkerweb/api.env` |
-| Manager        | Scheduler + UI             | UI (7000), Internal API (5000), Optional: External API (8888)                      | `/etc/bunkerweb/scheduler.env`, `/etc/bunkerweb/ui.env`, `/etc/bunkerweb/variables.env`, Optional: `/etc/bunkerweb/api.env` |
+| Full Stack     | BunkerWeb + Scheduler + UI | HTTP/HTTPS (80/443), UI (7000), Internal API (5000), External API (8888) | `/etc/bunkerweb/variables.env`, `/etc/bunkerweb/scheduler.env`, `/etc/bunkerweb/ui.env`, `/etc/bunkerweb/api.env` |
+| Manager        | Scheduler + UI             | UI (7000), Internal API (5000), External API (8888)                      | `/etc/bunkerweb/scheduler.env`, `/etc/bunkerweb/ui.env`, `/etc/bunkerweb/variables.env`, `/etc/bunkerweb/api.env` |
 | Worker         | BunkerWeb only             | HTTP/HTTPS (80/443)                                                                | `/etc/bunkerweb/variables.env`                                                                                              |
 | Scheduler Only | Scheduler                  | Internal API (5000)                                                                | `/etc/bunkerweb/scheduler.env`, `/etc/bunkerweb/variables.env`                                                              |
 | UI Only        | Web UI                     | UI (7000)                                                                          | `/etc/bunkerweb/ui.env`                                                                                                     |

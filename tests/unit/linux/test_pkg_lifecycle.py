@@ -439,6 +439,26 @@ def test_bare_upgrade_preserves_api_enablement_and_activity(host, state):
     assert (host.root / "active-bunkerweb-api").exists() == (state == "running")
 
 
+def test_a_1_6_upgrade_writes_the_token_before_any_unit_starts(host):
+    conf = host.root / "etc/bunkerweb"
+    (conf / "variables.env").write_text("SERVER_NAME=www.example.com\n")
+    (conf / "api.env").write_text("API_TOKEN=token-of-1.6\nLISTEN_PORT=9999\n")
+    units = [unit for unit in UNITS if unit != "bunkerweb"]
+    for unit in units:
+        host.active(unit)
+    stub = host.bin / "systemctl"
+    shebang, body = stub.read_text().split("\n", 1)
+    check = (
+        'grep -qx "API_TOKEN=token-of-1.6" "$ROOT/etc/bunkerweb/variables.env" && grep -qx "API_URL=http://127.0.0.1:9999" "$ROOT/etc/bunkerweb/variables.env"'
+    )
+    stub.write_text(f'{shebang}\ncase "$1" in restart|start|enable) {check} || echo "$*" >> "$ROOT/too-early" ;; esac\n{body}')
+    host.ok("beforeInstall.sh", "upgrade", "1.6.14")
+    host.ok("postinstall.sh", "configure", "1.6.14")
+    for unit in units:
+        assert f"systemctl restart {unit}\n" in host.calls_text()
+    assert not (host.root / "too-early").exists(), (host.root / "too-early").read_text()
+
+
 def test_explicit_api_disable_survives_upgrade(host):
     host.active("bunkerweb-api")
     host.ok("beforeInstall.sh", "upgrade", "1.7.0")

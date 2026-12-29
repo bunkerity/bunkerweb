@@ -803,7 +803,7 @@ und müssen entfernt oder ebenfalls zurückgestuft werden.
 
             Wichtige Verhaltensweisen / Hinweise:
 
-            * Das Skript ändert NICHT Ihre `/etc/bunkerweb/variables.env` oder den Datenbankinhalt.
+            * Das Upgrade kann `API_TOKEN`, `API_URL` und die Adresse des Job-Brokers (`CELERY_BROKER_URL`) zu `/etc/bunkerweb/variables.env` hinzufügen. Auf einem Host, auf dem der Scheduler und seine API laufen, wird ein nur in `api.env` gesetztes Token dorthin kopiert, zusammen mit `API_URL`, wenn `api.env` eine eigene Listen-Adresse oder einen eigenen Port ohne TLS festlegt. Das Skript ändert den Datenbankinhalt nicht.
             * Wenn die automatische Sicherung fehlgeschlagen ist (oder deaktiviert war), können Sie immer noch eine manuelle Wiederherstellung mit dem Rollback-Abschnitt unten durchführen.
             * Der Upgrade-Modus stuft NGINX nie zurück und installiert nie eine andere Version als die, die das Ziel-BunkerWeb fixiert — gegen ein nicht passendes NGINX lassen sich die Module nicht laden.
             * Protokolle zur Fehlerbehebung bleiben in `/var/log/bunkerweb/`.
@@ -811,7 +811,7 @@ und müssen entfernt oder ebenfalls zurückgestuft werden.
         * **Verhaltensweisen je nach Installationsmodus**:
 
             - Das Skript verwendet beim Upgrade dieselbe Logik zur Auswahl des Installationstyps: Im Manager-Modus bleibt der Setup-Assistent deaktiviert, die API wird an `0.0.0.0` gebunden und eine freizuschaltende IP ist weiterhin erforderlich (für unbeaufsichtigte Abläufe per `--manager-ip` angeben), während der Worker-Modus die Manager-IP-Liste strikt erzwingt.
-            - Manager-Upgrades können festlegen, ob der Web-UI-Dienst gestartet wird, und die Zusammenfassung weist aus, ob der API-Dienst aktiviert wird, sodass Sie ihn gezielt mit `--api` / `--no-api` steuern können.
+            - Manager-Upgrades können festlegen, ob der Web-UI-Dienst gestartet wird. Der API-Dienst läuft immer dort, wo der Scheduler läuft, der über ihn arbeitet, außer Sie geben `--no-api` an, um eine API auf einem anderen Host zu verwenden.
             - CrowdSec-Optionen bleiben ausschließlich Full-Stack-Upgrades vorbehalten, und das Skript prüft weiterhin Betriebssystem und CPU-Architektur, bevor Pakete verändert werden; nicht unterstützte Kombinationen erfordern nach wie vor `--force`.
 
             Zusammenfassung des Rollbacks:

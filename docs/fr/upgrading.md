@@ -725,7 +725,7 @@ aussi.
 
             Comportements clés / notes :
 
-            * Le script ne modifie PAS le `/etc/bunkerweb/variables.env` contenu de votre base de données.
+            * La mise à niveau peut ajouter `API_TOKEN`, `API_URL` et l'adresse du broker de tâches (`CELERY_BROKER_URL`) à `/etc/bunkerweb/variables.env`. Sur un hôte qui exécute le Scheduler et son API, un jeton défini uniquement dans `api.env` y est copié, avec `API_URL` si `api.env` définit sa propre adresse ou son propre port d'écoute sans TLS. Le script ne modifie pas le contenu de votre base de données.
             * Si la sauvegarde automatique a échoué (ou a été désactivée), vous pouvez toujours effectuer une restauration manuelle à l'aide de la section Restauration ci-dessous.
             * Le mode de mise à niveau ne rétrograde jamais NGINX et n'installe jamais une version autre que celle épinglée par la version de BunkerWeb visée — les modules ne se chargent pas avec un NGINX qui ne correspond pas.
             * Les journaux de dépannage restent dans `/var/log/bunkerweb/`.
@@ -733,7 +733,7 @@ aussi.
         * **Comportement selon le mode** :
 
             - Le programme d'installation réutilise la même logique de sélection de mode pendant une mise à jour : le mode manager garde l'assistant désactivé, attache l'API à `0.0.0.0` et exige une IP à placer sur liste blanche (à fournir avec `--manager-ip` pour les exécutions non interactives), tandis que le mode worker impose toujours la liste d'IP du manager.
-            - Les mises à jour Manager peuvent décider de démarrer ou non le service Web UI, et le récapitulatif mentionne explicitement l'état du service API afin de pouvoir le contrôler via `--api` / `--no-api`.
+            - Les mises à jour Manager peuvent décider de démarrer ou non le service Web UI. Le service API tourne toujours là où tourne le Scheduler, qui passe par lui, sauf avec `--no-api` pour utiliser une API sur un autre hôte.
             - Les options CrowdSec restent réservées aux mises à jour full stack et le script continue de valider le système d'exploitation et l'architecture CPU avant de toucher aux paquets, les combinaisons non prises en charge nécessitant toujours `--force`.
 
             Résumé du retour en arrière :
