@@ -26,6 +26,7 @@ for deps_path in [join(sep, "usr", "share", "bunkerweb", *paths) for paths in ((
 from API import API  # type: ignore
 from ApiCaller import ApiCaller  # type: ignore
 from base_api_client import ApiClientError, ApiUnavailableError, BaseApiClient  # type: ignore
+from custom_configs_drift import custom_config_file_data  # type: ignore
 from custom_configs_validation import TYPE_ERROR_MESSAGE, normalize_type as normalize_custom_config_type, validate_name as validate_custom_config_name  # type: ignore
 from logger import getLogger  # type: ignore
 
@@ -1390,7 +1391,7 @@ class CLI(ApiCaller):
                 continue
 
             try:
-                content = file.read_text(encoding="utf-8")
+                content = file.read_bytes().decode("utf-8")  # not `read_text`, which turns CRLF into LF
             except (OSError, UnicodeDecodeError) as e:
                 entries.append({"path": rel, "refusal": f"could not read file: {e}"})
                 continue
@@ -1447,6 +1448,11 @@ class CLI(ApiCaller):
             key = (entry["service_id"], entry["type"], entry["name"])
             checksum = bytes_hash(entry["content"], algorithm="sha256")
             existing = current_index.get(key)
+            # A projected folder ends each file with a newline the stored config may not have: send the stored content back.
+            stored = entry["content"].removesuffix("\n")
+            projected = custom_config_file_data(stored.encode("utf-8")) == entry["content"].encode("utf-8")
+            if existing and projected and existing.get("checksum") == bytes_hash(stored, algorithm="sha256"):
+                entry["content"], checksum = stored, existing["checksum"]
             if existing and existing.get("checksum") == checksum and bool(existing.get("is_draft", False)) == draft:
                 entry["verdict"] = "unchanged"
             else:

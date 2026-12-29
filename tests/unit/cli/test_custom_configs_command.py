@@ -365,6 +365,63 @@ class TestDryRun:
         assert "refused bogus/name.conf" in message
 
 
+class TestProjectedNewline:
+    """A projected folder ends every file with a newline the stored config may not have: importing it back changes nothing."""
+
+    def test_the_stored_content_is_sent_back_and_reported_unchanged(self, tmp_path, monkeypatch):
+        _write(tmp_path, "http/global.conf", "same;\n")
+        existing = {"service": None, "type": "http", "name": "global", "checksum": CLI_MODULE.bytes_hash("same;", algorithm="sha256"), "is_draft": False}
+        client = _fake_client(configs=[existing | {"method": "manual"}])
+        _patch_client(monkeypatch, client)
+
+        ok, message = _cli().custom_configs_import(str(tmp_path), method="manual")
+
+        assert ok is True
+        assert "unchanged http/global.conf" in message
+        assert [item["value"] for item in client.bulk_save.call_args[0][0]] == ["same;"]
+
+    def _import(self, tmp_path, monkeypatch, stored: bytes, content: bytes):
+        path = tmp_path / "http/global.conf"
+        path.parent.mkdir(parents=True)
+        path.write_bytes(content)
+        checksum = CLI_MODULE.bytes_hash(stored, algorithm="sha256")
+        client = _fake_client(configs=[{"service": None, "type": "http", "name": "global", "checksum": checksum, "is_draft": False, "method": "manual"}])
+        _patch_client(monkeypatch, client)
+
+        ok, message = _cli().custom_configs_import(str(tmp_path), method="manual")
+
+        assert ok is True
+        return message, [item["value"] for item in client.bulk_save.call_args[0][0]]
+
+    @pytest.mark.parametrize(
+        "stored, content",
+        [
+            (b"x", b"x"),
+            (b"x", b"x\n"),
+            (b"x\n", b"x\n"),
+            (b"x\n\n", b"x\n\n"),
+            (b"", b""),
+            (b"a\r\nb", b"a\r\nb"),
+            (b"a\r\nb", b"a\r\nb\n"),
+            (b"a\r\nb\r\n", b"a\r\nb\r\n"),
+            (b"a\rb", b"a\rb\n"),
+            (b"a\r", b"a\r\n"),
+        ],
+    )
+    def test_a_file_from_either_side_of_the_upgrade_is_unchanged(self, tmp_path, monkeypatch, stored, content):
+        message, sent = self._import(tmp_path, monkeypatch, stored, content)
+
+        assert "unchanged http/global.conf" in message
+        assert sent == [stored.decode()]
+
+    @pytest.mark.parametrize("stored, content", [(b"x\n", b"x\n\n"), (b"x", b"x\n\n"), (b"x\n", b"x"), (b"", b"\n"), (b"a\r\nb", b"a\nb\n")])
+    def test_an_edit_of_the_line_ends_is_sent_as_it_is(self, tmp_path, monkeypatch, stored, content):
+        message, sent = self._import(tmp_path, monkeypatch, stored, content)
+
+        assert "updated http/global.conf" in message
+        assert sent == [content.decode()]
+
+
 class TestMethodApi:
     def test_the_default_method_uses_per_config_api_upserts(self, tmp_path, monkeypatch):
         _write(tmp_path, "http/global.conf", "content;\n")
