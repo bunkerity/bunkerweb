@@ -256,6 +256,8 @@ def materialise(logger: Logger, name: str, integration: str, bw_version: str) ->
     if integration == "Autoconf":
         content = _join_test_namespace(content, logger)
     elif integration == "Docker":
+        # GitHub's outbound-proxy can own 127.0.0.2:443. Keep the example's target port and protocol.
+        content = sub(r"^(\s*-\s*[\"']?)443:(?=\d)", r"\g<1>127.0.0.1:443:", content, flags=MULTILINE)
         content = _externalise_shared_networks(content, logger)
         content = _widen_api_whitelist(content, logger)
 

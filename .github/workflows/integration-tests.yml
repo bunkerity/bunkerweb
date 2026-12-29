@@ -229,6 +229,8 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Show runner listeners on port 443 before startup
+        run: sudo -n ss -lntup 'sport = :443' || true
       - name: Compute Minikube resources
         # `cpus: max` / `memory: max` make minikube claim 100% of the runner's RAM,
         # leaving no headroom for the host. On small runners this can make
