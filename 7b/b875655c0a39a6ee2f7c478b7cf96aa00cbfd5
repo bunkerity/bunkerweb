@@ -1,0 +1,32 @@
+docs/de/features.md
+  h_a33a1e80933106 2314
+docs/es/features.md
+  h_a33a1e80933106 2339
+docs/features.md
+  h_a33a1e80933106 2351
+docs/fr/features.md
+  h_a33a1e80933106 2276
+docs/zh/features.md
+  h_a33a1e80933106 2349
+src/common/core/crowdsec/README.de.md
+  h_a33a1e80933106 414
+src/common/core/crowdsec/README.es.md
+  h_a33a1e80933106 412
+src/common/core/crowdsec/README.fr.md
+  h_a33a1e80933106 416
+src/common/core/crowdsec/README.md
+  h_a33a1e80933106 418
+src/common/core/crowdsec/README.zh.md
+  h_a33a1e80933106 416
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "7bb875655c0a39a6ee2f7c478b7cf96aa00cbfd5",
+  "prompts": {},
+  "humans": {
+    "h_a33a1e80933106": {
+      "author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

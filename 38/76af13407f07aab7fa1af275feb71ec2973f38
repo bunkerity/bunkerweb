@@ -1,0 +1,16 @@
+CHANGELOG.md
+  h_a33a1e80933106 3
+publiccode.yml
+  h_a33a1e80933106 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3876af13407f07aab7fa1af275feb71ec2973f38",
+  "prompts": {},
+  "humans": {
+    "h_a33a1e80933106": {
+      "author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

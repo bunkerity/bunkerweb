@@ -1,0 +1,26 @@
+tests/unit/linux/test_install_docker_crowdsec.py
+  s_6a2a0bd142728b::t_1d204c8c1e8668 55
+  s_6a2a0bd142728b::t_3733f7a559a575 264,266-287
+  s_6a2a0bd142728b::t_277917dd7c96d6 324
+  s_6a2a0bd142728b::t_e5e8f9bbde8b5a 323,325-331
+  s_6a2a0bd142728b::t_2ff54dc451b5aa 19,34,37,122-123,238,262,290,299-300,303-322
+  s_6a2a0bd142728b::t_4264ea720169ee 54,57
+  s_6a2a0bd142728b::t_81f86dcbdd3b9a 1-18,20-33,35-36,38-53,56,58-121,124-237,239-261,263,265,288-289,291-298,301-302,332-338
+  s_6a2a0bd142728b::t_5a608f8d415dae 339-341
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "cf637d662250bf23356f2d4d770679c505938d67",
+  "prompts": {},
+  "sessions": {
+    "s_6a2a0bd142728b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c110-e874-7023-afe6-1dfa03a2e389",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

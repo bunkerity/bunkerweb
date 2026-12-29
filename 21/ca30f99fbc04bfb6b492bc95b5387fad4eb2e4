@@ -1,0 +1,44 @@
+CHANGELOG.md
+  h_a33a1e80933106 44
+docs/de/integrations.md
+  h_a33a1e80933106 2128,2137,2141,2143-2144,2186-2195,2243,2319,2331,2480
+docs/es/integrations.md
+  h_a33a1e80933106 2128,2137,2141,2143-2144,2186-2195,2243,2319,2331,2480
+docs/fr/integrations.md
+  h_a33a1e80933106 2129,2138,2142,2144-2145,2187-2196,2244,2320,2332,2481
+docs/integrations.md
+  h_a33a1e80933106 2130,2139,2143,2145-2146,2188-2197,2245,2321,2333,2482
+docs/zh/integrations.md
+  h_a33a1e80933106 2130,2139,2143,2145-2146,2188-2197,2245,2321,2333,2482
+misc/installer/05-globals.sh
+  h_a33a1e80933106 335-336
+misc/installer/20-docker-render.sh
+  h_a33a1e80933106 262-274,294-295,300-302,308-309,312-348,415-420,424,428
+misc/installer/25-docker-stack-state.sh
+  h_a33a1e80933106 49-52,295-297,400-403
+misc/installer/30-docker-install-flow.sh
+  h_a33a1e80933106 17-19,57-62,66-79,186-196,566-575,640-642,700-707,731-732
+misc/installer/40-docker-preferences.sh
+  h_a33a1e80933106 48,608,1215
+misc/installer/42-docker-options.sh
+  h_a33a1e80933106 8-9,33-53,84-85,87-92,95,131-134,308-442
+misc/installer/50-summary-prerequisites.sh
+  h_a33a1e80933106 91,93,100-105,109,111
+misc/installer/75-arguments.sh
+  h_a33a1e80933106 59-66,134,136,216-222,1154-1159
+misc/installer/85-main.sh
+  h_a33a1e80933106 71
+tests/unit/linux/test_install_docker_exposure.py
+  h_a33a1e80933106 1-235
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "21ca30f99fbc04bfb6b492bc95b5387fad4eb2e4",
+  "prompts": {},
+  "humans": {
+    "h_a33a1e80933106": {
+      "author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
