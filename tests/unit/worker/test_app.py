@@ -125,8 +125,11 @@ def test_a_starting_child_gives_up_on_an_absent_database_before_celery_kills_it(
     APP.shutdown_worker_db()
 
 
-def test_child_that_cannot_set_up_its_database_never_reports_ready(monkeypatch):
-    """Celery swallows what `worker_process_init` raises: a child that survives runs jobs on empty settings."""
+@pytest.mark.parametrize("worker_age, status, level", [(3, 0, "warning"), (61, 1, "error")], ids=["still-starting", "outage"])
+def test_child_that_cannot_set_up_its_database_never_reports_ready(monkeypatch, worker_age, status, level):
+    """Celery swallows what `worker_process_init` raises: a child that survives runs jobs on empty settings.
+
+    A database that starts together with the worker is no error: Celery logs one for any status but 0."""
 
     class Exited(BaseException):
         pass
@@ -137,17 +140,20 @@ def test_child_that_cannot_set_up_its_database_never_reports_ready(monkeypatch):
     database_module = ModuleType("Database")
     logger_module = ModuleType("logger")
     database_module.Database = Mock(side_effect=OSError("read-only file system"))
-    logger_module.setup_logger = Mock(return_value=Mock())
+    logger = Mock()
+    logger_module.setup_logger = Mock(return_value=logger)
     monkeypatch.setitem(sys.modules, "Database", database_module)
     monkeypatch.setitem(sys.modules, "logger", logger_module)
     monkeypatch.setenv("DATABASE_URI", "sqlite:///worker.db")
     monkeypatch.setattr(APP.os, "_exit", exit_process)
     monkeypatch.setattr(APP, "sleep", Mock(), raising=False)
+    monkeypatch.setattr(APP, "_worker_started", APP.monotonic() - worker_age, raising=False)
 
     with pytest.raises(Exited) as exited:
         APP.init_worker_db()
 
-    assert exited.value.args == (1,)
+    assert exited.value.args == (status,)
+    assert [call[0] for call in logger.method_calls] == [level]
     assert APP.get_worker_db() is None
 
 

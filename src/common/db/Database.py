@@ -311,9 +311,10 @@ class Database(
                     self.logger.warning("The database connection is set to read-only, the changes will not be saved")
 
         def fail(message: str) -> NoReturn:
-            self.logger.error(message)
+            # The caller logs what it catches, at the level that fits it
             if not exit_on_error:
                 raise DatabaseInitError(message)
+            self.logger.error(message)
             _exit_closing_created()
 
         def validate_and_update_db_string(db_string: str) -> Tuple[str, Optional[Match]]:
@@ -534,9 +535,9 @@ class Database(
                 sleep(5)
             except BaseException as e:
                 message = f"Error when trying to connect to the database: {scrub_db_secret(str(e), sqlalchemy_string)}"
-                self.logger.error(message)
                 if not exit_on_error and isinstance(e, Exception):
                     raise DatabaseInitError(message) from e
+                self.logger.error(message)
                 exit(1)
 
         if log:

@@ -28,8 +28,10 @@ def test_the_default_still_exits_the_process(monkeypatch):
         Database(LOGGER, sqlalchemy_string="notadb://user:hunter2hunter2@host/db")
 
 
-def test_an_unreachable_server_raises_at_once_without_the_password(monkeypatch):
+def test_an_unreachable_server_raises_at_once_without_the_password(monkeypatch, caplog):
     monkeypatch.setenv("DATABASE_RETRY_TIMEOUT", "300")  # exit_on_error=False must not wait for it
     with pytest.raises(DatabaseInitError) as error:
         Database(LOGGER, sqlalchemy_string="postgresql://bunkerweb:hunter2hunter2@127.0.0.1:1/bw", exit_on_error=False)
     assert "hunter2hunter2" not in str(error.value)
+    # The caller logs it: a worker that starts before its database must not log an error
+    assert not [record for record in caplog.records if record.levelno >= logging.ERROR]

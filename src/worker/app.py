@@ -15,6 +15,10 @@ app = Celery("bunkerweb", include=["worker.tasks"])
 # what a stop during an outage costs: Docker kills after 10 seconds.
 CHILD_DATABASE_RETRY_PERIOD = 5
 
+# The worker often starts before its database is ready. Until this many seconds after the start that is a warning, then an error.
+DATABASE_STARTUP_GRACE = 60
+_worker_started = monotonic()  # read in the parent, the children inherit it
+
 
 app.conf.update(
     # Celery kills a child that is not ready after 4 seconds by default: with a database slow to connect, no job could ever run. A child
@@ -125,9 +129,11 @@ def init_worker_db(**kwargs) -> None:
     except Exception as e:
         # Celery logs and swallows what this handler raises: the child would report itself ready and run jobs on empty settings, which
         # they read as "disabled" and delete what they keep. It exits instead, so its task stays queued. The pause paces the restarts.
-        logger.error(f"Could not set up the database, this worker process takes no job: {e}")
+        starting = started - _worker_started < DATABASE_STARTUP_GRACE
+        (logger.warning if starting else logger.error)(f"Could not set up the database, this worker process takes no job and the next one tries again: {e}")
         sleep(max(0.0, CHILD_DATABASE_RETRY_PERIOD - (monotonic() - started)))
-        os._exit(1)
+        # Celery logs an error for any other status than 0
+        os._exit(0 if starting else 1)
 
     # Register plugin-shipped DB models so plugin jobs can query their own tables
     # (security-gated + checksum-verified for pro/external). Best-effort: a bad
