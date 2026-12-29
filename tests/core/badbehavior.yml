@@ -354,6 +354,53 @@ actions:
     headers:
       X-Forwarded-For: "203.0.113.44"
 
+  # --- BAD_BEHAVIOR_IGNORE_IP (#4259) ------------------------------------------------------------
+  # Both addresses make the same six denied requests. The 403s of the first show that an ignored IP
+  # is still inspected, and the second shows that the threshold was really reached with this config.
+  ignored_ip_reaches_the_threshold:
+    type: status
+    url: "http://www.example.com/?id=/etc/passwd"
+    status: 403
+    repeat: 5
+    restart_stack: false
+    headers:
+      X-Forwarded-For: "192.0.2.46"
+    config:
+      SERVER_NAME: "www.example.com app1.example.com"
+      MULTISITE: "yes"
+      USE_REVERSE_PROXY: "yes"
+      REVERSE_PROXY_HOST: "http://app1.bw-services:8080"
+      USE_REAL_IP: "yes"
+      REAL_IP_FROM: "0.0.0.0/0"
+      BAD_BEHAVIOR_THRESHOLD: "5"
+      BAD_BEHAVIOR_BAN_TIME: "3600"
+      BAD_BEHAVIOR_COUNT_TIME: "600"
+      BAD_BEHAVIOR_BAN_SCOPE: "service"
+      www.example.com_BAD_BEHAVIOR_IGNORE_IP: "192.0.2.0/24"
+  ignored_ip_other_ip_reaches_the_threshold:
+    type: status
+    url: "http://www.example.com/?id=/etc/passwd"
+    status: 403
+    repeat: 5
+    restart_stack: false
+    headers:
+      X-Forwarded-For: "203.0.113.46"
+  ignored_ip_is_not_banned:
+    type: status
+    url: "http://www.example.com"
+    status: 200
+    delay: 10
+    restart_stack: false
+    headers:
+      X-Forwarded-For: "192.0.2.46"
+  # Last action of the block: this one restarts the stack, so the next group's config applies.
+  ignored_ip_other_ip_is_banned:
+    type: status
+    url: "http://www.example.com"
+    status: 403
+    headers:
+      X-Forwarded-For: "203.0.113.46"
+
   blocked_requests_1:
     type: status
     url: "http://www.example.com/?id=/etc/passwd"

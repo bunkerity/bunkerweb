@@ -35,6 +35,7 @@
 - [SECURITY] `ui`: the session ID is renewed once the TOTP step succeeds.
 - [SECURITY] `ui`: template IDs and service names are escaped in the Custom configs and Cache filters.
 - [FEATURE] `api`, `sessions`: a warning is logged at start when `API_TOKEN` or `SESSIONS_SECRET` is shorter than 16 characters. Nothing is refused.
+- [FEATURE] `badbehavior`: new `BAD_BEHAVIOR_IGNORE_IP` setting lists IPs and networks that are never banned, while their requests are still checked, denied and counted. (Refs #4259)
 - [FEATURE] `core`: ClientHello plugins get `hello.peer_trusted`, true when the PROXY protocol peer is a trusted network.
 - [FEATURE] `crowdsec`: authenticate to the Local API with a TLS client certificate (`CROWDSEC_API_TLS_AUTH`), verify it with its own `CROWDSEC_API_SSL_VERIFY`, and filter decisions by scenario (`CROWDSEC_SCENARIOS_*`).
 - [FEATURE] `crowdsec`: new `CROWDSEC_STREAM_REQUEST_TIMEOUT` and `CROWDSEC_APPSEC_DROP_UNREADABLE_BODY` settings.

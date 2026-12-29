@@ -1076,8 +1076,14 @@ Follow these steps to configure and use the Bad Behavior feature:
 | `BAD_BEHAVIOR_BAN_SCOPE`    | `service`                     | global    | no       | **Ban Scope:** Determines whether bans apply only to the current service (`service`) or to all services (`global`). Bans triggered on the default server (`_`) are always global.     |
 | `BAD_BEHAVIOR_REPORT_MAX_EVENTS` | `100` | multisite | no | Maximum recent events kept as ban evidence in reports, also limited by `BAD_BEHAVIOR_THRESHOLD`. Range: `1` to `10000`. |
 | `BAD_BEHAVIOR_REPORT_MAX_STRING_SIZE` | `512` | multisite | no | Maximum bytes per URL or method in report evidence, including the `...` marker. Range: `4` to `65536`. |
+| `BAD_BEHAVIOR_IGNORE_IP` | | multisite | no | **Ignored IPs:** Space-separated IPs/CIDRs that this plugin never bans. Their requests are still checked, denied and counted. |
 
 Ban evidence keeps the newest matching events. These limits affect only the evidence copied into each report, not ban enforcement or `MAX_LRU_HISTORY`. UTF-8 strings are truncated without splitting a character. Raising either limit increases report storage use. The total request count remains the actual ban counter, even when fewer events are retained.
+
+!!! info "Ignored IPs"
+    Use `BAD_BEHAVIOR_IGNORE_IP` when many users share one address, such as an office behind NAT. Unlike the whitelist, it keeps every other security check active. It does not lift a ban that is already in place.
+
+    With `BAD_BEHAVIOR_BAN_SCOPE=global`, errors on a service that does not ignore the IP can still ban it everywhere. Bans from the default server only follow the global value. Set `BAD_BEHAVIOR_IGNORE_IP` globally to cover both cases.
 
 !!! warning "False Positives"
     Be careful when setting the threshold and count time. Setting these values too low may inadvertently ban legitimate users who encounter errors while browsing your site.
