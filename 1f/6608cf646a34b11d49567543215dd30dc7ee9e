@@ -1,0 +1,22 @@
+src/common/db/Database.py
+  h_a33a1e80933106 314,317,540
+src/worker/AGENTS.md
+  h_a33a1e80933106 91
+src/worker/app.py
+  h_a33a1e80933106 18-21,132-133,135-136
+tests/unit/db/test_exit_on_error.py
+  h_a33a1e80933106 31,36-37
+tests/unit/worker/test_app.py
+  h_a33a1e80933106 128-132,143-144,150,155-156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1f6608cf646a34b11d49567543215dd30dc7ee9e",
+  "prompts": {},
+  "humans": {
+    "h_a33a1e80933106": {
+      "author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
