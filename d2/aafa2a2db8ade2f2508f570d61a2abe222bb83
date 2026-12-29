@@ -1,0 +1,23 @@
+CHANGELOG.md
+  s_cda6c50b3c7cf5::t_5eb66605863738 657
+src/worker/requirements.in
+  s_cda6c50b3c7cf5::t_a680f8d3d09b49 1-2,5
+src/worker/requirements.txt
+  s_cda6c50b3c7cf5::t_27b725df03d8be 21-23,553-558,664-667,712-715
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d2aafa2a2db8ade2f2508f570d61a2abe222bb83",
+  "prompts": {},
+  "sessions": {
+    "s_cda6c50b3c7cf5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c134-4b01-7ea1-892f-2b631887bf40",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
