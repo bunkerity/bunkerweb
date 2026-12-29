@@ -1,0 +1,149 @@
+CHANGELOG.md
+  s_cda6c50b3c7cf5::t_5151e783564a73 120
+docs/de/upgrading.md
+  s_cda6c50b3c7cf5::t_e5f1bc1e8bc71d 285-288
+docs/es/upgrading.md
+  s_cda6c50b3c7cf5::t_749135fe51f2c5 279-282
+docs/fr/upgrading.md
+  s_cda6c50b3c7cf5::t_14daec4070f56d 232-235
+docs/upgrading.md
+  s_cda6c50b3c7cf5::t_cd4687aee50320 288-291
+docs/zh/upgrading.md
+  s_cda6c50b3c7cf5::t_3dcdf79f992a46 199-202
+src/deps/deps.json
+  s_cda6c50b3c7cf5::t_2f58384ed5e994 129,131,163,165,218,220
+src/deps/src/lua-resty-openssl/.chglog/config.yml
+  s_cda6c50b3c7cf5::t_9fd68ce0361cad 22
+src/deps/src/lua-resty-openssl/CHANGELOG.md
+  s_cda6c50b3c7cf5::t_c68673d77b8b55 4-6,463
+src/deps/src/lua-resty-openssl/README.md
+  s_cda6c50b3c7cf5::t_dc70208df3c7fa 4917-4937
+src/deps/src/lua-resty-openssl/lib/resty/openssl.lua
+  s_cda6c50b3c7cf5::t_78d5cbbcb18cfb 29
+src/deps/src/lua-resty-openssl/lib/resty/openssl/auxiliary/jwk.lua
+  s_cda6c50b3c7cf5::t_99c2f7e059b387 281-285,305,402,409,428-430,437,492,497
+src/deps/src/lua-resty-openssl/lib/resty/openssl/x509/csr.lua
+  s_cda6c50b3c7cf5::t_5f2568f9bb5ab8 220,222
+src/deps/src/lua-resty-openssl/lua-resty-openssl-1.10.1-1.rockspec
+  s_cda6c50b3c7cf5::t_6153589bd27382 2,5
+src/deps/src/lua-resty-openssl/scripts/update_contributors.py
+  s_cda6c50b3c7cf5::t_178aeb4ebc8dc0 1-49
+src/deps/src/lua-resty-session/Changes.md
+  s_cda6c50b3c7cf5::t_7158ae79615d9e 5-20
+src/deps/src/lua-resty-session/README.md
+  s_cda6c50b3c7cf5::t_c0cb8db099f22b 3,9-12,14-15,18,262,272,279-280,312-366,412-415,425-426,431-433,436-438,446-449,458-473,555,584,642-644,658,661-662,797-799,814,832-851,857,859-864,867,875-894,899-924,955-979,1006,1015-1032,1035,1039,1041-1047,1052,1055-1062,1066-1069,1071-1073,1075,1083,1086-1095,1099-1102,1104-1105,1114,1116,1126,1128-1132,1140,1145,1156-1158,1171,1190,1200-1201,1213,1223,1225,1236,1243,1246,1248-1249,1251-1252,1259,1270,1277-1278,1280-1284,1305-1322,1330,1340,1366,1377-1379,1399,1402-1403,1421-1424,1426,1430-1433,1441,1449-1450,1464,1498,1515,1530,1545,1559-1572,1576,1584,1591,1595,1603,1608,1678,1680-1692,1699,1710-1717,1721-1722,1725,1734,1739,1748,1766,1768-1772,1808-1810,1825-1828,1831-1834,1846,1861-1862,1875-1876,1878,1885-1886,1895-1896,1898,1905-1906,1915-1916,1918,1925-1927,1929-1931,1941,1949,1963-1970,1984-1988,2007-2010,2012-2013,2015,2017,2020-2021,2023-2025,2032-2034,2049-2050,2063-2065,2070,2072,2075-2078,2080,2085-2086,2100-2106,2119-2124,2128,2156-2160,2167-2168,2220,2223,2234,2236,2265,2279-2280,2286
+src/deps/src/lua-resty-session/docs/index.html
+  s_cda6c50b3c7cf5::t_bbbadb25c30f56 67,71,75,79,83,87,91,95,99,103,108,112,116,124
+src/deps/src/lua-resty-session/docs/modules/resty.session.dshm.html
+  s_cda6c50b3c7cf5::t_be0535ed2b5442 65-66,73,98,102,123,135,138,141,144,147,159,165,186,247,251,264-265,326,371,387-390,409,425-428,431,439-440,466,470,482,499
+src/deps/src/lua-resty-session/docs/modules/resty.session.file.html
+  s_cda6c50b3c7cf5::t_079bd30992de98 65-66,73,98,102,123,129,132,135,138,156,217,221,296,341,357-360,379,395-398,401,409-410,436,440,452,469
+src/deps/src/lua-resty-session/docs/modules/resty.session.file.thread.html
+  s_cda6c50b3c7cf5::t_3c6f4586dc62bf 63-64,82,86,146,150,163-164,237,293-294,322-325,344,376-380,385-387,438,455
+src/deps/src/lua-resty-session/docs/modules/resty.session.file.utils.html
+  s_cda6c50b3c7cf5::t_b355a3e1d8fef6 63-64,71,75,83,87,119,153,164-169,207,253,349,419,433
+src/deps/src/lua-resty-session/docs/modules/resty.session.html
+  s_cda6c50b3c7cf5::t_794b01296e81ad 68,76,80,88,92,96,100,104,108,112,116,120,124,128,132,135-136,144,184,200,204,208,244,268,292,318,320-328,351,382,410,420,427-434,442,476-489,506,515-517,537,543,554,563,580,590,621,648,682,706,709,712-725,728-734,739,749,759-762,764-767,774,788,808,832,835-839,863,898,905-907,935,937-939,959,990,994,1017,1019,1022,1049,1051,1053-1059,1082,1108,1133,1149,1153,1177,1208,1239,1280,1283,1286,1289,1292,1295,1298,1301,1304,1307,1310,1313,1316,1319,1322,1325,1328,1331,1334,1340,1343,1346,1349,1352,1355,1358,1361,1364,1367,1370,1373,1379,1382,1385,1388,1391,1394,1397,1400,1403,1406,1409,1412,1415,1418,1421,1424,1427,1430,1433,1436,1454,1456-1457,1495,1537,1562,1582,1608,1611,1631,1633,1636,1644,1659-1660,1666,1669,1689,1706-1707,1713,1716,1736,1746-1747,1749-1757,1761-1764,1806
+src/deps/src/lua-resty-session/docs/modules/resty.session.memcached.html
+  s_cda6c50b3c7cf5::t_2e9c1cf53c4d4d 65-66,73,98,102,123,129,132,135,138,144,147,150,162,168,189,250,254,267-268,372,388-391,410,426-429,432,440-441,467,471,483,500
+src/deps/src/lua-resty-session/docs/modules/resty.session.mysql.html
+  s_cda6c50b3c7cf5::t_05fcad89ed9931 66,76,101,105,137,143,146,152,155,161,163-164,166-167,173,176,179,191,197,215,276,280,293-294,398,414-417,436,452-455,458,466-467,493,497,509,528,530,554,582
+src/deps/src/lua-resty-session/docs/modules/resty.session.postgres.html
+  s_cda6c50b3c7cf5::t_c388394f5c58e6 66,76,101,105,137,143,146,149,152,155,158,160-161,163-164,167,170,173,185,191,212,273,277,290-291,395,411-414,433,449-452,455,463-464,490,494,506,525,527,551,578
+src/deps/src/lua-resty-session/docs/modules/resty.session.redis.cluster.html
+  s_cda6c50b3c7cf5::t_88912da51dcfad 65-66,73,77,81,106,110,131,137,140,143,146,149,152,155,158,161,164,167-170,173,176,179,191,197,214-216,230,236,239,257,318,322,335-336,440,456-459,478,494-497,500,508-509,535,539,551,568
+src/deps/src/lua-resty-session/docs/modules/resty.session.redis.common.html
+  s_cda6c50b3c7cf5::t_526d76143f9dee 63,65,83,143,147,160-161,273,297-300,349,357-358,392,396,408,425
+src/deps/src/lua-resty-session/docs/modules/resty.session.redis.html
+  s_cda6c50b3c7cf5::t_fd7a4e3668ebab 65-66,73,98,102,123,129,132,135,138,144,147-150,153,156,159,162,174,180,201,262,266,279-280,384,400-403,422,438-441,444,452-453,479,483,495,512
+src/deps/src/lua-resty-session/docs/modules/resty.session.redis.sentinel.html
+  s_cda6c50b3c7cf5::t_90e7180ab628ae 65-66,73,77,81,106,110,131,137,140,143,149,152,155,158,161,164,167,170,173,185,188,191,208-210,224,230,233,251,312,316,329-330,434,450-453,472,488-491,494,502-503,529,533,545,562
+src/deps/src/lua-resty-session/docs/modules/resty.session.shm.html
+  s_cda6c50b3c7cf5::t_b3f04b5775624d 65-66,73,80,98,102,123,129,132,135,153,214,218,336,352-355,374,390-393,396,403-405,428,432,444,461
+src/deps/src/lua-resty-session/docs/modules/resty.session.utils.html
+  s_cda6c50b3c7cf5::t_f6b66207cba074 63-64,80,84,88,92,96,100,104,108,112,116,120,128,131,135,144-145,157,161,168,181,184-185,190,193,195,244,260,268,284,286,288,291-298,336,338,340,343-350,359,362-363,391,396-401,434,447-452,468,481,483-486,502,533,546-551,569,601,614-619,636,649-654,706,737,760,787,810,814-815,845,847-852,901-902,1011,1042,1051,1093-1101,1121,1151,1179,1186,1209,1255-1256,1293-1294,1296-1297,1306,1325,1332-1333,1338,1344,1347-1348,1358,1360,1381-1383,1401-1402,1404-1405,1407-1408,1410-1411,1420,1424-1427,1436-1439,1444-1449,1463
+src/deps/src/lua-resty-session/lib/resty/session.lua
+  s_cda6c50b3c7cf5::t_604b4eb936941c 4,101,1058,1067,1875,2001,2310,2799,2830,2856-2864,2958,2979,2997,3003,3020,3043-3056,3063,3109-3111,3122,3125,3129,3141,3149,3158,3183,3200,3228,3245,3248-3261,3264-3265,3270,3281-3287,3290,3305,3333-3337,3382-3384,3403-3405,3488,3532,3535,3622,3624-3625,3628-3631,3657,3680,3860,3887,3911,3936,3948-3966,3968-3979,3981-4000,4012-4013,4075-4077,4079,4090-4093,4095-4097,4099,4103,4105,4204-4205,4271-4272,4449,4479-4480,4504,4506,4509,4517,4521,4523-4524,4553,4555-4556,4590-4591,4593-4601,4607-4609,4672
+src/deps/src/lua-resty-session/lib/resty/session/dshm.lua
+  s_cda6c50b3c7cf5::t_16fd313ec73f3d 2,257-258,260,307,321-323,335-336,338,354,357-361,365,367
+src/deps/src/lua-resty-session/lib/resty/session/file.lua
+  s_cda6c50b3c7cf5::t_27bb9753869d44 2,74-75,124,138-140,152-153,155,171-175
+src/deps/src/lua-resty-session/lib/resty/session/file/thread.lua
+  s_cda6c50b3c7cf5::t_2f4647fc114072 2,57-58,60,187,193,220-221,253
+src/deps/src/lua-resty-session/lib/resty/session/file/utils.lua
+  s_cda6c50b3c7cf5::t_56ded43d6c7973 2,51,78,82,111,149,208,236,318
+src/deps/src/lua-resty-session/lib/resty/session/memcached.lua
+  s_cda6c50b3c7cf5::t_4fe5498e89eb84 2,133,284-285,287,332,346-348,360-361,363,379-383,385-387,391,393
+src/deps/src/lua-resty-session/lib/resty/session/mysql.lua
+  s_cda6c50b3c7cf5::t_388bbb28878d3b 2,19,148-149,151,250,279-281,299-300,302,330-332,334-335,337-339,341-343,347,349
+src/deps/src/lua-resty-session/lib/resty/session/postgres.lua
+  s_cda6c50b3c7cf5::t_eadc07132633b5 2,19,151-152,154,245,274-276,294-295,297,325-327,329-336,340,342
+src/deps/src/lua-resty-session/lib/resty/session/redis.lua
+  s_cda6c50b3c7cf5::t_987ee1af48108c 2,112-113,115,160,174-176,188-189,191,207-211,213-219,223,225
+src/deps/src/lua-resty-session/lib/resty/session/redis/cluster.lua
+  s_cda6c50b3c7cf5::t_caaf302574b136 2,63-64,66,111,125-127,139-140,142,158-173,177,179,185,193-195
+src/deps/src/lua-resty-session/lib/resty/session/redis/common.lua
+  s_cda6c50b3c7cf5::t_f2eb839d5f637e 2,27-28,30,131,148-149,179-180,182
+src/deps/src/lua-resty-session/lib/resty/session/redis/sentinel.lua
+  s_cda6c50b3c7cf5::t_135784b725bddc 2,71-72,74,119,133-135,147-148,150,166-169,171-179,183-185,191,199-201
+src/deps/src/lua-resty-session/lib/resty/session/shm.lua
+  s_cda6c50b3c7cf5::t_76a577eb14f9b2 2,121-122,180,247,266-268,304-305,307,324-327,337
+src/deps/src/lua-resty-session/lib/resty/session/utils.lua
+  s_cda6c50b3c7cf5::t_325f36d713af7e 2,48,62,76,79,106,108,110,112-119,141,143,145,147-154,157-158,184,238,242-243,256,261,279,296,300-301,316,377,381-382,396,400-401,468,578,647-648,665,677-682,730-731,826,838,868,906-914,919,948,954,960,1005,1015,1045,1079,1097-1098,1100-1101,1108,1113,1116,1122,1129-1130,1134,1153-1155,1160-1163,1189-1192,1196-1198
+src/deps/src/lua-resty-session/lua-resty-session-4.5.1-1.rockspec
+  s_cda6c50b3c7cf5::t_6541e8f78d998f 2,5
+src/deps/src/lua-resty-session/spec/01-utils_spec.lua
+  s_cda6c50b3c7cf5::t_a4991e9228815e 250-284
+src/deps/src/lua-resty-session/spec/03-session_spec.lua
+  s_cda6c50b3c7cf5::t_0ef62f6a9dd06e 994-1036
+src/deps/src/lualogging/COPYRIGHT
+  s_cda6c50b3c7cf5::t_79c15829e758d1 1
+src/deps/src/lualogging/README.md
+  s_cda6c50b3c7cf5::t_767a82dd345859 55-65,67-70
+src/deps/src/lualogging/docs/index.html
+  s_cda6c50b3c7cf5::t_ef00fc4e26cceb 68,109-112
+src/deps/src/lualogging/docs/license.html
+  s_cda6c50b3c7cf5::t_87e74adc3d67b5 79
+src/deps/src/lualogging/rockspecs/lualogging-1.8.3-1.rockspec
+  s_cda6c50b3c7cf5::t_e901cec8a4325b 1-47
+src/deps/src/lualogging/src/logging.lua
+  s_cda6c50b3c7cf5::t_22dfb41019eb38 8,21,23
+src/deps/src/lualogging/src/logging/console.lua
+  s_cda6c50b3c7cf5::t_8ac04b202389e2 6,45-47
+src/deps/src/lualogging/src/logging/email.lua
+  s_cda6c50b3c7cf5::t_c787afe9d2dbf5 6
+src/deps/src/lualogging/src/logging/envconfig.lua
+  s_cda6c50b3c7cf5::t_e945a52ef50dbd 6
+src/deps/src/lualogging/src/logging/file.lua
+  s_cda6c50b3c7cf5::t_0b978b70308be0 6
+src/deps/src/lualogging/src/logging/nginx.lua
+  s_cda6c50b3c7cf5::t_5601293083f330 6
+src/deps/src/lualogging/src/logging/rolling_file.lua
+  s_cda6c50b3c7cf5::t_49d4d3a636440e 8
+src/deps/src/lualogging/src/logging/rsyslog.lua
+  s_cda6c50b3c7cf5::t_7b56ad94ee768d 6
+src/deps/src/lualogging/src/logging/socket.lua
+  s_cda6c50b3c7cf5::t_e79363121b3b8d 6
+src/deps/src/lualogging/src/logging/sql.lua
+  s_cda6c50b3c7cf5::t_58f7ed913c82db 6
+tests/unit/common/test_sessions_deps_lua.py
+  s_cda6c50b3c7cf5::t_f24b6c46e1c1a3 1
+tests/unit/deps/test_lua_library_pins.py
+  s_cda6c50b3c7cf5::t_649440be3d4ef5 1-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6f1977656696ebcbe817941be66891cdf12be3fd",
+  "prompts": {},
+  "sessions": {
+    "s_cda6c50b3c7cf5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c134-4b01-7ea1-892f-2b631887bf40",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

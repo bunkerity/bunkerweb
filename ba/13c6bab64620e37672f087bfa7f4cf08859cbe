@@ -1,0 +1,19 @@
+CHANGELOG.md
+  s_cda6c50b3c7cf5::t_d9273cfa947641 307
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ba13c6bab64620e37672f087bfa7f4cf08859cbe",
+  "prompts": {},
+  "sessions": {
+    "s_cda6c50b3c7cf5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c134-4b01-7ea1-892f-2b631887bf40",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

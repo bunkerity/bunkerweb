@@ -1,0 +1,26 @@
+src/bw/lua/bunkerweb/api.lua
+  h_a33a1e80933106 789-798
+src/common/core/jobs/jobs/push-configs.py
+  h_a33a1e80933106 40,1020
+src/common/core/letsencrypt/lib/zerossl-bot.sh
+  h_a33a1e80933106 80-85,90,180
+tests/unit/common/test_api_audit_preflight_lua.py
+  h_a33a1e80933106 98,108-136
+tests/unit/common/test_python_program_launches.py
+  h_a33a1e80933106 1-39
+tests/unit/linux/test_zerossl_bot_python.py
+  h_a33a1e80933106 1-22
+tests/unit/push_configs/test_staged_publication.py
+  h_a33a1e80933106 23,39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "974d5c48ba156e29c68d2f1c9875512a71ee8341",
+  "prompts": {},
+  "humans": {
+    "h_a33a1e80933106": {
+      "author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

@@ -1,0 +1,73 @@
+CHANGELOG.md
+  s_cda6c50b3c7cf5::t_d306fe990d5702 127
+docs/advanced.md
+  s_cda6c50b3c7cf5::t_9a21e8cf443aa1 456
+docs/de/advanced.md
+  s_cda6c50b3c7cf5::t_a6a597f7ebba2d 456
+docs/de/integrations.md
+  s_cda6c50b3c7cf5::t_2e8db74ede752f 2291,2304,2326-2327,2516-2517,2601-2602
+docs/de/quickstart-guide.md
+  s_cda6c50b3c7cf5::t_ea8a7afb46b1a2 97
+docs/de/upgrading.md
+  s_cda6c50b3c7cf5::t_4740ad9cea571f 806,814
+docs/es/advanced.md
+  s_cda6c50b3c7cf5::t_1b40e982bf83d7 456
+docs/es/integrations.md
+  s_cda6c50b3c7cf5::t_3396d4185e58ad 2289,2302,2324-2325,2505-2506,2592-2593
+docs/es/quickstart-guide.md
+  s_cda6c50b3c7cf5::t_fa6685f5fd89e6 97
+docs/es/upgrading.md
+  s_cda6c50b3c7cf5::t_4acb09042454bb 797,805
+docs/fr/advanced.md
+  s_cda6c50b3c7cf5::t_8c3df4d19779ac 456
+docs/fr/integrations.md
+  s_cda6c50b3c7cf5::t_862fcae7184314 2265,2278,2300-2301,2480-2481,2567-2568
+docs/fr/quickstart-guide.md
+  s_cda6c50b3c7cf5::t_1392869397c133 97
+docs/fr/upgrading.md
+  s_cda6c50b3c7cf5::t_1a5306fab63ea0 728,736
+docs/integrations.md
+  s_cda6c50b3c7cf5::t_b793a2b407f9cf 2278,2291,2313-2314,2494-2495,2581-2582
+docs/quickstart-guide.md
+  s_cda6c50b3c7cf5::t_91d98230a2913b 97
+docs/upgrading.md
+  s_cda6c50b3c7cf5::t_d3a70490e2614a 782,790
+docs/zh/advanced.md
+  s_cda6c50b3c7cf5::t_86c58995fa646f 456
+docs/zh/integrations.md
+  s_cda6c50b3c7cf5::t_3e1dd5c4e518f3 2267,2280,2301-2302,2482-2483,2567-2568
+docs/zh/quickstart-guide.md
+  s_cda6c50b3c7cf5::t_c75dfaea03c9f1 97
+docs/zh/upgrading.md
+  s_cda6c50b3c7cf5::t_c5ab4f6984d73f 669,677
+misc/install-bunkerweb.sh
+  s_cda6c50b3c7cf5::t_4e1ff8e37c9d79 76-79,250-251,5049-5050,5054,5674,5676-5677,5679,6573-6578,6647,6654-6670,6679-6682,6692-6694,7358-7367,8256,8261-8262,8267-8268,8336,8450-8454,10080-10086,10174-10175,10278,10315-10316,10526-10536,10651-10654,10657,10670-10671,10675-10680
+src/linux/scripts/postinstall.sh
+  s_cda6c50b3c7cf5::t_505fb0e3f74a17 294-295,297,307,310-320,337-368,371-374,376,383-407,414,433-437,439
+tests/unit/linux/test_install_api.py
+  s_cda6c50b3c7cf5::t_1bddb603d37a66 1-127
+tests/unit/linux/test_install_native_upgrade.py
+  s_cda6c50b3c7cf5::t_d1e446b3e5921a 11,39,107-108,175-176,230-231,466-500
+tests/unit/linux/test_install_server_ip.py
+  s_cda6c50b3c7cf5::t_df83d88567cf55 253,332-336
+tests/unit/linux/test_pkg_lifecycle.py
+  s_cda6c50b3c7cf5::t_11131961c21ee2 442-461
+tests/unit/linux/test_postinstall_api_token.py
+  s_cda6c50b3c7cf5::t_7d366014b1120b 153-154,226-346
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "bf159bd1522b1d32337e4a18c206fa0dfb3650b2",
+  "prompts": {},
+  "sessions": {
+    "s_cda6c50b3c7cf5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c134-4b01-7ea1-892f-2b631887bf40",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

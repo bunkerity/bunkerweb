@@ -1,0 +1,29 @@
+CHANGELOG.md
+  s_cda6c50b3c7cf5::t_c081b1694e5c38 163
+docs/advanced.md
+  s_cda6c50b3c7cf5::t_4827299e8bf1a5 1147-1148,1152-1154,1160,1182-1186,1192-1193,1222-1327,1369-1375
+docs/de/advanced.md
+  s_cda6c50b3c7cf5::t_778abb3167e092 1145-1146,1150-1152,1158,1180-1184,1190-1191,1220-1325,1367-1373
+docs/es/advanced.md
+  s_cda6c50b3c7cf5::t_b3e5c1c0def719 1145-1146,1150-1152,1158,1180-1184,1190-1191,1220-1325,1367-1373
+docs/fr/advanced.md
+  s_cda6c50b3c7cf5::t_90326f17638dfc 1145-1146,1150-1152,1158,1180-1184,1190-1191,1220-1325,1367-1373
+docs/zh/advanced.md
+  s_cda6c50b3c7cf5::t_2cb9d965d917ff 1145-1146,1150-1152,1158,1180-1184,1190-1191,1220-1325,1367-1373
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1c0857730f83b983dbf642cb912af24a73252030",
+  "prompts": {},
+  "sessions": {
+    "s_cda6c50b3c7cf5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c134-4b01-7ea1-892f-2b631887bf40",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

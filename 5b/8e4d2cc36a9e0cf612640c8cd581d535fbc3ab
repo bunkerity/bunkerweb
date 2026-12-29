@@ -1,0 +1,27 @@
+CHANGELOG.md
+  s_cda6c50b3c7cf5::t_4ebeda5dc73ec8 126
+src/linux/scripts/postinstall.sh
+  s_cda6c50b3c7cf5::t_54cc176bcfb541 294-374,514-516
+tests/unit/linux/test_install_dns_choice.py
+  s_cda6c50b3c7cf5::t_bb0aec53e1d8fc 188
+tests/unit/linux/test_pkg_lifecycle.py
+  s_cda6c50b3c7cf5::t_fb884f2e0e82e7 839-840
+tests/unit/linux/test_postinstall_api_token.py
+  s_cda6c50b3c7cf5::t_189dc9d2173ae5 1-225
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5b8e4d2cc36a9e0cf612640c8cd581d535fbc3ab",
+  "prompts": {},
+  "sessions": {
+    "s_cda6c50b3c7cf5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c134-4b01-7ea1-892f-2b631887bf40",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

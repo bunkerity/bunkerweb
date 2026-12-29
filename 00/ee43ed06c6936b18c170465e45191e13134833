@@ -1,0 +1,19 @@
+.github/workflows/integration-tests.yml
+  s_caef5ab200c2bb::t_605f92d6a5f4fb 235-241
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "00ee43ed06c6936b18c170465e45191e13134833",
+  "prompts": {},
+  "sessions": {
+    "s_caef5ab200c2bb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ba65544d-c430-4197-a41a-324871ddca44",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

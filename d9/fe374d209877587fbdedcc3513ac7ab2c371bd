@@ -1,0 +1,16 @@
+src/common/cli/CLI.py
+  h_a33a1e80933106 1012,1026,1090,1108-1110
+tests/unit/cli/test_ban_reporting.py
+  h_a33a1e80933106 98,104,116,132-152
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d9fe374d209877587fbdedcc3513ac7ab2c371bd",
+  "prompts": {},
+  "humans": {
+    "h_a33a1e80933106": {
+      "author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

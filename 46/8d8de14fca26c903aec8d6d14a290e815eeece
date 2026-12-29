@@ -1,0 +1,19 @@
+tests/core/bans/test.sh
+  s_caef5ab200c2bb::t_876b25cd30858c 157-161,178-181
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "468d8de14fca26c903aec8d6d14a290e815eeece",
+  "prompts": {},
+  "sessions": {
+    "s_caef5ab200c2bb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ba65544d-c430-4197-a41a-324871ddca44",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

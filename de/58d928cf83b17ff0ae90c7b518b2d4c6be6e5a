@@ -1,0 +1,37 @@
+CHANGELOG.md
+  s_cda6c50b3c7cf5::t_ea6db275db7c1c 115
+src/common/confs/default-server-http.conf
+  s_cda6c50b3c7cf5::t_3a84417c290214 315
+src/common/core/errors/errors.lua
+  s_cda6c50b3c7cf5::t_8b6e6d4d1124b7 162
+src/common/core/headers/plugin.json
+  s_cda6c50b3c7cf5::t_de5a1b702de5ea 93
+src/common/core/misc/confs/default-server-http/page.conf
+  s_cda6c50b3c7cf5::t_f65d6ddd49b983 49
+src/common/core/templates/templates/high.json
+  s_cda6c50b3c7cf5::t_04aac6a2d8fa67 40
+src/common/core/templates/templates/medium.json
+  s_cda6c50b3c7cf5::t_e15bf1ca751c0a 40
+src/ui/main.py
+  s_cda6c50b3c7cf5::t_6e1261de8a7c2e 1990
+tests/core/headers.yml
+  s_cda6c50b3c7cf5::t_49626f10ca7597 13
+tests/unit/ui/test_permissions_policy_defaults.py
+  s_cda6c50b3c7cf5::t_5ec78edabe0095 3,17,19,39,47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "de58d928cf83b17ff0ae90c7b518b2d4c6be6e5a",
+  "prompts": {},
+  "sessions": {
+    "s_cda6c50b3c7cf5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c134-4b01-7ea1-892f-2b631887bf40",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
