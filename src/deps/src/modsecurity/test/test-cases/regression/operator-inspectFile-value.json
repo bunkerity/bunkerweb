@@ -1,0 +1,176 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "@inspectFile: external approver, value without NUL byte (no match)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "uri": "/whee?res=nomatch",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "debug_log": "Rule returned 0.",
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS:res \"@inspectFile test-cases/data/inspectfile-posix-helper.sh\" \"id:1,phase:2,pass,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "@inspectFile: external approver, value with a NUL byte (match)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "uri": "/whee?res=nomatch%00x",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "debug_log": "Rule returned 1.",
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS:res \"@inspectFile test-cases/data/inspectfile-posix-helper.sh\" \"id:2,phase:2,pass,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "resource": "lua",
+    "title": "@inspectFile: Lua approver gets the value after a NUL byte (match)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "uri": "/whee?res=x%00ATTACK",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "debug_log": "Rule returned 1.",
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS:res \"@inspectFile test-cases/data/inspectfile-value-attack.lua\" \"id:3,phase:2,pass,t:none\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "resource": "lua",
+    "title": "@inspectFile: Lua approver, value with a NUL byte (no match)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "uri": "/whee?res=x%00y",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "debug_log": "Rule returned 0.",
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS:res \"@inspectFile test-cases/data/inspectfile-value-attack.lua\" \"id:4,phase:2,pass,t:none\""
+    ]
+  }
+]

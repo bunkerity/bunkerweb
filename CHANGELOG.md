@@ -1,24 +1,34 @@
 # Changelog
 
-## v1.6.21~rc1 - 2026/12/23
+## v1.6.21~rc1 - 2026/12/30
 
 - [SECURITY] `antibot`: a solved challenge only counts for the service, mode and settings that issued it. Existing antibot sessions solve once more.
 - [SECURITY] `antibot`, `whitelist`: cached verdicts of one service no longer apply to another. Each client is matched again once after the upgrade.
 - [SECURITY] `api`: HTTP Basic requests on every route count against `API_RATE_LIMIT_AUTH` (10r/m). Scripts should call `POST /auth` once and send the token.
 - [SECURITY] `api`: `POST /auth` answers with `Cache-Control: no-store`.
+- [SECURITY] `api`: `POST /auth` compares `API_TOKEN` in constant time, and a Bearer token with non-ASCII characters no longer causes a 500.
 - [SECURITY] `core`: a setting value that fails its regex is no longer written to the logs.
+- [SECURITY] `core`: a request whose target and `Host` header name different hosts gets a 400. A front proxy that rewrites one must rewrite both.
+- [SECURITY] `core`: with BunkerWeb's error pages, rewrites in custom server configs no longer run for a refused request.
+- [SECURITY] `core`: path rules match both readings of an encoded slash (`%2F`). Exemptions such as `WHITELIST_URI` must cover both.
 - [SECURITY] `country`: with `WHITELIST_COUNTRY` set, a request whose country lookup fails is denied instead of allowed.
 - [SECURITY] `crowdsec`: AppSec inspects the body of HTTP/2 and HTTP/3 requests sent without `Content-Length`.
 - [SECURITY] `docker`: update Alpine `busybox` to 1.37.0-r35 and `sqlite` to 3.54.1-r1, fixing CVE-2026-119586, CVE-2026-124747, CVE-2026-38754 and three lower-severity busybox CVEs.
+- [SECURITY] `examples`: the Authelia and authentik examples send `$host` to the login service. If you started from one, copy the new `REVERSE_PROXY_HEADERS_999`.
 - [SECURITY] `headers`: `COOKIE_AUTO_SECURE_FLAG` adds `Secure` to cookies that only mention "secure" in their name, value, Path or Domain.
 - [SECURITY] `installer`: a Docker upgrade backs up into a private `mktemp` directory, and `--backup-dir` must be a real directory you own.
 - [SECURITY] `letsencrypt`: ACME passthrough accepts only exact, query-free HTTP-01 token requests.
 - [SECURITY] `linux`: root no longer follows links in the runtime directories. `tmp.env` is now `nginx:nginx` 660, and an admin link there must be root-owned.
 - [SECURITY] `linux`: an upgrade skips linked env and database files, and keeps its markers in the root-only backup directory instead of `/var/tmp`.
-- [SECURITY] `modsecurity`: update ModSecurity to v3.0.18 and ModSecurity-nginx to v1.0.5, fixing 30 advisories. Inspection now runs in the access phase, after the Lua plugins.
-- [SECURITY] `modsecurity`: with ModSecurity on, files BunkerWeb serves or caches ignore `Range` and lose `Accept-Ranges`; uncached proxied requests still forward `Range`. See the ModSecurity docs.
-- [SECURITY] `modsecurity`: a multipart upload with a malformed or duplicated part header is rejected with 400.
+- [SECURITY] `modsecurity`: update ModSecurity to v3.0.19 and ModSecurity-nginx to v1.0.6 (85 advisories). Inspection now runs after the Lua plugins.
+- [SECURITY] `modsecurity`: with ModSecurity on, static and cached files ignore `Range` and lose `Accept-Ranges`. See the ModSecurity docs.
+- [SECURITY] `modsecurity`: XML with a DTD subset and ambiguous multipart bodies (`.mht` upload, unquoted boundary with `=:/`) now get a 400.
+- [SECURITY] `modsecurity`: a denied request no longer reaches a backend via a named `error_page` or `post_action`. Check custom named error pages.
+- [SECURITY] `modsecurity`: the later `modsecurity_rules` now wins, so `SecRuleEngine Off` in a `server-http` config is ignored. Use type `modsec`.
+- [SECURITY] `modsecurity`: with global CRS, `SecRuleEngine Off` in an `http` custom config now turns inspection off on the default server.
 - [SECURITY] `modsecurity`: in custom rules, regex exclusions only cover their own collection, and phase 2 runs even with `SecRequestBodyAccess Off`.
+- [SECURITY] `modsecurity`: update OWASP CRS v4 to 4.32.0, fixing 10 advisories. `.lock` URLs and a `useragent` User-Agent are now blocked.
+- [SECURITY] `modsecurity`: `ALLOWED_METHODS` now wins over `tx.allowed_methods` in custom configs; lists separated by spaces are still read.
 - [SECURITY] `nginx2bw`: the backup directory and tarball are owner-only.
 - [SECURITY] `securitytxt`: later access plugins run on services that serve no `security.txt`.
 - [SECURITY] `ui`: a login for an unknown user costs the same bcrypt work as a wrong password.
@@ -29,6 +39,9 @@
 - [FEATURE] `crowdsec`: authenticate to the Local API with a TLS client certificate (`CROWDSEC_API_TLS_AUTH`), verify it with its own `CROWDSEC_API_SSL_VERIFY`, and filter decisions by scenario (`CROWDSEC_SCENARIOS_*`).
 - [FEATURE] `crowdsec`: new `CROWDSEC_STREAM_REQUEST_TIMEOUT` and `CROWDSEC_APPSEC_DROP_UNREADABLE_BODY` settings.
 - [FEATURE] `crowdsec`: `CROWDSEC_USAGE_METRICS` (`yes`) sends usage metrics to the Local API every 15 minutes, visible in `cscli metrics`.
+- [FEATURE] `installer`: Full Docker installs can enable CrowdSec with `--crowdsec` or include AppSec with `--crowdsec-appsec`. Both enable local logs.
+- [FEATURE] `installer`: Docker installs accept an external Redis, `--no-redis`, Valkey, Redis memory limits, `--dns-resolvers` and `--api-https`.
+- [FEATURE] `installer`: Docker installs accept `--api`, `--ui-direct`, `--no-ui-admin` and the wizard options, and refuse `--ui-https-selfsigned`.
 - [FEATURE] `ui`: the instances page shows the last reload error of each instance, and the failover banner lists one block per instance.
 - [FEATURE] `ui`: choose a service's template in Easy, Advanced and Raw modes. A new service opened in Advanced or Raw starts with no template, not `low`.
 - [FEATURE] `ui`: the global settings ask for confirmation before enabling `USE_PROXY_PROTOCOL`. Thanks to @gaurav0107 for the fix. (Fixes #3596)
@@ -63,7 +76,10 @@
 - [BUGFIX] `crowdsec`: a decision with less than a second left no longer makes the whole Local API response count as invalid.
 - [BUGFIX] `crowdsec`: CIDR values in `Ip` decisions now apply to the whole range. Thanks to @fabriziosalmi for the fix. (Fixes #4303)
 - [BUGFIX] `crowdsec`: old decisions no longer fill shared memory on stream startup. Thanks to @m4r1k for the fix. (Fixes #4285)
+- [BUGFIX] `crowdsec`: visitors with no decision are no longer blocked while the Local API is stopped or hangs.
 - [BUGFIX] `greylist`, `whitelist`: a list that changed still reloads when another URL or service fails to download.
+- [BUGFIX] `installer`: Docker upgrades no longer stop at the backup step, which passed `bwcli` an option it reads as `--debug`.
+- [BUGFIX] `installer`: new Docker managers publish Redis (password, no TLS) on a private primary IPv4 so workers reach it. A public one needs `--redis-bind`.
 - [BUGFIX] `installer`: a Docker `.env` value that Compose would cut or trim, such as `Abc #def1!`, is refused.
 - [BUGFIX] `installer`: `bw-scheduler` waits for a healthy `bw-db`. Older Docker stacks get this on the next run, which recreates `bw-db`.
 - [BUGFIX] `installer`: the installer warns that `.env.bak` keeps the previous `DATABASE_URI` and passwords.
@@ -75,13 +91,16 @@
 - [BUGFIX] `letsencrypt`: renewals of certificates issued with an older Python path use the scheduler's Python again.
 - [BUGFIX] `limit`: `USE_LIMIT_REQ=no` is honoured when `USE_LIMIT_REQ_GLOBAL` is on.
 - [BUGFIX] `metrics`: the stored User-Agent is cut at 512 bytes, like the URL.
+- [BUGFIX] `modsecurity`: a reload uses less memory.
 - [BUGFIX] `modsecurity`: configuration checks and reloads run faster on Alpine with per-service CRS. (Fixes #4086)
 - [BUGFIX] `modsecurity`: your anomaly thresholds and detection paranoia level now win over the `low`, `medium` and `high` templates, including existing custom configs.
 - [BUGFIX] `modsecurity`: template rule IDs 900110 and 900001 became 9803000 to 9803003 (`medium` has none left). Update any `SecRuleRemoveById`.
 - [BUGFIX] `modsecurity`: with global CRS, the `high` template and a blocking paranoia level of 3 or 4 no longer answer 500 to every request.
 - [BUGFIX] `scheduler`: a manually installed plugin is kept until the startup scan has saved it.
+- [BUGFIX] `scheduler`: a custom config without a final newline no longer breaks the ModSecurity file loaded after it. Thanks to @RF1705 for the fix.
 - [BUGFIX] `scheduler`: an instance keeps its HTTPS settings when the API HTTP port changes.
 - [BUGFIX] `scheduler`: from this version, restarts no longer save unused template files as `manual` configs (the upgrade from 1.6.20 still can). Delete any by hand.
+- [BUGFIX] `scheduler`: a reload no longer undoes files just changed in `/etc/bunkerweb/configs` when it can read the folder and save them.
 - [BUGFIX] `templates`: a template's custom configurations are applied when `MULTISITE` is `no`.
 - [BUGFIX] `ui`: the delete preview shows health badges for instances with dotted hostnames. (Fixes #4265)
 - [BUGFIX] `ui`: delete and conversion previews handle punctuation in config and service names. (Fixes #4265)
@@ -103,8 +122,12 @@
 - [DOCS] `installer`: names the Docker client settings the shell still controls.
 - [DOCS] `advanced`: when reverse DNS lookups happen, what they cost and how to choose resolvers.
 - [DOCS] `advanced`: the `dnsmasq` examples keep container names resolving and no longer publish port 53.
+- [DOCS] `web-ui`: `/setup` stays open until an administrator exists; the quickstart guide explains how to protect it.
 - [LINUX] Fedora 44 and 45 packages require NGINX 1.30.9, which replaced 1.30.8 in Fedora's repositories.
-- [DEPS] Updated lua-resty-session to v4.5.0
+- [LINUX] The Fedora and RHEL packages depend on `util-linux`, whose `setpriv` the services use to run steps as `nginx`.
+- [MISC] `headers`: the default `Permissions-Policy` denies `cross-origin-storage`, `monetization` and `tool-composition`, and drops `tools`, which Chromium removed.
+- [DEPS] Updated lua-resty-session to v4.5.1
+- [DEPS] Updated lua-resty-openssl to v1.10.1 and lualogging to v1.8.3
 - [DEPS] Updated lua-resty-mlcache to v2.8.0 (the cache starts cold once) and headers-more-nginx-module to v0.42
 - [DEPS] Updated Zstandard to v1.6.0 and Mbed TLS to v4.3.0
 - [DEPS] `crowdsec`: the Lua bouncer is revendored from lua-cs-bouncer at commit 26314ef0 (2026-12-02), with its changes listed in `lib/UPSTREAM.md`.
@@ -1941,7 +1964,7 @@
 
 ## v1.5.12 - 2024/11/27
 
-- [SECURITY] Fix CVE-2024-53254
+- [SECURITY] Fix CVE-2024-53264
 - [UI] Fix issues in several pages because of a wrong key being used to fetch the data
 
 ## v1.5.11 - 2024/11/10

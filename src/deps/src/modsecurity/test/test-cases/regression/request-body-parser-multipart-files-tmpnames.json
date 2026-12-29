@@ -1,0 +1,511 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "FILES_TMPNAMES keyed by field name :: selector by field name",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "296",
+        "Content-Type": "multipart/form-data; boundary=--------------------------756b6d74fa1a8ee2"
+      },
+      "uri": "/upload",
+      "method": "POST",
+      "body": [
+        "----------------------------756b6d74fa1a8ee2\n",
+        "Content-Disposition: form-data; name=\"name\"\n",
+        "\n",
+        "test\n",
+        "----------------------------756b6d74fa1a8ee2\n",
+        "Content-Disposition: form-data; name=\"avatar\"; filename=\"me.png\"\n",
+        "Content-Type: text/plain\n",
+        "\n",
+        "a very small file\n",
+        "----------------------------756b6d74fa1a8ee2--\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecTmpSaveUploadedFiles On",
+      "SecUploadKeepFiles Off",
+      "SecUploadDir /tmp",
+      "SecTmpDir /tmp",
+      "SecRule FILES_TMPNAMES:avatar \"@beginsWith /tmp/\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "FILES_TMPNAMES keyed by field name :: selector by regex on the field name",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "296",
+        "Content-Type": "multipart/form-data; boundary=--------------------------756b6d74fa1a8ee2"
+      },
+      "uri": "/upload",
+      "method": "POST",
+      "body": [
+        "----------------------------756b6d74fa1a8ee2\n",
+        "Content-Disposition: form-data; name=\"name\"\n",
+        "\n",
+        "test\n",
+        "----------------------------756b6d74fa1a8ee2\n",
+        "Content-Disposition: form-data; name=\"avatar\"; filename=\"me.png\"\n",
+        "Content-Type: text/plain\n",
+        "\n",
+        "a very small file\n",
+        "----------------------------756b6d74fa1a8ee2--\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecTmpSaveUploadedFiles On",
+      "SecUploadKeepFiles Off",
+      "SecUploadDir /tmp",
+      "SecTmpDir /tmp",
+      "SecRule FILES_TMPNAMES:/^avatar$/ \"@beginsWith /tmp/\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "FILES_TMPNAMES keyed by field name :: selector by field name, case-insensitive",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "296",
+        "Content-Type": "multipart/form-data; boundary=--------------------------756b6d74fa1a8ee2"
+      },
+      "uri": "/upload",
+      "method": "POST",
+      "body": [
+        "----------------------------756b6d74fa1a8ee2\n",
+        "Content-Disposition: form-data; name=\"name\"\n",
+        "\n",
+        "test\n",
+        "----------------------------756b6d74fa1a8ee2\n",
+        "Content-Disposition: form-data; name=\"avatar\"; filename=\"me.png\"\n",
+        "Content-Type: text/plain\n",
+        "\n",
+        "a very small file\n",
+        "----------------------------756b6d74fa1a8ee2--\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecTmpSaveUploadedFiles On",
+      "SecUploadKeepFiles Off",
+      "SecUploadDir /tmp",
+      "SecTmpDir /tmp",
+      "SecRule FILES_TMPNAMES:AVATAR \"@beginsWith /tmp/\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "FILES_TMPNAMES keyed by field name :: exclusion by field name",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "296",
+        "Content-Type": "multipart/form-data; boundary=--------------------------756b6d74fa1a8ee2"
+      },
+      "uri": "/upload",
+      "method": "POST",
+      "body": [
+        "----------------------------756b6d74fa1a8ee2\n",
+        "Content-Disposition: form-data; name=\"name\"\n",
+        "\n",
+        "test\n",
+        "----------------------------756b6d74fa1a8ee2\n",
+        "Content-Disposition: form-data; name=\"avatar\"; filename=\"me.png\"\n",
+        "Content-Type: text/plain\n",
+        "\n",
+        "a very small file\n",
+        "----------------------------756b6d74fa1a8ee2--\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecTmpSaveUploadedFiles On",
+      "SecUploadKeepFiles Off",
+      "SecUploadDir /tmp",
+      "SecTmpDir /tmp",
+      "SecRule FILES_TMPNAMES|!FILES_TMPNAMES:avatar \"@beginsWith /tmp/\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "FILES_TMPNAMES keyed by field name :: ctl:ruleRemoveTargetById by field name",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "296",
+        "Content-Type": "multipart/form-data; boundary=--------------------------756b6d74fa1a8ee2"
+      },
+      "uri": "/upload",
+      "method": "POST",
+      "body": [
+        "----------------------------756b6d74fa1a8ee2\n",
+        "Content-Disposition: form-data; name=\"name\"\n",
+        "\n",
+        "test\n",
+        "----------------------------756b6d74fa1a8ee2\n",
+        "Content-Disposition: form-data; name=\"avatar\"; filename=\"me.png\"\n",
+        "Content-Type: text/plain\n",
+        "\n",
+        "a very small file\n",
+        "----------------------------756b6d74fa1a8ee2--\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecTmpSaveUploadedFiles On",
+      "SecUploadKeepFiles Off",
+      "SecUploadDir /tmp",
+      "SecTmpDir /tmp",
+      "SecAction \"id:2,phase:1,pass,nolog,ctl:ruleRemoveTargetById=1;FILES_TMPNAMES:avatar\"",
+      "SecRule FILES_TMPNAMES \"@beginsWith /tmp/\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "FILES_TMPNAMES keyed by field name :: selector of another field does not match",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "296",
+        "Content-Type": "multipart/form-data; boundary=--------------------------756b6d74fa1a8ee2"
+      },
+      "uri": "/upload",
+      "method": "POST",
+      "body": [
+        "----------------------------756b6d74fa1a8ee2\n",
+        "Content-Disposition: form-data; name=\"name\"\n",
+        "\n",
+        "test\n",
+        "----------------------------756b6d74fa1a8ee2\n",
+        "Content-Disposition: form-data; name=\"avatar\"; filename=\"me.png\"\n",
+        "Content-Type: text/plain\n",
+        "\n",
+        "a very small file\n",
+        "----------------------------756b6d74fa1a8ee2--\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecTmpSaveUploadedFiles On",
+      "SecUploadKeepFiles Off",
+      "SecUploadDir /tmp",
+      "SecTmpDir /tmp",
+      "SecRule FILES_TMPNAMES:doc \"@beginsWith /tmp/\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "FILES_TMPNAMES keyed by field name :: count per field, two file fields",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "353",
+        "Content-Type": "multipart/form-data; boundary=--------------------------756b6d74fa1a8ee2"
+      },
+      "uri": "/upload",
+      "method": "POST",
+      "body": [
+        "----------------------------756b6d74fa1a8ee2\n",
+        "Content-Disposition: form-data; name=\"avatar\"; filename=\"me.png\"\n",
+        "Content-Type: text/plain\n",
+        "\n",
+        "a very small file\n",
+        "----------------------------756b6d74fa1a8ee2\n",
+        "Content-Disposition: form-data; name=\"doc\"; filename=\"cv.txt\"\n",
+        "Content-Type: text/plain\n",
+        "\n",
+        "another small file\n",
+        "----------------------------756b6d74fa1a8ee2--\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecTmpSaveUploadedFiles On",
+      "SecUploadKeepFiles Off",
+      "SecUploadDir /tmp",
+      "SecTmpDir /tmp",
+      "SecRule &FILES_TMPNAMES:doc \"@eq 1\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "FILES_TMPNAMES keyed by field name :: unkeyed target still sees every file (guard)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "353",
+        "Content-Type": "multipart/form-data; boundary=--------------------------756b6d74fa1a8ee2"
+      },
+      "uri": "/upload",
+      "method": "POST",
+      "body": [
+        "----------------------------756b6d74fa1a8ee2\n",
+        "Content-Disposition: form-data; name=\"avatar\"; filename=\"me.png\"\n",
+        "Content-Type: text/plain\n",
+        "\n",
+        "a very small file\n",
+        "----------------------------756b6d74fa1a8ee2\n",
+        "Content-Disposition: form-data; name=\"doc\"; filename=\"cv.txt\"\n",
+        "Content-Type: text/plain\n",
+        "\n",
+        "another small file\n",
+        "----------------------------756b6d74fa1a8ee2--\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecTmpSaveUploadedFiles On",
+      "SecUploadKeepFiles Off",
+      "SecUploadDir /tmp",
+      "SecTmpDir /tmp",
+      "SecRule &FILES_TMPNAMES \"@eq 2\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "FILES_TMPNAMES keyed by field name :: FILES_TMPNAMES and FILES_NAMES share their keys",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "296",
+        "Content-Type": "multipart/form-data; boundary=--------------------------756b6d74fa1a8ee2"
+      },
+      "uri": "/upload",
+      "method": "POST",
+      "body": [
+        "----------------------------756b6d74fa1a8ee2\n",
+        "Content-Disposition: form-data; name=\"name\"\n",
+        "\n",
+        "test\n",
+        "----------------------------756b6d74fa1a8ee2\n",
+        "Content-Disposition: form-data; name=\"avatar\"; filename=\"me.png\"\n",
+        "Content-Type: text/plain\n",
+        "\n",
+        "a very small file\n",
+        "----------------------------756b6d74fa1a8ee2--\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecTmpSaveUploadedFiles On",
+      "SecUploadKeepFiles Off",
+      "SecUploadDir /tmp",
+      "SecTmpDir /tmp",
+      "SecRule FILES_NAMES:avatar \"@streq avatar\" \"id:3,phase:2,pass,nolog,setvar:tx.n=+1\"",
+      "SecRule FILES_TMPNAMES:avatar \"@beginsWith /tmp/\" \"id:4,phase:2,pass,nolog,setvar:tx.n=+1\"",
+      "SecRule TX:n \"@eq 2\" \"id:5,phase:2,deny,status:403\""
+    ]
+  }
+]

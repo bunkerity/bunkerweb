@@ -1,7 +1,7 @@
 ---
 -- Session library.
 --
--- Session library provides HTTP session management capabilities for OpenResty based
+-- The session library provides HTTP session management capabilities for OpenResty based
 -- applications, libraries and proxies.
 --
 -- @module resty.session
@@ -98,7 +98,7 @@ local COOKIE_TYPE = bpack(COOKIE_TYPE_SIZE, 1)
 local MAX_COOKIE_SIZE    = 4096
 local MAX_COOKIES        = 9
 local MAX_COOKIES_SIZE   = MAX_COOKIES * MAX_COOKIE_SIZE     --    36864 bytes
-local MAX_CREATION_TIME  = 2 ^ (CREATION_TIME_SIZE  * 8) - 1 --   ~34789 years
+local MAX_CREATION_TIME  = 2 ^ (CREATION_TIME_SIZE  * 8) - 1 --   ~34842 years
 local MAX_ROLLING_OFFSET = 2 ^ (ROLLING_OFFSET_SIZE * 8) - 1 --     ~136 years
 local MAX_IDLING_OFFSET  = 2 ^ (IDLING_OFFSET_SIZE  * 8) - 1 --     ~194 days
 local MAX_SAFE_INTEGER   = 2 ^ 53                            -- the integers of a double
@@ -1055,7 +1055,7 @@ local function is_session_revoked(self, sid, cookie_name, skip_cache)
   end
 
   if current_time < revoked_at then
-    -- exchanged session that can still be read
+    -- an exchanged session that can still be read
     if cache_ttl > 0 then
       revocation_cache_set(cookie_name, key, revoked_at, cache_ttl)
     end
@@ -1064,7 +1064,7 @@ local function is_session_revoked(self, sid, cookie_name, skip_cache)
   end
 
   if successor and revoked_at ~= tonumber(REVOCATION_MARK) then
-    -- exchanged session that is used again after stale ttl (the sessions that
+    -- an exchanged session that is used again after stale ttl (the sessions that
     -- are revoked on logout are revoked since time 1)
     if cache_ttl > 0 then
       revocation_cache_set(cookie_name, key, revoked_at, cache_ttl)
@@ -1872,7 +1872,7 @@ local function open(self, remember, meta_only)
     -- not get the new cookie, or someone else has a copy of it. It is rejected,
     -- and this stays a new session, but the identity of the session is kept,
     -- so that the application can react to it (see session:get_reused).
-    -- the names of the claims, so that it can be passed to session.revoke
+    -- The fields have the names of the claims, so that it can be passed to session.revoke.
     local reused = { aud = audience }
     for i = 1, #data do
       local entry = data[i]
@@ -1998,7 +1998,7 @@ local function save(self, state, remember)
   end
 
   if creation_time > MAX_CREATION_TIME then
-    -- this should only happen at around year 36759 (most likely a clock problem)
+    -- this should only happen at around the year 36812 (most likely a clock problem)
     return nil, "session maximum creation time exceeded"
   end
 
@@ -2307,7 +2307,7 @@ local function save(self, state, remember)
       claimed, err = claim_exchange(self, revocation, cookie_name, old_key, new_key, current_time,
                                     get_cookie_exchange_ttl(self, remember, meta, current_time))
       if claimed == nil then
-        -- without the exchange record the session could be exchanged again
+        -- without the exchange record, the session could be exchanged again
         return nil, errmsg(err, "unable to claim session exchange")
 
       elseif not claimed then
@@ -2796,7 +2796,7 @@ info_mt.__index = info_mt
 
 
 ---
--- Set a value in session information store.
+-- Set a value in the session information store.
 --
 -- @function instance.info:set
 -- @tparam string key key
@@ -2827,7 +2827,7 @@ end
 
 
 ---
--- Get a value from session information store.
+-- Get a value from the session information store.
 --
 -- @function instance.info:get
 -- @tparam string key key
@@ -2853,7 +2853,15 @@ end
 ---
 -- Save information.
 --
--- Only updates backend storage. Does not send a new cookie.
+-- With server-side storage, it updates only the backend storage and does not
+-- send a new session cookie, but when `remember` is enabled and the request
+-- has no valid remember cookie, it issues a new remember cookie. With cookie
+-- sessions, the information is a part of the session data, and it calls
+-- @{instance:save|session:save}, which sends a new session cookie.
+--
+-- It fails on a session that was not opened (e.g. one created with
+-- @{module.new|session.new}): it returns
+-- `nil, "unable to save session info on nonexistent session"`.
 --
 -- @function instance.info:save
 -- @treturn true|nil ok
@@ -2947,7 +2955,7 @@ end
 
 
 ---
--- Set session data.
+-- Set the session data.
 --
 -- @function instance:set_data
 -- @tparam table data data
@@ -2968,7 +2976,7 @@ end
 
 
 ---
--- Get session data.
+-- Get the session data.
 --
 -- @function instance:get_data
 -- @treturn table value
@@ -2986,12 +2994,13 @@ end
 
 
 ---
--- Set a value in session.
+-- Set a value in the session.
 --
 -- @function instance:set
 -- @tparam string key key
 -- @param value value
 --
+-- @usage
 -- local session, err, exists = require("resty.session").open()
 -- if not exists then
 --   session:set("access-token", "eyJ...")
@@ -3008,7 +3017,7 @@ end
 
 
 ---
--- Get a value from session.
+-- Get a value from the session.
 --
 -- @function instance:get
 -- @tparam string key key
@@ -3031,14 +3040,27 @@ end
 
 
 ---
--- Set session audience.
+-- Set the session audience.
+--
+-- The audience namespaces the sessions of a cookie: a single cookie can hold
+-- several sessions, one for each audience, each with its own data, subject,
+-- sid, and issuer, and each logged out on its own. It is a name that the
+-- application chooses, e.g. one for each application or service that shares
+-- the cookie. It is not the `aud` claim of a token (e.g. of OpenID Connect),
+-- and the library does not compare it to one.
+--
+-- It renames the audience of the current session, and does not switch to
+-- another audience of the cookie. When the cookie already has an audience with
+-- that name, that audience is removed and replaced by the current one. To work
+-- with another audience, open the session with that `audience` in the
+-- @{configuration}.
 --
 -- @function instance:set_audience
 -- @tparam string audience audience
 --
 -- @usage
 -- local session = require("resty.session").new()
--- session.set_audience("my-service")
+-- session:set_audience("my-service")
 function metatable:set_audience(audience)
   assert(self.state ~= STATE_CLOSED, "unable to set audience on closed session")
 
@@ -3084,7 +3106,9 @@ end
 
 
 ---
--- Get session audience.
+-- Get the session audience.
+--
+-- See @{instance:set_audience|session:set_audience}.
 --
 -- @function instance:get_audience
 -- @treturn string audience
@@ -3095,14 +3119,14 @@ end
 
 
 ---
--- Set session subject.
+-- Set the session subject.
 --
 -- @function instance:set_subject
--- @tparam string subject subject
+-- @tparam string|number subject subject
 --
 -- @usage
 -- local session = require("resty.session").new()
--- session.set_subject("john@doe.com")
+-- session:set_subject("john@doe.com")
 function metatable:set_subject(subject)
   assert(self.state ~= STATE_CLOSED, "unable to set subject on closed session")
   local entry = self.data[self.data_index]
@@ -3114,7 +3138,7 @@ end
 
 
 ---
--- Get session subject.
+-- Get the session subject.
 --
 -- @function instance:get_subject
 -- @treturn string subject
@@ -3122,7 +3146,7 @@ end
 -- @usage
 -- local session, err, exists = require("resty.session").open()
 -- if exists then
---   local subject = session.get_subject()
+--   local subject = session:get_subject()
 -- end
 function metatable:get_subject()
   assert(self.state ~= STATE_CLOSED, "unable to get subject on closed session")
@@ -3131,7 +3155,7 @@ end
 
 
 ---
--- Set session sid.
+-- Set the session sid.
 --
 -- The session id given by an identity provider for the current audience, such
 -- as the `sid` claim of OpenID Connect or the `SessionIndex` of SAML. It is not
@@ -3156,7 +3180,7 @@ end
 
 
 ---
--- Get session sid.
+-- Get the session sid.
 --
 -- @function instance:get_sid
 -- @treturn string|nil identity provider session id
@@ -3173,7 +3197,7 @@ end
 
 
 ---
--- Set session issuer.
+-- Set the session issuer.
 --
 -- The issuer that authenticated the subject of the current audience, such as
 -- the `iss` claim of OpenID Connect. Subjects and sids are unique only within
@@ -3201,7 +3225,7 @@ end
 
 
 ---
--- Get session issuer.
+-- Get the session issuer.
 --
 -- @function instance:get_issuer
 -- @treturn string|nil issuer
@@ -3218,25 +3242,32 @@ end
 
 
 ---
--- Get session property.
+-- Get a session property.
 --
 -- Possible property names:
--- * `"id"`: 43 bytes session id (same as nonce, but base64 url-encoded)
--- * `"nonce"`: 32 bytes nonce (same as session id but in raw bytes)
--- * `"audience"`: Current session audience
--- * `"subject"`: Current session subject
--- * `"timeout"`: Closest timeout (in seconds) (what's left of it)
--- * `"idling-timeout`"`: Session idling timeout (in seconds) (what's left of it)
--- * `"rolling-timeout`"`: Session rolling timeout (in seconds) (what's left of it)
--- * `"absolute-timeout`"`: Session absolute timeout (in seconds) (what's left of it)
+-- * `"id"`: The 43-byte session id (the same as the nonce, but base64 url-encoded)
+-- * `"nonce"`: The 32-byte nonce (the same as the session id, but in raw bytes)
+-- * `"audience"`: The current session audience
+-- * `"subject"`: The current session subject
+-- * `"timeout"`: The closest timeout (in seconds) (what's left of it)
+-- * `"idling-timeout"`: The session idling timeout (in seconds) (what's left of it)
+-- * `"rolling-timeout"`: The session rolling timeout (in seconds) (what's left of it)
+-- * `"absolute-timeout"`: The session absolute timeout (in seconds) (what's left of it)
+--
+-- The timeouts can also be given with underscores (`"idling_timeout"`,
+-- `"rolling_timeout"`, and `"absolute_timeout"`). A timeout that is disabled
+-- (`0`) returns `nil`. Other names fall back to the raw metadata of the
+-- session, e.g. `"sid"` returns the raw session id (the nonce), not the identity
+-- provider sid of @{instance:set_sid|session:set_sid}.
 --
 -- @function instance:get_property
--- @treturn string|number metadata
+-- @tparam string name property name
+-- @treturn string|number|nil metadata
 --
 -- @usage
 -- local session, err, exists = require("resty.session").open()
 -- if exists then
---   local timeout = session.get_property("timeout")
+--   local timeout = session:get_property("timeout")
 -- end
 function metatable:get_property(name)
   assert(self.state ~= STATE_CLOSED, "unable to get session property on closed session")
@@ -3247,11 +3278,16 @@ end
 ---
 -- Set persistent sessions on/off.
 --
--- In many login forms user is given an option for "remember me".
--- You can call this function based on what user selected.
+-- In many login forms, the user is given an option for "remember me".
+-- You can call this function based on what the user selected.
+--
+-- A session that was saved with persistent sessions disabled carries that
+-- choice in its metadata, so `set_remember(true)` cannot turn them back on for
+-- it: @{instance:get_remember|session:get_remember} keeps returning `false`
+-- until the session is destroyed and a new one is created.
 --
 -- @function instance:set_remember
--- @tparam boolean value `true` to enable persistent session, `false` to disable them
+-- @tparam boolean value `true` to enable persistent sessions, `false` to disable them
 function metatable:set_remember(value)
   assert(self.state ~= STATE_CLOSED, "unable to set remember on closed session")
   assert(type(value) == "boolean", "invalid remember value")
@@ -3266,7 +3302,7 @@ end
 
 
 ---
--- Get state of persistent sessions.
+-- Get the state of persistent sessions.
 --
 -- @function instance:get_remember
 -- @treturn boolean `true` when persistent sessions are enabled, otherwise `false`
@@ -3294,9 +3330,11 @@ end
 -- Check whether the session is stale.
 --
 -- A stale session was exchanged by another request (with `exchange_once`).
--- It can still be read, touched, refreshed, logged out, and destroyed, but
--- not saved: @{instance:save|session:save} returns `nil, "session is stale"`, and
--- `session:touch` and `session:refresh` do nothing.
+-- It can still be read, touched, refreshed, and destroyed, but not saved:
+-- @{instance:save|session:save} returns `nil, "session is stale"`, and
+-- `session:touch` and `session:refresh` do nothing. It can be logged out only
+-- when it has a single audience (the logout then destroys it): logging out one
+-- of several audiences saves the session, and fails with `"session is stale"`.
 --
 -- With server-side storage, a session is only known to be stale after it is
 -- saved, touched, or refreshed, so `false` does not mean that no other
@@ -3341,7 +3379,9 @@ end
 -- application can react to the reuse, e.g. revoke the login of the identity
 -- provider with @{module.revoke|session.revoke} (see also the `revoke_reuse`
 -- @{configuration}). The fields have the names of the claims, so the identity
--- can be passed to @{module.revoke|session.revoke} as it is.
+-- can be passed to @{module.revoke|session.revoke} as it is. The `aud` field is
+-- the audience of the session (its namespace within the cookie, see
+-- @{instance:set_audience|session:set_audience}), not an `aud` claim of a token.
 --
 -- @function instance:get_reused
 -- @treturn table|nil `{ aud, sub, sid, iss }` of the reused session, or `nil`
@@ -3360,8 +3400,9 @@ end
 ---
 -- Check whether the session is closed.
 --
--- A session is closed after it is destroyed, logged out (from its last
--- audience), or closed, and can no longer be used.
+-- A session is closed after it is destroyed, logged out, or closed, and can
+-- no longer be used. Every successful @{instance:logout|session:logout} closes
+-- the instance, also when the other audiences of the cookie stay logged in.
 --
 -- @function instance:is_closed
 -- @treturn boolean `true` when the session is closed, otherwise `false`
@@ -3444,7 +3485,7 @@ end
 --
 -- Saves the session data and issues a new session cookie with a new session id.
 -- When `remember` is enabled, it will also issue a new persistent cookie and
--- possibly save the data in backend store.
+-- possibly save the data in the backend store.
 --
 -- @function instance:save
 -- @treturn true|nil ok
@@ -3488,10 +3529,10 @@ end
 ---
 -- Touch the session.
 --
--- Updates idling offset of the session by sending an updated session cookie.
+-- Updates the idling offset of the session by sending an updated session cookie.
 -- It only sends the client cookie and does not write to the storage (with
 -- `exchange_once`, it reads the exchange record of the session from the storage
--- first). Normally the `session:refresh` is used to call this indirectly.
+-- first). Normally, the `session:refresh` is used to call this indirectly.
 --
 -- With `exchange_once`, a session that another request has exchanged is not
 -- touched, and `true` is returned, and a session that was revoked after it was
@@ -3578,11 +3619,15 @@ end
 ---
 -- Refresh the session.
 --
--- Either saves the session (creating a new session id) or touches the session
+-- Either saves the session (creating a new session id) or touches the session,
 -- depending on whether the rolling timeout is getting closer, which means
--- by default when 3/4 of rolling timeout is spent - 45 minutes with default
--- rolling timeout of an hour. The touch has a threshold, by default one minute,
+-- by default when 3/4 of the rolling timeout is spent - 45 minutes with the
+-- default rolling timeout of an hour. The touch has a threshold, by default one minute,
 -- so it may be skipped in some cases (you can call `session:touch()` to force it).
+--
+-- Unlike @{instance:save|session:save}, its save does not check the other
+-- audiences of the session for revocations, and does not issue or refresh the
+-- remember cookie.
 --
 -- @function instance:refresh
 -- @treturn true|nil ok
@@ -3609,7 +3654,7 @@ function metatable:refresh()
 
   if rolling_timeout > 0 then
     if rolling_elapsed >= rolling_timeout * 0.75 then
-      -- TODO: in case session was modified before calling this function, the possible remember me cookie needs to be saved too?
+      -- TODO: in case the session was modified before calling this function, the possible remember me cookie needs to be saved too?
       local ok, err, stale = save(self)
       if not ok and stale then
         self.state = STATE_STALE
@@ -3632,7 +3677,7 @@ end
 
 
 ---
--- Logout the session.
+-- Log out the session.
 --
 -- Logout either destroys the session or just clears the data for the current audience,
 -- and saves it (logging out from the current audience).
@@ -3812,7 +3857,7 @@ end
 
 
 ---
--- Sets request and response headers.
+-- Sets the request and response headers.
 --
 -- @function instance:set_headers
 -- @tparam[opt] string ...
@@ -3839,7 +3884,7 @@ end
 
 
 ---
--- Set request headers.
+-- Set the request headers.
 --
 -- @function instance:set_request_headers
 -- @tparam[opt] string ...
@@ -3863,7 +3908,7 @@ end
 
 
 ---
--- Set response headers.
+-- Set the response headers.
 --
 -- @function instance:set_response_headers
 -- @tparam[opt] string ...
@@ -3888,7 +3933,7 @@ end
 
 
 local session = {
-  _VERSION = "4.5.0",
+  _VERSION = "4.5.1",
   metatable = metatable,
 }
 
@@ -3900,59 +3945,59 @@ local session = {
 
 ---
 -- Session configuration.
--- @field secret Secret used for the key derivation. The secret is hashed with SHA-256 before using it. E.g. `"RaJKp8UQW1"`.
--- @field secret_fallbacks Array of secrets that can be used as alternative secrets (when doing key rotation), E.g. `{ "6RfrAYYzYq", "MkbTkkyF9C" }`.
--- @field ikm Initial key material (or ikm) can be specified directly (without using a secret) with exactly 32 bytes of data. E.g. `"5ixIW4QVMk0dPtoIhn41Eh1I9enP2060"`
--- @field ikm_fallbacks Array of initial key materials that can be used as alternative keys (when doing key rotation), E.g. `{ "QvPtlPKxOKdP5MCu1oI3lOEXIVuDckp7" }`.
--- @field cookie_prefix Cookie prefix, use `nil`, `"__Host-"` or `"__Secure-"` (defaults to `nil`)
--- @field cookie_name Session cookie name, e.g. `"session"` (defaults to `"session"`)
--- @field cookie_path Cookie path, e.g. `"/"` (defaults to `"/"`)
--- @field cookie_domain Cookie domain, e.g. `"example.com"` (defaults to `nil`)
--- @field cookie_http_only Mark cookie HTTP only, use `true` or `false` (defaults to `true`)
--- @field cookie_secure Mark cookie secure, use `nil`, `true` or `false` (defaults to `nil`)
--- @field cookie_priority Cookie priority, use `nil`, `"Low"`, `"Medium"`, or `"High"` (defaults to `nil`)
--- @field cookie_same_site Cookie same-site policy, use `nil`, `"Lax"`, `"Strict"`, `"None"`, or `"Default"` (defaults to `"Lax"`)
--- @field cookie_same_party Mark cookie with same party flag, use `nil`, `true`, or `false` (default: `nil`)
--- @field cookie_partitioned Mark cookie with partitioned flag, use `nil`, `true`, or `false` (default: `nil`)
--- @field remember Enable or disable persistent sessions, use `nil`, `true`, or `false` (defaults to `false`)
--- @field remember_safety Remember cookie key derivation complexity, use `nil`, `"None"` (fast), `"Low"`, `"Medium"`, `"High"` or `"Very High"` (slow) (defaults to `"Medium"`)
--- @field remember_cookie_name Persistent session cookie name, e.g. `"remember"` (defaults to `"remember"`)
--- @field audience Session audience, e.g. `"my-application"` (defaults to `"default"`)
--- @field subject Session subject, e.g. `"john.doe@example.com"` (defaults to `nil`)
+-- @field secret The secret used for the key derivation. The secret is hashed with SHA-256 before using it. E.g. `"RaJKp8UQW1"`.
+-- @field secret_fallbacks An array of secrets that can be used as alternative secrets (when doing key rotation). E.g. `{ "6RfrAYYzYq", "MkbTkkyF9C" }`.
+-- @field ikm The initial key material (or ikm) can be specified directly (without using a secret) with exactly 32 bytes of data. E.g. `"5ixIW4QVMk0dPtoIhn41Eh1I9enP2060"`.
+-- @field ikm_fallbacks An array of initial key materials that can be used as alternative keys (when doing key rotation). E.g. `{ "QvPtlPKxOKdP5MCu1oI3lOEXIVuDckp7" }`.
+-- @field cookie_prefix The cookie prefix, use `nil`, `"__Host-"` or `"__Secure-"` (defaults to `nil`). Both prefixes force `cookie_secure` to `true`, and `"__Host-"` also forces the cookie path to `"/"` and removes the cookie domain.
+-- @field cookie_name The session cookie name, e.g. `"session"` (defaults to `"session"`).
+-- @field cookie_path The cookie path, e.g. `"/"` (defaults to `"/"`).
+-- @field cookie_domain The cookie domain, e.g. `"example.com"` (defaults to `nil`).
+-- @field cookie_http_only Mark the cookie as HTTP only, use `true` or `false` (defaults to `true`).
+-- @field cookie_secure Mark the cookie as secure, use `nil`, `true` or `false` (defaults to `nil`). It is forced to `true` when `cookie_prefix` is `"__Host-"` or `"__Secure-"`, when `cookie_same_site` is `"None"`, or when `cookie_same_party` is `true`.
+-- @field cookie_priority The cookie priority, use `nil`, `"Low"`, `"Medium"`, or `"High"` (defaults to `nil`).
+-- @field cookie_same_site The cookie same-site policy, use `nil`, `"Lax"`, `"Strict"`, `"None"`, or `"Default"` (defaults to `"Lax"`). The `"None"` policy forces `cookie_secure` to `true`.
+-- @field cookie_same_party Mark the cookie with the same party flag, use `nil`, `true`, or `false` (default: `nil`). It forces `cookie_secure` to `true`, and an error is raised when it is used with the `"Strict"` same-site policy.
+-- @field cookie_partitioned Mark the cookie with the partitioned flag, use `nil`, `true`, or `false` (default: `nil`).
+-- @field remember Enable or disable persistent sessions, use `nil`, `true`, or `false` (defaults to `false`).
+-- @field remember_safety The remember cookie key derivation complexity, use `nil`, `"None"` (fast), `"Low"`, `"Medium"`, `"High"` or `"Very High"` (slow) (defaults to `"Medium"`).
+-- @field remember_cookie_name The persistent session cookie name, e.g. `"remember"` (defaults to `"remember"`).
+-- @field audience The session audience, e.g. `"my-application"`: the namespace of the session within the cookie, not the `aud` claim of a token (see @{instance:set_audience|session:set_audience}) (defaults to `"default"`).
+-- @field subject The session subject, e.g. `"john.doe@example.com"` (defaults to `nil`).
 -- @field enforce_same_subject When set to `true`, audiences need to share the same subject. The library removes non-subject matching audience data on save.
--- @field stale_ttl When session is saved a new session is created, stale ttl specifies how long the old one can still be used, e.g. `10` (defaults to `10`) (in seconds)
--- @field storage_cache_ttl Worker-local cache TTL for the session data of server-side storage sessions, `0` disables it. Other workers and servers may serve a destroyed session, or old session info, until it passes (defaults to `0`) (in seconds)
--- @field storage_cache_size Worker-local cache size for the session data of server-side storage sessions, set by the first configuration that enables the cache (defaults to `1024`)
--- @field exchange_once When set to `true`, a session can be exchanged for a new one (saved) only once: the first save wins, and the old session can only be read until `stale_ttl` passes. Cookie sessions need `revocation`, and custom storages need to implement `add`, otherwise an error is raised (defaults to `false`)
--- @field revoke Kinds of revocations that the sessions are checked against when they are opened, use `sid` and `subject` (see @{module.revoke|session.revoke}). Each kind costs one storage lookup when a session that has that value is opened (cached like the session data, or for cookie sessions like the revocation records). Cookie sessions need `revocation` (defaults to `nil`)
--- @field revoke_reuse When set to `true`, a reused cookie session (see @{instance:is_reused|session:is_reused}) revokes the sessions that it was exchanged for, and the sids of its audiences (with `revoke` of `sid`). Anyone that has an old copy of the cookie can then log the user out. It also turns on `exchange_once`, and needs cookie sessions (defaults to `false`)
--- @field idling_timeout Idling timeout specifies how long the session can be inactive until it is considered invalid, e.g. `900` (defaults to `900`, or 15 minutes) (in seconds)
--- @field rolling_timeout Rolling timeout specifies how long the session can be used until it needs to be renewed, e.g. `3600` (defaults to `3600`, or an hour) (in seconds)
--- @field absolute_timeout Absolute timeout limits how long the session can be renewed, until re-authentication is required, e.g. `86400` (defaults to `86400`, or a day) (in seconds)
--- @field remember_rolling_timeout Remember timeout specifies how long the persistent session is considered valid, e.g. `604800` (defaults to `604800`, or a week) (in seconds)
--- @field remember_absolute_timeout Remember absolute timeout limits how long the persistent session can be renewed, until re-authentication is required, e.g. `2592000` (defaults to `2592000`, or 30 days) (in seconds)
--- @field hash_storage_key Whether to hash or not the storage key. With storage key hashed it is impossible to decrypt data on server side without having a cookie too (defaults to `false`).
+-- @field stale_ttl When a server-side storage session is saved, a new session is created, and the stale ttl specifies how long the old storage record is kept. With `exchange_once`, it is how long the exchanged session can still be read, and it is also added to the lifetime of the exchange records and the revocation marks. Without `exchange_once`, an old cookie session stays valid until its own timeouts. E.g. `10` (defaults to `10`) (in seconds).
+-- @field storage_cache_ttl The worker-local cache TTL for the session data of server-side storage sessions, `0` disables it. Other workers and servers may serve a destroyed session, or old session info, until it passes (defaults to `0`) (in seconds).
+-- @field storage_cache_size The size of the worker-local cache for the session data of server-side storage sessions. The cache is shared by all the configurations of the worker, and it is created by the first configuration that enables it, so that configuration fixes its size (defaults to `1024`).
+-- @field exchange_once When set to `true`, a session can be exchanged for a new one (saved) only once: the first save wins, and the old session can only be read until `stale_ttl` passes. Cookie sessions need `revocation`, and custom storages need to implement `add`, otherwise an error is raised (defaults to `false`).
+-- @field revoke The kinds of revocations that the sessions are checked against when they are opened, use `sid` and `subject` (see @{module.revoke|session.revoke}). Each kind costs one storage lookup when a session that has that value is opened (cached like the session data, or for cookie sessions like the revocation records). Cookie sessions need `revocation` (defaults to `nil`).
+-- @field revoke_reuse When set to `true`, a reused cookie session (see @{instance:is_reused|session:is_reused}) revokes the sessions that it was exchanged for, and the sids of its audiences (with `revoke` of `sid`). Anyone that has an old copy of the cookie can then log the user out. It also turns on `exchange_once`, and needs cookie sessions: an error is raised when `storage` is set (defaults to `false`).
+-- @field idling_timeout The idling timeout specifies how long the session can be inactive until it is considered invalid, e.g. `900` (defaults to `900`, or 15 minutes) (in seconds).
+-- @field rolling_timeout The rolling timeout specifies how long the session can be used until it needs to be renewed, e.g. `3600` (defaults to `3600`, or an hour) (in seconds).
+-- @field absolute_timeout The absolute timeout limits how long the session can be renewed, until re-authentication is required, e.g. `86400` (defaults to `86400`, or a day) (in seconds).
+-- @field remember_rolling_timeout The remember rolling timeout specifies how long the persistent session can be used until it needs to be renewed, e.g. `604800` (defaults to `604800`, or a week) (in seconds).
+-- @field remember_absolute_timeout The remember absolute timeout limits how long the persistent session can be renewed, until re-authentication is required, e.g. `2592000` (defaults to `2592000`, or 30 days) (in seconds).
+-- @field hash_storage_key Whether to hash or not the storage key. With the storage key hashed, it is impossible to decrypt data on the server side without having a cookie too (defaults to `false`).
 -- @field hash_subject Whether to hash or not the subject when `store_metadata` is enabled, e.g. for PII reasons (defaults to `false`).
--- @field store_metadata Whether to also store metadata of sessions, such as collecting data of sessions for a specific audience belonging to a specific subject (defaults to `false`).
--- @field touch_threshold Touch threshold controls how frequently or infrequently the `session:refresh` touches the cookie, e.g. `60` (defaults to `60`, or a minute) (in seconds)
--- @field compression_threshold Compression threshold controls when the data is deflated, e.g. `1024` (defaults to `1024`, or a kilobyte) (in bytes)
--- @field bind Bind the session to data acquired from the HTTP request or connection, use `ip`, `scheme`, `user-agent`. E.g. `{ "scheme", "user-agent" }` will calculate MAC utilizing also HTTP request `Scheme` and `User-Agent` header.
--- @field request_headers Set of headers to send to upstream, use `id`, `audience`, `subject`, `timeout`, `idling-timeout`, `rolling-timeout`, `absolute-timeout`. E.g. `{ "id", "timeout" }` will set `Session-Id` and `Session-Timeout` request headers when `set_headers` is called.
--- @field response_headers Set of headers to send to downstream, use `id`, `audience`, `subject`, `timeout`, `idling-timeout`, `rolling-timeout`, `absolute-timeout`. E.g. `{ "id", "timeout" }` will set `Session-Id` and `Session-Timeout` response headers when `set_headers` is called.
--- @field storage Storage is responsible of storing session data, use `nil` or `"cookie"` (data is stored in cookie), `"dshm"`, `"file"`, `"memcached"`, `"mysql"`, `"postgres"`, `"redis"`, or `"shm"`, or give a name of custom module (`"custom-storage"`), or a `table` that implements session storage interface (defaults to `nil`)
--- @field revocation Storage used for cookie session revocation records, use `nil` or `false` to disable, `"dshm"`, `"file"`, `"memcached"`, `"mysql"`, `"postgres"`, `"redis"`, or `"shm"`, a custom storage module name, or a storage `table` with set and get methods (defaults to `nil`)
--- @field revocation_fail_mode Whether a session is trusted when the revocation store cannot be read, use `"open"` (treat as not revoked) or `"closed"` (reject the session). The writes return their errors in both modes (defaults to `"open"`)
--- @field revocation_cache_ttl Worker-local TTL for successful revocation lookups (`true`/`false`); `0` disables (defaults to `5`) (in seconds)
--- @field revocation_error_cache_ttl Worker-local TTL for revocation store errors; `0` disables (defaults to `5`) (in seconds)
--- @field revocation_cache_size Worker-local cache size for the revocation lookups, and for the revocation store errors (a cache of its own), set by the first configuration that enables each cache (defaults to `1024`)
--- @field dshm Configuration for dshm storage, e.g. `{ prefix = "sessions" }`
--- @field file Configuration for file storage, e.g. `{ path = "/tmp", suffix = "session" }`
--- @field memcached Configuration for memcached storage, e.g. `{ prefix = "sessions" }`
--- @field mysql Configuration for MySQL / MariaDB storage, e.g. `{ database = "sessions" }`
--- @field postgres Configuration for Postgres storage, e.g. `{ database = "sessions" }`
--- @field redis Configuration for Redis / Redis Sentinel / Redis Cluster storages, e.g. `{ prefix = "sessions" }`
--- @field shm Configuration for shared memory storage, e.g. `{ zone = "sessions" }`
--- @field ["custom-storage"] Custom storage (loaded with `require "custom-storage"`) configuration
+-- @field store_metadata Whether to also store the metadata of sessions, such as collecting the data of sessions for a specific audience belonging to a specific subject (defaults to `false`).
+-- @field touch_threshold The touch threshold controls how frequently or infrequently the `session:refresh` touches the cookie, e.g. `60` (defaults to `60`, or a minute) (in seconds).
+-- @field compression_threshold The compression threshold controls when the data is deflated, e.g. `1024` (defaults to `1024`, or a kilobyte) (in bytes).
+-- @field bind Bind the session to the data acquired from the HTTP request or the connection, use `ip`, `scheme`, `user-agent`. E.g. `{ "scheme", "user-agent" }` will calculate the MAC utilizing also the HTTP request `Scheme` and the `User-Agent` header. An empty table means no binding (the default).
+-- @field request_headers A set of headers to send to the upstream, use `id`, `audience`, `subject`, `timeout`, `idling-timeout`, `rolling-timeout`, `absolute-timeout`. E.g. `{ "id", "timeout" }` will set the `Session-Id` and `Session-Timeout` request headers when `set_headers` is called.
+-- @field response_headers A set of headers to send to the downstream, use `id`, `audience`, `subject`, `timeout`, `idling-timeout`, `rolling-timeout`, `absolute-timeout`. E.g. `{ "id", "timeout" }` will set the `Session-Id` and `Session-Timeout` response headers when `set_headers` is called.
+-- @field storage The storage is responsible for storing the session data, use `nil`, `"cookie"`, or `false` (the data is stored in the cookie), `"dshm"`, `"file"`, `"memcached"`, `"mysql"`, `"postgres"`, `"redis"`, or `"shm"`, or give the name of a custom module (`"custom-storage"`), or a `table` that implements the session storage interface (defaults to `nil`). A `"cookie"` or `false` given to @{module.new|session.new} (or `open`, `start`, etc.) overrides the storage configured with @{module.init|session.init}.
+-- @field revocation The storage used for the cookie session revocation records, use `"dshm"`, `"file"`, `"memcached"`, `"mysql"`, `"postgres"`, `"redis"`, or `"shm"`, a custom storage module name, or a storage `table` with set and get methods, or use `nil` or `false` to disable it (defaults to `nil`). A `false` given to @{module.new|session.new} (or `open`, `start`, etc.) overrides the revocation configured with @{module.init|session.init}. It is ignored when `storage` is set.
+-- @field revocation_fail_mode Whether a session is trusted when the revocation store cannot be read, use `"open"` (treat it as not revoked) or `"closed"` (reject the session). The writes return their errors in both modes (defaults to `"open"`).
+-- @field revocation_cache_ttl The worker-local TTL for successful revocation lookups (`true`/`false`); `0` disables it (defaults to `5`) (in seconds).
+-- @field revocation_error_cache_ttl The worker-local TTL for the revocation store errors; `0` disables it (defaults to `5`) (in seconds).
+-- @field revocation_cache_size The size of the worker-local caches for the revocation lookups, and for the revocation store errors (a cache of its own). The caches are shared by all the configurations of the worker, and each is created by the first configuration that enables it, so that configuration fixes its size (defaults to `1024`).
+-- @field dshm The configuration for the dshm storage, e.g. `{ prefix = "sessions" }`.
+-- @field file The configuration for the file storage, e.g. `{ path = "/tmp", suffix = "session" }`.
+-- @field memcached The configuration for the memcached storage, e.g. `{ prefix = "sessions" }`.
+-- @field mysql The configuration for the MySQL / MariaDB storage, e.g. `{ database = "sessions" }`.
+-- @field postgres The configuration for the Postgres storage, e.g. `{ database = "sessions" }`.
+-- @field redis The configuration for the Redis / Redis Sentinel / Redis Cluster storages, e.g. `{ prefix = "sessions" }`.
+-- @field shm The configuration for the shared memory storage, e.g. `{ zone = "sessions" }`.
+-- @field ["custom-storage"] The custom storage (loaded with `require "custom-storage"`) configuration.
 -- @table configuration
 
 
@@ -3964,8 +4009,8 @@ local session = {
 ---
 -- Initialize the session library.
 --
--- This function can be called on `init` or `init_worker` phases on OpenResty
--- to set global default configuration to all session instances created by this
+-- This function can be called on the `init` or `init_worker` phases on OpenResty
+-- to set the global default configuration to all session instances created by this
 -- library.
 --
 -- @function module.init
@@ -4027,14 +4072,11 @@ local function opt(configuration, name, default)
       value = value and sha256_subject or encode_base64url
 
     elseif name == "bind" then
-      local count = #value
-      if count > 0 then
-        local flags = FLAGS_NONE
-        for i = 1, count do
-          flags = set_flag(flags, assert(BINDS[value[i]], "invalid bind"))
-        end
-        value = flags
+      local flags = FLAGS_NONE
+      for i = 1, #value do
+        flags = set_flag(flags, assert(BINDS[value[i]], "invalid bind"))
       end
+      value = flags
 
     elseif name == "request_headers" or name == "response_headers" then
       local count = #value
@@ -4045,21 +4087,22 @@ local function opt(configuration, name, default)
       end
 
     elseif name == "storage" then
-      if value == false then
-        value = nil
+      -- `false` (not `nil`), so that a cookie storage overrides the default
+      if value == false or value == "cookie" then
+        return false
+      end
 
+      local t = type(value)
+      if t == "string" then
+        value = load_storage(value, configuration)
       else
-        local t = type(value)
-        if t == "string" then
-          value = load_storage(value, configuration)
-        else
-          assert(t == "table", "invalid session storage")
-        end
+        assert(t == "table", "invalid session storage")
       end
 
     elseif name == "revocation" then
+      -- `false` (not `nil`), so that a disabled revocation overrides the default
       if value == false then
-        value = nil
+        return false
 
       else
         local t = type(value)
@@ -4158,8 +4201,8 @@ function session.init(configuration)
   DEFAULTS.flags                      = opt(configuration, "bind", FLAGS_NONE)
   DEFAULTS.request_headers            = opt(configuration, "request_headers")
   DEFAULTS.response_headers           = opt(configuration, "response_headers")
-  DEFAULTS.storage                    = opt(configuration, "storage")
-  DEFAULTS.revocation                 = opt(configuration, "revocation")
+  DEFAULTS.storage                    = opt(configuration, "storage") or nil
+  DEFAULTS.revocation                 = opt(configuration, "revocation") or nil
   DEFAULTS.revocation_fail_mode       = opt(configuration, "revocation_fail_mode", "open")
   DEFAULTS.revocation_cache_ttl       = opt(configuration, "revocation_cache_ttl", 5)
   DEFAULTS.revocation_error_cache_ttl = opt(configuration, "revocation_error_cache_ttl", 5)
@@ -4225,8 +4268,8 @@ function session.new(configuration)
   local flags                      = opt(configuration, "bind",                       DEFAULTS.flags)
   local request_headers            = opt(configuration, "request_headers",            DEFAULTS.request_headers)
   local response_headers           = opt(configuration, "response_headers",           DEFAULTS.response_headers)
-  local storage                    = opt(configuration, "storage",                    DEFAULTS.storage)
-  local revocation                 = opt(configuration, "revocation",                 DEFAULTS.revocation)
+  local storage                    = opt(configuration, "storage",                    DEFAULTS.storage) or nil
+  local revocation                 = opt(configuration, "revocation",                 DEFAULTS.revocation) or nil
   local revocation_fail_mode       = opt(configuration, "revocation_fail_mode",       DEFAULTS.revocation_fail_mode)
   local revocation_cache_ttl       = opt(configuration, "revocation_cache_ttl",       DEFAULTS.revocation_cache_ttl)
   local revocation_error_cache_ttl = opt(configuration, "revocation_error_cache_ttl", DEFAULTS.revocation_error_cache_ttl)
@@ -4403,7 +4446,7 @@ end
 -- @tparam[opt] table configuration session @{configuration} overrides
 -- @treturn table session instance
 -- @treturn string error message
--- @treturn boolean `true`, if session existed, otherwise `false`
+-- @treturn boolean `true` if the session existed, otherwise `false`
 --
 -- @usage
 -- local session = require("resty.session").open()
@@ -4433,8 +4476,8 @@ end
 -- @tparam[opt] table configuration session @{configuration} overrides
 -- @treturn table session instance
 -- @treturn string error message
--- @treturn boolean `true`, if session existed, otherwise `false`
--- @treturn boolean `true`, if session was refreshed, otherwise `false`
+-- @treturn boolean `true` if the session existed, otherwise `false`
+-- @treturn boolean `true` if the session was refreshed, otherwise `false`
 --
 -- @usage
 -- local session = require("resty.session").start()
@@ -4458,12 +4501,12 @@ end
 
 
 ---
--- Logout a session.
+-- Log out a session.
 --
--- It logouts from a specific audience.
+-- It logs out from a specific audience.
 --
 -- A single session cookie may be shared between multiple audiences
--- (or applications), thus there is a need to be able to logout from
+-- (or applications), thus there is a need to be able to log out from
 -- just a single audience while keeping the session for the other
 -- audiences.
 --
@@ -4471,14 +4514,14 @@ end
 -- equal to @{module.destroy|session.destroy}.
 --
 -- When the last audience is logged out, the cookie will be destroyed
--- as well and invalidated on a client.
+-- as well and invalidated on the client.
 --
 -- @function module.logout
 -- @tparam[opt] table configuration session @{configuration} overrides
--- @treturn boolean `true` session exists for an audience and was logged out successfully, otherwise `false`
+-- @treturn true|nil `true` if the session exists for an audience and was logged out successfully, otherwise `nil`
 -- @treturn string error message
--- @treturn boolean `true` if session existed, otherwise `false`
--- @treturn boolean `true` if session was logged out, otherwise `false`
+-- @treturn boolean `true` if the session existed, otherwise `false`
+-- @treturn boolean `true` if the session was logged out, otherwise `false`
 --
 -- @usage
 -- require("resty.session").logout()
@@ -4507,10 +4550,10 @@ end
 --
 -- @function module.destroy
 -- @tparam[opt] table configuration session @{configuration} overrides
--- @treturn boolean `true` session exists and was destroyed successfully, otherwise `nil`
+-- @treturn true|nil `true` if the session exists and was destroyed successfully, otherwise `nil`
 -- @treturn string error message
--- @treturn boolean `true` if session existed, otherwise `false`
--- @treturn boolean `true` if session was destroyed, otherwise `false`
+-- @treturn boolean `true` if the session existed, otherwise `false`
+-- @treturn boolean `true` if the session was destroyed, otherwise `false`
 --
 -- @usage
 -- require("resty.session").destroy()
@@ -4544,20 +4587,25 @@ end
 -- enabled with the `revoke` @{configuration}, and the issuer must be the one that
 -- the sessions have (see @{instance:set_issuer|session:set_issuer}).
 --
--- The options use the names of the claims of a logout token (`iss`, `sub`,
--- and `sid`), so that a validated logout token (or the identity of a reused
+-- The options use the names of the claims of a logout token (`iss`, `sub`, and
+-- `sid`), so that a validated logout token (or the identity of a reused
 -- session, see @{instance:get_reused|session:get_reused}) can be passed as it
--- is. The other claims, e.g. `aud`, are ignored: the revocation applies to every
--- audience that has the sid or the subject. The library does not validate the
--- token. When both `sid` and `sub` are given, the sessions of the sid are
--- revoked, or with only `"subject"` revocations enabled, the sessions of the
--- subject. When neither is given, it returns an error. A numeric `sub` is the
--- same as its string form, as @{instance:set_subject|session:set_subject} also
--- takes numbers.
+-- is. The other claims, e.g. `aud`, are ignored: the revocation applies to
+-- every audience that has the sid or the subject (the audience of a session
+-- namespaces the sessions of a cookie, and is not compared to the `aud` claim).
+-- The library does not validate the token, so validate it first, including that
+-- its `aud` is the client id of the application. When both `sid` and `sub` are
+-- given, the sessions of the sid are revoked, or with only `"subject"`
+-- revocations enabled, the sessions of the subject. When neither is given, it
+-- returns an error. A numeric `sub` is the same as its string form, as
+-- @{instance:set_subject|session:set_subject} also takes numbers.
 --
 -- The revocation is kept for `ttl` seconds, which defaults to the longer of
 -- `absolute_timeout` and `remember_absolute_timeout`, plus `stale_ttl`. It must
 -- be given when either of the absolute timeouts is `0`.
+--
+-- An invalid `sid` or `sub` (not a non-empty string, or for `sub` a number),
+-- `iss` (not a string), or `ttl` (not a positive number) raises an error.
 --
 -- @function module.revoke
 -- @tparam table options `sid` and/or `sub`, and optionally `iss` and `ttl`
@@ -4621,7 +4669,7 @@ function session.__set_ngx_req_set_header(set_header)
 end
 
 
-session.init() -- initialize default values
+session.init() -- initialize the default values
 
 
 return session

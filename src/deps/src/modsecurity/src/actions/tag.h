@@ -37,6 +37,7 @@ class Tag : public Action {
         m_string(std::move(z)) { }
 
     std::string getName(Transaction *transaction);
+    bool hasMacro() const { return m_string->containsMacro(); }
 
     bool evaluate(RuleWithActions *rule, Transaction *transaction, RuleMessage &ruleMessage) override;
 

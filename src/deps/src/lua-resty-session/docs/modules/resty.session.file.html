@@ -62,17 +62,15 @@
 <div id="content">
 
 <h1>Module <code>resty.session.file</code></h1>
-<p>File storage backend for session library.</p>
-<p>
-
-</p>
+<p>File storage backend for the session library.</p>
+<p></p>
 
 
 <h2><a href="#Configuration">Configuration </a></h2>
 <table class="function_list">
 	<tr>
 	<td class="name" nowrap><a href="#configuration">configuration</a></td>
-	<td class="summary">File storage backend configuration</td>
+	<td class="summary">File storage backend configuration.</td>
 	</tr>
 </table>
 <h2><a href="#Constructors">Constructors </a></h2>
@@ -97,11 +95,11 @@
 	<td class="summary">Store session data only if the key exists.</td>
 	</tr>
 	<tr>
-	<td class="name" nowrap><a href="#instance:get">instance:get (name, key)</a></td>
+	<td class="name" nowrap><a href="#instance:get">instance:get (name, key, current_time)</a></td>
 	<td class="summary">Retrieve session data.</td>
 	</tr>
 	<tr>
-	<td class="name" nowrap><a href="#instance:delete">instance:delete (name, key[, metadata])</a></td>
+	<td class="name" nowrap><a href="#instance:delete">instance:delete (name, key, current_time[, metadata])</a></td>
 	<td class="summary">Delete session data.</td>
 	</tr>
 	<tr>
@@ -122,22 +120,22 @@
     <strong>configuration</strong>
     </dt>
     <dd>
-    File storage backend configuration
+    File storage backend configuration.
 
 
     <h3>Fields:</h3>
     <ul>
         <li><span class="parameter">prefix</span>
-         File prefix for session file.
+         The file prefix for the session file.
         </li>
         <li><span class="parameter">suffix</span>
-         File suffix (or extension without <code>.</code>) for session file.
+         The file suffix (or the extension without <code>.</code>) for the session file.
         </li>
         <li><span class="parameter">pool</span>
-         Name of the thread pool under which file writing happens (available on Linux only).
+         The name of the thread pool in which all file operations run (defaults to <code>&quot;default&quot;</code>). Thread pools are available on Linux only.
         </li>
         <li><span class="parameter">path</span>
-         Path (or directory) under which session files are created.
+         The path (or directory) under which session files are created.
         </li>
     </ul>
 
@@ -155,7 +153,7 @@
     <strong>module.new ([configuration])</strong>
     </dt>
     <dd>
-    Create a file storage. </p>
+    Create a file storage.</p>
 
 <p> This creates a new file storage instance.
 
@@ -216,11 +214,11 @@
         </li>
         <li><span class="parameter">old_key</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
-         old session id
+         storage key of the old session
          (<em>optional</em>)
         </li>
         <li><span class="parameter">stale_ttl</span>
-            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
+            <span class="types"><span class="type">number</span></span>
          stale ttl
         </li>
         <li><span class="parameter">metadata</span>
@@ -295,7 +293,7 @@
     <strong>instance:replace (name, key, value, ttl, current_time)</strong>
     </dt>
     <dd>
-    Store session data only if the key exists. </p>
+    Store session data only if the key exists.</p>
 
 <p> This is not atomic: a file deleted while it is replaced is written again.
 
@@ -340,7 +338,7 @@
 </dd>
     <dt>
     <a name = "instance:get"></a>
-    <strong>instance:get (name, key)</strong>
+    <strong>instance:get (name, key, current_time)</strong>
     </dt>
     <dd>
     Retrieve session data.
@@ -355,6 +353,10 @@
         <li><span class="parameter">key</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
          session key
+        </li>
+        <li><span class="parameter">current_time</span>
+            <span class="types"><span class="type">number</span></span>
+         current time
         </li>
     </ul>
 
@@ -374,7 +376,7 @@
 </dd>
     <dt>
     <a name = "instance:delete"></a>
-    <strong>instance:delete (name, key[, metadata])</strong>
+    <strong>instance:delete (name, key, current_time[, metadata])</strong>
     </dt>
     <dd>
     Delete session data.
@@ -390,9 +392,13 @@
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
          session key
         </li>
+        <li><span class="parameter">current_time</span>
+            <span class="types"><span class="type">number</span></span>
+         current time
+        </li>
         <li><span class="parameter">metadata</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.5">table</a></span>
-         session meta data
+         session metadata
          (<em>optional</em>)
         </li>
     </ul>
@@ -400,8 +406,8 @@
     <h3>Returns:</h3>
     <ol>
         <li>
-           <span class="types"><span class="type">boolean</span> or <span class="type">nil</span></span>
-        session data</li>
+           <span class="types"><span class="type">true</span> or <span class="type">nil</span></span>
+        ok</li>
         <li>
            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
         error message</li>
@@ -427,11 +433,11 @@
         </li>
         <li><span class="parameter">audience</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
-         session key
+         session audience
         </li>
         <li><span class="parameter">subject</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
-         session key
+         session subject
         </li>
         <li><span class="parameter">current_time</span>
             <span class="types"><span class="type">number</span></span>
@@ -443,7 +449,7 @@
     <ol>
         <li>
            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.5">table</a> or <span class="type">nil</span></span>
-        session metadata</li>
+        session storage keys mapped to their expiry times</li>
         <li>
            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
         error message</li>
@@ -460,7 +466,7 @@
 </div> <!-- id="main" -->
 <div id="about">
 <i>generated by <a href="http://github.com/lunarmodules/LDoc">LDoc 1.5.0</a></i>
-<i style="float:right;">Last updated 2026-12-07 11:52:34 </i>
+<i style="float:right;">Last updated 2026-12-15 15:11:03 </i>
 </div> <!-- id="about" -->
 </div> <!-- id="container" -->
 </body>

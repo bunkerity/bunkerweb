@@ -3,7 +3,7 @@
 --
 -- @author Thiago Costa Ponte (thiago@ideais.com.br)
 --
--- @copyright 2004-2010 Kepler Project, 2011-2013 Neopallium, 2020-2023 Thijs Schreijer
+-- @copyright 2004-2010 Kepler Project, 2011-2013 Neopallium, 2020-2026 Thijs Schreijer
 --
 -------------------------------------------------------------------------------
 

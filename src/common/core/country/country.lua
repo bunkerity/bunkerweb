@@ -1,6 +1,7 @@
 local cjson = require "cjson"
 local class = require "middleclass"
 local plugin = require "bunkerweb.plugin"
+local segment_path = require "bunkerweb.segment_path"
 local utils = require "bunkerweb.utils"
 
 local country = class("country", plugin)
@@ -214,12 +215,22 @@ function country:is_ignored_uri()
 	-- Only the normalized path is matched, alone and joined with the query string : the raw request
 	-- path (//x, /%78, /./x) is routed like the normalized one but must not slip past a pattern.
 	local query = (self.ctx.bw.request_uri or ""):match("%?(.*)$")
-	local uri_query = query and (uri .. "?" .. query)
-	for _, pattern in ipairs(self.ignore_uri) do
-		if regex_match(uri, pattern, nil, "COUNTRY_IGNORE_URI") then
-			return true, pattern
+	local function ignore_pattern(path)
+		local path_query = query and (path .. "?" .. query)
+		for _, pattern in ipairs(self.ignore_uri) do
+			if
+				regex_match(path, pattern, nil, "COUNTRY_IGNORE_URI")
+				or (path_query and regex_match(path_query, pattern, nil, "COUNTRY_IGNORE_URI"))
+			then
+				return pattern
+			end
 		end
-		if uri_query and regex_match(uri_query, pattern, nil, "COUNTRY_IGNORE_URI") then
+	end
+	-- An exemption : every reading of the path must be listed
+	local pattern = ignore_pattern(uri)
+	if pattern then
+		local segment = segment_path(self.ctx.bw)
+		if not segment or ignore_pattern(segment) then
 			return true, pattern
 		end
 	end

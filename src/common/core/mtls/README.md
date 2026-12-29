@@ -77,7 +77,7 @@ An HTTPS redirect already issued by the SSL plugin (`REDIRECT_HTTP_TO_HTTPS`, or
 
 !!! tip "Write `MTLS_URL` rules with care"
     - The match is case-sensitive: `^/admin` does not match `/Admin`. Start the pattern with `(?i)` to ignore case.
-    - The regex runs on the URI as NGINX normalizes it (decoded, dot segments resolved, repeated slashes merged), without the query string, so `/a/../admin` and `//admin` are already covered.
+    - The regex runs on the URI as NGINX normalizes it (decoded, dot segments resolved, repeated slashes merged), without the query string, so `/a/../admin` and `//admin` are already covered; a path containing `%2F` is also matched with its `%2F` left encoded.
     - Anchor on a directory, not on a file name. Write `^/admin(/|$)` rather than `^/admin$`, which does not match `/admin/`. A rule anchored on a file name such as `^/admin/index\.html$` does not cover `/admin/` either: NGINX serves it from that file through an internal redirect.
     - Path parameters such as `/admin;x=1`, and any other normalization your backend applies on top of NGINX's (for example `..;/` or backslashes), are yours to cover in the regex. BunkerWeb matches the URI NGINX sees.
     - An invalid regex fails closed: every request that no earlier rule matched is denied (`403` by default, connection closed with `DENY_HTTP_STATUS=444`) until you fix it. BunkerWeb logs an error that names the service and the pattern at startup and after each reload.

@@ -38,6 +38,11 @@
 
 ## 基本设置
 
+!!! warning "在创建管理员之前，设置页面是开放的"
+
+    只要还没有管理员账户，第一个提交 `/setup` 表单的人无需登录即可成为管理员。请在启动 BunkerWeb 之前就限制对服务器的访问（防火墙、专用网络），并保持到完成向导为止。您也可以在 Web UI 首次启动之前同时设置 `ADMIN_USERNAME` 和 `ADMIN_PASSWORD`：在 `bw-ui` 容器上、在 All-In-One 容器上，或在 Linux 上写入 `/etc/bunkerweb/ui.env`（软件包在安装过程中就会启动 Web UI，因此请事先创建该文件）。之后向导会要求您先使用这些凭据登录，然后才创建服务。
+    {: #protect-the-setup-wizard }
+
 === "All-in-one"
 
     要部署一体化容器，请运行以下命令：

@@ -278,6 +278,11 @@ end
 local settable_schema = {}
 
 local function get_settable_schema(type, selection, properties)
+  local cache_key = type .. ":" .. tostring(selection) .. ":" .. (properties or "")
+  if settable_schema[cache_key] then
+    return settable_schema[cache_key]
+  end
+
   -- the pctx can't be reused after EVP_PKEY_fromdata_settable, so we create a new here
   local pctx = C.EVP_PKEY_CTX_new_from_name(nil, type, properties)
   if pctx == nil then
@@ -289,10 +294,6 @@ local function get_settable_schema(type, selection, properties)
     return nil, "EVP_PKEY_fromdata_init() failed"
   end
 
-  if settable_schema[type] then
-    return settable_schema[type]
-  end
-
   local settable = C.EVP_PKEY_fromdata_settable(pctx, selection)
   if settable == nil then
     return nil, "EVP_PKEY_fromdata_settable() failed"
@@ -301,7 +302,7 @@ local function get_settable_schema(type, selection, properties)
   local schema = {}
   param_lib.parse_params_schema(settable, schema, nil)
 
-  settable_schema[type] = schema
+  settable_schema[cache_key] = schema
   return schema
 end
 
@@ -398,14 +399,14 @@ function _M.load_jwk_ex(txt, ptyp, properties)
       return nil, "jwk:load_jwk: missing at least one of \"x\" or \"d\" parameter from OKP JWK"
     end
 
-    if tbl["d"] and selection == evp_macro.EVP_PKEY_PUBLIC_KEY then
+    if ptyp == "pu" and not tbl["x"] then
       -- if only 'd' is provided and we want to import a public key, first create a private key
       selection = evp_macro.EVP_PKEY_KEYPAIR
     end
   end
 
   local ctx = ffi.new("EVP_PKEY*[1]")
-  local pctx = C.EVP_PKEY_CTX_new_from_name(nil, pkey_name, nil)
+  local pctx = C.EVP_PKEY_CTX_new_from_name(nil, pkey_name, properties)
   if pctx == nil then
     return nil, "jwk:load_jwk: EVP_PKEY_CTX_new_from_name() failed"
   end
@@ -424,13 +425,16 @@ function _M.load_jwk_ex(txt, ptyp, properties)
   if not mapping then
     return nil, "jwk:load_jwk: not yet supported jwk type \"" .. (tbl["kty"] or "nil") .. "\""
   end
+  if ptyp == "pr" and (type(tbl["d"]) ~= "string" or tbl["d"] == "") then
+    return nil, "jwk:load_jwk: missing required private parameter \"d\""
+  end
   local required = jwk_params_required_mapping[kty]
 
   local params_t = {}
 
   for kfrom, kto in pairs(mapping) do
     local v = tbl[kfrom]
-    if type(v) == "string" and (selection == evp_macro.EVP_PKEY_KEYPAIR or required[kfrom]) then
+    if type(v) == "string" and (selection == evp_macro.EVP_PKEY_KEYPAIR or required[kfrom] or kto == "pub") then
       if kfrom ~= "crv" then
         v = decode_base64url(v)
         if not v then
@@ -485,12 +489,12 @@ function _M.load_jwk_ex(txt, ptyp, properties)
       return nil, format_error("jwk:load_jwk: unable to derive public key from private key OKP JWK")
     end
 
-    params_t["pub"] = ffi_str(buf, length[0])
+    local public = ffi_str(buf, length[0])
 
     C.EVP_PKEY_free(ctx[0])
     ctx[0] = nil
 
-    local params, err = param_lib.construct(params_t, nil, schema)
+    local params, err = param_lib.construct({pub = public}, nil, schema)
     if params == nil then
       return nil, "jwk:load_jwk: failed to construct parameters for " .. kty .. " key: " .. err
     end

@@ -9,10 +9,10 @@
     },
     {
       "id": "coreruleset-v4",
-      "name": "Coreruleset v4.30.0",
+      "name": "Coreruleset v4.32.0",
       "url": "https://github.com/coreruleset/coreruleset.git",
-      "commit": "e03a4f6dabc7a30ebd8c52c97d28a154f590a48f",
-      "post_install": "rm -rf files/coreruleset-v4/tests files/coreruleset-v4/.github files/coreruleset-v4/docs && mv files/coreruleset-v4/crs-setup.conf.example files/crs-setup-v4.conf && ./misc/patch.sh 4"
+      "commit": "8721d76b6a308862871bf9ce7f00f4886a49da10",
+      "post_install": "rm -rf files/coreruleset-v4/tests files/coreruleset-v4/.github files/coreruleset-v4/docs files/coreruleset-v4/AGENTS.md && mv files/coreruleset-v4/crs-setup.conf.example files/crs-setup-v4.conf && ./misc/patch.sh 4"
     }
   ]
 }

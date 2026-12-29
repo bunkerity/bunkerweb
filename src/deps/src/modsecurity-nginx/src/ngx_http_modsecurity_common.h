@@ -57,7 +57,7 @@
 
 #define MODSECURITY_NGINX_MAJOR "1"
 #define MODSECURITY_NGINX_MINOR "0"
-#define MODSECURITY_NGINX_PATCHLEVEL "5"
+#define MODSECURITY_NGINX_PATCHLEVEL "6"
 #define MODSECURITY_NGINX_TAG ""
 #define MODSECURITY_NGINX_TAG_NUM "100"
 
@@ -85,6 +85,17 @@ typedef struct {
 
     /* rules_origin of the location the transaction was created in */
     void *rules_origin;
+
+    /*
+     * The status this module ended the request with: the status of an
+     * enforced intervention (a deny, a redirect, the 500 of one that could
+     * not be applied) or the 500 of a failed phase.  0 while there is none.
+     * nginx can run the phases again for the same request afterwards: an
+     * error_page (to a named location or a URI), or a post_action.  It is
+     * then ended again with this status, or its body is dropped, see
+     * ngx_http_modsecurity_served_again().
+     */
+    ngx_int_t intervention_status;
 
 #if defined(MODSECURITY_SANITY_CHECKS) && (MODSECURITY_SANITY_CHECKS)
     /*
@@ -139,10 +150,22 @@ typedef struct {
     /*
      * msc_process_response_body() ran: the response-body phase is a one-shot
      * finalize, so later body filter invocations for the same transaction
-     * (a subrequest sharing the pool, or nginx re-entering the filter chain
-     * after a finalize) must not append to or re-process it.
+     * must not append to or re-process it.  They come when a page sent by
+     * ngx_http_filter_finalize_request() could not be written at once, and
+     * the content handler goes on with the body of the response the page
+     * replaced.  The body filter drops that data (after an intervention,
+     * see intervention_page_sent): it comes after the end of the response,
+     * and no rule can see it.
      */
     unsigned response_body_processed:1;
+    /*
+     * After an intervention: the page that answers it (or a page that
+     * replaced it, such as a 412 for a failed If-Match) has gone to the
+     * next body filter with last_buf.  nginx sends no second response
+     * header for a request, so data that comes after it is past the end of
+     * the response, and the body filter drops it.
+     */
+    unsigned intervention_page_sent:1;
     /*
      * The transaction was started by ngx_http_modsecurity_precontent_handler()
      * because the access phase ended before the access phase handler ran
@@ -159,6 +182,11 @@ typedef struct {
      */
     unsigned no_response_body:1;
     unsigned response_body_encoded:1;
+    /*
+     * Set by ngx_http_modsecurity_rewrite_handler() when the request
+     * entered a named location after intervention_status was set.
+     */
+    unsigned intervention_named:1;
 } ngx_http_modsecurity_ctx_t;
 
 
@@ -204,6 +232,14 @@ typedef struct {
     void                      *rules_origin;
 
     ngx_flag_t                 enable;
+    /*
+     * "modsecurity" is set in this location{} or in one that encloses it,
+     * not only at the server{} or http{} level (or not at all): with
+     * "modsecurity off", the location serves a request that this module
+     * has ended, when nginx runs it through an error_page to a named
+     * location or a post_action, see ngx_http_modsecurity_served_again()
+     */
+    ngx_flag_t                 enable_in_location;
     ngx_flag_t                 use_error_log;
 #if defined(MODSECURITY_SANITY_CHECKS) && (MODSECURITY_SANITY_CHECKS)
     ngx_flag_t                 sanity_checks_enabled;
@@ -238,6 +274,7 @@ int ngx_http_modsecurity_process_intervention (Transaction *transaction, ngx_htt
 ngx_http_modsecurity_ctx_t *ngx_http_modsecurity_create_ctx(ngx_http_request_t *r);
 ngx_http_modsecurity_ctx_t *ngx_http_modsecurity_get_module_ctx(ngx_http_request_t *r);
 char *ngx_str_to_char(ngx_str_t a, ngx_pool_t *p);
+void ngx_http_modsecurity_flush_body_variables(ngx_http_request_t *r);
 #if (NGX_PCRE2)
 #define ngx_http_modsecurity_pcre_malloc_init(x) NULL
 #define ngx_http_modsecurity_pcre_malloc_done(x) (void)x
@@ -253,6 +290,8 @@ ngx_int_t ngx_http_modsecurity_body_filter(ngx_http_request_t *r, ngx_chain_t *i
 /* ngx_http_modsecurity_header_filter.c */
 ngx_int_t ngx_http_modsecurity_header_filter_init(void);
 ngx_int_t ngx_http_modsecurity_header_filter(ngx_http_request_t *r);
+ngx_int_t ngx_http_modsecurity_finalize_redirect(ngx_http_request_t *r, ngx_int_t status);
+ngx_uint_t ngx_http_modsecurity_cache_hit(ngx_http_request_t *r);
 #if defined(MODSECURITY_SANITY_CHECKS) && (MODSECURITY_SANITY_CHECKS)
 int ngx_http_modsecurity_store_ctx_header(ngx_http_request_t *r, ngx_str_t *name, ngx_str_t *value);
 #endif
@@ -263,6 +302,7 @@ ngx_int_t ngx_http_modsecurity_log_handler(ngx_http_request_t *r);
 
 /* ngx_http_modsecurity_access.c */
 ngx_int_t ngx_http_modsecurity_access_handler(ngx_http_request_t *r);
+ngx_int_t ngx_http_modsecurity_rewrite_handler(ngx_http_request_t *r);
 #if defined(nginx_version) && nginx_version >= 1013004
 ngx_int_t ngx_http_modsecurity_precontent_handler(ngx_http_request_t *r);
 #endif

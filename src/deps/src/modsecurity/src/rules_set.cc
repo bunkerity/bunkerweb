@@ -17,6 +17,7 @@
 #include <iostream>
 #include <fstream>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "modsecurity/rules_set.h"
@@ -25,6 +26,9 @@
 #include "src/parser/driver.h"
 #include "src/utils/https_client.h"
 #include "modsecurity/rules.h"
+#include "modsecurity/rule_marker.h"
+#include "modsecurity/rule_with_actions.h"
+#include "src/actions/skip_after.h"
 
 using modsecurity::Parser::Driver;
 using modsecurity::Utils::HttpsClient;
@@ -124,6 +128,23 @@ int RulesSet::evaluate(int phase, Transaction *t) {
     }
 
     const Rules *rules = m_rulesSetPhases[phase];
+
+    /* skip and skipAfter end with the phase of their rule, as in
+     * ModSecurity v2: a marker that no SecMarker of that phase matched, or
+     * a skip count larger than the rules left in it, is dropped here, so
+     * it cannot skip the rules of a later phase.
+     */
+    if (t->isInsideAMarker()) {
+        ms_dbg_a(t, 4, "skipAfter: no SecMarker '" + *t->getCurrentMarker() \
+            + "' after the rule in its phase; the skip ends with that phase.");
+        t->removeMarker();
+    }
+    if (t->m_skip_next > 0) {
+        ms_dbg_a(t, 4, "skip: " + std::to_string(t->m_skip_next) \
+            + " rule(s) left to skip when the phase ended; the skip ends " \
+            "with that phase.");
+        t->m_skip_next = 0;
+    }
 
     ms_dbg_a(t, 9, "This phase consists of " \
         + std::to_string(rules->size()) + " rule(s).");
@@ -233,15 +254,142 @@ int RulesSet::evaluate(int phase, Transaction *t) {
 }
 
 
+/*
+ * Where the last SecMarker of each name is in a phase list, built on first
+ * use, so that a load without a skipAfter to check does not scan the set,
+ * and a large rule set does not cost a scan per rule.
+ */
+namespace {
+class LastMarkers {
+ public:
+    explicit LastMarkers(const Rules *rules) : m_rules(rules) { }
+
+    /* whether a SecMarker named label comes after position pos */
+    bool after(size_t pos, const std::string &label) {
+        if (!m_built) {
+            for (size_t j = 0; j < m_rules->size(); j++) {
+                const RuleMarker *marker =
+                    dynamic_cast<const RuleMarker *>(m_rules->at(j).get());
+                if (marker != nullptr) {
+                    m_last[marker->getName()] = j;
+                }
+            }
+            m_built = true;
+        }
+        const auto it = m_last.find(label);
+        return it != m_last.end() && it->second > pos;
+    }
+
+ private:
+    const Rules *m_rules;
+    bool m_built = false;
+    std::unordered_map<std::string, size_t> m_last;
+};
+}  // namespace
+
+
+/*
+ * ADR-0016: a skipAfter whose SecMarker does not follow its rule in the
+ * configuration skips the rest of the phase. Warn when the configuration
+ * loaded so far has no SecMarker of that name after the rule. Markers are
+ * inserted into every phase, so the rule's own phase list shows the order;
+ * only a SecMarker ends a skip, a rule id does not (ADR-0028), and the name
+ * is compared as the marker compares it at run time.
+ */
+static void warn_skip_after_without_marker(LastMarkers *markers,
+    size_t pos, const RuleWithActions *rule, const std::string &label,
+    std::ostringstream *err) {
+    if (markers->after(pos, label)) {
+        return;
+    }
+    *err << "Warning: rule " << std::to_string(rule->m_ruleId)
+        << " has skipAfter:" << label << ", but no SecMarker " << label
+        << " follows it in the configuration loaded so far." << std::endl;
+}
+
+
+/* The rule's own skipAfter, and those of its chained rules, which run when
+ * the whole chain matches and are reported with the chain starter's id. */
+static void warn_skip_after_actions(LastMarkers *markers, size_t pos,
+    const RuleWithActions *rule, std::ostringstream *err) {
+    for (const RuleWithActions *r = rule; r != nullptr;
+        r = r->m_chainedRuleChild.get()) {
+        for (const actions::Action *a : r->getActionsRuntimePos()) {
+            const actions::SkipAfter *skip =
+                dynamic_cast<const actions::SkipAfter *>(a);
+            if (skip != nullptr) {
+                warn_skip_after_without_marker(markers, pos, rule,
+                    skip->getSkipName(), err);
+            }
+        }
+    }
+}
+
+
+/* A skipAfter that SecRuleUpdateActionById in updates adds to the rule. */
+static void warn_skip_after_updates(LastMarkers *markers, size_t pos,
+    const RuleWithActions *rule, const RulesExceptions &updates,
+    std::ostringstream *err) {
+    auto range = updates.m_action_pos_update_target_by_id.equal_range(
+        static_cast<double>(rule->m_ruleId));
+    for (auto it = range.first; it != range.second; ++it) {
+        const actions::SkipAfter *skip =
+            dynamic_cast<const actions::SkipAfter *>(it->second.get());
+        if (skip != nullptr) {
+            warn_skip_after_without_marker(markers, pos, rule,
+                skip->getSkipName(), err);
+        }
+    }
+}
+
+
 int RulesSet::merge(Driver *from) {
     int amount_of_rules = 0;
+    size_t before[modsecurity::Phases::NUMBER_OF_PHASES];
+
+    for (int i = 0; i < modsecurity::Phases::NUMBER_OF_PHASES; i++) {
+        before[i] = m_rulesSetPhases.at(i)->size();
+    }
 
     amount_of_rules = m_rulesSetPhases.append(&from->m_rulesSetPhases,
         &m_parserError);
+    if (amount_of_rules < 0) {
+        /* a piece that fails to load must not change the set's settings */
+        return amount_of_rules;
+    }
+
+    /* The rules this piece added, with what SecRuleUpdateActionById in this
+     * or an earlier piece adds to them, and the earlier rules this piece
+     * updates. m_exceptions holds the earlier pieces' updates only:
+     * mergeProperties() below adds this piece's. */
+    const bool updates_by_id =
+        !from->m_exceptions.m_action_pos_update_target_by_id.empty();
+    for (int i = 0; i < modsecurity::Phases::NUMBER_OF_PHASES; i++) {
+        const Rules *rules = m_rulesSetPhases.at(i);
+        LastMarkers markers(rules);
+        /* the earlier rules only matter when this piece updates rules */
+        for (size_t j = updates_by_id ? 0 : before[i]; j < rules->size();
+            j++) {
+            const RuleWithActions *rule =
+                dynamic_cast<const RuleWithActions *>(rules->at(j).get());
+            if (rule == nullptr) {
+                continue;
+            }
+            if (j >= before[i]) {
+                warn_skip_after_actions(&markers, j, rule, &m_parserError);
+                warn_skip_after_updates(&markers, j, rule, m_exceptions,
+                    &m_parserError);
+            }
+            warn_skip_after_updates(&markers, j, rule, from->m_exceptions,
+                &m_parserError);
+        }
+    }
+    /* Another piece of configuration loaded into this set: what it sets
+     * replaces what earlier pieces set. */
     mergeProperties(
         dynamic_cast<RulesSetProperties *>(from),
         dynamic_cast<RulesSetProperties *>(this),
-        &m_parserError);
+        &m_parserError, true);
 
     return amount_of_rules;
 }
@@ -294,11 +442,33 @@ extern "C" int msc_rules_merge(RulesSet *rules_dst,
 }
 
 
+/*
+ * A piece of configuration can load and still be worth a warning (for
+ * example a SecDefaultAction that replaces one loaded earlier). The warning
+ * text is what the load added to the parser messages; after a successful
+ * load it is handed out through error, with a return value of 0 or more,
+ * and removed again, so that a later error message does not repeat it.
+ * The caller releases it with msc_rules_error_cleanup().
+ */
+static void load_warnings(RulesSet *rules, size_t before, const char **error) {
+    const std::string all = rules->m_parserError.str();
+    if (all.size() <= before) {
+        return;
+    }
+    *error = strdup(all.substr(before).c_str());
+    rules->m_parserError.str(all.substr(0, before));
+    rules->m_parserError.seekp(0, std::ios_base::end);
+}
+
+
 extern "C" int msc_rules_add_remote(RulesSet *rules,
     const char *key, const char *uri, const char **error) {
+    const size_t before = rules->m_parserError.str().size();
     int ret = rules->loadRemote(key, uri);
     if (ret < 0) {
         *error = strdup(rules->getParserError().c_str());
+    } else {
+        load_warnings(rules, before, error);
     }
     return ret;
 }
@@ -306,9 +476,12 @@ extern "C" int msc_rules_add_remote(RulesSet *rules,
 
 extern "C" int msc_rules_add_file(RulesSet *rules, const char *file,
     const char **error) {
+    const size_t before = rules->m_parserError.str().size();
     int ret = rules->loadFromUri(file);
     if (ret < 0) {
         *error = strdup(rules->getParserError().c_str());
+    } else {
+        load_warnings(rules, before, error);
     }
     return ret;
 }
@@ -316,9 +489,12 @@ extern "C" int msc_rules_add_file(RulesSet *rules, const char *file,
 
 extern "C" int msc_rules_add(RulesSet *rules, const char *plain_rules,
     const char **error) {
+    const size_t before = rules->m_parserError.str().size();
     int ret = rules->load(plain_rules);
     if (ret < 0) {
         *error = strdup(rules->getParserError().c_str());
+    } else {
+        load_warnings(rules, before, error);
     }
     return ret;
 }

@@ -1423,6 +1423,8 @@ networks:
 
 ### 访问设置向导
 
+在创建管理员之前，任何能访问 `/setup` 的人都可以创建该账户：请参阅[如何保护设置向导](quickstart-guide.md#protect-the-setup-wizard)。
+
 默认情况下，当您首次运行 AIO 容器时，设置向导会自动启动。要访问它，请按照以下步骤操作：
 
 1.  **启动 AIO 容器**，如[上文](#deployment)所述，确保 `SERVICE_UI=yes` (默认)。
@@ -2127,7 +2129,7 @@ sudo --preserve-env=HTTP_PROXY,HTTPS_PROXY,NO_PROXY,http_proxy,https_proxy,no_pr
 
 1.  **安装类型**：选择您想要安装的组件。
     *   **完整堆栈（默认）**：一个一体化的安装，包括 BunkerWeb、调度器和 Web UI。
-    *   **管理器**：安装调度器和 Web UI，用于管理一个或多个远程 BunkerWeb 工作节点。可选择包含 API 服务。
+    *   **管理器**：安装调度器和 Web UI，用于管理一个或多个远程 BunkerWeb 工作节点。(Linux) 可选择包含 API 服务。
     *   **工作节点**：仅安装 BunkerWeb 实例，可由远程管理器管理。
     *   **仅调度器**：仅安装调度器组件。
     *   **仅 Web UI**：仅安装 Web UI 组件。
@@ -2136,14 +2138,14 @@ sudo --preserve-env=HTTP_PROXY,HTTPS_PROXY,NO_PROXY,http_proxy,https_proxy,no_pr
 3.  **管理器 API 访问**：对于管理器，接受检测到的本地 IPv4 地址作为内部 API 访问的白名单，或输入单个本地 IPv4 地址（不接受子网）。对于工作节点，输入控制它的管理器/调度器的 IP 地址。
 4.  **DNS 解析器**：对于完整堆栈、管理器和工作节点安装，您可以在列表中选择 DNS 提供商：**DNS4EU** 和 **Cloudflare** 默认选中，**Quad9**、**Google** 和 **Custom**（自定义解析器 IP）可选。结果写入 `DNS_RESOLVERS`。
 5.  **内部 API HTTPS**：对于完整堆栈、管理器和工作节点安装，选择是否为调度器/管理器与 BunkerWeb/工作节点实例之间的内部 API 通信启用 HTTPS（默认：仅 HTTP）。
-6.  **Web UI 暴露方式**：对于完整堆栈安装，选择将 Web UI 置于 BunkerWeb 之后并使用 80/443 端口（默认），或直接在其自己的 IP 地址和端口（默认 `7000`）上暴露。直接暴露会禁用设置向导，在安装期间提供创建管理员用户的选项（默认回答为是），询问监听地址和端口，并提供自签名 HTTPS（默认启用）。
+6.  (Linux) **Web UI 暴露方式**：对于完整堆栈安装，选择将 Web UI 置于 BunkerWeb 之后并使用 80/443 端口（默认），或直接在其自己的 IP 地址和端口（默认 `7000`）上暴露。直接暴露会禁用设置向导，在安装期间提供创建管理员用户的选项（默认回答为是），询问监听地址和端口，并提供自签名 HTTPS（默认启用）。
 7.  **设置向导**：当所选模式包含 Web UI 并支持向导时，选择是否启用基于 Web 的配置向导。管理器模式始终禁用向导，Web UI 直接暴露时同样如此。
 8.  **管理器 Web UI**：对于管理器安装，选择安装后是否启动 Web UI 服务。
 9.  **Web UI 管理员用户**：对于包含 UI 的安装，选择是否预先创建第一个管理员用户。当向导被禁用时，安装器默认创建。
-10. **管理器 Web UI HTTPS**：对于启动 Web UI 的管理器安装，选择是否使用自签名证书在本地 Web UI 监听器上启用 HTTPS。
-11. **CrowdSec 集成**：选择安装 CrowdSec 安全引擎，以获得先进的实时威胁防护。交互式提示仅对完整堆栈安装显示；也可以通过 CLI 标志为管理器安装启用 CrowdSec。
-12. **API 服务**：对于完整堆栈和管理器安装，选择是否启用可选的外部 API 服务。在 Linux 安装中，它默认是禁用的。
-13. **API 监听地址和端口**：当 API 服务运行时（启用 API 的完整堆栈，或仅 API），选择它绑定的 IPv4 地址和 TCP 端口（默认 `127.0.0.1:8888`）。
+10. (Linux) **管理器 Web UI HTTPS**：对于启动 Web UI 的管理器安装，选择是否使用自签名证书在本地 Web UI 监听器上启用 HTTPS。
+11. **CrowdSec 集成**：安装程序会在完整堆栈安装时询问是否启用 CrowdSec。在 Linux 上，也可以通过命令行选项为管理器启用 CrowdSec。
+12. (Linux) **API 服务**：对于完整堆栈和管理器安装，选择是否启用可选的外部 API 服务。在 Linux 安装中，它默认是禁用的。
+13. (Linux) **API 监听地址和端口**：当 API 服务运行时（启用 API 的完整堆栈，或仅 API），选择它绑定的 IPv4 地址和 TCP 端口（默认 `127.0.0.1:8888`）。
 14. **CrowdSec AppSec**：如果您选择安装 CrowdSec，您还可以启用应用程序安全 (AppSec) 组件，它增加了 WAF 功能。
 15. **Redis/Valkey 集成**：启用 Redis/Valkey 以在节点之间共享会话、指标和安全数据，实现无缝集群与负载均衡。您可以本地安装（选择 Redis 或 Valkey、管理器的绑定地址、密码和内存上限），或指向现有服务器。仅适用于完整堆栈和管理器安装。
 16. **数据库**：对于完整堆栈和管理器安装，选择本地安装 MariaDB 或 PostgreSQL、使用现有的外部数据库，或在 Linux 上选择 `none`（SQLite）。使用 Docker 时可选 MariaDB、MySQL、PostgreSQL 或现有的外部数据库。
@@ -2160,6 +2162,40 @@ sudo ./install-bunkerweb.sh --docker --full --yes --no-syslog
 启用后，生成的堆栈会在内部 `bw-universe` 网络上添加 `bw-syslog` 收集器，不会将其 syslog 端口发布到主机。日志保存在持久化 `bw-logs` 卷中并挂载到 `bw-ui`；`syslog-ng.conf` 会生成在 `docker-compose.yml` 旁边。BunkerWeb 组件仍会同时向标准错误输出日志，因此 `docker compose logs` 仍然可用。生成的配置使用固定文件名和有限轮转（每个文件约 100 MB，保留 7 次轮转）。
 
 该选择以 `BW_INSTALL_SYSLOG=yes|no` 保存到 `.env` 中，并在升级和重新运行时保留，除非显式覆盖。禁用时，只有安装程序管理的收集器会在更新后的堆栈就绪后被删除；`bw-logs` 历史记录和配置文件会保留。操作员编辑过的 Compose 和 syslog-ng 文件不会被静默替换。
+
+#### 使用 Docker Compose 安装 CrowdSec {#crowdsec-with-docker-compose}
+
+**完整 Docker 安装**（标准模式或 `--autoconf`）支持使用 `--crowdsec` 仅启用引擎，或使用 `--crowdsec-appsec` 同时启用 AppSec。两者都需要 Docker Compose 2.23.1 或更高版本。全新交互式安装时，两个问题的默认回答都是**是**。使用 `--yes` 时，两项功能默认关闭。
+
+默认情况下，CrowdSec 会向其中央 API 注册，接收社区封禁列表，并为未经修改的 Hub 场景触发的每条警报发送一个信号。要停止发送信号，请在持久卷 `crowdsec-config` 的 `/etc/crowdsec/config.yaml.local` 文件中将 `api.server.online_client.sharing` 设为 `false`，然后重启 CrowdSec。
+
+如果您自行编写 Compose 文件，请在 `CROWDSEC_API` 和 `CROWDSEC_APPSEC_URL` 中使用带点的主机名（例如网络别名 `crowdsec.bunkerweb.internal`），因为容器停止时，Docker 会将不带点的名称转发给宿主机的 DNS 服务器，每个请求都要等待解析结果。
+
+启用 CrowdSec 会自动启用 `bw-syslog`。CrowdSec 以只读方式从 `bw-logs` 读取访问日志和错误日志。BunkerWeb 通过内部网络执行 CrowdSec 的决策。安装程序不会向主机发布 CrowdSec 端口。
+
+重新运行安装程序时，`.env`（权限为 0600）中的选项和 Bouncer 密钥会保留。旧版堆栈只有在明确启用后才会使用 CrowdSec。使用 `--no-crowdsec` 时，安装程序会在更新后的堆栈就绪后移除其管理的容器，并保留卷和密钥。若要同时停止收集日志，请加上 `--no-syslog`。
+
+#### Docker Compose 中的 Redis 和网络设置 {#redis-and-networking-with-docker-compose}
+
+完整安装默认内置 Redis。使用 `--redis-flavor valkey` 选择 Valkey，使用 `--redis-maxmemory` 更改 256 MB 的内存上限，使用 `--redis-maxmemory-policy` 更改默认的 `volatile-lru` 策略。Redis 和 Valkey 使用独立的数据卷。切换时会保留原来的卷，不会迁移数据。
+
+如需连接外部服务器，请使用 `--redis-host HOST` 及下方的连接选项。建议通过 `BW_REDIS_PASSWORD` 提供密码，避免在命令行中暴露密码。更换主机时请重新提供凭据和 TLS 选项。使用 `--no-redis` 禁用 Redis，或使用 `--redis` 恢复内置服务。安装程序会将这些选择保存在 `.env`（权限 0600）中。
+
+新安装的管理器默认仅在主 IPv4 地址为私有地址时发布 TCP 端口 6379。否则，无人值守安装默认跳过 Redis。如果明确要求安装内置 Redis 却未指定 `--redis-bind IP`，安装将停止。如需使用内置 Redis，请通过 `--redis-bind IP` 指定工作节点可访问的地址，或在提示时输入该地址。安装程序会生成必须使用的密码。**仅允许专用网络中的可信工作节点访问。Redis 流量未经加密。** 现有管理器会继续使用私有服务，直到您指定 Redis 选项。使用 `--scheduler-only` 时，Redis 仍为私有服务，远程工作节点无法通过服务名访问它。
+
+在完整安装和工作节点上，`--dns-resolvers "IP1 IP2"` 设置 BunkerWeb 容器的上游 DNS 服务器 IPv4 地址。Docker 保留 `127.0.0.11` 用于解析服务名。使用 `--dns-resolvers default` 恢复默认设置。
+
+在完整安装中启用 `--api-https`，或在管理器和工作节点上同时启用此选项。工作节点发布 TCP 端口 5443，取代 5000。如果自定义了 `--api-port`，请在管理器的 `--instances` 中注明该端口，例如 `worker.example.org:6500`。仅允许管理器访问。配置证书期间，内部 API 可能使用 HTTP。使用 `--no-api-https` 恢复 HTTP。
+
+#### Docker Compose 中的 Web UI 和 API {#web-ui-and-api-with-docker-compose}
+
+完整安装（包括 `--autoconf`）可用 `--api` 添加 `bw-api`，默认发布到 `127.0.0.1:8888`，使用共享数据库。通过 `--api-listen-ip` 和 `--api-listen-port`（别名 `--fastapi-port`）更改主机地址和端口。`--no-api` 在堆栈就绪后移除受管容器，保留数据卷和凭据。如果启动超时，请检查端口并重试。Docker 管理器不支持添加该服务。
+
+完整安装默认由 BunkerWeb 通过内部 HTTP 代理 Web UI。`--no-wizard` 清空 `UI_HOST` 并禁用默认设置代理。如果尚未配置 UI 服务，请使用 `--enable-wizard` 或 `--ui-direct` 恢复访问。直接模式将 HTTP 发布到 `127.0.0.1:7000`，并将容器监听端口改为 7001，使原来指向 `bw-ui:7000` 的代理无法再访问 UI。请检查自定义路由。使用 `--ui-reverse-proxy` 切回代理模式。通过 `--ui-listen-ip` 和 `--ui-listen-port`（别名 `--ui-port`）更改主机地址和端口。
+
+管理器和仅 UI 模式支持 UI 监听选项，仅 API 模式支持 API 监听选项。这三种模式仍默认发布到所有网络接口。只允许受信任的客户端通过 HTTP 访问。由于启动期间的临时服务器使用 HTTP，Docker 模式拒绝 `--ui-https-selfsigned`。远程访问请使用 TLS 代理。
+
+Docker 将选项保存在 `.env`（0600）中，默认创建管理员。`--no-ui-admin` 省略凭据并保留已有账户。要恢复创建，请指定 `--ui-admin-user`，建议同时使用 `BW_UI_ADMIN_PASSWORD`。**如果数据库中没有管理员，任何能访问 UI 的人都可以创建首个管理员账户。** 请在启动前限制访问。禁用设置代理不会移除应用的 `/setup` 路由。
 
 #### 使用 Docker Compose 选择数据库 {#database-with-docker-compose}
 
@@ -2208,7 +2244,7 @@ sudo ./install-bunkerweb.sh --docker --yes --database external \
 | `-f, --force`           | 即使在不受支持的操作系统版本上，也强制继续安装。                                                                                          |
 | `--force-type-change`   | 升级时允许 `--<type>` 与检测到的安装类型不同（仅用于有意的 HA 迁移）。                                                                    |
 | `-q, --quiet`           | 静默安装（抑制输出；隐含 `--yes`）。                                                                                                      |
-| `--api`, `--enable-api` | 启用 API (FastAPI) systemd 服务（默认禁用）。                                                                                             |
+| `--api`, `--enable-api` | (`--docker --full` → `bw-api`) 启用 API (FastAPI) systemd 服务（默认禁用）。                                                                                             |
 | `--no-api`              | 明确禁用 API 服务。                                                                                                                       |
 | `--server-ip IP\|FQDN`  | 安装后 URL 中显示的主机：IPv4 地址或主机名（1-253 个字符，由 `A-Z a-z 0-9 . -` 组成）。其他任何值都会被忽略并给出警告，同时自动检测地址。 |
 | `--epel`                | 在 RHEL 系列发行版上，如果缺少则安装 `epel-release`。                                                                                     |
@@ -2246,8 +2282,8 @@ sudo ./install-bunkerweb.sh --docker --yes --database external \
 | 选项                              | 描述                                                                                         |
 | --------------------------------- | -------------------------------------------------------------------------------------------- |
 | `--instances "IP1 IP2"`           | 以空格分隔的 BunkerWeb 实例列表（管理器/调度器模式下可选；可在安装后添加工作节点）。         |
-| `--manager-ip IPs`                | 管理器/调度器 IP 白名单（在非交互模式下的工作节点中为必需）。管理器只使用给出的第一个 IPv4。 |
-| `--dns-resolvers "IP1 IP2"`       | 自定义 DNS 解析器 IP（用于完整、管理器或工作节点安装）。                                     |
+| `--manager-ip IPs`                | (Linux) 管理器/调度器 IP 白名单（在非交互模式下的工作节点中为必需）。管理器只使用给出的第一个 IPv4。 |
+| `--dns-resolvers "IP1 IP2"`       | (Linux) 自定义 DNS 解析器 IP（用于完整、管理器或工作节点安装）。                                     |
 | `--api-https`                     | 为内部 API 通信启用 HTTPS（默认：仅 HTTP）。                                                 |
 | `--backup-dir PATH`               | 升级前存储自动备份的目录。                                                                   |
 | `--no-auto-backup`                | 跳过自动备份（您必须手动完成）。                                                             |
@@ -2256,8 +2292,8 @@ sudo ./install-bunkerweb.sh --docker --yes --database external \
 | `--redis-database DB`             | Redis 数据库编号。                                                                           |
 | `--redis-username USER`           | Redis 用户名（Redis 6+）。                                                                   |
 | `--redis-password PASS`           | Redis 密码。                                                                                 |
-| `--redis-bind IP`                 | 本地管理器安装的 Redis/Valkey 绑定地址（提示默认值：`0.0.0.0`）。                            |
-| `--redis-no-password`             | 当 Redis/Valkey 绑定到回环地址之外时，跳过自动生成的 `requirepass`。                         |
+| `--redis-bind IP`                 | (Linux) 本地管理器安装的 Redis/Valkey 绑定地址（提示默认值：`0.0.0.0`）。                            |
+| `--redis-no-password`             | (Linux) 当 Redis/Valkey 绑定到回环地址之外时，跳过自动生成的 `requirepass`。                         |
 | `--redis-maxmemory MB`            | 内存上限（MB）；`0` 或 `unlimited` 保持发行版默认值。                                        |
 | `--redis-maxmemory-policy POLICY` | 本地 Redis/Valkey 的淘汰策略（默认：`volatile-lru`）。                                       |
 | `--redis-ssl`                     | 为 Redis 连接启用 SSL/TLS。                                                                  |
@@ -2284,7 +2320,7 @@ sudo ./install-bunkerweb.sh --docker --yes --database external \
 | `--db-no-ssl-verify` | 使用 SSL 但跳过证书验证。                                                                                 |
 | `--db-skip-probe`    | 不从此主机探测外部数据库的连通性。适用于本地未安装该引擎客户端，或数据库仅能从调度器所在网段访问的情况。  |
 
-**Web UI 管理员用户（仅限 `--full` / `--manager` / `--ui-only`）：**
+**Linux · Web UI 管理员用户（仅限 `--full` / `--manager` / `--ui-only`）：**
 
 未提供任何 UI 管理员标志时，交互式安装器会为包含 UI 的安装类型提供 Web UI 管理员用户提示。默认答案取决于向导状态：向导被禁用时为**是**（管理器模式始终如此；其他模式在传入 `--no-wizard` 时如此），否则 UI 没有初始登录凭据；向导启用时为**否**，因为向导会在首次启动时收集管理员用户。即使启用了向导，操作员仍可选择预先创建管理员，这会跳过向导的管理员步骤。
 
@@ -2296,7 +2332,7 @@ sudo ./install-bunkerweb.sh --docker --yes --database external \
 | `--ui-https-selfsigned`    | （`--manager`，或带 `--ui-direct` 的 `--full`）生成自签名证书并在 Web UI 监听器上启用 HTTPS。交互模式下对 `--full --ui-direct` 默认启用。 |
 | `--no-ui-https-selfsigned` | （`--manager`，或带 `--ui-direct` 的 `--full`）在 Web UI 监听器上禁用自签名 HTTPS。                                                       |
 
-**Web UI 与 API 监听器：**
+**Linux · Web UI 与 API 监听器：**
 
 | 选项                  | 描述                                                                                                                         |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -2325,7 +2361,7 @@ sudo ./install-bunkerweb.sh --docker --yes --database external \
 | `--docker-wait-timeout N` | 等待堆栈就绪的秒数（默认：`600`）。                                       |
 | `--http-port N`           | 主机 HTTP 端口（默认：`80`）。                                            |
 | `--https-port N`          | 主机 HTTPS/QUIC 端口（默认：`443`）。                                     |
-| `--api-port N`            | 内部工作节点 API 的主机端口（默认：`5000`）。                             |
+| `--api-port N`            | 工作节点内部 API 的主机端口（默认为 `5000`，使用 `--api-https` 时为 `5443`）。 |
 | `--ui-port N`             | 主机 Web UI 端口（默认：`7000`）。                                        |
 | `--fastapi-port N`        | API 服务的主机端口（默认：`8888`）。                                      |
 | `--api-token TOKEN`       | 共享 API 令牌，所有主机上相同。非交互式管理器、工作节点和调度器堆栈必需。 |
@@ -2434,8 +2470,8 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
 
     **CrowdSec 限制：**
 
-    - CrowdSec 选项（`--crowdsec`、`--crowdsec-appsec`）兼容 `--full`（默认）和 `--manager` 安装类型
-    - CrowdSec 交互式提示仅在完整堆栈模式显示；管理器模式请使用 CLI 选项
+    - 在 Docker 模式下，`--crowdsec`、`--crowdsec-appsec` 和 `--no-crowdsec` 仅适用于 `--full`（默认）。
+    - 在 Linux 上，可使用 `--full`，也可以通过命令行选项为 `--manager` 启用 CrowdSec。
     - 它们不能与 `--worker`、`--scheduler-only`、`--ui-only` 或 `--api-only` 安装一起使用
 
     **Redis 限制：**
@@ -2445,7 +2481,7 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
 
     **API 服务可用性：**
 
-    - 外部 API 服务（端口 8888）适用于 `--full` 和 `--manager` 安装类型
+    - 外部 API 服务（端口 8888）适用于 `--full` 和 `--manager` (Linux) 安装类型
     - 它不适用于 `--worker`, `--scheduler-only` 或 `--ui-only` 安装
     - 使用 `--api-only` 进行专用的 API 服务安装
 
@@ -2532,6 +2568,8 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
 | 仅 API   | 外部 API                | API (8888，默认仅限本地)                                                                                               | `/etc/bunkerweb/variables.env`、`/etc/bunkerweb/api.env`                                                                |
 
 **启用设置向导（仅限完整堆栈）：**
+
+在创建管理员之前，任何能访问 `/setup` 的人都可以创建该账户：请参阅[如何保护设置向导](quickstart-guide.md#protect-the-setup-wizard)。
 
 1.  在以下地址访问设置向导：`https://your-server-ip/setup`
 2.  按照引导配置来设置您的第一个受保护的服务
@@ -4434,7 +4472,7 @@ spec:
               number: 443
 ```
 
-现在您可以通过浏览 `https://bunkerweb.example.com/setup` 进入设置向导。
+现在您可以通过浏览 `https://bunkerweb.example.com/setup` 进入设置向导。在创建管理员之前，任何能访问 `/setup` 的人都可以创建该账户：请参阅[如何保护设置向导](quickstart-guide.md#protect-the-setup-wizard)。
 
 **保护现有应用程序**
 
@@ -5543,7 +5581,7 @@ output "api_service_id" {
 
     您也可以通过 [Marketplace](https://azuremarketplace.microsoft.com/fr-fr/marketplace/apps/bunkerity.bunkerweb?tab=Overview){:target="_blank"}。
 
-您可以通过浏览虚拟机的 `https://your-ip-address/setup` URI 来访问设置向导。
+您可以通过浏览虚拟机的 `https://your-ip-address/setup` URI 来访问设置向导。在创建管理员之前，任何能访问 `/setup` 的人都可以创建该账户：请参阅[如何保护设置向导](quickstart-guide.md#protect-the-setup-wizard)。
 
 ## 从源码构建
 

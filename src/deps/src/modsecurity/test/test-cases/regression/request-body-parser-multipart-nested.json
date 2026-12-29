@@ -1,0 +1,1859 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: nested multipart/mixed part is a strict error",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "262",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"\r\n",
+        "Content-Type: multipart/mixed; boundary=inner-boundary\r\n",
+        "\r\n",
+        "--inner-boundary\r\n",
+        "Content-Disposition: attachment; filename=\"shell.php\"\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "--inner-boundary--\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Invalid part \\(nested multipart body is not inspected\\): name \"upload\"",
+      "error_log": "failed strict validation: .*IP 1, IH 0"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: nested part, media type in upper case after extra whitespace",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "269",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"\r\n",
+        "Content-Type: \fMULTIPART/Alternative; boundary=inner-boundary\r\n",
+        "\r\n",
+        "--inner-boundary\r\n",
+        "Content-Disposition: attachment; filename=\"shell.php\"\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "--inner-boundary--\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Warning: nested multipart part not inspected"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: nested part inside a file part (outer filename present)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "284",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"; filename=\"outer.txt\"\r\n",
+        "Content-Type: multipart/mixed; boundary=inner-boundary\r\n",
+        "\r\n",
+        "--inner-boundary\r\n",
+        "Content-Disposition: attachment; filename=\"shell.php\"\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "--inner-boundary--\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Invalid part \\(nested multipart body is not inspected\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: control: ordinary file part with a data line starting with --",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "184",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"; filename=\"notes.txt\"\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "first line\r\n",
+        "--not-a-boundary\r\n",
+        "last line\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "debug_log": "Target value: \"0\" \\(Variable: MULTIPART_STRICT_ERROR\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: control: media type that only contains the word multipart",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "171",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"; filename=\"data.bin\"\r\n",
+        "Content-Type: application/x-multipart\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "debug_log": "Target value: \"0\" \\(Variable: MULTIPART_STRICT_ERROR\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: vertical tab before the media type",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "262",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"\r\n",
+        "Content-Type:\u000bmultipart/mixed; boundary=inner-boundary\r\n",
+        "\r\n",
+        "--inner-boundary\r\n",
+        "Content-Disposition: attachment; filename=\"shell.php\"\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "--inner-boundary--\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Invalid part \\(nested multipart body is not inspected\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: lone CR before the media type",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "263",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"\r\n",
+        "Content-Type: \rmultipart/mixed; boundary=inner-boundary\r\n",
+        "\r\n",
+        "--inner-boundary\r\n",
+        "Content-Disposition: attachment; filename=\"shell.php\"\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "--inner-boundary--\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Invalid part \\(nested multipart body is not inspected\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: lower-case header name",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "262",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"\r\n",
+        "content-type: multipart/mixed; boundary=inner-boundary\r\n",
+        "\r\n",
+        "--inner-boundary\r\n",
+        "Content-Disposition: attachment; filename=\"shell.php\"\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "--inner-boundary--\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Invalid part \\(nested multipart body is not inspected\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: folded header value",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "264",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"\r\n",
+        "Content-Type:\r\n",
+        " multipart/mixed; boundary=inner-boundary\r\n",
+        "\r\n",
+        "--inner-boundary\r\n",
+        "Content-Disposition: attachment; filename=\"shell.php\"\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "--inner-boundary--\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Invalid part \\(nested multipart body is not inspected\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: control: empty Content-Type value",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "126",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"\r\n",
+        "Content-Type:\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "debug_log": "Target value: \"0\" \\(Variable: MULTIPART_STRICT_ERROR\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: two nested parts, the second one logged at level 4",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "490",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"a\"\r\n",
+        "Content-Type: multipart/mixed; boundary=inner-boundary\r\n",
+        "\r\n",
+        "--inner-boundary\r\n",
+        "Content-Disposition: attachment; filename=\"shell.php\"\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "--inner-boundary--\r\n",
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"b\"\r\n",
+        "Content-Type: multipart/mixed; boundary=inner-boundary\r\n",
+        "\r\n",
+        "--inner-boundary\r\n",
+        "Content-Disposition: attachment; filename=\"shell.php\"\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "--inner-boundary--\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "\\[4\\] Multipart: Invalid part \\(nested multipart body is not inspected\\): name \"b\""
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: saved web page (multipart/related file part) is rejected too",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "335",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"; filename=\"page.mht\"\r\n",
+        "Content-Type: multipart/related; boundary=inner-boundary; type=\"text/html\"\r\n",
+        "\r\n",
+        "--inner-boundary\r\n",
+        "Content-Type: text/html\r\n",
+        "Content-Location: https://example.com/\r\n",
+        "\r\n",
+        "<html><body>saved page</body></html>\r\n",
+        "--inner-boundary--\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Invalid part \\(nested multipart body is not inspected\\): name \"upload\""
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: multipart/related part without a filename",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "264",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"\r\n",
+        "Content-Type: multipart/related; boundary=inner-boundary\r\n",
+        "\r\n",
+        "--inner-boundary\r\n",
+        "Content-Disposition: attachment; filename=\"shell.php\"\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "--inner-boundary--\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Invalid part \\(nested multipart body is not inspected\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: multipart/related part with an empty filename (not a file part)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "277",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"; filename=\"\"\r\n",
+        "Content-Type: multipart/related; boundary=inner-boundary\r\n",
+        "\r\n",
+        "--inner-boundary\r\n",
+        "Content-Disposition: attachment; filename=\"shell.php\"\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "--inner-boundary--\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Invalid part \\(nested multipart body is not inspected\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: nested Multipart/Mixed part with a filename, mixed case",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "284",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"; filename=\"outer.txt\"\r\n",
+        "Content-Type: Multipart/Mixed; boundary=inner-boundary\r\n",
+        "\r\n",
+        "--inner-boundary\r\n",
+        "Content-Disposition: attachment; filename=\"shell.php\"\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "--inner-boundary--\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Invalid part \\(nested multipart body is not inspected\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: multipart/related file part archive.mht with a nested shell.php",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "300",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"; filename=\"archive.mht\"\r\n",
+        "Content-Type: multipart/related; boundary=inner-boundary\r\n",
+        "\r\n",
+        "--inner-boundary\r\n",
+        "Content-Disposition: form-data; name=\"file\"; filename=\"shell.php\"\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "--inner-boundary--\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Invalid part \\(nested multipart body is not inspected\\): name \"upload\"",
+      "error_log": "failed strict validation: .*IP 1, IH 0"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: multipart/alternative file part",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "290",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"; filename=\"outer.txt\"\r\n",
+        "Content-Type: multipart/alternative; boundary=inner-boundary\r\n",
+        "\r\n",
+        "--inner-boundary\r\n",
+        "Content-Disposition: attachment; filename=\"shell.php\"\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "--inner-boundary--\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Invalid part \\(nested multipart body is not inspected\\): name \"upload\""
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: multipart/related part with only filename*",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "291",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"; filename*=UTF-8''page.mht\r\n",
+        "Content-Type: multipart/related; boundary=inner-boundary\r\n",
+        "\r\n",
+        "--inner-boundary\r\n",
+        "Content-Disposition: attachment; filename=\"shell.php\"\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "--inner-boundary--\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Invalid part \\(nested multipart body is not inspected\\): name \"upload\""
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: multipart/mixed part with only filename*",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "290",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"; filename*=UTF-8''outer.txt\r\n",
+        "Content-Type: multipart/mixed; boundary=inner-boundary\r\n",
+        "\r\n",
+        "--inner-boundary\r\n",
+        "Content-Disposition: attachment; filename=\"shell.php\"\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "--inner-boundary--\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Invalid part \\(nested multipart body is not inspected\\): name \"upload\""
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: no-break space (U+00A0) before the media type of a field part",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "264",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"\r\n",
+        "Content-Type: \u00a0multipart/mixed; boundary=inner-boundary\r\n",
+        "\r\n",
+        "--inner-boundary\r\n",
+        "Content-Disposition: attachment; filename=\"shell.php\"\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "--inner-boundary--\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Invalid part \\(nested multipart body is not inspected\\): name \"upload\""
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: no-break space (U+00A0) before the media type of a file part",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "288",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"; filename=\"outer.txt\"\r\n",
+        "Content-Type: \u00a0multipart/related; boundary=inner-boundary\r\n",
+        "\r\n",
+        "--inner-boundary\r\n",
+        "Content-Disposition: attachment; filename=\"shell.php\"\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "--inner-boundary--\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Invalid part \\(nested multipart body is not inspected\\): name \"upload\""
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: ideographic space (U+3000) before the media type of a field part",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "265",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"\r\n",
+        "Content-Type: \u3000multipart/mixed; boundary=inner-boundary\r\n",
+        "\r\n",
+        "--inner-boundary\r\n",
+        "Content-Disposition: attachment; filename=\"shell.php\"\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "--inner-boundary--\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Invalid part \\(nested multipart body is not inspected\\): name \"upload\""
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: ideographic space (U+3000) before the media type of a file part",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "289",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"; filename=\"outer.txt\"\r\n",
+        "Content-Type: \u3000multipart/related; boundary=inner-boundary\r\n",
+        "\r\n",
+        "--inner-boundary\r\n",
+        "Content-Disposition: attachment; filename=\"shell.php\"\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "--inner-boundary--\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Invalid part \\(nested multipart body is not inspected\\): name \"upload\""
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: ASCII and Unicode white space mixed before the media type",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "273",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"\r\n",
+        "Content-Type: \u000b\u2003\f\u00a0 \u3000multipart/mixed; boundary=inner-boundary\r\n",
+        "\r\n",
+        "--inner-boundary\r\n",
+        "Content-Disposition: attachment; filename=\"shell.php\"\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "--inner-boundary--\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Invalid part \\(nested multipart body is not inspected\\): name \"upload\""
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: next line (U+0085) before the media type",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "264",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"\r\n",
+        "Content-Type: \u0085multipart/mixed; boundary=inner-boundary\r\n",
+        "\r\n",
+        "--inner-boundary\r\n",
+        "Content-Disposition: attachment; filename=\"shell.php\"\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "--inner-boundary--\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Invalid part \\(nested multipart body is not inspected\\): name \"upload\""
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: non-ASCII letter (U+00E9) before the media type",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "264",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"\r\n",
+        "Content-Type: \u00e9multipart/mixed; boundary=inner-boundary\r\n",
+        "\r\n",
+        "--inner-boundary\r\n",
+        "Content-Disposition: attachment; filename=\"shell.php\"\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "--inner-boundary--\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Invalid part \\(nested multipart body is not inspected\\): name \"upload\""
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: bare multipart media type with parameters",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "256",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"\r\n",
+        "Content-Type: multipart; boundary=inner-boundary\r\n",
+        "\r\n",
+        "--inner-boundary\r\n",
+        "Content-Disposition: attachment; filename=\"shell.php\"\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "--inner-boundary--\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Invalid part \\(nested multipart body is not inspected\\): name \"upload\""
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: bare multipart media type without parameters",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "231",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"\r\n",
+        "Content-Type: multipart\r\n",
+        "\r\n",
+        "--inner-boundary\r\n",
+        "Content-Disposition: attachment; filename=\"shell.php\"\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "--inner-boundary--\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Invalid part \\(nested multipart body is not inspected\\): name \"upload\""
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: bare MultiPart media type followed by a no-break space",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "258",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"\r\n",
+        "Content-Type: MultiPart\u00a0; boundary=inner-boundary\r\n",
+        "\r\n",
+        "--inner-boundary\r\n",
+        "Content-Disposition: attachment; filename=\"shell.php\"\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "--inner-boundary--\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Invalid part \\(nested multipart body is not inspected\\): name \"upload\""
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: bare multipart media type followed by a tab",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "279",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"; filename=\"outer.txt\"\r\n",
+        "Content-Type: multipart\t; boundary=inner-boundary\r\n",
+        "\r\n",
+        "--inner-boundary\r\n",
+        "Content-Disposition: attachment; filename=\"shell.php\"\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "--inner-boundary--\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Invalid part \\(nested multipart body is not inspected\\): name \"upload\""
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: control: multipartx/mixed is not a multipart media type",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "168",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"\r\n",
+        "Content-Type: multipartx/mixed; boundary=inner-boundary\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "debug_log": "Target value: \"0\" \\(Variable: MULTIPART_STRICT_ERROR\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: control: multipartfoo is not a multipart media type",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "139",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"\r\n",
+        "Content-Type: multipartfoo\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "debug_log": "Target value: \"0\" \\(Variable: MULTIPART_STRICT_ERROR\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: control: multipart-x is not a multipart media type",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "159",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"; filename=\"data.bin\"\r\n",
+        "Content-Type: multipart-x\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "debug_log": "Target value: \"0\" \\(Variable: MULTIPART_STRICT_ERROR\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart parser :: nested multipart part (GHSA-f2wv) :: control: non-ASCII bytes before text/plain",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "161",
+        "Content-Type": "multipart/form-data; boundary=----outer-boundary"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "------outer-boundary\r\n",
+        "Content-Disposition: form-data; name=\"upload\"; filename=\"notes.txt\"\r\n",
+        "Content-Type: \u00a0text/plain\r\n",
+        "\r\n",
+        "UPLOAD-CONTROL\r\n",
+        "------outer-boundary--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "debug_log": "Target value: \"0\" \\(Variable: MULTIPART_STRICT_ERROR\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:200003,phase:2,t:none,log,deny,status:400,msg:'Multipart request body failed strict validation: RE %{REQBODY_ERROR}, BQ %{MULTIPART_BOUNDARY_QUOTED}, BW %{MULTIPART_BOUNDARY_WHITESPACE}, DB %{MULTIPART_DATA_BEFORE}, DA %{MULTIPART_DATA_AFTER}, DH %{MULTIPART_DUPLICATE_PART_HEADER}, HF %{MULTIPART_HEADER_FOLDING}, LF %{MULTIPART_LF_LINE}, SM %{MULTIPART_MISSING_SEMICOLON}, IQ %{MULTIPART_INVALID_QUOTING}, IP %{MULTIPART_INVALID_PART}, IH %{MULTIPART_INVALID_HEADER_FOLDING}, FL %{MULTIPART_FILE_LIMIT_EXCEEDED}'\""
+    ]
+  }
+]

@@ -207,7 +207,7 @@ std::list<SMatch> Regex::searchAll(const std::string& s) const {
     return retList;
 }
 
-RegexResult Regex::searchOneMatch(const std::string& s, std::vector<SMatchCapture>& captures, unsigned long match_limit) const {
+RegexResult Regex::searchOneMatch(const std::string& s, std::vector<SMatchCapture>& captures, unsigned long match_limit, size_t start_offset) const {
 #ifndef WITH_PCRE
     Pcre2MatchContextPtr match_context;
     if (match_limit > 0) {
@@ -219,11 +219,11 @@ RegexResult Regex::searchOneMatch(const std::string& s, std::vector<SMatchCaptur
     pcre2_match_data *match_data = pcre2_match_data_create_from_pattern(m_pc, nullptr);
     int rc = 0;
     if (m_pcje == 0) {
-        rc = pcre2_jit_match(m_pc, pcre2_s, s.length(), 0, 0, match_data, static_cast<pcre2_match_context*>(match_context));
+        rc = pcre2_jit_match(m_pc, pcre2_s, s.length(), start_offset, 0, match_data, static_cast<pcre2_match_context*>(match_context));
     } 
     
     if (m_pcje != 0 || rc == PCRE2_ERROR_JIT_STACKLIMIT) {
-        rc = pcre2_match(m_pc, pcre2_s, s.length(), 0, PCRE2_NO_JIT, match_data, static_cast<pcre2_match_context*>(match_context));
+        rc = pcre2_match(m_pc, pcre2_s, s.length(), start_offset, PCRE2_NO_JIT, match_data, static_cast<pcre2_match_context*>(match_context));
     }
     const PCRE2_SIZE *ovector = pcre2_get_ovector_pointer(match_data);
 #else
@@ -239,7 +239,8 @@ RegexResult Regex::searchOneMatch(const std::string& s, std::vector<SMatchCaptur
         pce = &local_pce;
     }
 
-    int rc = pcre_exec(m_pc, pce, subject, s.size(), 0, 0, ovector, OVECCOUNT);
+    int rc = pcre_exec(m_pc, pce, subject, s.size(),
+        static_cast<int>(start_offset), 0, ovector, OVECCOUNT);
 #endif
 
     for (int i = 0; i < rc; i++) {

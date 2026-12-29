@@ -71,32 +71,44 @@ _build_configuration_summary() {
             _field "Autoconf integration" "$([ "$DOCKER_AUTOCONF" = "yes" ] && echo "Enabled" || echo "Disabled")"
         [ "$INSTALL_TYPE" = "full" ] && \
             _field "Local Web UI logs" "$([ "$DOCKER_SYSLOG" = "yes" ] && echo "Enabled (persistent bw-logs)" || echo "Disabled")"
+        [ "$INSTALL_TYPE" = full ] && _field "CrowdSec" "$CROWDSEC_INSTALL (AppSec: $CROWDSEC_APPSEC_INSTALL)"
         _field "Compose directory"   "${DOCKER_PROJECT_DIR:-$(pwd -P)}"
 
         _section "Topology"
         case "$INSTALL_TYPE" in
-            full)      _field "Services" "bunkerweb, bw-scheduler, bw-ui$([ "$(_docker_db_engine)" = "external" ] || echo ", bw-db"), redis$([ "$DOCKER_SYSLOG" = "yes" ] && echo ", bw-syslog")"
+            full)      _field "Services" "bunkerweb, bw-scheduler, bw-ui$([ "$(_docker_db_engine)" = "external" ] || echo ", bw-db")$(_docker_redis_service)$([ "$DOCKER_SYSLOG" = "yes" ] && echo ", bw-syslog")"
+                       [ "$CROWDSEC_INSTALL" = yes ] && _field "" "+ crowdsec"
                        [ "$DOCKER_AUTOCONF" = "yes" ] && _field "" "+ bw-autoconf, bw-docker"
                        _field "Database" "$(_docker_db_summary)" ;;
-            manager)   _field "Services" "bw-scheduler, bw-ui$([ "$(_docker_db_engine)" = "external" ] || echo ", bw-db"), redis"
+            manager)   _field "Services" "bw-scheduler, bw-ui$([ "$(_docker_db_engine)" = "external" ] || echo ", bw-db")$(_docker_redis_service)"
                        _field "Database" "$(_docker_db_summary)"
                        _field "Worker instances" "${BUNKERWEB_INSTANCES_INPUT:-<none yet>}" ;;
-            worker)    _field "Services" "bunkerweb (ports 80/443/5000)"
+            worker)    _field "Services" "bunkerweb (ports $DOCKER_HTTP_PORT/$DOCKER_HTTPS_PORT/$DOCKER_API_PORT)"
                        _field "Manager IP(s)" "${MANAGER_IP_INPUT}" ;;
             scheduler) _field "Services" "bw-scheduler, redis"
                        _field "Database" "external (DATABASE_URI)"
                        _field "Worker instances" "${BUNKERWEB_INSTANCES_INPUT:-<none yet>}" ;;
-            ui)        _field "Services" "bw-ui (port 7000)"
+            ui)        _field "Services" "bw-ui"
                        _field "Database" "external (DATABASE_URI)" ;;
-            api)       _field "Services" "bw-api (port 8888)"
+            api)       _field "Services" "bw-api"
                        _field "Database" "external (DATABASE_URI)" ;;
         esac
 
+        case "$INSTALL_TYPE" in full|manager) _field "Redis" "$(_docker_redis_summary)" ;; esac
+        [ -z "$DNS_RESOLVERS_INPUT" ] || _field "Docker DNS upstreams" "$DNS_RESOLVERS_INPUT"
+        [ "$API_LISTEN_HTTPS_INPUT" != yes ] || _field "Internal API" "HTTPS (5443)"
+        if [ "$SERVICE_API" = yes ]; then _field "bw-api (HTTP)" "${API_LISTEN_ADDR_INPUT:-all interfaces}:$DOCKER_FASTAPI_PORT"; fi
+        if [[ "$INSTALL_TYPE" = manager || "$INSTALL_TYPE" = ui || "$UI_REVERSE_PROXY_INPUT" = no ]]; then
+            _field "Web UI (HTTP)" "${UI_LISTEN_ADDR_INPUT:-all interfaces}:$DOCKER_UI_PORT"
+        elif [ "$INSTALL_TYPE" = full ]; then
+            _field "Web UI setup proxy" "$ENABLE_WIZARD"
+        fi
+
         _section "Credentials"
         case "$INSTALL_TYPE" in
-            full|manager|ui) _field "Web UI admin user" "${UI_ADMIN_USERNAME_INPUT:-admin}" ;;
-            api)             _field "FastAPI admin user" "${API_USERNAME_INPUT:-admin}" ;;
+            full|manager|ui) _field "Web UI admin user" "${UI_ADMIN_USERNAME_INPUT:-not provisioned}" ;;
         esac
+        if [ "$SERVICE_API" = yes ]; then _field "FastAPI admin user" "$API_USERNAME_INPUT"; fi
         _field "Secrets" "generated/collected — written only to the 0600 .env file"
 
         printf '%s' "$out"

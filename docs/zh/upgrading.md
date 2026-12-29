@@ -14,6 +14,23 @@
 
 - 每个携带 HTTP Basic 凭据的 API 请求都计入路由限额，同时也计入 `API_RATE_LIMIT_AUTH`（默认值为 `10r/m`）。后者按客户端计数，同一客户端对所有路由的请求共用一个限额。如果脚本每次调用都使用 Basic 认证，请提高 `API_RATE_LIMIT_AUTH`，或先调用一次 `POST /auth`，再将返回的 [Biscuit 令牌](api.md#authentication-and-authorization) 用作后续请求的 Bearer 令牌。
 - 与 API 一样，Web UI 现在会在启动时用环境变量或 Docker secrets 提供的 `BISCUIT_PUBLIC_KEY` 和 `BISCUIT_PRIVATE_KEY` 密钥对替换已有的密钥文件。如果只设置了一个密钥、任一密钥格式错误，或公钥与私钥不匹配，Web UI 将无法启动。要继续使用现有的有效密钥文件，请勿设置这两个变量。
+- **ModSecurity 3.0.19 和 ModSecurity-nginx 1.0.6**（上游安全版本）：带 `DOCTYPE` 内部子集、版本不是 `1.0` 或编码与 ASCII 不兼容的 XML，以及有歧义的 multipart 请求体（未加引号且含 `=`、`:` 或 `/` 的 boundary、`.mht` 文件之类的嵌套 multipart 部分、文件名后的 `;`）现在以 400 拒绝。指向不含 `modsecurity off;` 的命名 location 的自定义 `error_page`，在请求被拒绝时会被 NGINX 自带页面替换，除非该 location 用 `return` 或重定向作答。仅当该 location 自己提供页面时才在其中添加 `modsecurity off;`：如果使用 `proxy_pass`，被拒绝的请求会到达该后端。自定义规则看到的 `SERVER_NAME` 为小写，`FILES_TMPNAMES` 按字段名索引。升级后请测试文件上传和 XML 客户端。
+    - 静态响应和缓存响应会忽略 `Range`（如需为某个路径排除，见 [ModSecurity](features.md#modsecurity)）。在自定义规则中，正则排除现在只作用于自身的集合，并且即使设置了 `SecRequestBodyAccess Off`，阶段 2 的规则也会运行。
+    - 外部 `@inspectFile` 检查程序若给不出结论（无法启动、输出无法读取或没有任何输出），现在视为匹配：`deny` 规则会拦截该请求。
+    - 启用 `SecParseXmlIntoArgs` 时，XML 属性现在成为参数；使用外部 DTD 命名实体（例如 XHTML 中的 `&nbsp;`）的请求体以 400 拒绝。
+    - 同一个块内的多条 `modsecurity_rules` 和 `modsecurity_rules_file` 指令中，后面的 `SecRuleEngine`、`SecDefaultAction` 或限制现在生效。此前保留的是第一条 `SecRuleEngine` 和限制。请检查您自己的指令：
+        - 在 `server-http` 类型的自定义配置中，您的指令先于 BunkerWeb 的规则被读取。其中的 `modsecurity_rules 'SecRuleEngine Off';` 不再关闭检查：此前在那里放行的请求现在可能被拦截。请改为把 `SecRuleEngine Off` 放进 `modsec` 类型的自定义配置。
+        - 启用全局 CRS 时，在 `http` 类型的自定义配置中，您的指令在 BunkerWeb 的规则之后被读取。其中的 `modsecurity_rules 'SecRuleEngine Off';` 此前被忽略。现在它会关闭默认服务器上的检查：此前在那里被拦截的请求会放行。
+- **OWASP CRS 4.32.0** 要求 `tx.allowed_methods` 和 `tx.allowed_http_versions` 的每一项都放在竖线之间（`|GET| |POST|`）。BunkerWeb 根据 `ALLOWED_METHODS` 写入方法列表，因此只影响您自己的 `modsec-crs` 和 `crs-plugins-before` 自定义配置。以空格分隔的列表仍会被读取，因此您无需改写自己的列表。在各组件版本不一致期间，请求仍会按照升级前 BunkerWeb 生成的配置接受检查。如果您使用自定义 ModSecurity 配置，请同时升级调度器和实例。CRS 版本 3 保留旧格式。
+    - `ALLOWED_METHODS` 现在优先于您自己设置的 `tx.allowed_methods`，启用 `USE_MODSECURITY_GLOBAL_CRS=yes` 时也一样，与按服务配置时的行为一致。请删除您的设置，改用 `ALLOWED_METHODS`。BunkerWeb 的规则现在是 `9800400`，因此现有的 `SecRuleRemoveById 900200` 对它不再起作用。
+    - 如果您曾为修复误报而排除规则 `942190`，请同时排除 `942570`：它的部分检查已移到该规则。
+    - 新增拦截：以 `.lock` 结尾的 URL（规则 `920440`）、值恰好为 `useragent` 的 User-Agent（`913100`）、包含 PHP 消息 `Session object destruction failed` 的响应（`953100`）、含 Unicode 行终止符的路径（`921290`），以及 `phpinfo()` 输出的页面（`953130`）。如需提供 `.lock` 文件，请添加以下 `modsec-crs` 自定义配置（`yarn.lock` 和 `composer.lock` 此前已被规则 `930130` 拒绝，此配置不会移除该规则）：
+
+        ```apache
+        SecRule REQUEST_BASENAME "@streq flake.lock" "id:1000,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=920440"
+        ```
+
+- **使用 Redis 会话的 PRO SAML：** 升级期间正在进行的登录会失败一次，需要重新发起。
 
 ### 可能导致升级到 1.6.19 失败的变更
 

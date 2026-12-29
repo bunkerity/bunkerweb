@@ -11,28 +11,39 @@
 [\"'`]\s*?\band\b\s*?[\"'`]?\d
 \x5cx(?:23|27|3d)
 ^.?[\"'`]$
-^[\"'`\x5c]*?[\d\"'`]+\s*?\band\b\s*?[\w\"'`][+&!@(),.-]
-^[\"'`\x5c]*?[\d\"'`]+\s*?\bnand\b\s*?[\w\"'`][+&!@(),.-]
-^[\"'`\x5c]*?[\d\"'`]+\s*?\bor\b\s*?[\w\"'`][+&!@(),.-]
-^[\"'`\x5c]*?[\d\"'`]+\s*?\bxor\b\s*?[\w\"'`][+&!@(),.-]
-^[\"'`\x5c]*?[\d\"'`]+\s*?\bxxor\b\s*?[\w\"'`][+&!@(),.-]
-^[\"'`\x5c]*?[\d\"'`]+\s*?\bdiv\b\s*?[\w\"'`][+&!@(),.-]
-^[\"'`\x5c]*?[\d\"'`]+\s*?\blike\b\s*?[\w\"'`][+&!@(),.-]
-^[\"'`\x5c]*?[\d\"'`]+\s*?\bbetween\b\s*?[\w\"'`][+&!@(),.-]
-^[\"'`\x5c]*?[\d\"'`]+\s*?\bnot\b\s*?[\w\"'`][+&!@(),.-]
-^[\"'`\x5c]*?[\d\"'`]+\s*?\b\|\|\b\s*?[\w\"'`][+&!@(),.-]
-^[\"'`\x5c]*?[\d\"'`]+\s*?\b\&\&\b\s*?[\w\"'`][+&!@(),.-]
-^[\"'`\x5c]*?[^\"'`]+[\"'`]\s*?\band\b\s*?[\w\"'`][+&!@(),.-]
-^[\"'`\x5c]*?[^\"'`]+[\"'`]\s*?\bnand\b\s*?[\w\"'`][+&!@(),.-]
-^[\"'`\x5c]*?[^\"'`]+[\"'`]\s*?\bor\b\s*?[\w\"'`][+&!@(),.-]
-^[\"'`\x5c]*?[^\"'`]+[\"'`]\s*?\bxor\b\s*?[\w\"'`][+&!@(),.-]
-^[\"'`\x5c]*?[^\"'`]+[\"'`]\s*?\bxxor\b\s*?[\w\"'`][+&!@(),.-]
-^[\"'`\x5c]*?[^\"'`]+[\"'`]\s*?\bdiv\b\s*?[\w\"'`][+&!@(),.-]
-^[\"'`\x5c]*?[^\"'`]+[\"'`]\s*?\blike\b\s*?[\w\"'`][+&!@(),.-]
-^[\"'`\x5c]*?[^\"'`]+[\"'`]\s*?\bbetween\b\s*?[\w\"'`][+&!@(),.-]
-^[\"'`\x5c]*?[^\"'`]+[\"'`]\s*?\bnot\b\s*?[\w\"'`][+&!@(),.-]
-^[\"'`\x5c]*?[^\"'`]+[\"'`]\s*?\b\|\|\b\s*?[\w\"'`][+&!@(),.-]
-^[\"'`\x5c]*?[^\"'`]+[\"'`]\s*?\b\&\&\b\s*?[\w\"'`][+&!@(),.-]
+##! A logical operator after leading quotes, backslashes and digits at the start of the value
+##! (`"1" or 1-`). A single quantifier reads the leading run of quotes and backslashes, and
+##! each continuation either starts with a character that ends the run or has a fixed length.
+##! Two adjacent quantifiers that both accept quotes would multiply the number of ways a long
+##! run of quotes can be read (catastrophic backtracking).
+##!> assemble
+  ^[\"'`\x5c]*
+  ##!=>
+  ##! A quote, when only quotes and backslashes precede the operator (`"" or`)
+  [\"'`]
+  ##! A digit, then digits and quotes (`"1" or`)
+  \d[\d\"'`]*
+  ##! Text that starts with neither a quote nor a backslash, up to the next quote (`"a" or`)
+  [^\"'`\x5c][^\"'`]*[\"'`]
+  ##! A backslash and a quote (`\" or`)
+  \x5c[\"'`]
+  ##!=>
+  \s*?\b
+  ##!=>
+  and
+  nand
+  or
+  xor
+  xxor
+  div
+  like
+  between
+  not
+  \|\|
+  \&\&
+  ##!=>
+  \b\s*?[\w\"'`][+&!@(),.-]
+##!<
 [^\w\s]\w+\s*?[|-]\s*?[\"'`]\s*?\w
 @\w+\s+and\b\s*?[\"'`\d]+
 @\w+\s+or\b\s*?[\"'`\d]+

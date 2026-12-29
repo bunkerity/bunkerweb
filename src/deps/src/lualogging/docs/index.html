@@ -65,7 +65,7 @@ as Lua 5.1.
 <h2><a name="status"></a>Status</h2>
 
 <p>
-Current version is 1.8.2. It was developed for Lua 5.1+.
+Current version is 1.8.3. It was developed for Lua 5.1+.
 </p>
 
 <h2><a name="download"></a>Download</h2>
@@ -106,6 +106,10 @@ downloads page or installed via LuaRocks.
 <h2><a name="history"></a>History</h2>
 
 <dl class="history">
+    <dt><strong>1.8.3</strong> [27/Dec/2026]</dt>
+    <dd><strong>Fix</strong>: console appender now flushes <code>stdout</code>/<code>stderr</code> after
+    each write, so output is no longer lost or delayed when redirected to a file or pipe.</dd>
+
     <dt><strong>1.8.2</strong> [27/Jan/2023]</dt>
     <dd><strong>Fix</strong>: allow to work without the debug library.</dd>
 

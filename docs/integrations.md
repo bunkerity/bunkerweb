@@ -1423,6 +1423,8 @@ Details about authentication, permissions (ACL), rate limiting, TLS, and configu
 
 ### Accessing the Setup wizard
 
+Until an administrator exists, anyone who reaches `/setup` can create that account: see [how to protect the setup wizard](quickstart-guide.md#protect-the-setup-wizard).
+
 By default, the setup wizard is automagically launched when you run the AIO container for the first time. To access it, follow these steps:
 
 1. **Start the AIO container** as [above](#deployment), ensuring `SERVICE_UI=yes` (default).
@@ -2127,7 +2129,7 @@ You will be asked to make the following choices:
 
 1.  **Installation Type**: Select the components you want to install.
     *   **Full Stack (default)**: An all-in-one installation including BunkerWeb, the Scheduler, and the Web UI.
-    *   **Manager**: Installs the Scheduler and Web UI, intended to manage one or more remote BunkerWeb workers. Can optionally include the API service.
+    *   **Manager**: Installs the Scheduler and Web UI, intended to manage one or more remote BunkerWeb workers. (Linux) Can optionally include the API service.
     *   **Worker**: Installs only the BunkerWeb instance, which can be managed by a remote Manager.
     *   **Scheduler Only**: Installs only the Scheduler component.
     *   **Web UI Only**: Installs only the Web UI component.
@@ -2136,14 +2138,14 @@ You will be asked to make the following choices:
 3.  **Manager API Access**: For a Manager, accept the detected local IPv4 address to whitelist for internal API access, or enter a single local IPv4 address (a subnet is not accepted). For a Worker, enter the IP address(es) of the manager/scheduler that controls it.
 4.  **DNS Resolvers**: For Full Stack, Manager, and Worker installations, pick the DNS providers from a checklist: **DNS4EU** and **Cloudflare** are preselected, **Quad9**, **Google** and **Custom** (your own resolver IPs) are optional. The result is written to `DNS_RESOLVERS`.
 5.  **Internal API HTTPS**: For Full Stack, Manager, and Worker installations, choose whether to enable HTTPS for internal API communication between the scheduler/manager and BunkerWeb/worker instances (default: HTTP only).
-6.  **Web UI Exposure**: For Full Stack installations, choose between placing the Web UI behind BunkerWeb on ports 80/443 (default) or exposing it directly on its own IP address and port (default `7000`). A direct exposure disables the setup wizard, offers to create an admin user during the install (the default answer is yes), asks for the listen address and port, and offers self-signed HTTPS (enabled by default).
+6.  (Linux) **Web UI Exposure**: For Full Stack installations, choose between placing the Web UI behind BunkerWeb on ports 80/443 (default) or exposing it directly on its own IP address and port (default `7000`). A direct exposure disables the setup wizard, offers to create an admin user during the install (the default answer is yes), asks for the listen address and port, and offers self-signed HTTPS (enabled by default).
 7.  **Setup Wizard**: Choose whether to enable the web-based configuration wizard when the selected mode includes the Web UI and supports the wizard. Manager mode always disables the wizard, and so does a direct Web UI exposure.
 8.  **Manager Web UI**: For Manager installations, choose whether to start the Web UI service after the installation.
 9.  **Web UI Admin User**: For UI-bearing installations, choose whether to pre-create the first admin user. The installer defaults to creating one when the wizard is disabled.
-10. **Manager Web UI HTTPS**: For Manager installations that start the Web UI, choose whether to enable HTTPS on the local Web UI listener with a self-signed certificate.
-11. **CrowdSec Integration**: Opt-in to install the CrowdSec security engine for advanced, real-time threat protection. The interactive prompt is shown for Full Stack installations only; CLI flags can also enable CrowdSec for Manager installations.
-12. **API Service**: For Full Stack and Manager installations, choose whether to enable the optional external API service. It is disabled by default on Linux installations.
-13. **API Listen Address and Port**: When the API service runs (Full Stack with the API enabled, or API Only), choose the IPv4 address and TCP port it binds to (default `127.0.0.1:8888`).
+10. (Linux) **Manager Web UI HTTPS**: For Manager installations that start the Web UI, choose whether to enable HTTPS on the local Web UI listener with a self-signed certificate.
+11. **CrowdSec Integration**: The installer offers CrowdSec on Full Stack installations. On Linux, you can also enable it on a Manager with CLI flags.
+12. (Linux) **API Service**: For Full Stack and Manager installations, choose whether to enable the optional external API service. It is disabled by default on Linux installations.
+13. (Linux) **API Listen Address and Port**: When the API service runs (Full Stack with the API enabled, or API Only), choose the IPv4 address and TCP port it binds to (default `127.0.0.1:8888`).
 14. **CrowdSec AppSec**: If you choose to install CrowdSec, you can also enable the Application Security (AppSec) component, which adds WAF capabilities.
 15. **Redis/Valkey Integration**: Enable Redis/Valkey to share session data, metrics, and security data across nodes for seamless clustering and load balancing. You can install locally (choosing Redis or Valkey, the bind address for a Manager, a password and a memory cap) or point to an existing server. Available for Full Stack and Manager installations only.
 16. **Database**: For Full Stack and Manager installations, choose a local MariaDB or PostgreSQL install, an existing external database, or `none` (SQLite) on Linux. With Docker the choice is MariaDB, MySQL, PostgreSQL or an existing external database.
@@ -2160,6 +2162,40 @@ sudo ./install-bunkerweb.sh --docker --full --yes --no-syslog
 When enabled, the generated stack adds a `bw-syslog` collector on the internal `bw-universe` network, without publishing its syslog port to the host. Logs are stored in the persistent `bw-logs` volume and mounted into `bw-ui`; `syslog-ng.conf` is generated beside `docker-compose.yml`. BunkerWeb components continue logging to standard error as well, so `docker compose logs` remains available. The generated configuration uses fixed filenames and bounded rotation (approximately 100 MB per file with 7 rotations).
 
 The choice is stored as `BW_INSTALL_SYSLOG=yes|no` in `.env` and preserved across upgrades and reruns unless explicitly overridden. Disabling removes only the installer-managed collector after the updated stack is ready; the `bw-logs` history and configuration file are retained. Operator-edited Compose and syslog-ng files are preserved rather than silently replaced.
+
+#### CrowdSec with Docker Compose
+
+On **Full Docker** stacks (standard or `--autoconf`), use `--crowdsec` for the engine alone or `--crowdsec-appsec` to include AppSec. Both require Docker Compose 2.23.1 or later. A fresh interactive install defaults to **Yes** for both questions. With `--yes`, both are off unless requested.
+
+By default, CrowdSec registers with its Central API, receives the community blocklist and sends a signal for each alert from an unmodified Hub scenario. To stop sharing signals, set `api.server.online_client.sharing` to `false` in `/etc/crowdsec/config.yaml.local` on the persistent `crowdsec-config` volume and restart CrowdSec.
+
+If you write your own Compose file, use a dotted hostname such as the network alias `crowdsec.bunkerweb.internal` in `CROWDSEC_API` and `CROWDSEC_APPSEC_URL` because Docker forwards an undotted name to the host’s DNS servers while the container is stopped, making each request wait for the reply.
+
+CrowdSec automatically enables `bw-syslog` and reads the access and error logs from `bw-logs` in read-only mode. BunkerWeb applies CrowdSec decisions over the internal network. No CrowdSec ports are published.
+
+Re-running the installer keeps the choices and bouncer key in `.env` (0600). Older stacks stay off until you opt in. `--no-crowdsec` removes the managed container once the updated stack is ready and keeps the volumes and key. To stop log collection too, add `--no-syslog`.
+
+#### Redis and networking with Docker Compose
+
+Full stacks bundle Redis by default. Use `--redis-flavor valkey` for Valkey, `--redis-maxmemory` to change the 256 MB limit and `--redis-maxmemory-policy` to change `volatile-lru`. Redis and Valkey keep separate volumes. Switching preserves the previous volume without migrating data.
+
+Use `--redis-host HOST` with the connection options below for an external server. Prefer `BW_REDIS_PASSWORD` over a command-line password. Supply credentials and TLS options again when changing hosts. Use `--no-redis` to disable Redis or `--redis` to return to a bundled service. The installer saves these choices in `.env` (0600).
+
+New managers publish TCP 6379 by default only if the primary IPv4 address is private. Otherwise, unattended installs skip Redis by default and reject requests for bundled Redis without `--redis-bind IP`. To use bundled Redis, pass `--redis-bind IP` or enter an address reachable by workers at the prompt. The installer generates a mandatory password. **Allow only trusted workers on a private network. Redis traffic is unencrypted.** Existing managers keep their private service until you pass a Redis option. With `--scheduler-only`, Redis stays private and remote workers cannot reach it by service name.
+
+On full and worker stacks, `--dns-resolvers "IP1 IP2"` sets upstream IPv4 addresses for the BunkerWeb container. Docker keeps `127.0.0.11` for service discovery. Use `--dns-resolvers default` to reset.
+
+Use `--api-https` on a full stack or on both manager and workers. Workers publish TCP 5443 instead of 5000. For a custom `--api-port`, include that port in the manager's `--instances` list, for example `worker.example.org:6500`. Restrict access to the manager. The internal API can use HTTP during certificate setup. Use `--no-api-https` to return to HTTP.
+
+#### Web UI and API with Docker Compose
+
+On a full stack, including `--autoconf`, `--api` adds `bw-api` on `127.0.0.1:8888` with the shared database. Use `--api-listen-ip` and `--api-listen-port` (alias `--fastapi-port`) to change the host endpoint. `--no-api` removes the managed container after readiness and retains its volume and credentials. If startup times out, check the port and retry. A Docker manager cannot add this service.
+
+Full stacks proxy the Web UI over internal HTTP by default. `--no-wizard` clears `UI_HOST` and disables the default setup proxy. Without an existing UI service, use `--enable-wizard` or `--ui-direct` to regain access. Direct mode publishes HTTP on `127.0.0.1:7000` and moves the container listener to 7001 so old proxies to `bw-ui:7000` stop working. Review custom routes. Use `--ui-reverse-proxy` to switch back. Change the host endpoint with `--ui-listen-ip` and `--ui-listen-port` (alias `--ui-port`).
+
+Manager and UI-only stacks accept the UI listener options. API-only stacks accept the API listener options. All three still publish on all interfaces by default. Restrict HTTP access to trusted clients. Docker rejects `--ui-https-selfsigned` because the temporary startup server uses HTTP. Use a TLS proxy for remote access.
+
+Docker saves these choices in `.env` (0600) and defaults to creating an admin. `--no-ui-admin` omits credentials and leaves existing accounts intact. To resume provisioning, supply `--ui-admin-user` and preferably `BW_UI_ADMIN_PASSWORD`. **If the database has no admin, anyone who reaches the UI can claim the first account.** Restrict access before starting. Disabling the setup proxy does not remove the application's `/setup` route.
 
 #### Database with Docker Compose
 
@@ -2208,7 +2244,7 @@ For non-interactive or automated setups, the script can be controlled with comma
 | `-f, --force`           | Forces the installation to proceed even on an unsupported OS version.                                                                                                                    |
 | `--force-type-change`   | Allow `--<type>` to differ from the detected install type on upgrade (intentional HA migrations only).                                                                                   |
 | `-q, --quiet`           | Silent installation (suppress output; implies `--yes`).                                                                                                                                  |
-| `--api`, `--enable-api` | Enables the API (FastAPI) systemd service (disabled by default).                                                                                                                         |
+| `--api`, `--enable-api` | (`--docker --full` → `bw-api`) Enables the API (FastAPI) systemd service (disabled by default).                                                                                                                         |
 | `--no-api`              | Explicitly disables the API service.                                                                                                                                                     |
 | `--server-ip IP\|FQDN`  | Host printed in the post-install URLs: an IPv4 address or a host name (1-253 characters of `A-Z a-z 0-9 . -`). Anything else is ignored with a warning and the address is auto-detected. |
 | `--epel`                | Install `epel-release` on RHEL-family distributions if it is missing.                                                                                                                    |
@@ -2246,8 +2282,8 @@ When a saved state from an interrupted fresh installation exists, the script res
 | Option                            | Description                                                                                                                 |
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `--instances "IP1 IP2"`           | Space-separated list of BunkerWeb instances (optional for manager/scheduler modes; you can add workers later).              |
-| `--manager-ip IPs`                | Manager/Scheduler IPs to whitelist (required for worker in non-interactive mode). A manager uses only the first IPv4 given. |
-| `--dns-resolvers "IP1 IP2"`       | Custom DNS resolver IPs (for full, manager, or worker installations).                                                       |
+| `--manager-ip IPs`                | (Linux) Manager/Scheduler IPs to whitelist (required for worker in non-interactive mode). A manager uses only the first IPv4 given. |
+| `--dns-resolvers "IP1 IP2"`       | (Linux) Custom DNS resolver IPs (for full, manager, or worker installations).                                                       |
 | `--api-https`                     | Enable HTTPS for internal API communication (default: HTTP only).                                                           |
 | `--backup-dir PATH`               | Directory to store automatic backup before upgrade.                                                                         |
 | `--no-auto-backup`                | Skip automatic backup (you MUST have done it manually).                                                                     |
@@ -2256,8 +2292,8 @@ When a saved state from an interrupted fresh installation exists, the script res
 | `--redis-database DB`             | Redis database number.                                                                                                      |
 | `--redis-username USER`           | Redis username (Redis 6+).                                                                                                  |
 | `--redis-password PASS`           | Redis password.                                                                                                             |
-| `--redis-bind IP`                 | Redis/Valkey bind address for a local Manager install (default prompt: `0.0.0.0`).                                          |
-| `--redis-no-password`             | Skip the auto-generated `requirepass` when binding Redis/Valkey beyond loopback.                                            |
+| `--redis-bind IP`                 | (Linux) Redis/Valkey bind address for a local Manager install (default prompt: `0.0.0.0`).                                          |
+| `--redis-no-password`             | (Linux) Skip the auto-generated `requirepass` when binding Redis/Valkey beyond loopback.                                            |
 | `--redis-maxmemory MB`            | Memory cap in MB; `0` or `unlimited` keeps the distribution default.                                                        |
 | `--redis-maxmemory-policy POLICY` | Eviction policy for local Redis/Valkey (default: `volatile-lru`).                                                           |
 | `--redis-ssl`                     | Enable SSL/TLS for Redis connection.                                                                                        |
@@ -2284,7 +2320,7 @@ This table describes host installs. With `--docker`, see [Database with Docker C
 | `--db-no-ssl-verify` | Use SSL but skip certificate verification.                                                                                                                                           |
 | `--db-skip-probe`    | Do not probe external DB connectivity from this host. Useful when the engine client is not installed locally, or when the DB is only reachable from the scheduler's network segment. |
 
-**Web UI Admin User (`--full` / `--manager` / `--ui-only` only):**
+**Linux · Web UI Admin User (`--full` / `--manager` / `--ui-only` only):**
 
 When no UI admin flag is provided, the interactive installer offers a Web UI admin-user prompt for UI-bearing install types. The default answer flips based on wizard state: **Yes** when the wizard is disabled (manager mode always; other modes when `--no-wizard` is passed) because otherwise the UI has no initial login. **No** when the wizard is enabled because the wizard collects the admin user on first boot. Operators can still opt in to pre-create the admin even with the wizard enabled, which skips the wizard's admin step.
 
@@ -2296,7 +2332,7 @@ When no UI admin flag is provided, the interactive installer offers a Web UI adm
 | `--ui-https-selfsigned`    | (`--manager`, or `--full` with `--ui-direct`) Generate a self-signed cert and enable HTTPS on the Web UI listener. Enabled by default for `--full --ui-direct` in interactive mode. |
 | `--no-ui-https-selfsigned` | (`--manager`, or `--full` with `--ui-direct`) Disable self-signed HTTPS on the Web UI listener.                                                                                     |
 
-**Web UI and API Listeners:**
+**Linux · Web UI and API Listeners:**
 
 | Option                | Description                                                                                                                                       |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -2325,7 +2361,7 @@ Combine `--docker` with an install type, for example `--docker --manager`. Re-ru
 | `--docker-wait-timeout N` | Seconds to wait for the stack to become ready (default: `600`).                                              |
 | `--http-port N`           | Host HTTP port (default: `80`).                                                                              |
 | `--https-port N`          | Host HTTPS/QUIC port (default: `443`).                                                                       |
-| `--api-port N`            | Host port of the internal worker API (default: `5000`).                                                      |
+| `--api-port N`            | Host port of the internal worker API (default `5000`, or `5443` with `--api-https`). |
 | `--ui-port N`             | Host Web UI port (default: `7000`).                                                                          |
 | `--fastapi-port N`        | Host port of the API service (default: `8888`).                                                              |
 | `--api-token TOKEN`       | Shared API token, the same on every host. Required for non-interactive manager, worker and scheduler stacks. |
@@ -2434,8 +2470,8 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
 
     **CrowdSec Limitations:**
 
-    - CrowdSec options (`--crowdsec`, `--crowdsec-appsec`) are compatible with `--full` (default) and `--manager` installation types
-    - The interactive CrowdSec prompt is shown for Full Stack only; use CLI flags for Manager
+    - With Docker, `--crowdsec`, `--crowdsec-appsec` and `--no-crowdsec` require `--full` (default).
+    - On Linux, use `--full` or enable CrowdSec on `--manager` with CLI flags.
     - They cannot be used with `--worker`, `--scheduler-only`, `--ui-only`, or `--api-only` installations
 
     **Redis Limitations:**
@@ -2445,7 +2481,7 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
 
     **API Service Availability:**
 
-    - The external API service (port 8888) is available for `--full` and `--manager` installation types
+    - The external API service (port 8888) is available for `--full` and `--manager` (Linux) installation types
     - It is not available for `--worker`, `--scheduler-only`, or `--ui-only` installations
     - Use `--api-only` for a dedicated API service installation
 
@@ -2532,6 +2568,8 @@ Once installation is complete, the script provides mode-specific next steps to h
 | API Only       | External API               | API (8888, local only by default)                                                                                         | `/etc/bunkerweb/variables.env`, `/etc/bunkerweb/api.env`                                                                    |
 
 **With setup wizard enabled (Full Stack only):**
+
+Until an administrator exists, anyone who reaches `/setup` can create that account: see [how to protect the setup wizard](quickstart-guide.md#protect-the-setup-wizard).
 
 1. Access the setup wizard at: `https://your-server-ip/setup`
 2. Follow the guided configuration to set up your first protected service
@@ -4447,7 +4485,7 @@ spec:
               number: 443
 ```
 
-And you can now proceed to the setup wizard by browsing to `https://bunkerweb.example.com/setup`.
+And you can now proceed to the setup wizard by browsing to `https://bunkerweb.example.com/setup`. Until an administrator exists, anyone who reaches `/setup` can create that account: see [how to protect the setup wizard](quickstart-guide.md#protect-the-setup-wizard).
 
 **Protecting existing application**
 
@@ -5555,7 +5593,7 @@ You can easily deploy BunkerWeb on your Azure subscription in several ways:
 
     You can also go through the [Marketplace](https://azuremarketplace.microsoft.com/fr-fr/marketplace/apps/bunkerity.bunkerweb?tab=Overview){:target="_blank"}.
 
-You can access the setup wizard by browsing the `https://your-ip-address/setup` URI of your virtual machine.
+You can access the setup wizard by browsing the `https://your-ip-address/setup` URI of your virtual machine. Until an administrator exists, anyone who reaches `/setup` can create that account: see [how to protect the setup wizard](quickstart-guide.md#protect-the-setup-wizard).
 
 ## Building from source
 

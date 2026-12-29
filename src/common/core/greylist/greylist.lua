@@ -1,6 +1,7 @@
 local class = require "middleclass"
 local plugin = require "bunkerweb.plugin"
 local request_lists = require "bunkerweb.requestlists"
+local segment_path = require "bunkerweb.segment_path"
 local utils = require "bunkerweb.utils"
 
 local greylist = class("greylist", plugin)
@@ -145,7 +146,7 @@ function greylist:access()
 		checks["UA"] = "ua" .. self.ctx.bw.http_user_agent
 	end
 	if self.ctx.bw.uri then
-		checks["URI"] = "uri" .. self.ctx.bw.uri
+		checks["URI"] = self:kind_to_ele("URI")
 	end
 	local already_cached = {
 		["IP"] = false,
@@ -204,7 +205,9 @@ function greylist:kind_to_ele(kind)
 	elseif kind == "UA" then
 		return "ua" .. self.ctx.bw.http_user_agent
 	elseif kind == "URI" then
-		return "uri" .. self.ctx.bw.uri
+		-- The verdict covers both readings of the path. NGINX refuses a NUL in a path, so none can forge the separator.
+		local segment = segment_path(self.ctx.bw)
+		return "uri" .. self.ctx.bw.uri .. (segment and "\0" .. segment or "")
 	end
 end
 
@@ -277,11 +280,23 @@ function greylist:is_greylisted_ip()
 	return false, "ko", rdns_failed
 end
 
-function greylist:is_greylisted_uri()
-	-- Check if URI is in greylist
+-- The greylist pattern that matches this reading of the path
+function greylist:match_uri(path)
 	for _, uri in ipairs(self.lists["URI"]) do
-		if regex_match(self.ctx.bw.uri, uri, nil, "GREYLIST_URI(_URLS)") then
-			return true, "URI " .. uri
+		if regex_match(path, uri, nil, "GREYLIST_URI(_URLS)") then
+			return uri
+		end
+	end
+	return nil
+end
+
+function greylist:is_greylisted_uri()
+	-- The greylist lets a request through : every reading of the path must be listed
+	local pattern = self:match_uri(self.ctx.bw.uri)
+	if pattern then
+		local segment = segment_path(self.ctx.bw)
+		if not segment or self:match_uri(segment) then
+			return true, "URI " .. pattern
 		end
 	end
 	-- URI is not greylisted

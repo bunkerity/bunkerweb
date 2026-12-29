@@ -30,7 +30,7 @@ and the whitespace normalisation (BW-03).
 | Local path                       | Upstream path                        | Origin and licence                                                                                                                       | Modified                               |
 | -------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
 | `LICENSE`                        | `LICENSE`                            | Crowdsec, MIT                                                                                                                            | no                                     |
-| `crowdsec.lua`                   | `lib/crowdsec.lua`                   | Crowdsec, MIT                                                                                                                            | yes (BW-04 to BW-17)                   |
+| `crowdsec.lua`                   | `lib/crowdsec.lua`                   | Crowdsec, MIT                                                                                                                            | yes (BW-04 to BW-17, BW-32)            |
 | `plugins/crowdsec/ban.lua`       | `lib/plugins/crowdsec/ban.lua`       | Crowdsec, MIT                                                                                                                            | no (module name only)                  |
 | `plugins/crowdsec/captcha.lua`   | `lib/plugins/crowdsec/captcha.lua`   | Crowdsec, MIT                                                                                                                            | yes (BW-18, BW-19)                     |
 | `plugins/crowdsec/challenge.lua` | `lib/plugins/crowdsec/challenge.lua` | Crowdsec, MIT                                                                                                                            | no (present, not wired, see section 4) |
@@ -262,6 +262,15 @@ contributions live here:
 
 Source: `4c01f201a` and the PRs above. Obsolete: never.
 
+**BW-33. A checkpoint re-read never takes the stream lock.** The stream poller holds that lock across its own request, up to
+`STREAM_REQUEST_TIMEOUT` on a stopped or hanging Local API, so a lookup that had to re-read the checkpoint gave up after two seconds
+and denied an address with no decision (after a restart in stream mode, and in a live service sharing its Local API with a stream one).
+`refresh_enforcement` now only runs in a timer (`in_stream_timer(fn, pcall)`); `../enforcement_state.lua` reads the single checkpoint
+file without a lock and restores the several files under the publication (sequence) lock, which covers local writes only. `save()`
+sets its pending token inside that lock, before any file, so a reader that holds the lock trusts the token it reads there: its
+writer finished or died, and the files are final. A checkpoint that is unreadable or corrupt
+still denies. Source: new. Tests: `test_crowdsec_outage_lua.py`. Obsolete: never.
+
 ### Dropped upstream files
 
 **BW-31. `bitop.lua` dropped, `iputils.lua` uses LuaJIT `bit`.** Upstream's `lib/plugins/crowdsec/bitop.lua` came from
@@ -274,6 +283,13 @@ value with `ip * 256 + byte`. The unused globals `bswap16`, `hton16`, `ntoh16`, 
 with the file. Source: 2026-12-15 licence cleanup. Tests: `test_crowdsec_iputils_bitop_coverage_lua.py::test_ipv4_range_key_is_unsigned_for_every_half_of_the_space`,
 `::test_ipv6_range_key_words_are_unsigned` (need LuaJIT, `BW_LUAJIT`). Obsolete: never. Revendor: do not import `bitop.lua`, and
 re-apply the `% 2^32` to any `bit` call in a new `iputils.lua`.
+
+### `crowdsec.lua`, added after the vendoring
+
+**BW-32. An excluded location covers both readings of the path.** `Allow`: when the request path holds `%2F` and reads differently
+with it left encoded (`bunkerweb.segment_path`), `EXCLUDE_LOCATION` applies only if it covers that reading too (`excluded_location`,
+which keeps the exact-or-below matching of BW-08). Source: new. Test:
+`test_crowdsec_bouncer_live_coverage_lua.py::test_an_excluded_location_needs_both_readings_of_the_path`. Obsolete: never.
 
 ## 4. Upstream features not used
 

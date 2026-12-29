@@ -63,7 +63,7 @@
 <div id="content">
 
 <h1>Module <code>resty.session.mysql</code></h1>
-<p>MySQL / MariaDB backend for session library</p>
+<p>MySQL / MariaDB backend for the session library.</p>
 <p> The values are quoted with <code>ngx.quote_sql_str</code>, which escapes with
  backslashes, so the server must not run with the <code>NO_BACKSLASH_ESCAPES</code> SQL
  mode.</p>
@@ -73,7 +73,7 @@
 <table class="function_list">
 	<tr>
 	<td class="name" nowrap><a href="#configuration">configuration</a></td>
-	<td class="summary">Postgres storage backend configuration</td>
+	<td class="summary">MySQL / MariaDB storage backend configuration.</td>
 	</tr>
 </table>
 <h2><a href="#Constructors">Constructors </a></h2>
@@ -98,11 +98,11 @@
 	<td class="summary">Store session data only if the key exists.</td>
 	</tr>
 	<tr>
-	<td class="name" nowrap><a href="#instance:get">instance:get (name, key)</a></td>
+	<td class="name" nowrap><a href="#instance:get">instance:get (name, key, current_time)</a></td>
 	<td class="summary">Retrieve session data.</td>
 	</tr>
 	<tr>
-	<td class="name" nowrap><a href="#instance:delete">instance:delete (name, key[, metadata])</a></td>
+	<td class="name" nowrap><a href="#instance:delete">instance:delete (name, key, current_time[, metadata])</a></td>
 	<td class="summary">Delete session data.</td>
 	</tr>
 	<tr>
@@ -134,49 +134,49 @@
     <strong>configuration</strong>
     </dt>
     <dd>
-    Postgres storage backend configuration
+    MySQL / MariaDB storage backend configuration.
 
 
     <h3>Fields:</h3>
     <ul>
         <li><span class="parameter">host</span>
-         The host to connect (defaults to <code>&quot;127.0.0.1&quot;</code>).
+         The host to connect to (defaults to <code>&quot;127.0.0.1&quot;</code>).
         </li>
         <li><span class="parameter">port</span>
-         The port to connect (defaults to <code>3306</code>).
+         The port to connect to (defaults to <code>3306</code>).
         </li>
         <li><span class="parameter">socket</span>
          The socket file to connect to (defaults to <code>nil</code>).
         </li>
         <li><span class="parameter">username</span>
-         The database username to authenticate (defaults to <code>nil</code>).
+         The database username to authenticate with (defaults to <code>nil</code>).
         </li>
         <li><span class="parameter">password</span>
-         Password for authentication, may be required depending on server configuration.
+         The password for authentication, which may be required depending on the server configuration.
         </li>
         <li><span class="parameter">charset</span>
          The character set used on the MySQL connection (defaults to <code>&quot;ascii&quot;</code>).
         </li>
         <li><span class="parameter">database</span>
-         The database name to connect.
+         The database name to connect to.
         </li>
-        <li><span class="parameter">table_name</span>
-         Name of database table to which to store session data (defaults to <code>&quot;sessions&quot;</code>).
+        <li><span class="parameter">table</span>
+         The name of the database table in which to store the session data (defaults to <code>&quot;sessions&quot;</code>).
         </li>
-        <li><span class="parameter">table_name_meta</span>
-         Name of database meta data table to which to store session meta data (defaults to <code>&quot;sessions_meta&quot;</code>).
+        <li><span class="parameter">table_meta</span>
+         The name of the database metadata table in which to store the session metadata (defaults to the <a href="https://www.lua.org/manual/5.1/manual.html#5.5">table</a> name with a <code>_meta</code> suffix, e.g. <code>&quot;sessions_meta&quot;</code>).
         </li>
         <li><span class="parameter">max_packet_size</span>
          The upper limit for the reply packets sent from the MySQL server (defaults to 1 MB).
         </li>
         <li><span class="parameter">connect_timeout</span>
-         Controls the default timeout value used in TCP/unix-domain socket object's <code>connect</code> method.
+         Controls the default timeout value used in the TCP/unix-domain socket object&rsquo;s <code>connect</code> method.
         </li>
         <li><span class="parameter">send_timeout</span>
-         Controls the default timeout value used in TCP/unix-domain socket object's <code>send</code> method.
+         Controls the default timeout value used in the TCP/unix-domain socket object&rsquo;s <code>send</code> method.
         </li>
         <li><span class="parameter">read_timeout</span>
-         Controls the default timeout value used in TCP/unix-domain socket object's <code>receive</code> method.
+         Controls the default timeout value used in the TCP/unix-domain socket object&rsquo;s <code>receive</code> method.
         </li>
         <li><span class="parameter">keepalive_timeout</span>
          Controls the default maximal idle time of the connections in the connection pool.
@@ -188,13 +188,13 @@
          The size of the connection pool.
         </li>
         <li><span class="parameter">backlog</span>
-         A queue size to use when the connection pool is full (configured with @pool_size).
+         The queue size to use when the connection pool is full (configured with @pool_size).
         </li>
         <li><span class="parameter">ssl</span>
          Enable SSL (defaults to <code>false</code>).
         </li>
         <li><span class="parameter">ssl_verify</span>
-         Verify server certificate (defaults to <code>nil</code>).
+         Verify the server certificate (defaults to <code>nil</code>).
         </li>
     </ul>
 
@@ -212,7 +212,7 @@
     <strong>module.new ([configuration])</strong>
     </dt>
     <dd>
-    Create a MySQL / MariaDB storage. </p>
+    Create a MySQL / MariaDB storage.</p>
 
 <p> This creates a new MySQL / MariaDB storage instance.
 
@@ -273,11 +273,11 @@
         </li>
         <li><span class="parameter">old_key</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
-         old session id
+         storage key of the old session
          (<em>optional</em>)
         </li>
         <li><span class="parameter">stale_ttl</span>
-            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
+            <span class="types"><span class="type">number</span></span>
          stale ttl
         </li>
         <li><span class="parameter">metadata</span>
@@ -290,8 +290,8 @@
     <h3>Returns:</h3>
     <ol>
         <li>
-           <span class="types"><span class="type">true</span> or <span class="type">nil</span></span>
-        ok</li>
+           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.5">table</a> or <span class="type">nil</span></span>
+        query result</li>
         <li>
            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
         error message</li>
@@ -395,7 +395,7 @@
 </dd>
     <dt>
     <a name = "instance:get"></a>
-    <strong>instance:get (name, key)</strong>
+    <strong>instance:get (name, key, current_time)</strong>
     </dt>
     <dd>
     Retrieve session data.
@@ -410,6 +410,10 @@
         <li><span class="parameter">key</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
          session key
+        </li>
+        <li><span class="parameter">current_time</span>
+            <span class="types"><span class="type">number</span></span>
+         current time
         </li>
     </ul>
 
@@ -429,7 +433,7 @@
 </dd>
     <dt>
     <a name = "instance:delete"></a>
-    <strong>instance:delete (name, key[, metadata])</strong>
+    <strong>instance:delete (name, key, current_time[, metadata])</strong>
     </dt>
     <dd>
     Delete session data.
@@ -445,9 +449,13 @@
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
          session key
         </li>
+        <li><span class="parameter">current_time</span>
+            <span class="types"><span class="type">number</span></span>
+         current time
+        </li>
         <li><span class="parameter">metadata</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.5">table</a></span>
-         session meta data
+         session metadata
          (<em>optional</em>)
         </li>
     </ul>
@@ -455,8 +463,8 @@
     <h3>Returns:</h3>
     <ol>
         <li>
-           <span class="types"><span class="type">boolean</span> or <span class="type">nil</span></span>
-        session data</li>
+           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.5">table</a> or <span class="type">nil</span></span>
+        query result</li>
         <li>
            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
         error message</li>
@@ -482,11 +490,11 @@
         </li>
         <li><span class="parameter">audience</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
-         session key
+         session audience
         </li>
         <li><span class="parameter">subject</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
-         session key
+         session subject
         </li>
         <li><span class="parameter">current_time</span>
             <span class="types"><span class="type">number</span></span>
@@ -498,7 +506,7 @@
     <ol>
         <li>
            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.5">table</a> or <span class="type">nil</span></span>
-        session metadata</li>
+        session storage keys mapped to their expiry times, as returned by the database (the <code>DATETIME</code> values as strings)</li>
         <li>
            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
         error message</li>
@@ -517,9 +525,9 @@
     <strong>sessions</strong>
     </dt>
     <dd>
-    Sessions table. </p>
+    Sessions table.</p>
 
-<p> Database table that stores session data.
+<p> The database table that stores the session data.
 
 
 
@@ -543,7 +551,7 @@
     <strong>metadata</strong>
     </dt>
     <dd>
-    Sessions metadata table. </p>
+    Sessions metadata table.</p>
 
 <p> This is only needed if you want to store session metadata.
 
@@ -571,7 +579,7 @@
 </div> <!-- id="main" -->
 <div id="about">
 <i>generated by <a href="http://github.com/lunarmodules/LDoc">LDoc 1.5.0</a></i>
-<i style="float:right;">Last updated 2026-12-07 11:52:34 </i>
+<i style="float:right;">Last updated 2026-12-15 15:11:03 </i>
 </div> <!-- id="about" -->
 </div> <!-- id="container" -->
 </body>

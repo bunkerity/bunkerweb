@@ -34,6 +34,14 @@ def sched_main():
     return module
 
 
+@pytest.fixture(autouse=True)
+def no_leaked_reload(sched_main):
+    """A test that signals a reload must not leave it pending for the next one."""
+    if hasattr(sched_main, "RELOAD_REQUESTED"):
+        sched_main.RELOAD_REQUESTED.clear()
+    getattr(sched_main, "WRITTEN_CONFIGS", {}).clear()
+
+
 @pytest.fixture(scope="session")
 def job_scheduler_module():
     import JobScheduler as module

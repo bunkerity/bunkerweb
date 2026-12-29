@@ -384,3 +384,68 @@ emit(summary(new_plugin(PLUGIN):init()))
 def test_a_missing_list_setting_does_not_crash_the_constructor():
     out = access({"IP": ["1.2.3.4"]}, setup="VARIABLES.WHITELIST_IP = nil; VARIABLES.WHITELIST_URI = nil")
     assert out["result"]["status"] == "OK"
+
+
+# An exempting rule needs both readings of the path to match
+READINGS = [
+    pytest.param("/public", "/admin/x%2F..%2F..%2Fpublic", False, id="other-reading-not-listed"),
+    pytest.param("/public/a/b", "/public/a%2Fb", True, id="both-readings-listed"),
+    pytest.param("/public/a", "/public/a", True, id="no-encoded-slash"),
+    pytest.param("/admin", "/public/x%2F..%2F..%2Fadmin", False, id="decoded-not-listed"),
+]
+
+
+@pytest.mark.parametrize("method", ["access", "set"])
+@pytest.mark.parametrize("uri,request_uri,granted", READINGS)
+def test_uri_whitelist_needs_both_readings(method, uri, request_uri, granted):
+    out = access({"URI": ["^/public"]}, context={"uri": uri, "request_uri": request_uri}, method=method)
+    assert (out["flags"] == ["yes"] * 3) is granted
+
+
+@pytest.mark.parametrize("order", [("plain", "spelled"), ("spelled", "plain")])
+def test_uri_whitelist_cache_keeps_the_two_spellings_apart(order):
+    out = run(f"""
+STORE["plugin_whitelist_lists_{SERVER}"] = {{ URI = {{ "^/public" }} }}
+local requests = {{ plain = "/public", spelled = "/admin/x%2F..%2F..%2Fpublic" }}
+local seen = {{}}
+for _, name in ipairs({to_lua(list(order) * 2)}) do
+    for _, method in ipairs({{ "set", "access", "set" }}) do
+        local p = new_plugin(PLUGIN, {{ uri = "/public", request_uri = requests[name] }})
+        p[method](p)
+        seen[#seen + 1] = name .. ":" .. (p.ctx.bw.is_whitelisted or "no")
+    end
+end
+emit(seen)
+""")
+    assert set(out) == {"plain:yes", "spelled:no"}
+
+
+@pytest.mark.parametrize("multisite", ["yes", "no"])
+@pytest.mark.parametrize("order", [("plain", "spelled"), ("spelled", "plain")])
+def test_the_default_server_reads_the_verdict_of_the_same_spelling(multisite, order):
+    conf = (CORE / "whitelist" / "confs" / "default-server-http" / "whitelist.conf").read_text()
+    block = conf.split("set_by_lua_block $whitelist_default {", 1)[1].rsplit("}", 1)[0]
+    requests = {"plain": "/public", "spelled": "/admin/x%2F..%2F..%2Fpublic"}
+    # The service that owns the cache writes its verdict for one spelling, the default server is asked for both
+    out = run(f"""
+STORE["plugin_whitelist_lists_{SERVER}"] = {{ URI = {{ "^/public" }} }}
+local requests = {to_lua(requests)}
+local first = new_plugin(PLUGIN, {{ uri = "/public", request_uri = requests[{to_lua(order[0])}] }})
+first:set()
+package.loaded["bunkerweb.cachestore"] = {{ new = function() return {{ get = function(_, key) return true, CACHE[key] end }} end }}
+package.loaded["bunkerweb.datastore"] = {{ new = function() return {{ get = function() return {{ global = {{ SERVER_NAME = "{SERVER}" }} }} end }} end }}
+package.loaded["bunkerweb.logger"] = {{ new = function() return {{ log = function() end }} end }}
+package.loaded["bunkerweb.utils"].get_variable = function(name) return name == "MULTISITE" and "{multisite}" or "{SERVER}" end
+ngx.shared = ngx.shared or {{}}
+local seen = {{}}
+for _, name in ipairs({to_lua(list(order))}) do
+    ngx.var.uri, ngx.var.request_uri, ngx.var.remote_addr, ngx.var.is_whitelisted = "/public", requests[name], "9.9.9.9", "no"
+    ;(function()
+{block}
+    end)()
+    seen[name] = ngx.var.is_whitelisted
+end
+emit(seen)
+""")
+    # Only the plain spelling has a positive verdict to reuse, and only once it has been seen
+    assert out == {"plain": "yes" if order[0] == "plain" else "no", "spelled": "no"}

@@ -1722,7 +1722,7 @@ Algunas integraciones proporcionan formas más convenientes de aplicar configura
 
 ### IDs de reglas de ModSecurity {#modsecurity-rule-ids}
 
-Cada regla de ModSecurity tiene un ID numérico, y ModSecurity se niega a cargar dos reglas con el mismo ID: la recarga se detiene con `Rule id: N is duplicated`. BunkerWeb, el OWASP Core Rule Set (CRS), los plugins CRS y tus propias reglas comparten un único espacio de IDs, por lo que cada propietario tiene un rango reservado.
+Cada regla de ModSecurity tiene un ID numérico, y ModSecurity se niega a cargar dos directivas `SecRule` con el mismo ID: la recarga se detiene con `Rule id: N is duplicated`. No comprueba el ID de una `SecAction`. BunkerWeb, el OWASP Core Rule Set (CRS), los plugins CRS y tus propias reglas comparten un único espacio de IDs, por lo que cada propietario tiene un rango reservado.
 
 **Rangos reservados por otros**
 
@@ -1768,7 +1768,7 @@ El proyecto [bunkerweb-templates](https://github.com/bunkerity/bunkerweb-templat
 - Da a tus propias reglas un ID entre 1 y 99.999 que no use ninguna otra configuración personalizada tuya. BunkerWeb no distribuye ninguna regla en ese rango.
 - Escribe las exclusiones en tiempo de ejecución (`ctl:ruleRemoveById`, `ctl:ruleRemoveByTag`, `ctl:ruleRemoveTargetById` y similares) en una configuración personalizada de tipo `modsec-crs`, que se carga antes del CRS, con `phase:1,pass,t:none,nolog`. Una exclusión en tiempo de ejecución debe ejecutarse antes o a la vez que la regla a la que afecta.
 - Escribe las exclusiones de arranque (`SecRuleRemoveById`, `SecRuleRemoveByTag`, `SecRuleUpdateTargetById` y `SecRuleUpdateTargetByTag`) en una configuración personalizada de tipo `modsec`, que se carga después del CRS.
-- No redefinas una regla de configuración del CRS que BunkerWeb ya establece: `900200` (métodos permitidos, desde el ajuste `ALLOWED_METHODS`) y `900230` (versiones HTTP permitidas, establecida con HTTP/3 en la versión 3 del CRS). Una segunda regla con el mismo ID detiene la recarga con `Rule id: N is duplicated`.
+- No vuelvas a establecer lo que BunkerWeb ya establece: los métodos permitidos (regla `9800400`, usa `ALLOWED_METHODS`) y, con HTTP/3 en la versión 3 del CRS, las versiones HTTP permitidas (regla `900230`). Ambas son `SecAction`, así que una segunda regla con el mismo ID no produce ningún error, y el valor de BunkerWeb prevalece sobre el tuyo de `modsec-crs`.
 
 **IDs cambiados en 1.6.18**
 

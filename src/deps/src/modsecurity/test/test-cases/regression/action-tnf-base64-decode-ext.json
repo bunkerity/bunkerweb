@@ -1,0 +1,166 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing transformations :: base64DecodeExt, a stray padding character is skipped",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?data=P%3DHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg%3D%3D",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "T \\(0\\) t:base64DecodeExt: \"<script>alert\\(1\\)</script>\"",
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS:data \"@contains <script\" \"id:1,phase:2,deny,status:403,t:none,t:base64DecodeExt\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing transformations :: base64DecodeExt, a trailing digit after a padded group is skipped",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?data=PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pnh4Q%3D",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "T \\(0\\) t:base64DecodeExt: \"<script>alert\\(1\\)</script>xx\"",
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS:data \"@contains <script\" \"id:2,phase:2,deny,status:403,t:none,t:base64DecodeExt\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing transformations :: base64DecodeExt, a lone digit whose value is the code of the padding character",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?data=PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pnh49",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "T \\(0\\) t:base64DecodeExt: \"<script>alert\\(1\\)</script>xx\"",
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS:data \"@contains <script\" \"id:3,phase:2,deny,status:403,t:none,t:base64DecodeExt\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing transformations :: base64DecodeExt, a NUL byte does not end decoding",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?data=PHNjcmlw%00dD5hbGVydCgxKTwvc2NyaXB0Pg%3D%3D",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "T \\(0\\) t:base64DecodeExt: \"<script>alert\\(1\\)</script>\"",
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS:data \"@contains <script\" \"id:4,phase:2,deny,status:403,t:none,t:base64DecodeExt\""
+    ]
+  }
+]

@@ -1,0 +1,794 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "JSON: argument names that repeat a long parent key are bounded",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/json",
+        "Content-Length": "2606"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "{\"kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\":{\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1}}"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "JSON parsing error: Argument names and values exceed the limit of 65536 bytes for a 2606 byte request body"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/json$\" \"id:500700,phase:1,pass,nolog,ctl:requestBodyProcessor=JSON\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500701,phase:2,deny,status:400,log,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule &ARGS \"@eq 400\" \"id:500702,phase:2,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "JSON: arguments of exactly 64 KiB are accepted",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/json",
+        "Content-Length": "6206"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "{\"kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\":{\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1}}"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/json$\" \"id:500700,phase:1,pass,nolog,ctl:requestBodyProcessor=JSON\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500701,phase:2,deny,status:400,log,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule &ARGS \"@eq 900\" \"id:500702,phase:2,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "JSON: arguments one byte over 64 KiB are refused",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/json",
+        "Content-Length": "6207"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "{\"kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\":{\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1}}"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Argument names and values exceed the limit of 65536 bytes for a 6207 byte request body"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/json$\" \"id:500700,phase:1,pass,nolog,ctl:requestBodyProcessor=JSON\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500701,phase:2,deny,status:400,log,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule &ARGS \"@eq 900\" \"id:500702,phase:2,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "JSON: above 64 KiB, arguments of exactly 8 times the body size are accepted",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/json",
+        "Content-Length": "9159"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "{\"kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\":{\"a\":12,\"a\":12,\"a\":12,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1}}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   "
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/json$\" \"id:500700,phase:1,pass,nolog,ctl:requestBodyProcessor=JSON\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500701,phase:2,deny,status:400,log,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule &ARGS \"@eq 9\" \"id:500702,phase:2,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "JSON: above 64 KiB, arguments one byte over 8 times the body size are refused",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/json",
+        "Content-Length": "9159"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "{\"kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\":{\"a\":12,\"a\":12,\"a\":12,\"a\":12,\"a\":1,\"a\":1,\"a\":1,\"a\":1,\"a\":1}}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  "
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Argument names and values exceed the limit of 73272 bytes for a 9159 byte request body"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/json$\" \"id:500700,phase:1,pass,nolog,ctl:requestBodyProcessor=JSON\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500701,phase:2,deny,status:400,log,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule &ARGS \"@eq 9\" \"id:500702,phase:2,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "JSON: an array of 999 small values under a short key is accepted",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/json",
+        "Content-Length": "2020"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "{\"KKKKKKKKKKKKKKKK\":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/json$\" \"id:500700,phase:1,pass,nolog,ctl:requestBodyProcessor=JSON\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500701,phase:2,deny,status:400,log,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule &ARGS \"@eq 999\" \"id:500702,phase:2,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "JSON: an ordinary nested document is accepted",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/json",
+        "Content-Length": "5585"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "{\"order\":{\"customer\":{\"name\":\"Jane Doe\",\"address\":{\"city\":\"Budapest\",\"zip\":\"1011\"}},\"items\":[{\"id\":0,\"name\":\"item number 0\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":0.5,\"currency\":\"EUR\"}},{\"id\":1,\"name\":\"item number 1\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":1.5,\"currency\":\"EUR\"}},{\"id\":2,\"name\":\"item number 2\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":2.5,\"currency\":\"EUR\"}},{\"id\":3,\"name\":\"item number 3\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":3.5,\"currency\":\"EUR\"}},{\"id\":4,\"name\":\"item number 4\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":4.5,\"currency\":\"EUR\"}},{\"id\":5,\"name\":\"item number 5\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":5.5,\"currency\":\"EUR\"}},{\"id\":6,\"name\":\"item number 6\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":6.5,\"currency\":\"EUR\"}},{\"id\":7,\"name\":\"item number 7\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":7.5,\"currency\":\"EUR\"}},{\"id\":8,\"name\":\"item number 8\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":8.5,\"currency\":\"EUR\"}},{\"id\":9,\"name\":\"item number 9\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":9.5,\"currency\":\"EUR\"}},{\"id\":10,\"name\":\"item number 10\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":10.5,\"currency\":\"EUR\"}},{\"id\":11,\"name\":\"item number 11\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":11.5,\"currency\":\"EUR\"}},{\"id\":12,\"name\":\"item number 12\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":12.5,\"currency\":\"EUR\"}},{\"id\":13,\"name\":\"item number 13\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":13.5,\"currency\":\"EUR\"}},{\"id\":14,\"name\":\"item number 14\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":14.5,\"currency\":\"EUR\"}},{\"id\":15,\"name\":\"item number 15\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":15.5,\"currency\":\"EUR\"}},{\"id\":16,\"name\":\"item number 16\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":16.5,\"currency\":\"EUR\"}},{\"id\":17,\"name\":\"item number 17\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":17.5,\"currency\":\"EUR\"}},{\"id\":18,\"name\":\"item number 18\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":18.5,\"currency\":\"EUR\"}},{\"id\":19,\"name\":\"item number 19\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":19.5,\"currency\":\"EUR\"}},{\"id\":20,\"name\":\"item number 20\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":20.5,\"currency\":\"EUR\"}},{\"id\":21,\"name\":\"item number 21\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":21.5,\"currency\":\"EUR\"}},{\"id\":22,\"name\":\"item number 22\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":22.5,\"currency\":\"EUR\"}},{\"id\":23,\"name\":\"item number 23\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":23.5,\"currency\":\"EUR\"}},{\"id\":24,\"name\":\"item number 24\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":24.5,\"currency\":\"EUR\"}},{\"id\":25,\"name\":\"item number 25\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":25.5,\"currency\":\"EUR\"}},{\"id\":26,\"name\":\"item number 26\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":26.5,\"currency\":\"EUR\"}},{\"id\":27,\"name\":\"item number 27\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":27.5,\"currency\":\"EUR\"}},{\"id\":28,\"name\":\"item number 28\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":28.5,\"currency\":\"EUR\"}},{\"id\":29,\"name\":\"item number 29\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":29.5,\"currency\":\"EUR\"}},{\"id\":30,\"name\":\"item number 30\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":30.5,\"currency\":\"EUR\"}},{\"id\":31,\"name\":\"item number 31\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":31.5,\"currency\":\"EUR\"}},{\"id\":32,\"name\":\"item number 32\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":32.5,\"currency\":\"EUR\"}},{\"id\":33,\"name\":\"item number 33\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":33.5,\"currency\":\"EUR\"}},{\"id\":34,\"name\":\"item number 34\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":34.5,\"currency\":\"EUR\"}},{\"id\":35,\"name\":\"item number 35\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":35.5,\"currency\":\"EUR\"}},{\"id\":36,\"name\":\"item number 36\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":36.5,\"currency\":\"EUR\"}},{\"id\":37,\"name\":\"item number 37\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":37.5,\"currency\":\"EUR\"}},{\"id\":38,\"name\":\"item number 38\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":38.5,\"currency\":\"EUR\"}},{\"id\":39,\"name\":\"item number 39\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":39.5,\"currency\":\"EUR\"}},{\"id\":40,\"name\":\"item number 40\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":40.5,\"currency\":\"EUR\"}},{\"id\":41,\"name\":\"item number 41\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":41.5,\"currency\":\"EUR\"}},{\"id\":42,\"name\":\"item number 42\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":42.5,\"currency\":\"EUR\"}},{\"id\":43,\"name\":\"item number 43\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":43.5,\"currency\":\"EUR\"}},{\"id\":44,\"name\":\"item number 44\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":44.5,\"currency\":\"EUR\"}},{\"id\":45,\"name\":\"item number 45\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":45.5,\"currency\":\"EUR\"}},{\"id\":46,\"name\":\"item number 46\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":46.5,\"currency\":\"EUR\"}},{\"id\":47,\"name\":\"item number 47\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":47.5,\"currency\":\"EUR\"}},{\"id\":48,\"name\":\"item number 48\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":48.5,\"currency\":\"EUR\"}},{\"id\":49,\"name\":\"item number 49\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":49.5,\"currency\":\"EUR\"}},{\"id\":50,\"name\":\"item number 50\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":50.5,\"currency\":\"EUR\"}},{\"id\":51,\"name\":\"item number 51\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":51.5,\"currency\":\"EUR\"}},{\"id\":52,\"name\":\"item number 52\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":52.5,\"currency\":\"EUR\"}},{\"id\":53,\"name\":\"item number 53\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":53.5,\"currency\":\"EUR\"}},{\"id\":54,\"name\":\"item number 54\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":54.5,\"currency\":\"EUR\"}},{\"id\":55,\"name\":\"item number 55\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":55.5,\"currency\":\"EUR\"}},{\"id\":56,\"name\":\"item number 56\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":56.5,\"currency\":\"EUR\"}},{\"id\":57,\"name\":\"item number 57\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":57.5,\"currency\":\"EUR\"}},{\"id\":58,\"name\":\"item number 58\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":58.5,\"currency\":\"EUR\"}},{\"id\":59,\"name\":\"item number 59\",\"tags\":[\"a\",\"b\"],\"price\":{\"amount\":59.5,\"currency\":\"EUR\"}}]}}"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/json$\" \"id:500700,phase:1,pass,nolog,ctl:requestBodyProcessor=JSON\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500701,phase:2,deny,status:400,log,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule &ARGS \"@eq 363\" \"id:500702,phase:2,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "JSON: a polygon of 400 points is accepted",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/json",
+        "Content-Length": "9666"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "{\"type\":\"Feature\",\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[19.0000000,47.0000000],[19.0001000,47.0001000],[19.0002000,47.0002000],[19.0003000,47.0003000],[19.0004000,47.0004000],[19.0005000,47.0005000],[19.0006000,47.0006000],[19.0007000,47.0007000],[19.0008000,47.0008000],[19.0009000,47.0009000],[19.0010000,47.0010000],[19.0011000,47.0011000],[19.0012000,47.0012000],[19.0013000,47.0013000],[19.0014000,47.0014000],[19.0015000,47.0015000],[19.0016000,47.0016000],[19.0017000,47.0017000],[19.0018000,47.0018000],[19.0019000,47.0019000],[19.0020000,47.0020000],[19.0021000,47.0021000],[19.0022000,47.0022000],[19.0023000,47.0023000],[19.0024000,47.0024000],[19.0025000,47.0025000],[19.0026000,47.0026000],[19.0027000,47.0027000],[19.0028000,47.0028000],[19.0029000,47.0029000],[19.0030000,47.0030000],[19.0031000,47.0031000],[19.0032000,47.0032000],[19.0033000,47.0033000],[19.0034000,47.0034000],[19.0035000,47.0035000],[19.0036000,47.0036000],[19.0037000,47.0037000],[19.0038000,47.0038000],[19.0039000,47.0039000],[19.0040000,47.0040000],[19.0041000,47.0041000],[19.0042000,47.0042000],[19.0043000,47.0043000],[19.0044000,47.0044000],[19.0045000,47.0045000],[19.0046000,47.0046000],[19.0047000,47.0047000],[19.0048000,47.0048000],[19.0049000,47.0049000],[19.0050000,47.0050000],[19.0051000,47.0051000],[19.0052000,47.0052000],[19.0053000,47.0053000],[19.0054000,47.0054000],[19.0055000,47.0055000],[19.0056000,47.0056000],[19.0057000,47.0057000],[19.0058000,47.0058000],[19.0059000,47.0059000],[19.0060000,47.0060000],[19.0061000,47.0061000],[19.0062000,47.0062000],[19.0063000,47.0063000],[19.0064000,47.0064000],[19.0065000,47.0065000],[19.0066000,47.0066000],[19.0067000,47.0067000],[19.0068000,47.0068000],[19.0069000,47.0069000],[19.0070000,47.0070000],[19.0071000,47.0071000],[19.0072000,47.0072000],[19.0073000,47.0073000],[19.0074000,47.0074000],[19.0075000,47.0075000],[19.0076000,47.0076000],[19.0077000,47.0077000],[19.0078000,47.0078000],[19.0079000,47.0079000],[19.0080000,47.0080000],[19.0081000,47.0081000],[19.0082000,47.0082000],[19.0083000,47.0083000],[19.0084000,47.0084000],[19.0085000,47.0085000],[19.0086000,47.0086000],[19.0087000,47.0087000],[19.0088000,47.0088000],[19.0089000,47.0089000],[19.0090000,47.0090000],[19.0091000,47.0091000],[19.0092000,47.0092000],[19.0093000,47.0093000],[19.0094000,47.0094000],[19.0095000,47.0095000],[19.0096000,47.0096000],[19.0097000,47.0097000],[19.0098000,47.0098000],[19.0099000,47.0099000],[19.0100000,47.0100000],[19.0101000,47.0101000],[19.0102000,47.0102000],[19.0103000,47.0103000],[19.0104000,47.0104000],[19.0105000,47.0105000],[19.0106000,47.0106000],[19.0107000,47.0107000],[19.0108000,47.0108000],[19.0109000,47.0109000],[19.0110000,47.0110000],[19.0111000,47.0111000],[19.0112000,47.0112000],[19.0113000,47.0113000],[19.0114000,47.0114000],[19.0115000,47.0115000],[19.0116000,47.0116000],[19.0117000,47.0117000],[19.0118000,47.0118000],[19.0119000,47.0119000],[19.0120000,47.0120000],[19.0121000,47.0121000],[19.0122000,47.0122000],[19.0123000,47.0123000],[19.0124000,47.0124000],[19.0125000,47.0125000],[19.0126000,47.0126000],[19.0127000,47.0127000],[19.0128000,47.0128000],[19.0129000,47.0129000],[19.0130000,47.0130000],[19.0131000,47.0131000],[19.0132000,47.0132000],[19.0133000,47.0133000],[19.0134000,47.0134000],[19.0135000,47.0135000],[19.0136000,47.0136000],[19.0137000,47.0137000],[19.0138000,47.0138000],[19.0139000,47.0139000],[19.0140000,47.0140000],[19.0141000,47.0141000],[19.0142000,47.0142000],[19.0143000,47.0143000],[19.0144000,47.0144000],[19.0145000,47.0145000],[19.0146000,47.0146000],[19.0147000,47.0147000],[19.0148000,47.0148000],[19.0149000,47.0149000],[19.0150000,47.0150000],[19.0151000,47.0151000],[19.0152000,47.0152000],[19.0153000,47.0153000],[19.0154000,47.0154000],[19.0155000,47.0155000],[19.0156000,47.0156000],[19.0157000,47.0157000],[19.0158000,47.0158000],[19.0159000,47.0159000],[19.0160000,47.0160000],[19.0161000,47.0161000],[19.0162000,47.0162000],[19.0163000,47.0163000],[19.0164000,47.0164000],[19.0165000,47.0165000],[19.0166000,47.0166000],[19.0167000,47.0167000],[19.0168000,47.0168000],[19.0169000,47.0169000],[19.0170000,47.0170000],[19.0171000,47.0171000],[19.0172000,47.0172000],[19.0173000,47.0173000],[19.0174000,47.0174000],[19.0175000,47.0175000],[19.0176000,47.0176000],[19.0177000,47.0177000],[19.0178000,47.0178000],[19.0179000,47.0179000],[19.0180000,47.0180000],[19.0181000,47.0181000],[19.0182000,47.0182000],[19.0183000,47.0183000],[19.0184000,47.0184000],[19.0185000,47.0185000],[19.0186000,47.0186000],[19.0187000,47.0187000],[19.0188000,47.0188000],[19.0189000,47.0189000],[19.0190000,47.0190000],[19.0191000,47.0191000],[19.0192000,47.0192000],[19.0193000,47.0193000],[19.0194000,47.0194000],[19.0195000,47.0195000],[19.0196000,47.0196000],[19.0197000,47.0197000],[19.0198000,47.0198000],[19.0199000,47.0199000],[19.0200000,47.0200000],[19.0201000,47.0201000],[19.0202000,47.0202000],[19.0203000,47.0203000],[19.0204000,47.0204000],[19.0205000,47.0205000],[19.0206000,47.0206000],[19.0207000,47.0207000],[19.0208000,47.0208000],[19.0209000,47.0209000],[19.0210000,47.0210000],[19.0211000,47.0211000],[19.0212000,47.0212000],[19.0213000,47.0213000],[19.0214000,47.0214000],[19.0215000,47.0215000],[19.0216000,47.0216000],[19.0217000,47.0217000],[19.0218000,47.0218000],[19.0219000,47.0219000],[19.0220000,47.0220000],[19.0221000,47.0221000],[19.0222000,47.0222000],[19.0223000,47.0223000],[19.0224000,47.0224000],[19.0225000,47.0225000],[19.0226000,47.0226000],[19.0227000,47.0227000],[19.0228000,47.0228000],[19.0229000,47.0229000],[19.0230000,47.0230000],[19.0231000,47.0231000],[19.0232000,47.0232000],[19.0233000,47.0233000],[19.0234000,47.0234000],[19.0235000,47.0235000],[19.0236000,47.0236000],[19.0237000,47.0237000],[19.0238000,47.0238000],[19.0239000,47.0239000],[19.0240000,47.0240000],[19.0241000,47.0241000],[19.0242000,47.0242000],[19.0243000,47.0243000],[19.0244000,47.0244000],[19.0245000,47.0245000],[19.0246000,47.0246000],[19.0247000,47.0247000],[19.0248000,47.0248000],[19.0249000,47.0249000],[19.0250000,47.0250000],[19.0251000,47.0251000],[19.0252000,47.0252000],[19.0253000,47.0253000],[19.0254000,47.0254000],[19.0255000,47.0255000],[19.0256000,47.0256000],[19.0257000,47.0257000],[19.0258000,47.0258000],[19.0259000,47.0259000],[19.0260000,47.0260000],[19.0261000,47.0261000],[19.0262000,47.0262000],[19.0263000,47.0263000],[19.0264000,47.0264000],[19.0265000,47.0265000],[19.0266000,47.0266000],[19.0267000,47.0267000],[19.0268000,47.0268000],[19.0269000,47.0269000],[19.0270000,47.0270000],[19.0271000,47.0271000],[19.0272000,47.0272000],[19.0273000,47.0273000],[19.0274000,47.0274000],[19.0275000,47.0275000],[19.0276000,47.0276000],[19.0277000,47.0277000],[19.0278000,47.0278000],[19.0279000,47.0279000],[19.0280000,47.0280000],[19.0281000,47.0281000],[19.0282000,47.0282000],[19.0283000,47.0283000],[19.0284000,47.0284000],[19.0285000,47.0285000],[19.0286000,47.0286000],[19.0287000,47.0287000],[19.0288000,47.0288000],[19.0289000,47.0289000],[19.0290000,47.0290000],[19.0291000,47.0291000],[19.0292000,47.0292000],[19.0293000,47.0293000],[19.0294000,47.0294000],[19.0295000,47.0295000],[19.0296000,47.0296000],[19.0297000,47.0297000],[19.0298000,47.0298000],[19.0299000,47.0299000],[19.0300000,47.0300000],[19.0301000,47.0301000],[19.0302000,47.0302000],[19.0303000,47.0303000],[19.0304000,47.0304000],[19.0305000,47.0305000],[19.0306000,47.0306000],[19.0307000,47.0307000],[19.0308000,47.0308000],[19.0309000,47.0309000],[19.0310000,47.0310000],[19.0311000,47.0311000],[19.0312000,47.0312000],[19.0313000,47.0313000],[19.0314000,47.0314000],[19.0315000,47.0315000],[19.0316000,47.0316000],[19.0317000,47.0317000],[19.0318000,47.0318000],[19.0319000,47.0319000],[19.0320000,47.0320000],[19.0321000,47.0321000],[19.0322000,47.0322000],[19.0323000,47.0323000],[19.0324000,47.0324000],[19.0325000,47.0325000],[19.0326000,47.0326000],[19.0327000,47.0327000],[19.0328000,47.0328000],[19.0329000,47.0329000],[19.0330000,47.0330000],[19.0331000,47.0331000],[19.0332000,47.0332000],[19.0333000,47.0333000],[19.0334000,47.0334000],[19.0335000,47.0335000],[19.0336000,47.0336000],[19.0337000,47.0337000],[19.0338000,47.0338000],[19.0339000,47.0339000],[19.0340000,47.0340000],[19.0341000,47.0341000],[19.0342000,47.0342000],[19.0343000,47.0343000],[19.0344000,47.0344000],[19.0345000,47.0345000],[19.0346000,47.0346000],[19.0347000,47.0347000],[19.0348000,47.0348000],[19.0349000,47.0349000],[19.0350000,47.0350000],[19.0351000,47.0351000],[19.0352000,47.0352000],[19.0353000,47.0353000],[19.0354000,47.0354000],[19.0355000,47.0355000],[19.0356000,47.0356000],[19.0357000,47.0357000],[19.0358000,47.0358000],[19.0359000,47.0359000],[19.0360000,47.0360000],[19.0361000,47.0361000],[19.0362000,47.0362000],[19.0363000,47.0363000],[19.0364000,47.0364000],[19.0365000,47.0365000],[19.0366000,47.0366000],[19.0367000,47.0367000],[19.0368000,47.0368000],[19.0369000,47.0369000],[19.0370000,47.0370000],[19.0371000,47.0371000],[19.0372000,47.0372000],[19.0373000,47.0373000],[19.0374000,47.0374000],[19.0375000,47.0375000],[19.0376000,47.0376000],[19.0377000,47.0377000],[19.0378000,47.0378000],[19.0379000,47.0379000],[19.0380000,47.0380000],[19.0381000,47.0381000],[19.0382000,47.0382000],[19.0383000,47.0383000],[19.0384000,47.0384000],[19.0385000,47.0385000],[19.0386000,47.0386000],[19.0387000,47.0387000],[19.0388000,47.0388000],[19.0389000,47.0389000],[19.0390000,47.0390000],[19.0391000,47.0391000],[19.0392000,47.0392000],[19.0393000,47.0393000],[19.0394000,47.0394000],[19.0395000,47.0395000],[19.0396000,47.0396000],[19.0397000,47.0397000],[19.0398000,47.0398000],[19.0399000,47.0399000]]]}}"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/json$\" \"id:500700,phase:1,pass,nolog,ctl:requestBodyProcessor=JSON\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500701,phase:2,deny,status:400,log,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule &ARGS \"@eq 802\" \"id:500702,phase:2,deny,status:403,log\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML: argument names that repeat a long parent element are bounded",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "text/xml",
+        "Content-Length": "3605"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a></rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: Argument names and values exceed the limit of 65536 bytes for a 3605 byte request body"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^text/xml$\" \"id:500710,phase:1,pass,nolog,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500711,phase:2,deny,status:400,log,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule &ARGS \"@eq 400\" \"id:500712,phase:2,deny,status:403,log\""
+    ],
+    "resource": "libxml2"
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML: the budget also applies with SecParseXmlIntoArgs OnlyArgs",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "text/xml",
+        "Content-Length": "3605"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a></rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Argument names and values exceed the limit of 65536 bytes for a 3605 byte request body"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs OnlyArgs",
+      "SecRule REQUEST_HEADERS:Content-Type \"^text/xml$\" \"id:500710,phase:1,pass,nolog,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500711,phase:2,deny,status:400,log,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule &ARGS \"@eq 400\" \"id:500712,phase:2,deny,status:403,log\""
+    ],
+    "resource": "libxml2"
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML: arguments of exactly 64 KiB are accepted",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "text/xml",
+        "Content-Length": "8071"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a></rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^text/xml$\" \"id:500710,phase:1,pass,nolog,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500711,phase:2,deny,status:400,log,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule &ARGS \"@eq 900\" \"id:500712,phase:2,deny,status:403,log\""
+    ],
+    "resource": "libxml2"
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML: arguments one byte over 64 KiB are refused",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "text/xml",
+        "Content-Length": "8072"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a></rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Argument names and values exceed the limit of 65536 bytes for a 8072 byte request body"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^text/xml$\" \"id:500710,phase:1,pass,nolog,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500711,phase:2,deny,status:400,log,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule &ARGS \"@eq 900\" \"id:500712,phase:2,deny,status:403,log\""
+    ],
+    "resource": "libxml2"
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML: above 64 KiB, arguments of exactly 8 times the body size are accepted",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "text/xml",
+        "Content-Length": "8571"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>12</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a></rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr>                                                                                                                                                                                                                                                                                                                                                                                   "
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^text/xml$\" \"id:500710,phase:1,pass,nolog,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500711,phase:2,deny,status:400,log,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule &ARGS \"@eq 17\" \"id:500712,phase:2,deny,status:403,log\""
+    ],
+    "resource": "libxml2"
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML: above 64 KiB, arguments one byte over 8 times the body size are refused",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "text/xml",
+        "Content-Length": "8570"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a><a>1</a></rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr>                                                                                                                                                                                                                                                                                                                                                                                         "
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Argument names and values exceed the limit of 68560 bytes for a 8570 byte request body"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^text/xml$\" \"id:500710,phase:1,pass,nolog,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500711,phase:2,deny,status:400,log,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule &ARGS \"@eq 17\" \"id:500712,phase:2,deny,status:403,log\""
+    ],
+    "resource": "libxml2"
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML: an ordinary nested document is accepted",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "text/xml",
+        "Content-Length": "4248"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<order><customer><name>Jane Doe</name><city>Budapest</city></customer><item><id>0</id><name>item number 0</name><price>0.5</price></item><item><id>1</id><name>item number 1</name><price>1.5</price></item><item><id>2</id><name>item number 2</name><price>2.5</price></item><item><id>3</id><name>item number 3</name><price>3.5</price></item><item><id>4</id><name>item number 4</name><price>4.5</price></item><item><id>5</id><name>item number 5</name><price>5.5</price></item><item><id>6</id><name>item number 6</name><price>6.5</price></item><item><id>7</id><name>item number 7</name><price>7.5</price></item><item><id>8</id><name>item number 8</name><price>8.5</price></item><item><id>9</id><name>item number 9</name><price>9.5</price></item><item><id>10</id><name>item number 10</name><price>10.5</price></item><item><id>11</id><name>item number 11</name><price>11.5</price></item><item><id>12</id><name>item number 12</name><price>12.5</price></item><item><id>13</id><name>item number 13</name><price>13.5</price></item><item><id>14</id><name>item number 14</name><price>14.5</price></item><item><id>15</id><name>item number 15</name><price>15.5</price></item><item><id>16</id><name>item number 16</name><price>16.5</price></item><item><id>17</id><name>item number 17</name><price>17.5</price></item><item><id>18</id><name>item number 18</name><price>18.5</price></item><item><id>19</id><name>item number 19</name><price>19.5</price></item><item><id>20</id><name>item number 20</name><price>20.5</price></item><item><id>21</id><name>item number 21</name><price>21.5</price></item><item><id>22</id><name>item number 22</name><price>22.5</price></item><item><id>23</id><name>item number 23</name><price>23.5</price></item><item><id>24</id><name>item number 24</name><price>24.5</price></item><item><id>25</id><name>item number 25</name><price>25.5</price></item><item><id>26</id><name>item number 26</name><price>26.5</price></item><item><id>27</id><name>item number 27</name><price>27.5</price></item><item><id>28</id><name>item number 28</name><price>28.5</price></item><item><id>29</id><name>item number 29</name><price>29.5</price></item><item><id>30</id><name>item number 30</name><price>30.5</price></item><item><id>31</id><name>item number 31</name><price>31.5</price></item><item><id>32</id><name>item number 32</name><price>32.5</price></item><item><id>33</id><name>item number 33</name><price>33.5</price></item><item><id>34</id><name>item number 34</name><price>34.5</price></item><item><id>35</id><name>item number 35</name><price>35.5</price></item><item><id>36</id><name>item number 36</name><price>36.5</price></item><item><id>37</id><name>item number 37</name><price>37.5</price></item><item><id>38</id><name>item number 38</name><price>38.5</price></item><item><id>39</id><name>item number 39</name><price>39.5</price></item><item><id>40</id><name>item number 40</name><price>40.5</price></item><item><id>41</id><name>item number 41</name><price>41.5</price></item><item><id>42</id><name>item number 42</name><price>42.5</price></item><item><id>43</id><name>item number 43</name><price>43.5</price></item><item><id>44</id><name>item number 44</name><price>44.5</price></item><item><id>45</id><name>item number 45</name><price>45.5</price></item><item><id>46</id><name>item number 46</name><price>46.5</price></item><item><id>47</id><name>item number 47</name><price>47.5</price></item><item><id>48</id><name>item number 48</name><price>48.5</price></item><item><id>49</id><name>item number 49</name><price>49.5</price></item><item><id>50</id><name>item number 50</name><price>50.5</price></item><item><id>51</id><name>item number 51</name><price>51.5</price></item><item><id>52</id><name>item number 52</name><price>52.5</price></item><item><id>53</id><name>item number 53</name><price>53.5</price></item><item><id>54</id><name>item number 54</name><price>54.5</price></item><item><id>55</id><name>item number 55</name><price>55.5</price></item><item><id>56</id><name>item number 56</name><price>56.5</price></item><item><id>57</id><name>item number 57</name><price>57.5</price></item><item><id>58</id><name>item number 58</name><price>58.5</price></item><item><id>59</id><name>item number 59</name><price>59.5</price></item></order>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^text/xml$\" \"id:500710,phase:1,pass,nolog,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500711,phase:2,deny,status:400,log,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule &ARGS \"@eq 182\" \"id:500712,phase:2,deny,status:403,log\""
+    ],
+    "resource": "libxml2"
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML: attributes on a long element path are bounded",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "text/xml",
+        "Content-Length": "3899"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr><e a0=\"1\" a1=\"1\" a2=\"1\" a3=\"1\" a4=\"1\" a5=\"1\" a6=\"1\" a7=\"1\" a8=\"1\" a9=\"1\" a10=\"1\" a11=\"1\" a12=\"1\" a13=\"1\" a14=\"1\" a15=\"1\" a16=\"1\" a17=\"1\" a18=\"1\" a19=\"1\" a20=\"1\" a21=\"1\" a22=\"1\" a23=\"1\" a24=\"1\" a25=\"1\" a26=\"1\" a27=\"1\" a28=\"1\" a29=\"1\" a30=\"1\" a31=\"1\" a32=\"1\" a33=\"1\" a34=\"1\" a35=\"1\" a36=\"1\" a37=\"1\" a38=\"1\" a39=\"1\" a40=\"1\" a41=\"1\" a42=\"1\" a43=\"1\" a44=\"1\" a45=\"1\" a46=\"1\" a47=\"1\" a48=\"1\" a49=\"1\" a50=\"1\" a51=\"1\" a52=\"1\" a53=\"1\" a54=\"1\" a55=\"1\" a56=\"1\" a57=\"1\" a58=\"1\" a59=\"1\" a60=\"1\" a61=\"1\" a62=\"1\" a63=\"1\" a64=\"1\" a65=\"1\" a66=\"1\" a67=\"1\" a68=\"1\" a69=\"1\" a70=\"1\" a71=\"1\" a72=\"1\" a73=\"1\" a74=\"1\" a75=\"1\" a76=\"1\" a77=\"1\" a78=\"1\" a79=\"1\" a80=\"1\" a81=\"1\" a82=\"1\" a83=\"1\" a84=\"1\" a85=\"1\" a86=\"1\" a87=\"1\" a88=\"1\" a89=\"1\" a90=\"1\" a91=\"1\" a92=\"1\" a93=\"1\" a94=\"1\" a95=\"1\" a96=\"1\" a97=\"1\" a98=\"1\" a99=\"1\" a100=\"1\" a101=\"1\" a102=\"1\" a103=\"1\" a104=\"1\" a105=\"1\" a106=\"1\" a107=\"1\" a108=\"1\" a109=\"1\" a110=\"1\" a111=\"1\" a112=\"1\" a113=\"1\" a114=\"1\" a115=\"1\" a116=\"1\" a117=\"1\" a118=\"1\" a119=\"1\" a120=\"1\" a121=\"1\" a122=\"1\" a123=\"1\" a124=\"1\" a125=\"1\" a126=\"1\" a127=\"1\" a128=\"1\" a129=\"1\" a130=\"1\" a131=\"1\" a132=\"1\" a133=\"1\" a134=\"1\" a135=\"1\" a136=\"1\" a137=\"1\" a138=\"1\" a139=\"1\" a140=\"1\" a141=\"1\" a142=\"1\" a143=\"1\" a144=\"1\" a145=\"1\" a146=\"1\" a147=\"1\" a148=\"1\" a149=\"1\" a150=\"1\" a151=\"1\" a152=\"1\" a153=\"1\" a154=\"1\" a155=\"1\" a156=\"1\" a157=\"1\" a158=\"1\" a159=\"1\" a160=\"1\" a161=\"1\" a162=\"1\" a163=\"1\" a164=\"1\" a165=\"1\" a166=\"1\" a167=\"1\" a168=\"1\" a169=\"1\" a170=\"1\" a171=\"1\" a172=\"1\" a173=\"1\" a174=\"1\" a175=\"1\" a176=\"1\" a177=\"1\" a178=\"1\" a179=\"1\" a180=\"1\" a181=\"1\" a182=\"1\" a183=\"1\" a184=\"1\" a185=\"1\" a186=\"1\" a187=\"1\" a188=\"1\" a189=\"1\" a190=\"1\" a191=\"1\" a192=\"1\" a193=\"1\" a194=\"1\" a195=\"1\" a196=\"1\" a197=\"1\" a198=\"1\" a199=\"1\" a200=\"1\" a201=\"1\" a202=\"1\" a203=\"1\" a204=\"1\" a205=\"1\" a206=\"1\" a207=\"1\" a208=\"1\" a209=\"1\" a210=\"1\" a211=\"1\" a212=\"1\" a213=\"1\" a214=\"1\" a215=\"1\" a216=\"1\" a217=\"1\" a218=\"1\" a219=\"1\" a220=\"1\" a221=\"1\" a222=\"1\" a223=\"1\" a224=\"1\" a225=\"1\" a226=\"1\" a227=\"1\" a228=\"1\" a229=\"1\" a230=\"1\" a231=\"1\" a232=\"1\" a233=\"1\" a234=\"1\" a235=\"1\" a236=\"1\" a237=\"1\" a238=\"1\" a239=\"1\" a240=\"1\" a241=\"1\" a242=\"1\" a243=\"1\" a244=\"1\" a245=\"1\" a246=\"1\" a247=\"1\" a248=\"1\" a249=\"1\" a250=\"1\" a251=\"1\" a252=\"1\" a253=\"1\" a254=\"1\" a255=\"1\" a256=\"1\" a257=\"1\" a258=\"1\" a259=\"1\" a260=\"1\" a261=\"1\" a262=\"1\" a263=\"1\" a264=\"1\" a265=\"1\" a266=\"1\" a267=\"1\" a268=\"1\" a269=\"1\" a270=\"1\" a271=\"1\" a272=\"1\" a273=\"1\" a274=\"1\" a275=\"1\" a276=\"1\" a277=\"1\" a278=\"1\" a279=\"1\" a280=\"1\" a281=\"1\" a282=\"1\" a283=\"1\" a284=\"1\" a285=\"1\" a286=\"1\" a287=\"1\" a288=\"1\" a289=\"1\" a290=\"1\" a291=\"1\" a292=\"1\" a293=\"1\" a294=\"1\" a295=\"1\" a296=\"1\" a297=\"1\" a298=\"1\" a299=\"1\" a300=\"1\" a301=\"1\" a302=\"1\" a303=\"1\" a304=\"1\" a305=\"1\" a306=\"1\" a307=\"1\" a308=\"1\" a309=\"1\" a310=\"1\" a311=\"1\" a312=\"1\" a313=\"1\" a314=\"1\" a315=\"1\" a316=\"1\" a317=\"1\" a318=\"1\" a319=\"1\" a320=\"1\" a321=\"1\" a322=\"1\" a323=\"1\" a324=\"1\" a325=\"1\" a326=\"1\" a327=\"1\" a328=\"1\" a329=\"1\" a330=\"1\" a331=\"1\" a332=\"1\" a333=\"1\" a334=\"1\" a335=\"1\" a336=\"1\" a337=\"1\" a338=\"1\" a339=\"1\" a340=\"1\" a341=\"1\" a342=\"1\" a343=\"1\" a344=\"1\" a345=\"1\" a346=\"1\" a347=\"1\" a348=\"1\" a349=\"1\" a350=\"1\" a351=\"1\" a352=\"1\" a353=\"1\" a354=\"1\" a355=\"1\" a356=\"1\" a357=\"1\" a358=\"1\" a359=\"1\" a360=\"1\" a361=\"1\" a362=\"1\" a363=\"1\" a364=\"1\" a365=\"1\" a366=\"1\" a367=\"1\" a368=\"1\" a369=\"1\" a370=\"1\" a371=\"1\" a372=\"1\" a373=\"1\" a374=\"1\" a375=\"1\" a376=\"1\" a377=\"1\" a378=\"1\" a379=\"1\" a380=\"1\" a381=\"1\" a382=\"1\" a383=\"1\" a384=\"1\" a385=\"1\" a386=\"1\" a387=\"1\" a388=\"1\" a389=\"1\" a390=\"1\" a391=\"1\" a392=\"1\" a393=\"1\" a394=\"1\" a395=\"1\" a396=\"1\" a397=\"1\" a398=\"1\" a399=\"1\"/></rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: Argument names and values exceed the limit of 65536 bytes for a 3899 byte request body"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^text/xml$\" \"id:500710,phase:1,pass,nolog,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500711,phase:2,deny,status:400,log,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule &ARGS \"@eq 401\" \"id:500712,phase:2,deny,status:403,log\""
+    ],
+    "resource": "libxml2"
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "XML: namespace declarations on a long element path are bounded",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "text/xml",
+        "Content-Length": "6299"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "<rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr><e xmlns:p0=\"u\" xmlns:p1=\"u\" xmlns:p2=\"u\" xmlns:p3=\"u\" xmlns:p4=\"u\" xmlns:p5=\"u\" xmlns:p6=\"u\" xmlns:p7=\"u\" xmlns:p8=\"u\" xmlns:p9=\"u\" xmlns:p10=\"u\" xmlns:p11=\"u\" xmlns:p12=\"u\" xmlns:p13=\"u\" xmlns:p14=\"u\" xmlns:p15=\"u\" xmlns:p16=\"u\" xmlns:p17=\"u\" xmlns:p18=\"u\" xmlns:p19=\"u\" xmlns:p20=\"u\" xmlns:p21=\"u\" xmlns:p22=\"u\" xmlns:p23=\"u\" xmlns:p24=\"u\" xmlns:p25=\"u\" xmlns:p26=\"u\" xmlns:p27=\"u\" xmlns:p28=\"u\" xmlns:p29=\"u\" xmlns:p30=\"u\" xmlns:p31=\"u\" xmlns:p32=\"u\" xmlns:p33=\"u\" xmlns:p34=\"u\" xmlns:p35=\"u\" xmlns:p36=\"u\" xmlns:p37=\"u\" xmlns:p38=\"u\" xmlns:p39=\"u\" xmlns:p40=\"u\" xmlns:p41=\"u\" xmlns:p42=\"u\" xmlns:p43=\"u\" xmlns:p44=\"u\" xmlns:p45=\"u\" xmlns:p46=\"u\" xmlns:p47=\"u\" xmlns:p48=\"u\" xmlns:p49=\"u\" xmlns:p50=\"u\" xmlns:p51=\"u\" xmlns:p52=\"u\" xmlns:p53=\"u\" xmlns:p54=\"u\" xmlns:p55=\"u\" xmlns:p56=\"u\" xmlns:p57=\"u\" xmlns:p58=\"u\" xmlns:p59=\"u\" xmlns:p60=\"u\" xmlns:p61=\"u\" xmlns:p62=\"u\" xmlns:p63=\"u\" xmlns:p64=\"u\" xmlns:p65=\"u\" xmlns:p66=\"u\" xmlns:p67=\"u\" xmlns:p68=\"u\" xmlns:p69=\"u\" xmlns:p70=\"u\" xmlns:p71=\"u\" xmlns:p72=\"u\" xmlns:p73=\"u\" xmlns:p74=\"u\" xmlns:p75=\"u\" xmlns:p76=\"u\" xmlns:p77=\"u\" xmlns:p78=\"u\" xmlns:p79=\"u\" xmlns:p80=\"u\" xmlns:p81=\"u\" xmlns:p82=\"u\" xmlns:p83=\"u\" xmlns:p84=\"u\" xmlns:p85=\"u\" xmlns:p86=\"u\" xmlns:p87=\"u\" xmlns:p88=\"u\" xmlns:p89=\"u\" xmlns:p90=\"u\" xmlns:p91=\"u\" xmlns:p92=\"u\" xmlns:p93=\"u\" xmlns:p94=\"u\" xmlns:p95=\"u\" xmlns:p96=\"u\" xmlns:p97=\"u\" xmlns:p98=\"u\" xmlns:p99=\"u\" xmlns:p100=\"u\" xmlns:p101=\"u\" xmlns:p102=\"u\" xmlns:p103=\"u\" xmlns:p104=\"u\" xmlns:p105=\"u\" xmlns:p106=\"u\" xmlns:p107=\"u\" xmlns:p108=\"u\" xmlns:p109=\"u\" xmlns:p110=\"u\" xmlns:p111=\"u\" xmlns:p112=\"u\" xmlns:p113=\"u\" xmlns:p114=\"u\" xmlns:p115=\"u\" xmlns:p116=\"u\" xmlns:p117=\"u\" xmlns:p118=\"u\" xmlns:p119=\"u\" xmlns:p120=\"u\" xmlns:p121=\"u\" xmlns:p122=\"u\" xmlns:p123=\"u\" xmlns:p124=\"u\" xmlns:p125=\"u\" xmlns:p126=\"u\" xmlns:p127=\"u\" xmlns:p128=\"u\" xmlns:p129=\"u\" xmlns:p130=\"u\" xmlns:p131=\"u\" xmlns:p132=\"u\" xmlns:p133=\"u\" xmlns:p134=\"u\" xmlns:p135=\"u\" xmlns:p136=\"u\" xmlns:p137=\"u\" xmlns:p138=\"u\" xmlns:p139=\"u\" xmlns:p140=\"u\" xmlns:p141=\"u\" xmlns:p142=\"u\" xmlns:p143=\"u\" xmlns:p144=\"u\" xmlns:p145=\"u\" xmlns:p146=\"u\" xmlns:p147=\"u\" xmlns:p148=\"u\" xmlns:p149=\"u\" xmlns:p150=\"u\" xmlns:p151=\"u\" xmlns:p152=\"u\" xmlns:p153=\"u\" xmlns:p154=\"u\" xmlns:p155=\"u\" xmlns:p156=\"u\" xmlns:p157=\"u\" xmlns:p158=\"u\" xmlns:p159=\"u\" xmlns:p160=\"u\" xmlns:p161=\"u\" xmlns:p162=\"u\" xmlns:p163=\"u\" xmlns:p164=\"u\" xmlns:p165=\"u\" xmlns:p166=\"u\" xmlns:p167=\"u\" xmlns:p168=\"u\" xmlns:p169=\"u\" xmlns:p170=\"u\" xmlns:p171=\"u\" xmlns:p172=\"u\" xmlns:p173=\"u\" xmlns:p174=\"u\" xmlns:p175=\"u\" xmlns:p176=\"u\" xmlns:p177=\"u\" xmlns:p178=\"u\" xmlns:p179=\"u\" xmlns:p180=\"u\" xmlns:p181=\"u\" xmlns:p182=\"u\" xmlns:p183=\"u\" xmlns:p184=\"u\" xmlns:p185=\"u\" xmlns:p186=\"u\" xmlns:p187=\"u\" xmlns:p188=\"u\" xmlns:p189=\"u\" xmlns:p190=\"u\" xmlns:p191=\"u\" xmlns:p192=\"u\" xmlns:p193=\"u\" xmlns:p194=\"u\" xmlns:p195=\"u\" xmlns:p196=\"u\" xmlns:p197=\"u\" xmlns:p198=\"u\" xmlns:p199=\"u\" xmlns:p200=\"u\" xmlns:p201=\"u\" xmlns:p202=\"u\" xmlns:p203=\"u\" xmlns:p204=\"u\" xmlns:p205=\"u\" xmlns:p206=\"u\" xmlns:p207=\"u\" xmlns:p208=\"u\" xmlns:p209=\"u\" xmlns:p210=\"u\" xmlns:p211=\"u\" xmlns:p212=\"u\" xmlns:p213=\"u\" xmlns:p214=\"u\" xmlns:p215=\"u\" xmlns:p216=\"u\" xmlns:p217=\"u\" xmlns:p218=\"u\" xmlns:p219=\"u\" xmlns:p220=\"u\" xmlns:p221=\"u\" xmlns:p222=\"u\" xmlns:p223=\"u\" xmlns:p224=\"u\" xmlns:p225=\"u\" xmlns:p226=\"u\" xmlns:p227=\"u\" xmlns:p228=\"u\" xmlns:p229=\"u\" xmlns:p230=\"u\" xmlns:p231=\"u\" xmlns:p232=\"u\" xmlns:p233=\"u\" xmlns:p234=\"u\" xmlns:p235=\"u\" xmlns:p236=\"u\" xmlns:p237=\"u\" xmlns:p238=\"u\" xmlns:p239=\"u\" xmlns:p240=\"u\" xmlns:p241=\"u\" xmlns:p242=\"u\" xmlns:p243=\"u\" xmlns:p244=\"u\" xmlns:p245=\"u\" xmlns:p246=\"u\" xmlns:p247=\"u\" xmlns:p248=\"u\" xmlns:p249=\"u\" xmlns:p250=\"u\" xmlns:p251=\"u\" xmlns:p252=\"u\" xmlns:p253=\"u\" xmlns:p254=\"u\" xmlns:p255=\"u\" xmlns:p256=\"u\" xmlns:p257=\"u\" xmlns:p258=\"u\" xmlns:p259=\"u\" xmlns:p260=\"u\" xmlns:p261=\"u\" xmlns:p262=\"u\" xmlns:p263=\"u\" xmlns:p264=\"u\" xmlns:p265=\"u\" xmlns:p266=\"u\" xmlns:p267=\"u\" xmlns:p268=\"u\" xmlns:p269=\"u\" xmlns:p270=\"u\" xmlns:p271=\"u\" xmlns:p272=\"u\" xmlns:p273=\"u\" xmlns:p274=\"u\" xmlns:p275=\"u\" xmlns:p276=\"u\" xmlns:p277=\"u\" xmlns:p278=\"u\" xmlns:p279=\"u\" xmlns:p280=\"u\" xmlns:p281=\"u\" xmlns:p282=\"u\" xmlns:p283=\"u\" xmlns:p284=\"u\" xmlns:p285=\"u\" xmlns:p286=\"u\" xmlns:p287=\"u\" xmlns:p288=\"u\" xmlns:p289=\"u\" xmlns:p290=\"u\" xmlns:p291=\"u\" xmlns:p292=\"u\" xmlns:p293=\"u\" xmlns:p294=\"u\" xmlns:p295=\"u\" xmlns:p296=\"u\" xmlns:p297=\"u\" xmlns:p298=\"u\" xmlns:p299=\"u\" xmlns:p300=\"u\" xmlns:p301=\"u\" xmlns:p302=\"u\" xmlns:p303=\"u\" xmlns:p304=\"u\" xmlns:p305=\"u\" xmlns:p306=\"u\" xmlns:p307=\"u\" xmlns:p308=\"u\" xmlns:p309=\"u\" xmlns:p310=\"u\" xmlns:p311=\"u\" xmlns:p312=\"u\" xmlns:p313=\"u\" xmlns:p314=\"u\" xmlns:p315=\"u\" xmlns:p316=\"u\" xmlns:p317=\"u\" xmlns:p318=\"u\" xmlns:p319=\"u\" xmlns:p320=\"u\" xmlns:p321=\"u\" xmlns:p322=\"u\" xmlns:p323=\"u\" xmlns:p324=\"u\" xmlns:p325=\"u\" xmlns:p326=\"u\" xmlns:p327=\"u\" xmlns:p328=\"u\" xmlns:p329=\"u\" xmlns:p330=\"u\" xmlns:p331=\"u\" xmlns:p332=\"u\" xmlns:p333=\"u\" xmlns:p334=\"u\" xmlns:p335=\"u\" xmlns:p336=\"u\" xmlns:p337=\"u\" xmlns:p338=\"u\" xmlns:p339=\"u\" xmlns:p340=\"u\" xmlns:p341=\"u\" xmlns:p342=\"u\" xmlns:p343=\"u\" xmlns:p344=\"u\" xmlns:p345=\"u\" xmlns:p346=\"u\" xmlns:p347=\"u\" xmlns:p348=\"u\" xmlns:p349=\"u\" xmlns:p350=\"u\" xmlns:p351=\"u\" xmlns:p352=\"u\" xmlns:p353=\"u\" xmlns:p354=\"u\" xmlns:p355=\"u\" xmlns:p356=\"u\" xmlns:p357=\"u\" xmlns:p358=\"u\" xmlns:p359=\"u\" xmlns:p360=\"u\" xmlns:p361=\"u\" xmlns:p362=\"u\" xmlns:p363=\"u\" xmlns:p364=\"u\" xmlns:p365=\"u\" xmlns:p366=\"u\" xmlns:p367=\"u\" xmlns:p368=\"u\" xmlns:p369=\"u\" xmlns:p370=\"u\" xmlns:p371=\"u\" xmlns:p372=\"u\" xmlns:p373=\"u\" xmlns:p374=\"u\" xmlns:p375=\"u\" xmlns:p376=\"u\" xmlns:p377=\"u\" xmlns:p378=\"u\" xmlns:p379=\"u\" xmlns:p380=\"u\" xmlns:p381=\"u\" xmlns:p382=\"u\" xmlns:p383=\"u\" xmlns:p384=\"u\" xmlns:p385=\"u\" xmlns:p386=\"u\" xmlns:p387=\"u\" xmlns:p388=\"u\" xmlns:p389=\"u\" xmlns:p390=\"u\" xmlns:p391=\"u\" xmlns:p392=\"u\" xmlns:p393=\"u\" xmlns:p394=\"u\" xmlns:p395=\"u\" xmlns:p396=\"u\" xmlns:p397=\"u\" xmlns:p398=\"u\" xmlns:p399=\"u\"/></rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "XML parsing error: XML: Argument names and values exceed the limit of 65536 bytes for a 6299 byte request body"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecParseXmlIntoArgs On",
+      "SecRule REQUEST_HEADERS:Content-Type \"^text/xml$\" \"id:500710,phase:1,pass,nolog,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:500711,phase:2,deny,status:400,log,msg:'%{REQBODY_ERROR_MSG}'\"",
+      "SecRule &ARGS \"@eq 401\" \"id:500712,phase:2,deny,status:403,log\""
+    ],
+    "resource": "libxml2"
+  }
+]

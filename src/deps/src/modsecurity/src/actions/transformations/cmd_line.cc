@@ -22,8 +22,10 @@ namespace modsecurity::actions::transformations {
 bool CmdLine::transform(std::string &value, const Transaction *trans) const {
     char *d = value.data();
     bool space = false;
+    bool rewritten = false;
 
-    for (const auto& a : value) {
+    /* a copy, not a reference: d writes over the byte being read */
+    for (const auto a : value) {
         switch (a) {
             /* remove some characters */
             case '"':
@@ -40,6 +42,9 @@ bool CmdLine::transform(std::string &value, const Transaction *trans) const {
             case '\r':
             case '\n':
                 if (space == false) {
+                    if (a != ' ') {
+                        rewritten = true;
+                    }
                     *d++ = ' ';
                     space = true;
                 }
@@ -60,12 +65,15 @@ bool CmdLine::transform(std::string &value, const Transaction *trans) const {
                 char b = std::tolower(a);
                 *d++ = b;
                 space = false;
+                if (b != a) {
+                    rewritten = true;
+                }
                 break;
         }
     }
 
     const auto new_len = d - value.c_str();
-    const auto changed = new_len != value.length();
+    const auto changed = rewritten || new_len != value.length();
     value.resize(new_len);
     return changed;
 }

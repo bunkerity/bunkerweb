@@ -14,7 +14,7 @@ from ..utils import LOGGER
 from ..utils import BISCUIT_PRIVATE_KEY_FILE, check_password, get_api_db
 from ..config import api_config
 from ..auth.common import get_auth_header
-from ..auth.guard import DUMMY_PASSWORD_HASH
+from ..auth.guard import DUMMY_PASSWORD_HASH, token_matches
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 security = HTTPBasic(auto_error=False)
@@ -59,7 +59,7 @@ async def login(request: Request, credentials: HTTPBasicCredentials | None = Dep
     is_admin_override = False
     if not creds and authz.lower().startswith("bearer ") and api_config.API_TOKEN:
         token_val = authz.split(" ", 1)[1].strip()
-        if token_val and token_val == api_config.API_TOKEN:
+        if token_val and token_matches(token_val, api_config.API_TOKEN):
             is_admin_override = True
 
     if not creds and not is_admin_override:

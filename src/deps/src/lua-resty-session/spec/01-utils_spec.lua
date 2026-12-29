@@ -247,5 +247,40 @@ describe("Testing utils", function()
       assert.equal(10, storage.options.connect_opts.pool_size)
       assert.equal(20, storage.options.connect_opts.backlog)
     end)
+    for _, strategy in ipairs({ "memcached", "memcache", "mysql", "mariadb", "postgres", "postgresql" }) do
+      it("works without a configuration #" .. strategy, function()
+        assert(utils.load_storage(strategy))
+      end)
+    end
+    it("returns nil for the cookie storage", function()
+      assert.is_nil(utils.load_storage("cookie"))
+    end)
+  end)
+
+  describe("table_is_empty", function()
+    it("tells whether a table is empty", function()
+      assert.is_true(utils.table_is_empty({}))
+      assert.is_false(utils.table_is_empty({ 1 }))
+      assert.is_false(utils.table_is_empty({ a = 1 }))
+    end)
+
+    it("tells whether a table is empty without table.isempty", function()
+      local loaded = package.loaded["table.isempty"]
+      local preload = package.preload["table.isempty"]
+      local loaded_utils = package.loaded["resty.session.utils"]
+      package.loaded["table.isempty"] = nil
+      package.preload["table.isempty"] = function()
+        error("table.isempty is not available")
+      end
+      package.loaded["resty.session.utils"] = nil
+      local ok, fallback = pcall(require, "resty.session.utils")
+      package.loaded["table.isempty"] = loaded
+      package.preload["table.isempty"] = preload
+      package.loaded["resty.session.utils"] = loaded_utils
+      assert.is_true(ok, fallback)
+      assert.is_true(fallback.table_is_empty({}))
+      assert.is_false(fallback.table_is_empty({ 1 }))
+      assert.is_false(fallback.table_is_empty({ a = 1 }))
+    end)
   end)
 end)

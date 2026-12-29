@@ -1,0 +1,253 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "version_max": 0,
+    "title": "Testing transformations :: t:utf8toUnicode,t:urlDecodeUni, two-byte overlong form",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "Content-Length": "0"
+      },
+      "uri": "/?q=%c0%bcscript%c0%be",
+      "method": "GET",
+      "http_version": 1.1,
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "t:utf8toUnicode: \"%u003cscript%u003e\""
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS:q \"@rx <script>\" \"id:1,phase:2,deny,status:403,t:none,t:utf8toUnicode,t:urlDecodeUni\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "version_max": 0,
+    "title": "Testing transformations :: t:utf8toUnicode,t:urlDecodeUni, three-byte overlong form",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "Content-Length": "0"
+      },
+      "uri": "/?q=%e0%80%bcscript%e0%80%be",
+      "method": "GET",
+      "http_version": 1.1,
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "t:utf8toUnicode: \"%u003cscript%u003e\""
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS:q \"@rx <script>\" \"id:1,phase:2,deny,status:403,t:none,t:utf8toUnicode,t:urlDecodeUni\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "version_max": 0,
+    "title": "Testing transformations :: t:utf8toUnicode,t:urlDecodeUni, four-byte overlong form",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "Content-Length": "0"
+      },
+      "uri": "/?q=%f0%80%80%bcscript%f0%80%80%be",
+      "method": "GET",
+      "http_version": 1.1,
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "t:utf8toUnicode: \"%u003cscript%u003e\""
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS:q \"@rx <script>\" \"id:1,phase:2,deny,status:403,t:none,t:utf8toUnicode,t:urlDecodeUni\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "version_max": 0,
+    "title": "Testing transformations :: t:utf8toUnicode,t:urlDecodeUni, plain form",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "Content-Length": "0"
+      },
+      "uri": "/?q=%3cscript%3e",
+      "method": "GET",
+      "http_version": 1.1,
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS:q \"@rx <script>\" \"id:1,phase:2,deny,status:403,t:none,t:utf8toUnicode,t:urlDecodeUni\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "version_max": 0,
+    "title": "Testing transformations :: t:utf8toUnicode,multiMatch, overlong form counts as changed",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "Content-Length": "0"
+      },
+      "uri": "/?q=%c0%bc",
+      "method": "GET",
+      "http_version": 1.1,
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "debug_log": "T \\(1\\) t:utf8toUnicode: \"%u003c\""
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS:q \"@rx nomatch\" \"id:1,phase:2,pass,t:none,t:utf8toUnicode,multiMatch\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "version_max": 0,
+    "title": "Testing transformations :: t:utf8toUnicode,multiMatch, sequence above U+10FFFF is unchanged",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "Content-Length": "0"
+      },
+      "uri": "/?q=%f4%90%80%80",
+      "method": "GET",
+      "http_version": 1.1,
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "debug_log": "T \\(0\\) t:utf8toUnicode"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS:q \"@rx nomatch\" \"id:1,phase:2,pass,t:none,t:utf8toUnicode,multiMatch\""
+    ]
+  }
+]

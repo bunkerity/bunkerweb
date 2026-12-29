@@ -77,7 +77,7 @@ Une redirection vers HTTPS déjà émise par le plugin SSL (`REDIRECT_HTTP_TO_HT
 
 !!! tip "Écrivez les règles `MTLS_URL` avec soin"
     - La correspondance est sensible à la casse : `^/admin` ne correspond pas à `/Admin`. Commencez le motif par `(?i)` pour ignorer la casse.
-    - La regex s’applique à l’URI telle que NGINX la normalise (décodée, segments de points résolus, barres obliques répétées fusionnées), sans la chaîne de requête ; `/a/../admin` et `//admin` sont donc déjà couverts.
+    - La regex s’applique à l’URI telle que NGINX la normalise (décodée, segments de points résolus, barres obliques répétées fusionnées), sans la chaîne de requête ; `/a/../admin` et `//admin` sont donc déjà couverts ; un chemin contenant `%2F` est aussi comparé avec son `%2F` laissé encodé.
     - Ancrez sur un répertoire, pas sur un nom de fichier. Écrivez `^/admin(/|$)` plutôt que `^/admin$`, qui ne correspond pas à `/admin/`. Une règle ancrée sur un nom de fichier comme `^/admin/index\.html$` ne couvre pas non plus `/admin/` : NGINX le sert depuis ce fichier par une redirection interne.
     - Les paramètres de chemin comme `/admin;x=1` et toute autre normalisation que votre backend applique en plus de celle de NGINX (par exemple `..;/` ou les barres obliques inverses) sont à couvrir vous-même dans la regex. BunkerWeb compare l’URI que voit NGINX.
     - Une regex invalide échoue en mode fermé : toute requête qu’aucune règle précédente n’a retenue est refusée (`403` par défaut, connexion fermée si `DENY_HTTP_STATUS=444`) tant que vous ne la corrigez pas. BunkerWeb journalise une erreur qui nomme le service et le motif au démarrage et après chaque rechargement.

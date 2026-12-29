@@ -29,6 +29,7 @@
 #include <utility>
 
 #include "src/operators/operator.h"
+#include "src/utils/regex.h"
 
 namespace modsecurity {
 namespace operators {
@@ -38,6 +39,10 @@ class VerifyCC : public Operator {
     /** @ingroup ModSecurity_Operator */
     explicit VerifyCC(std::unique_ptr<RunTimeString> param)
         : Operator("VerifyCC", std::move(param)),
+        m_step_by_byte(Utils::patternNeedsByteStepping(m_param)),
+        m_search_after_nomatch(
+            Utils::patternNeedsSearchAfterNoMatch(m_param)),
+        m_utf(false),
 #ifndef WITH_PCRE
         m_pc(nullptr),
         m_pcje(PCRE2_ERROR_JIT_BADOPTION) { }
@@ -52,6 +57,10 @@ class VerifyCC : public Operator {
         RuleMessage &ruleMessage)  override;
     bool init(const std::string &param, std::string *error) override;
  private:
+    const bool m_step_by_byte;
+    const bool m_search_after_nomatch;
+    /* Set in init() from the compiled pattern: (*UTF) at its start. */
+    bool m_utf;
 #ifndef WITH_PCRE
     pcre2_code *m_pc;
     int m_pcje;

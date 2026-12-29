@@ -38,6 +38,11 @@ Helfen Sie mir, BunkerWeb <Version> mit <Integration> zum Schutz meiner Anwendun
 
 ## Grundlegende Einrichtung
 
+!!! warning "Die Einrichtungsseite ist offen, bis ein Administrator existiert"
+
+    Solange kein Administratorkonto existiert, wird die erste Person, die das Formular unter `/setup` absendet, ohne Anmeldung zum Administrator. Beschränken Sie den Zugriff auf den Server (Firewall, privates Netzwerk), bevor Sie BunkerWeb starten und bis Sie den Assistenten abgeschlossen haben. Alternativ setzen Sie vor dem ersten Start der Web-UI sowohl `ADMIN_USERNAME` als auch `ADMIN_PASSWORD`: im Container `bw-ui`, im All-In-One-Container oder unter Linux in `/etc/bunkerweb/ui.env` (das Paket startet die Web-UI bereits bei der Installation, legen Sie die Datei also vorher an). Der Assistent verlangt dann die Anmeldung mit diesen Zugangsdaten, bevor er den Dienst erstellt.
+    {: #protect-the-setup-wizard }
+
 === "All-in-one"
 
     Um den All-in-One-Container bereitzustellen, führen Sie den folgenden Befehl aus:

@@ -53,6 +53,47 @@ _ask_dns_resolvers() {
     done
 }
 
+_ask_existing_redis() {
+    tui_section "✍️  Existing Redis Configuration" \
+        "Provide connection details for your existing Redis server."
+    REDIS_HOST_INPUT=$(tui_input "Existing Redis — Host" "Redis host:" "$1") || REDIS_HOST_INPUT=""
+    REDIS_HOST_INPUT=${REDIS_HOST_INPUT:-$1}
+    REDIS_PORT_INPUT=$(tui_input "Existing Redis — Port" "Redis port:" "6379") || REDIS_PORT_INPUT=""
+    REDIS_PORT_INPUT=${REDIS_PORT_INPUT:-6379}
+    REDIS_DATABASE_INPUT=$(tui_input "Existing Redis — Database" "Redis database number:" "0") || REDIS_DATABASE_INPUT=""
+    REDIS_DATABASE_INPUT=${REDIS_DATABASE_INPUT:-0}
+    REDIS_USERNAME_INPUT=$(tui_input "Existing Redis — Username" "Redis username (optional):" "") || REDIS_USERNAME_INPUT=""
+    # Distinguish ESC/Cancel from "no password" — accidental cancel must not silently empty REQUIREPASS.
+    while true; do
+        local _redis_pw_rc
+        REDIS_PASSWORD_INPUT=$(tui_password "Existing Redis — Password" \
+            "Redis password (leave empty if the server requires none):")
+        _redis_pw_rc=$?
+        if [ "$_redis_pw_rc" -ne 0 ]; then
+            REDIS_PASSWORD_INPUT=""
+            if tui_yesno "Existing Redis — Password" \
+                "Connect to the Redis server WITHOUT a password?" "no"; then
+                break
+            fi
+            continue
+        fi
+        break
+    done
+    if tui_yesno "Existing Redis — SSL" "Use SSL/TLS for Redis connection?" "no"; then
+        REDIS_SSL_INPUT="yes"
+    else
+        REDIS_SSL_INPUT="no"
+    fi
+    if [ "$REDIS_SSL_INPUT" = "yes" ]; then
+        if tui_yesno "Existing Redis — SSL Verify" \
+            "Verify Redis SSL certificate?" "yes"; then
+            REDIS_SSL_VERIFY_INPUT="yes"
+        else
+            REDIS_SSL_VERIFY_INPUT="no"
+        fi
+    fi
+}
+
 # Interactive input for an existing external database: engine, host, port, name, user,
 # password, TLS. Sets the DB_*_INPUT variables (the ones a flag already set are not asked again).
 _ask_external_database() {
@@ -167,6 +208,33 @@ Rules:
         else
             DB_SSL_VERIFY_INPUT="no"
         fi
+    fi
+}
+
+_ask_crowdsec() {
+    tui_section "🦙 CrowdSec Intrusion Prevention"
+    _tui_explain "CrowdSec is a community-powered, open-source intrusion prevention
+engine that analyses logs in real time to detect, block, and share
+intelligence on malicious IPs. It integrates with BunkerWeb for
+automated threat remediation."
+    if tui_yesno "CrowdSec" \
+        "🦙 Install and configure CrowdSec?" "yes"; then
+        CROWDSEC_INSTALL="yes"
+    else
+        CROWDSEC_INSTALL="no"
+    fi
+}
+
+_ask_crowdsec_appsec() {
+    tui_section "🛡️ CrowdSec Application Security (AppSec)"
+    _tui_explain "The CrowdSec Application Security Component (AppSec) adds advanced
+application security, turning CrowdSec into a full WAF. Optional,
+installs alongside CrowdSec, and integrates seamlessly with the engine."
+    if tui_yesno "CrowdSec AppSec" \
+        "🛡️  Install and configure the AppSec Component?" "yes"; then
+        CROWDSEC_APPSEC_INSTALL="yes"
+    else
+        CROWDSEC_APPSEC_INSTALL="no"
     fi
 }
 
@@ -512,17 +580,7 @@ This is gunicorn-native TLS — no BunkerWeb in front needed.
         # Ask about CrowdSec installation
         if [[ "$INSTALL_TYPE" != "worker" && "$INSTALL_TYPE" != "scheduler" && "$INSTALL_TYPE" != "ui" && "$INSTALL_TYPE" != "manager" && "$INSTALL_TYPE" != "api" ]]; then
             if [ -z "$CROWDSEC_INSTALL" ] || [ "$CROWDSEC_INSTALL" = "no" ]; then
-                tui_section "🦙 CrowdSec Intrusion Prevention"
-                _tui_explain "CrowdSec is a community-powered, open-source intrusion prevention
-engine that analyses logs in real time to detect, block, and share
-intelligence on malicious IPs. It integrates with BunkerWeb for
-automated threat remediation."
-                if tui_yesno "CrowdSec" \
-                    "🦙 Install and configure CrowdSec?" "yes"; then
-                    CROWDSEC_INSTALL="yes"
-                else
-                    CROWDSEC_INSTALL="no"
-                fi
+                _ask_crowdsec
             fi
         else
             # N/A for manager/worker/scheduler/ui-only/api-only.
@@ -583,16 +641,7 @@ external systems. Optional, disabled by default on Linux."
 
         # AppSec — only if CrowdSec is chosen.
         if [ "$CROWDSEC_INSTALL" = "yes" ]; then
-            tui_section "🛡️ CrowdSec Application Security (AppSec)"
-            _tui_explain "The CrowdSec Application Security Component (AppSec) adds advanced
-application security, turning CrowdSec into a full WAF. Optional,
-installs alongside CrowdSec, and integrates seamlessly with the engine."
-            if tui_yesno "CrowdSec AppSec" \
-                "🛡️  Install and configure the AppSec Component?" "yes"; then
-                CROWDSEC_APPSEC_INSTALL="yes"
-            else
-                CROWDSEC_APPSEC_INSTALL="no"
-            fi
+            _ask_crowdsec_appsec
         fi
 
         # Ask about Redis configuration
@@ -758,44 +807,7 @@ keys with TTL first, preserving permanent bans and active sessions." \
                 fi
 
                 if [ "$REDIS_INSTALL" = "no" ]; then
-                    tui_section "✍️  Existing Redis Configuration" \
-                        "Provide connection details for your existing Redis server."
-                    REDIS_HOST_INPUT=$(tui_input "Existing Redis — Host" "Redis host:" "127.0.0.1") || REDIS_HOST_INPUT=""
-                    REDIS_HOST_INPUT=${REDIS_HOST_INPUT:-127.0.0.1}
-                    REDIS_PORT_INPUT=$(tui_input "Existing Redis — Port" "Redis port:" "6379") || REDIS_PORT_INPUT=""
-                    REDIS_PORT_INPUT=${REDIS_PORT_INPUT:-6379}
-                    REDIS_DATABASE_INPUT=$(tui_input "Existing Redis — Database" "Redis database number:" "0") || REDIS_DATABASE_INPUT=""
-                    REDIS_DATABASE_INPUT=${REDIS_DATABASE_INPUT:-0}
-                    REDIS_USERNAME_INPUT=$(tui_input "Existing Redis — Username" "Redis username (optional):" "") || REDIS_USERNAME_INPUT=""
-                    # Distinguish ESC/Cancel from "no password" — accidental cancel must not silently empty REQUIREPASS.
-                    while true; do
-                        local _redis_pw_rc
-                        REDIS_PASSWORD_INPUT=$(tui_password "Existing Redis — Password" \
-                            "Redis password (leave empty if the server requires none):")
-                        _redis_pw_rc=$?
-                        if [ "$_redis_pw_rc" -ne 0 ]; then
-                            REDIS_PASSWORD_INPUT=""
-                            if tui_yesno "Existing Redis — Password" \
-                                "Connect to the Redis server WITHOUT a password?" "no"; then
-                                break
-                            fi
-                            continue
-                        fi
-                        break
-                    done
-                    if tui_yesno "Existing Redis — SSL" "Use SSL/TLS for Redis connection?" "no"; then
-                        REDIS_SSL_INPUT="yes"
-                    else
-                        REDIS_SSL_INPUT="no"
-                    fi
-                    if [ "$REDIS_SSL_INPUT" = "yes" ]; then
-                        if tui_yesno "Existing Redis — SSL Verify" \
-                            "Verify Redis SSL certificate?" "yes"; then
-                            REDIS_SSL_VERIFY_INPUT="yes"
-                        else
-                            REDIS_SSL_VERIFY_INPUT="no"
-                        fi
-                    fi
+                    _ask_existing_redis 127.0.0.1
                 fi
             fi
         else

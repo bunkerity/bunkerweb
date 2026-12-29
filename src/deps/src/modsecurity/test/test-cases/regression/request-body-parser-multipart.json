@@ -1525,7 +1525,7 @@
     },
     "expected": {
       "debug_log": "boundary whitespace in C-T header",
-      "error_log": "msg \"Multipart request body failed strict validation:RE 1,BQ 0,BW 1,DB 0,DA 0,HF 0,LF 0,SM 0,IQ 0,IP 0,IH 0,FL \"",
+      "error_log": "msg \"Multipart request body failed strict validation:RE 1,BQ 0,BW 1,DB 0,DA 0,HF 0,LF 0,SM 0,IQ 1,IP 0,IH 0,FL \"",
       "http_code": 403
     },
     "rules": [
@@ -1538,7 +1538,7 @@
   {
     "enabled": 1,
     "version_min": 300000,
-    "title": "multipart parser (boundary whitespace in C-T - after value) - apache removes the whitespace, not the case for us... TODO",
+    "title": "multipart parser (boundary whitespace in C-T - after value) - the trailing whitespace is removed, as Apache does",
     "client": {
       "ip": "200.249.12.31",
       "port": 123
@@ -1552,27 +1552,27 @@
         "Host": "localhost",
         "User-Agent": "curl/7.38.0",
         "Accept": "*/*",
-        "Content-Length": "266",
+        "Content-Length": "280",
         "Content-Type": "multipart/form-data; boundary=0000 ",
         "Expect": "100-continue"
       },
       "uri": "/",
       "method": "POST",
       "body": [
-        "--0000\r",
-        "Content-Disposition: form-data; name=\"name\"\r",
-        "\r",
-        "Brian Rectanus\r",
-        "--0000\r",
-        "Content-Disposition: form-data; name=\"email\"\r",
-        "\r",
-        "brian.rectanus@breach.com\r",
-        "--0000\r",
-        "Content-Disposition: form-data; name=\"image\"; filename=\"image.jpg\"\r",
-        "Content-Type: image/jpeg\r",
-        "\r",
-        "BINARYDATA\r",
-        "--0000--\r"
+        "--0000\r\n",
+        "Content-Disposition: form-data; name=\"name\"\r\n",
+        "\r\n",
+        "Brian Rectanus\r\n",
+        "--0000\r\n",
+        "Content-Disposition: form-data; name=\"email\"\r\n",
+        "\r\n",
+        "brian.rectanus@breach.com\r\n",
+        "--0000\r\n",
+        "Content-Disposition: form-data; name=\"image\"; filename=\"image.jpg\"\r\n",
+        "Content-Type: image/jpeg\r\n",
+        "\r\n",
+        "BINARYDATA\r\n",
+        "--0000--\r\n"
       ]
     },
     "response": {
@@ -1587,8 +1587,8 @@
       ]
     },
     "expected": {
-      "error_log": "msg \"Multipart request body failed strict validation:RE 1,BQ 0,BW 0,DB 0,DA 0,HF 0,LF 0,SM 0,IQ 0,IP 0,IH 0,FL \"",
-      "http_code": 403
+      "debug_log": "Adding request argument \\(BODY\\): name \"email\", value \"brian.rectanus@breach.com\"",
+      "http_code": 200
     },
     "rules": [
       "SecRuleEngine On",
@@ -1650,7 +1650,7 @@
     },
     "expected": {
       "debug_log": "No boundaries found in payload",
-      "error_log": "msg \"Multipart request body failed strict validation:RE 1,BQ 0,BW 0,DB 1,DA 0,HF 0,LF 0,SM 0,IQ 0,IP 0,IH 0,FL \"",
+      "error_log": "msg \"Multipart request body failed strict validation:RE 1,BQ 0,BW 0,DB 1,DA 0,HF 0,LF 0,SM 0,IQ 1,IP 0,IH 0,FL \"",
       "http_code": 403
     },
     "rules": [

@@ -1721,7 +1721,7 @@ Certaines intégrations offrent des moyens plus pratiques d'appliquer des config
 
 ### Identifiants des règles ModSecurity {#modsecurity-rule-ids}
 
-Chaque règle ModSecurity porte un identifiant numérique, et ModSecurity refuse de charger deux règles de même identifiant : le rechargement s'arrête avec `Rule id: N is duplicated`. BunkerWeb, l'OWASP Core Rule Set (CRS), les plugins CRS et vos propres règles partagent un même espace d'identifiants, donc chaque propriétaire a une plage réservée.
+Chaque règle ModSecurity porte un identifiant numérique, et ModSecurity refuse de charger deux directives `SecRule` de même identifiant : le rechargement s'arrête avec `Rule id: N is duplicated`. Il ne vérifie pas l'identifiant d'une `SecAction`. BunkerWeb, l'OWASP Core Rule Set (CRS), les plugins CRS et vos propres règles partagent un même espace d'identifiants, donc chaque propriétaire a une plage réservée.
 
 **Plages réservées par d'autres**
 
@@ -1767,7 +1767,7 @@ Le projet [bunkerweb-templates](https://github.com/bunkerity/bunkerweb-templates
 - Donnez à vos propres règles un identifiant de 1 à 99 999 qu'aucune autre de vos configurations personnalisées n'utilise. BunkerWeb ne livre aucune règle dans cette plage.
 - Écrivez les exclusions à l'exécution (`ctl:ruleRemoveById`, `ctl:ruleRemoveByTag`, `ctl:ruleRemoveTargetById` et similaires) dans une configuration personnalisée de type `modsec-crs`, chargée avant le CRS, avec `phase:1,pass,t:none,nolog`. Une exclusion à l'exécution doit s'exécuter au plus tard avant la règle qu'elle vise.
 - Écrivez les exclusions au démarrage (`SecRuleRemoveById`, `SecRuleRemoveByTag`, `SecRuleUpdateTargetById` et `SecRuleUpdateTargetByTag`) dans une configuration personnalisée de type `modsec`, chargée après le CRS.
-- Ne redéfinissez pas une règle de configuration du CRS que BunkerWeb définit déjà : `900200` (méthodes autorisées, depuis le paramètre `ALLOWED_METHODS`) et `900230` (versions HTTP autorisées, définie avec HTTP/3 sur la version 3 du CRS). Une seconde règle de même identifiant arrête le rechargement avec `Rule id: N is duplicated`.
+- Ne redéfinissez pas ce que BunkerWeb définit déjà : les méthodes autorisées (règle `9800400`, utilisez `ALLOWED_METHODS`) et, avec HTTP/3 sur la version 3 du CRS, les versions HTTP autorisées (règle `900230`). Ce sont deux `SecAction` : une seconde règle de même identifiant ne provoque aucune erreur, et la valeur de BunkerWeb l'emporte sur la vôtre dans `modsec-crs`.
 
 **Identifiants modifiés dans la 1.6.18**
 

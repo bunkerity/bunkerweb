@@ -63,7 +63,7 @@ def _allowed_methods(files):
 def test_global_crs_without_any_service_falls_back_to_the_global_allowed_methods(render):
     files = render(MULTISITE="yes", SERVER_NAME="", USE_MODSECURITY="yes", USE_MODSECURITY_GLOBAL_CRS="yes", ALLOWED_METHODS="GET|PUT")
 
-    assert _allowed_methods(files) == ["GET PUT"]
+    assert _allowed_methods(files) == ["|GET| |PUT|"]
 
 
 def test_global_crs_with_services_uses_the_union_of_their_methods(render):
@@ -75,4 +75,4 @@ def test_global_crs_with_services_uses_the_union_of_their_methods(render):
         **{"a.example.com_ALLOWED_METHODS": "GET|POST", "b.example.com_ALLOWED_METHODS": "POST|PUT"},
     )
 
-    assert _allowed_methods(files) == ["GET POST PUT"]
+    assert _allowed_methods(files) == ["|GET| |POST| |PUT|"]

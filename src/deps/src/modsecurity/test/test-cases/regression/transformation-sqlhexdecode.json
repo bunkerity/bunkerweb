@@ -1,0 +1,78 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Transformation :: sqlHexDecode (1/2) even number of digits",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?body=0x3c7363726970743e616c6572742831293c2f7363726970743e",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        "ok"
+      ]
+    },
+    "expected": {
+      "debug_log": "T \\(0\\) t:sqlHexDecode: \"<script>alert\\(1\\)</script>\"",
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS \"@contains <script\" \"id:1,phase:2,deny,status:403,t:none,t:sqlHexDecode\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Transformation :: sqlHexDecode (2/2) odd number of digits is padded with a leading 0",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?body=0xa3c7363726970743e616c6572742831293c2f7363726970743e",
+      "method": "GET"
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        "ok"
+      ]
+    },
+    "expected": {
+      "debug_log": "T \\(0\\) t:sqlHexDecode: \"\\n<script>alert\\(1\\)</script>\"",
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS \"@contains <script\" \"id:1,phase:2,deny,status:403,t:none,t:sqlHexDecode\""
+    ]
+  }
+]

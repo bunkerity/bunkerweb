@@ -143,8 +143,9 @@ def test_operator_file_is_still_imported(sched_main, source, db, relative, conte
 
 
 @pytest.mark.parametrize("lost", [None, "{", "[]"], ids=["missing", "truncated", "wrong-shape"])
-def test_without_a_usable_record_the_file_is_imported(sched_main, source, db, record, lost):
+def test_without_a_usable_record_the_file_is_imported(sched_main, source, db, record, lost, monkeypatch):
     generate(sched_main, "app1.example.com")
+    monkeypatch.setattr(sched_main, "WRITTEN_CONFIGS", {})  # a new process only has the record on disk
     record.unlink() if lost is None else record.write_text(lost)
 
     sched_main.check_configs_changes()
@@ -183,7 +184,7 @@ def test_leftover_does_not_cost_the_manual_rows_of_an_unmarked_empty_folder(sche
 
     assert rows(db) == [(None, "http", "only", "manual", b"# retained")]
     assert not (source / "modsec-crs/app1.example.com/anomaly_score.conf").exists()
-    assert (source / "http/only.conf").read_bytes() == b"# retained"
+    assert (source / "http/only.conf").read_bytes() == b"# retained\n"
 
 
 def test_stored_manual_copy_of_a_template_file_is_kept(sched_main, source, db):

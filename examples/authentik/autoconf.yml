@@ -22,7 +22,7 @@ services:
       - bunkerweb.REVERSE_PROXY_HEADERS=X-authentik-username $$authentik_username;X-authentik-groups $$authentik_groups;X-authentik-entitlements $$authentik_entitlements;X-authentik-email $$authentik_email;X-authentik-name $$authentik_name;X-authentik-uid $$authentik_uid
       - bunkerweb.REVERSE_PROXY_URL_999=/outpost.goauthentik.io
       - bunkerweb.REVERSE_PROXY_HOST_999=http://server:9000
-      - bunkerweb.REVERSE_PROXY_HEADERS_999=X-Original-URL $$scheme://$$http_host$$request_uri;Content-Length ""
+      - bunkerweb.REVERSE_PROXY_HEADERS_999=X-Original-URL $$scheme://$$host$$request_uri;X-Forwarded-Host $$host;Content-Length ""
       - bunkerweb.REVERSE_PROXY_HEADERS_CLIENT_999=Set-Cookie $$auth_cookie
       - bunkerweb.REVERSE_PROXY_AUTH_REQUEST_SET_999=$$auth_cookie $$upstream_http_set_cookie
       - bunkerweb.REVERSE_PROXY_PASS_REQUEST_BODY_999=no
@@ -46,7 +46,7 @@ services:
       - bunkerweb.REVERSE_PROXY_HEADERS=X-authentik-username $$authentik_username;X-authentik-groups $$authentik_groups;X-authentik-entitlements $$authentik_entitlements;X-authentik-email $$authentik_email;X-authentik-name $$authentik_name;X-authentik-uid $$authentik_uid
       - bunkerweb.REVERSE_PROXY_URL_999=/outpost.goauthentik.io
       - bunkerweb.REVERSE_PROXY_HOST_999=http://server:9000
-      - bunkerweb.REVERSE_PROXY_HEADERS_999=X-Original-URL $$scheme://$$http_host$$request_uri;Content-Length ""
+      - bunkerweb.REVERSE_PROXY_HEADERS_999=X-Original-URL $$scheme://$$host$$request_uri;X-Forwarded-Host $$host;Content-Length ""
       - bunkerweb.REVERSE_PROXY_HEADERS_CLIENT_999=Set-Cookie $$auth_cookie
       - bunkerweb.REVERSE_PROXY_AUTH_REQUEST_SET_999=$$auth_cookie $$upstream_http_set_cookie
       - bunkerweb.REVERSE_PROXY_PASS_REQUEST_BODY_999=no

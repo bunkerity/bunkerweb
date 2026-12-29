@@ -2644,7 +2644,7 @@
         "Host": "localhost",
         "User-Agent": "curl/7.38.0",
         "Accept": "*/*",
-        "Content-Length": "634",
+        "Content-Length": "667",
         "Content-Type": "multipart/form-data; boundary=--------------------------756b6d74fa1a8ee2",
         "Expect": "100-continue"
       },
@@ -2665,7 +2665,7 @@
         "\n",
         "This is a very small test file..\n",
         "----------------------------756b6d74fa1a8ee2\n",
-        "Content-Disposition: form-data; filename*=UTF-8''small%5Ftext%5Ffile2.txt; name=\"fiasdfasdfledata\" \n",
+        "Content-Disposition: form-data; filename*=UTF-8''small%5Ftext%5Ffile2.txt; name=\"fiasdfasdfledata\"; filename=\"small_text_file2.txt\" \n",
         "Content-Type: text/plain\n",
         "\n",
         "This is another very small test file..\n",

@@ -1,5 +1,5 @@
 ---
--- File storage backend worker thread module
+-- File storage backend worker thread module.
 --
 -- @module resty.session.file.thread
 
@@ -54,10 +54,10 @@ end
 -- @tparam string value session value
 -- @tparam number ttl session ttl
 -- @tparam number current_time current time
--- @tparam[opt] string old_key old session id
--- @tparam string stale_ttl stale ttl
+-- @tparam[opt] string old_key storage key of the old session
+-- @tparam number stale_ttl stale ttl
 -- @tparam[opt] table metadata table of metadata
--- @treturn table|nil session metadata
+-- @treturn true|nil ok
 -- @treturn string error message
 local function set(path, prefix, suffix, name, key, value, ttl,
                    current_time, old_key, stale_ttl, metadata)
@@ -184,12 +184,13 @@ end
 ---
 -- Retrieve session data.
 --
--- @function module.GET
+-- @function module.get
 -- @tparam string path the path where sessions are stored
 -- @tparam string prefix the prefix for session files
 -- @tparam string suffix the suffix for session files
 -- @tparam string name cookie name
 -- @tparam string key session key
+-- @tparam number current_time current time
 -- @treturn string|nil session data
 -- @treturn string error message
 local function get(path, prefix, suffix, name, key, current_time)
@@ -216,8 +217,8 @@ end
 -- @tparam string name the cookie name
 -- @tparam string key session key
 -- @tparam number current_time current time
--- @treturn table|nil session metadata
--- @treturn string error message
+-- @tparam[opt] table metadata session metadata
+-- @treturn true ok
 local function delete(path, prefix, suffix, name, key, current_time, metadata)
   local file_path = get_path(path, prefix, suffix, name, key)
   file_delete(file_path)
@@ -249,7 +250,7 @@ end
 -- @tparam string audience session audience
 -- @tparam string subject session subject
 -- @tparam number current_time current time
--- @treturn table|nil session metadata
+-- @treturn table|nil session storage keys mapped to their expiry times
 -- @treturn string error message
 local function read_metadata(path, prefix, suffix, name, audience, subject, current_time)
   local meta_key = meta_get_key(audience, subject)

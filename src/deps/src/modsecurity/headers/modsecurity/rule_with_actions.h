@@ -88,6 +88,9 @@ class RuleWithActions : public Rule {
     inline void setChained(bool b) { m_isChained = b; }
     inline bool hasDisruptiveAction() const { return m_disruptiveAction != NULL; }
     inline bool hasBlockAction() const { return m_containsStaticBlockAction == true; }
+    inline const MatchActions &getActionsRuntimePos() const {
+        return m_actionsRuntimePos;
+    }
     inline bool hasMultimatch() const { return m_containsMultiMatchAction == true; }
 
     inline bool hasLogData() const { return m_logData != NULL; }

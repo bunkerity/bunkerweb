@@ -1,0 +1,894 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart fields count against SecArgumentsLimit (1/16)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "416",
+        "Content-Type": "multipart/form-data; boundary=--------------------------756b6d74fa1a8ee2"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"a\"\r\n",
+        "\r\n",
+        "\r\n",
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"b\"\r\n",
+        "\r\n",
+        "\r\n",
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"c\"\r\n",
+        "\r\n",
+        "\r\n",
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"d\"\r\n",
+        "\r\n",
+        "\r\n",
+        "----------------------------756b6d74fa1a8ee2--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "Skipping request argument, over limit \\(3\\)",
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecArgumentsLimit 3",
+      "SecRule &ARGS \"@gt 3\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart fields and query arguments share SecArgumentsLimit (2/16)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "327",
+        "Content-Type": "multipart/form-data; boundary=--------------------------756b6d74fa1a8ee2"
+      },
+      "uri": "/?g=1",
+      "method": "POST",
+      "body": [
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"a\"\r\n",
+        "\r\n",
+        "1\r\n",
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"b\"\r\n",
+        "\r\n",
+        "2\r\n",
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"c\"\r\n",
+        "\r\n",
+        "3\r\n",
+        "----------------------------756b6d74fa1a8ee2--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecArgumentsLimit 3",
+      "SecRule ARGS_POST:c \"@streq 3\" \"id:1,phase:2,deny,status:401\"",
+      "SecRule &ARGS_GET \"!@eq 1\" \"id:3,phase:2,deny,status:402\"",
+      "SecRule &ARGS_POST \"@eq 2\" \"id:2,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart fields exactly at SecArgumentsLimit are kept (3/16)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "327",
+        "Content-Type": "multipart/form-data; boundary=--------------------------756b6d74fa1a8ee2"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"a\"\r\n",
+        "\r\n",
+        "1\r\n",
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"b\"\r\n",
+        "\r\n",
+        "2\r\n",
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"c\"\r\n",
+        "\r\n",
+        "3\r\n",
+        "----------------------------756b6d74fa1a8ee2--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecArgumentsLimit 3",
+      "SecRule ARGS_POST:c \"@streq 3\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart file parts do not count against SecArgumentsLimit (4/16)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "431",
+        "Content-Type": "multipart/form-data; boundary=--------------------------756b6d74fa1a8ee2"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"f1\"; filename=\"a.txt\"\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "file one\r\n",
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"f2\"; filename=\"b.txt\"\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "file two\r\n",
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"x\"\r\n",
+        "\r\n",
+        "v\r\n",
+        "----------------------------756b6d74fa1a8ee2--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecArgumentsLimit 1",
+      "SecRule ARGS_POST:x \"@streq v\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart fields are counted in ARGS_COMBINED_SIZE (5/16)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "394",
+        "Content-Type": "multipart/form-data; boundary=--------------------------756b6d74fa1a8ee2"
+      },
+      "uri": "/?ab=cd",
+      "method": "POST",
+      "body": [
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"name\"\r\n",
+        "\r\n",
+        "test\r\n",
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"name2\"\r\n",
+        "\r\n",
+        "test2\r\n",
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"f1\"; filename=\"a.txt\"\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "file data\r\n",
+        "----------------------------756b6d74fa1a8ee2--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "Target value: \"22[.]0",
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule ARGS_COMBINED_SIZE \"@eq 22\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart ARGS_POST value offsets are unchanged under SecArgumentsLimit (6/16)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "615",
+        "Content-Type": "multipart/form-data; boundary=--------------------------756b6d74fa1a8ee2",
+        "Expect": "100-continue"
+      },
+      "uri": "/wheee/f%20i%20l%20e%20",
+      "method": "POST",
+      "body": [
+        "----------------------------756b6d74fa1a8ee2\n",
+        "Content-Disposition: form-data; name=\"name\"\n",
+        "\n",
+        "test\n",
+        "----------------------------756b6d74fa1a8ee2\n",
+        "Content-Disposition: form-data; name=\"name2\"\n",
+        "\n",
+        "test2\n",
+        "----------------------------756b6d74fa1a8ee2\n",
+        "Content-Disposition: form-data; name=\"filedata\"; filename=\"small_text_file1.txt\"\n",
+        "Content-Type: text/plain\n",
+        "\n",
+        "This is a very small test file..\n",
+        "----------------------------756b6d74fa1a8ee2\n",
+        "Content-Disposition: form-data; name=\"filedata\"; filename=\"small_text_file2.txt\"\n",
+        "Content-Type: text/plain\n",
+        "\n",
+        "This is another very small test file..\n",
+        "----------------------------756b6d74fa1a8ee2--\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "error_log": "o0,5v402,5t:trim",
+      "http_code": 200
+    },
+    "rules": [
+      "SecRequestBodyAccess On",
+      "SecArgumentsLimit 10",
+      "SecRule ARGS_POST \"test2\" \"id:1,phase:3,pass,t:trim,msg:'s'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Repeated multipart field names each count against SecArgumentsLimit (7/16)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "327",
+        "Content-Type": "multipart/form-data; boundary=--------------------------756b6d74fa1a8ee2"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"a\"\r\n",
+        "\r\n",
+        "1\r\n",
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"a\"\r\n",
+        "\r\n",
+        "2\r\n",
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"a\"\r\n",
+        "\r\n",
+        "3\r\n",
+        "----------------------------756b6d74fa1a8ee2--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecArgumentsLimit 2",
+      "SecRule &ARGS_POST:a \"@eq 2\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Query arguments that reach SecArgumentsLimit leave no room for multipart fields (8/16)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "141",
+        "Content-Type": "multipart/form-data; boundary=--------------------------756b6d74fa1a8ee2"
+      },
+      "uri": "/?a=1&b=2",
+      "method": "POST",
+      "body": [
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"c\"\r\n",
+        "\r\n",
+        "3\r\n",
+        "----------------------------756b6d74fa1a8ee2--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "Skipping request argument, over limit \\(2\\)",
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecArgumentsLimit 2",
+      "SecRule &ARGS_POST \"@eq 0\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart fields over SecArgumentsLimit set REQBODY_ERROR (9/16)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "327",
+        "Content-Type": "multipart/form-data; boundary=--------------------------756b6d74fa1a8ee2"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"a\"\r\n",
+        "\r\n",
+        "1\r\n",
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"b\"\r\n",
+        "\r\n",
+        "2\r\n",
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"c\"\r\n",
+        "\r\n",
+        "3\r\n",
+        "----------------------------756b6d74fa1a8ee2--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "Request body error: SecArgumentsLimit exceeded \\(2\\)",
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecArgumentsLimit 2",
+      "SecRule REQBODY_ERROR \"!@eq 1\" \"id:1,phase:2,deny,status:401\"",
+      "SecRule REQBODY_PROCESSOR_ERROR \"!@eq 1\" \"id:2,phase:2,deny,status:402\"",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:3,phase:2,deny,status:405\"",
+      "SecRule REQBODY_PROCESSOR_ERROR_MSG \"!@streq SecArgumentsLimit exceeded\" \"id:4,phase:2,deny,status:406\"",
+      "SecRule REQBODY_ERROR_MSG \"@streq SecArgumentsLimit exceeded\" \"id:5,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart fields exactly at SecArgumentsLimit leave REQBODY_ERROR at 0 (10/16)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "327",
+        "Content-Type": "multipart/form-data; boundary=--------------------------756b6d74fa1a8ee2"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"a\"\r\n",
+        "\r\n",
+        "1\r\n",
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"b\"\r\n",
+        "\r\n",
+        "2\r\n",
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"c\"\r\n",
+        "\r\n",
+        "3\r\n",
+        "----------------------------756b6d74fa1a8ee2--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecArgumentsLimit 3",
+      "SecRule REQBODY_PROCESSOR_ERROR \"!@eq 0\" \"id:1,phase:2,deny,status:401\"",
+      "SecRule REQBODY_ERROR \"@eq 0\" \"id:2,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "A REQBODY_ERROR rule rejects multipart fields over SecArgumentsLimit (11/16)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "327",
+        "Content-Type": "multipart/form-data; boundary=--------------------------756b6d74fa1a8ee2"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"a\"\r\n",
+        "\r\n",
+        "1\r\n",
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"b\"\r\n",
+        "\r\n",
+        "2\r\n",
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"c\"\r\n",
+        "\r\n",
+        "3\r\n",
+        "----------------------------756b6d74fa1a8ee2--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "error_log": "SecArgumentsLimit exceeded",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecArgumentsLimit 2",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:'200002', phase:2,t:none,log,deny,status:400,msg:'Failed to parse request body.',logdata:'%{reqbody_error_msg}',severity:2\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart fields over SecArgumentsLimit are logged in DetectionOnly (12/16)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "327",
+        "Content-Type": "multipart/form-data; boundary=--------------------------756b6d74fa1a8ee2"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"a\"\r\n",
+        "\r\n",
+        "1\r\n",
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"b\"\r\n",
+        "\r\n",
+        "2\r\n",
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"c\"\r\n",
+        "\r\n",
+        "3\r\n",
+        "----------------------------756b6d74fa1a8ee2--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "error_log": "SecArgumentsLimit exceeded",
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine DetectionOnly",
+      "SecRequestBodyAccess On",
+      "SecArgumentsLimit 2",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:'200002', phase:2,t:none,log,deny,status:400,msg:'Failed to parse request body.',logdata:'%{reqbody_error_msg}',severity:2\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Query arguments that reach SecArgumentsLimit set REQBODY_ERROR for skipped multipart fields (13/16)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "141",
+        "Content-Type": "multipart/form-data; boundary=--------------------------756b6d74fa1a8ee2"
+      },
+      "uri": "/?a=1&b=2",
+      "method": "POST",
+      "body": [
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"c\"\r\n",
+        "\r\n",
+        "3\r\n",
+        "----------------------------756b6d74fa1a8ee2--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecArgumentsLimit 2",
+      "SecRule REQBODY_ERROR_MSG \"@streq SecArgumentsLimit exceeded\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "An earlier request body error keeps its message over SecArgumentsLimit (14/16)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "327",
+        "Content-Type": "multipart/form-data; boundary=--------------------------756b6d74fa1a8ee2"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"a\"\r\n",
+        "\r\n",
+        "1\r\n",
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"b\"\r\n",
+        "\r\n",
+        "2\r\n",
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"c\"\r\n",
+        "\r\n",
+        "3\r\n",
+        "----------------------------756b6d74fa1a8ee2--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecArgumentsLimit 2",
+      "SecRequestBodyNoFilesLimit 2",
+      "SecRule REQBODY_ERROR \"!@eq 1\" \"id:1,phase:2,deny,status:401\"",
+      "SecRule REQBODY_ERROR_MSG \"@streq Request body excluding files is bigger than the maximum expected.\" \"id:2,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Urlencoded arguments over SecArgumentsLimit do not set REQBODY_ERROR (15/16)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "11",
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "a=1&b=2&c=3"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "Skipping request argument, over limit \\(2\\)",
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecArgumentsLimit 2",
+      "SecRule REQBODY_ERROR \"@eq 0\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Query arguments over SecArgumentsLimit do not set REQBODY_ERROR when no multipart field is skipped (16/16)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "193",
+        "Content-Type": "multipart/form-data; boundary=--------------------------756b6d74fa1a8ee2"
+      },
+      "uri": "/?a=1&b=2&c=3",
+      "method": "POST",
+      "body": [
+        "----------------------------756b6d74fa1a8ee2\r\n",
+        "Content-Disposition: form-data; name=\"f1\"; filename=\"a.txt\"\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "file one\r\n",
+        "----------------------------756b6d74fa1a8ee2--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "Skipping request argument, over limit \\(2\\)",
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecArgumentsLimit 2",
+      "SecRule &FILES \"!@eq 1\" \"id:1,phase:2,deny,status:401\"",
+      "SecRule REQBODY_ERROR \"@eq 0\" \"id:2,phase:2,deny,status:403\""
+    ]
+  }
+]

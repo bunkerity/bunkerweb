@@ -290,6 +290,10 @@ DOCKER_IMAGE_TAG_EXPLICIT="no"
 DOCKER_PROJECT_DIR=""              # dir that receives docker-compose.yml + .env
 DOCKER_COMPOSE_FILE=""             # $DOCKER_PROJECT_DIR/docker-compose.yml
 DOCKER_ENV_FILE=""                 # $DOCKER_PROJECT_DIR/.env
+DOCKER_CROWDSEC_FLAG=""            # last explicit CrowdSec choice
+DOCKER_CROWDSEC_SAVED="no"         # older stacks have neither marker
+DOCKER_APPSEC_SAVED="no"
+DOCKER_CROWDSEC_CUSTOM="no"        # operator-owned settings in .env
 DOCKER_SYSLOG=""                   # "yes" | "no" — resolved local Web UI log collection
 DOCKER_SYSLOG_EXPLICIT="no"        # "yes" when --syslog/--no-syslog was passed
 DOCKER_SYSLOG_SAVED=""             # valid BW_INSTALL_SYSLOG value loaded from an existing .env
@@ -325,9 +329,16 @@ API_PASSWORD_INPUT=""              # FastAPI admin password (api docker type)
 # existing stack, and it can only tell "operator passed --http-port" from "the
 # default kicked in" while the unset value is empty. _docker_default_ports fills
 # whatever is still empty afterwards with the standalone-deploy defaults.
+DOCKER_FLAGS=()
+declare -A DOCKER_SAVED=()
+DOCKER_SETTINGS_CHANGE=""
+DOCKER_FASTAPI_REQUESTED=""        # Explicit full-stack toggle, including retries after a timeout
+DOCKER_LISTENER_CONFLICT=""
+DOCKER_REDIS=""                    # redis | valkey | external | off | empty (original private service)
+DOCKER_REDIS_REQUESTED=no
 DOCKER_HTTP_PORT=""                # bunkerweb HTTP      (container 8080) — default 80
 DOCKER_HTTPS_PORT=""               # bunkerweb HTTPS+QUIC (container 8443 tcp+udp) — default 443
-DOCKER_API_PORT=""                 # worker internal API (container 5000) — default 5000
+DOCKER_API_PORT=""                 # worker API (5000, or 5443 with --api-https)
 DOCKER_UI_PORT=""                  # manager/ui Web UI   (container 7000) — default 7000
 DOCKER_FASTAPI_PORT=""             # api FastAPI service (container 8888) — default 8888
 
@@ -337,7 +348,7 @@ DOCKER_FASTAPI_PORT=""             # api FastAPI service (container 8888) — de
 # tag, pull, recreate) instead of being generated from scratch.
 # ---------------------------------------------------------------------------
 DOCKER_STACK_DETECTED="no"         # "yes" when DOCKER_PROJECT_DIR holds a stack this script generated
-DOCKER_RECONFIGURATION="no"        # "yes" for same-version syslog-only, TOTP key repair or database connection changes
+DOCKER_RECONFIGURATION="no"        # same-version service, TOTP key or database connection changes
 DOCKER_PROJECT_NAME=""             # COMPOSE_PROJECT_NAME pinned from an existing .env — NEVER recomputed
 _DOCKER_LOOKUP_ERROR=""            # why the last ownership lookup (containers, volume) of the exported project name failed
 DOCKER_INSTALLED_TAG=""            # BW_TAG currently recorded in the existing .env

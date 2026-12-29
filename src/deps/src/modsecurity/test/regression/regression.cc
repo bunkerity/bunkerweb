@@ -456,6 +456,9 @@ int main(int argc, char **argv)
     (PCRE2_MAJOR > 10 || (PCRE2_MAJOR == 10 && PCRE2_MINOR >= 34))
     resources.push_back("pcre2");
 #endif
+#ifdef WITH_PCRE
+    resources.push_back("legacy-pcre");
+#endif
 
 #ifdef NO_LOGS
     std::cout << "Test utility cannot work without logging support." \

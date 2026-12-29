@@ -258,18 +258,174 @@ _docker_env_db_block() {
     esac
 }
 
+_docker_env_options() {
+    if [ "$INSTALL_TYPE" = full ]; then
+        if [ "$SERVICE_API" = yes ]; then
+            printf 'BW_INSTALL_FASTAPI=yes\nAPI_USERNAME=%s\nAPI_PASSWORD=%s\nFASTAPI_PORT=%s\n' "$API_USERNAME_INPUT" "$API_PASSWORD_INPUT" "$DOCKER_FASTAPI_PORT"
+        fi
+        if [ "$UI_REVERSE_PROXY_INPUT" = no ]; then
+            printf 'BW_INSTALL_UI_DIRECT=yes\nUI_PORT=%s\n' "$DOCKER_UI_PORT"
+        fi
+    fi
+    if [[ "$ENABLE_WIZARD" = no && ( "$INSTALL_TYPE" = manager || ( "$INSTALL_TYPE" = full && "$UI_REVERSE_PROXY_INPUT" != no ) ) ]]; then
+        printf 'BW_INSTALL_WIZARD=no\n'
+    fi
+    if [ -n "$API_LISTEN_ADDR_INPUT" ]; then printf '_BW_FASTAPI_BIND=%s\n' "$API_LISTEN_ADDR_INPUT"; fi
+    if [ -n "$UI_LISTEN_ADDR_INPUT" ]; then printf '_BW_UI_BIND=%s\n' "$UI_LISTEN_ADDR_INPUT"; fi
+    if [ -n "$DNS_RESOLVERS_INPUT" ]; then printf 'BW_INSTALL_DNS=%s\n' "$DNS_RESOLVERS_INPUT"; fi
+    if [ "$API_LISTEN_HTTPS_INPUT" = yes ]; then printf 'BW_INSTALL_API_HTTPS=yes\n'; fi
+    [ -n "$DOCKER_REDIS" ] || return 0
+    printf 'BW_INSTALL_REDIS=%s\n' "$DOCKER_REDIS"
+    case "$DOCKER_REDIS" in
+        external)
+            printf '_BW_REDIS_HOST=%s\n_BW_REDIS_PORT=%s\n_BW_REDIS_DATABASE=%s\n' "$REDIS_HOST_INPUT" "$REDIS_PORT_INPUT" "$REDIS_DATABASE_INPUT"
+            printf '_BW_REDIS_USERNAME=%s\n_BW_REDIS_PASSWORD=%s\n' "$REDIS_USERNAME_INPUT" "$REDIS_PASSWORD_INPUT"
+            printf '_BW_REDIS_SSL=%s\n_BW_REDIS_SSL_VERIFY=%s\n' "$REDIS_SSL_INPUT" "$REDIS_SSL_VERIFY_INPUT" ;;
+        redis|valkey)
+            printf '_BW_REDIS_MAXMEMORY=%s\n_BW_REDIS_POLICY=%s\n' "$REDIS_MAXMEMORY_MB" "$REDIS_MAXMEMORY_POLICY"
+            if [ "$INSTALL_TYPE" = manager ]; then
+                printf '_BW_REDIS_BIND=%s\n_BW_REDIS_HOST=%s\n_BW_REDIS_PASSWORD=%s\n' "$REDIS_BIND_INPUT" "$REDIS_HOST_INPUT" "$REDIS_PASSWORD_INPUT"
+            fi ;;
+    esac
+}
+
+# Apply after the database and log collector rewrites, which use the original service and volume anchors.
+_docker_apply_options() {
+    if [ -z "$DOCKER_REDIS$DNS_RESOLVERS_INPUT$UI_LISTEN_ADDR_INPUT$API_LISTEN_ADDR_INPUT" ] &&
+        [ "$API_LISTEN_HTTPS_INPUT" != yes ] && [ "$UI_ADMIN_CREATE" != no ] && [ "$ENABLE_WIZARD" != no ]; then return 0; fi
+    local tmp
+    tmp=$(mktemp "${DOCKER_COMPOSE_FILE}.XXXXXX") || return 1
+    # shellcheck disable=SC2016  # Compose resolves placeholders. The server reads its password on stdin.
+    awk -v mode="$DOCKER_REDIS" -v kind="$INSTALL_TYPE" -v memory="$REDIS_MAXMEMORY_MB" -v policy="$REDIS_MAXMEMORY_POLICY" \
+        -v dns="$DNS_RESOLVERS_INPUT" -v https="$API_LISTEN_HTTPS_INPUT" \
+        -v api="$SERVICE_API" -v api_bind="$API_LISTEN_ADDR_INPUT" -v ui_bind="$UI_LISTEN_ADDR_INPUT" \
+        -v wizard="$ENABLE_WIZARD" -v admin="$UI_ADMIN_CREATE" -v db="$(_docker_db_engine)" '
+        BEGIN {
+            remote = mode == "external"
+            omit = remote || mode == "off"
+            publish = kind == "manager" && !omit && mode != ""
+            count = split(dns, ips, " ")
+            add_api = kind == "full" && api == "yes"
+            direct = kind == "full" && ui_bind != ""
+        }
+        /^  [^ ]/ { service = $1 }
+        /^  DATABASE_URI:/ { database = $0 }
+        /^  AUTOCONF_MODE: "yes"/ { autoconf = 1 }
+        /^  bw-ui:$/ && add_api {
+            print "  bw-api:"
+            print "    image: bunkerity/bunkerweb-api:${BW_TAG}"
+            print "    labels:"
+            print "      com.bunkerweb.installer: \"install-bunkerweb.sh\""
+            print "      io.bunkerweb.installer.component: \"api\""
+            print "    ports:"
+            print "      - \"${_BW_FASTAPI_BIND:?Missing FastAPI bind}:${FASTAPI_PORT}:8888/tcp\""
+            print "    environment:"
+            print "    " database
+            if (autoconf) print "      AUTOCONF_MODE: \"yes\""
+            print "      API_USERNAME: \"${API_USERNAME:?Missing API username}\""
+            print "      API_PASSWORD: \"${API_PASSWORD:?Missing API password}\""
+            print "    volumes:"
+            print "      - bw-api-data:/data"
+            print "    restart: \"unless-stopped\""
+            print "    networks:"
+            print "      - bw-universe"
+            if (db != "external") print "      - bw-db"
+            print ""
+        }
+        /^volumes:$/ && add_api { print; print "  bw-api-data:"; skip = 0; next }
+        /^      UI_HOST:/ && wizard == "no" { print "      UI_HOST: \"\" # Setup proxy disabled"; next }
+        service == "bw-ui:" && admin == "no" && /^      ADMIN_USERNAME:/ { print "      # Admin provisioning disabled"; next }
+        service == "bw-ui:" && admin == "no" && /^      (ADMIN_USERNAME|ADMIN_PASSWORD|OVERRIDE_ADMIN_CREDS):/ { next }
+        service == "bw-ui:" && direct && /^    environment:$/ {
+            # Keep existing wizard-created proxies to bw-ui:7000 disconnected.
+            print "    ports:"
+            print "      - \"${_BW_UI_BIND:?Missing UI bind}:${UI_PORT}:7001/tcp\""
+            print
+            print "      UI_LISTEN_PORT: \"7001\""
+            next
+        }
+        kind != "full" && ui_bind != "" { sub(/[$]\{UI_PORT\}/, "${_BW_UI_BIND:?Missing UI bind}:${UI_PORT}") }
+        kind == "api" && api_bind != "" { sub(/[$]\{FASTAPI_PORT\}/, "${_BW_FASTAPI_BIND:?Missing FastAPI bind}:${FASTAPI_PORT}") }
+        /^  redis:$/ && omit { skip = 1 }
+        /^volumes:$/ { skip = 0 }
+        skip { next }
+        /^  redis-data:$/ && omit { next }
+        /^      USE_REDIS:/ && mode == "off" { print "      USE_REDIS: \"no\""; next }
+        /^      REDIS_HOST:/ && (omit || publish) {
+            if (remote || publish) {
+                print "      REDIS_HOST: \"${_BW_REDIS_HOST:?Missing Redis host}\""
+                print "      REDIS_PASSWORD: \"${_BW_REDIS_PASSWORD" (publish ? ":?Missing Redis password" : "") "}\""
+            }
+            if (remote) {
+                n = split("PORT DATABASE USERNAME SSL SSL_VERIFY", keys, " ")
+                for (i = 1; i <= n; i++) print "      REDIS_" keys[i] ": \"${_BW_REDIS_" keys[i] "}\""
+            }
+            next
+        }
+        /^    image: redis:8-alpine$/ && mode != "" {
+            print "    image: " (mode == "valkey" ? "valkey/valkey" : "redis") ":8-alpine"
+            if (publish) {
+                print "    ports:"
+                print "      - \"${_BW_REDIS_BIND:?Missing Redis bind}:6379:6379/tcp\""
+                print "    environment:"
+                print "      REDIS_PASSWORD: \"${_BW_REDIS_PASSWORD:?Missing Redis password}\""
+            }
+            next
+        }
+        service == "redis:" && mode != "" && /^    command: >$/ && publish {
+            print "    command:"
+            print "      - sh"
+            print "      - -ec"
+            print "      - |"
+            print "        exec docker-entrypoint.sh " mode "-server - --maxmemory " memory "mb --maxmemory-policy " policy " --save 60 1000 --appendonly yes <<EOF"
+            print "        requirepass $${REDIS_PASSWORD:?Missing Redis password}"
+            print "        EOF"
+            command = 1
+            next
+        }
+        /^    volumes:/ { command = 0 }
+        command { next }
+        mode == "valkey" { sub(/redis-data:/, "valkey-data:"); sub(/redis-server/, "valkey-server") }
+        mode != "" && /^      --maxmemory / { $0 = "      --maxmemory " memory "mb" }
+        mode != "" && /^      --maxmemory-policy / { $0 = "      --maxmemory-policy " policy }
+        /^    image: bunkerity\/bunkerweb:/ && dns != "" {
+            print
+            print "    dns:"
+            for (i = 1; i <= count; i++) print "      - \"" ips[i] "\""
+            next
+        }
+        https == "yes" {
+            sub(/5000\/tcp/, "5443/tcp")
+            sub(/TCP port 5000/, "TCP port 5443")
+            if (/^    environment:$/ && (service == "bunkerweb:" || service == "bw-scheduler:")) {
+                print
+                print "      API_LISTEN_HTTPS: \"yes\""
+                print "      API_HTTPS_PORT: \"5443\""
+                next
+            }
+        }
+        { print }
+    ' "$DOCKER_COMPOSE_FILE" > "$tmp" || { rm -f "$tmp"; return 1; }
+    mv -f "$tmp" "$DOCKER_COMPOSE_FILE"
+}
+
 # The Web UI credential + secret block, shared by the full/manager/ui .env.
 # stdout — called inside render_docker_env's redirected { } block.
 _docker_env_admin_block() {
-    printf 'ADMIN_USERNAME=%s\n' "$UI_ADMIN_USERNAME_INPUT"
-    printf 'ADMIN_PASSWORD=%s\n' "$UI_ADMIN_PASSWORD_INPUT"
+    if [ "$UI_ADMIN_CREATE" = no ]; then
+        printf 'BW_INSTALL_UI_ADMIN=no\n'
+    else
+        printf 'ADMIN_USERNAME=%s\n' "$UI_ADMIN_USERNAME_INPUT"
+        printf 'ADMIN_PASSWORD=%s\n' "$UI_ADMIN_PASSWORD_INPUT"
+    fi
     printf 'FLASK_SECRET=%s\n' "$DOCKER_FLASK_SECRET_GENERATED"
     printf '# TOTP_ENCRYPTION_KEYS encrypts 2FA secrets at rest.\n'
     printf 'TOTP_ENCRYPTION_KEYS=%s\n' "$DOCKER_TOTP_KEY_GENERATED"
+    [ "$UI_ADMIN_CREATE" != no ] || return 0
     printf '# OVERRIDE_ADMIN_CREDS=yes makes the UI reset the admin password from\n'
     printf '# ADMIN_PASSWORD on every restart. Set it to "no" after first login if\n'
     printf '# you intend to change the admin password from inside the UI.\n'
-    printf 'OVERRIDE_ADMIN_CREDS=yes\n'
+    printf 'OVERRIDE_ADMIN_CREDS=%s\n' "${DOCKER_SAVED[OVERRIDE_ADMIN_CREDS]:-yes}"
 }
 
 # Write the .env file consumed by docker-compose.yml interpolation. 0600 — it
@@ -311,6 +467,14 @@ render_docker_env() {
                 }; then
                     printf '_BW_SYSLOG_SHA256=%s\n' "$_BW_RECORDED_SYSLOG_SHA256"
                 fi
+                printf 'BW_INSTALL_CROWDSEC=%s\n' "$CROWDSEC_INSTALL"
+                printf 'BW_INSTALL_CROWDSEC_APPSEC=%s\n' "$CROWDSEC_APPSEC_INSTALL"
+                if [ "$CROWDSEC_INSTALL" = "yes" ]; then
+                    printf 'CROWDSEC_API_KEY=%s\n' "$CROWDSEC_API_KEY"
+                elif [ -n "$CROWDSEC_API_KEY" ]; then
+                    # The retained CrowdSec database will not re-register an existing bouncer.
+                    printf '_BW_CROWDSEC_API_KEY=%s\n' "$CROWDSEC_API_KEY"
+                fi
                 _docker_env_admin_block
                 ;;
             manager)
@@ -347,20 +511,87 @@ render_docker_env() {
                 printf 'FASTAPI_PORT=%s\n' "$DOCKER_FASTAPI_PORT"
                 ;;
         esac
+        _docker_env_options
     } >> "$tmp"
     mv -f "$tmp" "$DOCKER_ENV_FILE"
     chmod 600 "$DOCKER_ENV_FILE" 2>/dev/null || true
     print_status "Wrote $DOCKER_ENV_FILE (mode 0600)."
 }
 
-# Add the optional collector to an already-rendered Full-stack compose file.
+# When CrowdSec stops, Docker forwards an undotted name to the host's DNS and each request waits for the reply.
+_docker_crowdsec_service() {
+    local _collections="bunkerity/bunkerweb"
+    if [ "$CROWDSEC_APPSEC_INSTALL" = "yes" ]; then
+        _collections+=" crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules"
+    fi
+    cat <<COMPOSE
+  crowdsec:
+    image: crowdsecurity/crowdsec:v1.8.0
+    labels:
+      com.bunkerweb.installer: "install-bunkerweb.sh"
+      io.bunkerweb.installer.component: "crowdsec"
+    environment:
+      COLLECTIONS: "$_collections"
+      PARSERS: "crowdsecurity/geoip-enrich"
+      BOUNCER_KEY_bunkerweb: "\${CROWDSEC_API_KEY}"
+    configs:
+      - source: crowdsec-acquis
+        target: /etc/crowdsec/acquis.yaml
+    volumes:
+      - bw-logs:/var/log/bunkerweb:ro
+      - crowdsec-data:/var/lib/crowdsec/data
+      - crowdsec-config:/etc/crowdsec
+    healthcheck:
+      test: ["CMD", "cscli", "lapi", "status"]
+      interval: "30s"
+      timeout: "10s"
+      retries: 3
+      start_period: "30s"
+    restart: "unless-stopped"
+    networks:
+      bw-universe:
+        aliases: [crowdsec.bunkerweb.internal]
+COMPOSE
+}
+
+# Keep both sources in a single mounted file so dropping AppSec leaves no stale listener in /etc/crowdsec.
+_docker_crowdsec_configs() {
+    cat <<'COMPOSE'
+
+configs:
+  crowdsec-acquis:
+    content: |
+      filenames:
+        - /var/log/bunkerweb/bunkerweb_access.log
+        - /var/log/bunkerweb/bunkerweb.log
+      labels:
+        type: bunkerweb
+COMPOSE
+    if [ "$CROWDSEC_APPSEC_INSTALL" = "yes" ]; then
+        cat <<'COMPOSE'
+      ---
+      source: appsec
+      listen_addr: 0.0.0.0:7422
+      appsec_configs:
+        - crowdsecurity/appsec-default
+      labels:
+        type: appsec
+COMPOSE
+    fi
+}
+
+# Add the optional collector and CrowdSec to an already-rendered Full-stack compose file.
 # Keeping this as a post-render patch lets the disabled output stay unchanged
 # and keeps scratch rendering free of side effects outside its target file.
 _docker_add_syslog_compose_fragments() {
     [ "$DOCKER_SYSLOG" = "yes" ] || return 0
-    local _tmp
+    local _tmp _crowdsec=""
+    if [ "$CROWDSEC_INSTALL" = "yes" ]; then
+        _crowdsec=$(_docker_crowdsec_service) || return 1
+    fi
     _tmp=$(mktemp "${DOCKER_COMPOSE_FILE}.XXXXXX") || return 1
-    awk '
+    # shellcheck disable=SC2016  # Compose resolves the literal API key reference from .env.
+    awk -v crowdsec="$_crowdsec" -v appsec="$CROWDSEC_APPSEC_INSTALL" '
         /^      MULTISITE: "yes"$/ {
             print
             print "      LOG_TYPES: \"stderr syslog\""
@@ -368,6 +599,12 @@ _docker_add_syslog_compose_fragments() {
             print "      LOG_SYSLOG_TAG: \"bw-scheduler\""
             print "      ACCESS_LOG_1: \"syslog:server=bw-syslog:514,tag=bunkerweb_access\""
             print "      ERROR_LOG_1: \"syslog:server=bw-syslog:514,tag=bunkerweb\""
+            if (crowdsec != "") {
+                print "      USE_CROWDSEC: \"yes\""
+                print "      CROWDSEC_API: \"http://crowdsec.bunkerweb.internal:8080\""
+                print "      CROWDSEC_API_KEY: \"${CROWDSEC_API_KEY}\""
+                if (appsec == "yes") print "      CROWDSEC_APPSEC_URL: \"http://crowdsec.bunkerweb.internal:7422\""
+            }
             next
         }
         /^    image: bunkerity\/bunkerweb-ui:/ {
@@ -402,6 +639,7 @@ _docker_add_syslog_compose_fragments() {
                 print
                 next
             }
+            if (crowdsec != "") print crowdsec "\n"
             print "  bw-syslog:"
             print "    image: balabit/syslog-ng:4.10.2"
             print "    healthcheck:"
@@ -426,10 +664,14 @@ _docker_add_syslog_compose_fragments() {
         /^  redis-data:$/ {
             print
             print "  bw-logs:"
+            if (crowdsec != "") print "  crowdsec-data:\n  crowdsec-config:"
             next
         }
         { print }
     ' "$DOCKER_COMPOSE_FILE" > "$_tmp" || { rm -f "$_tmp"; return 1; }
+    if [ -n "$_crowdsec" ]; then
+        _docker_crowdsec_configs >> "$_tmp" || { rm -f "$_tmp"; return 1; }
+    fi
     mv -f "$_tmp" "$DOCKER_COMPOSE_FILE"
 }
 
@@ -1020,6 +1262,7 @@ _docker_render_compose_variant() {
             exit 1
             ;;
     esac
+    _docker_apply_options
 }
 
 render_docker_compose() {

@@ -378,3 +378,9 @@ def test_every_wrapper_sources_the_helper_it_calls():
     for script in ENV_FILES:
         text = (SCRIPTS / script).read_text(encoding="utf-8")
         assert "source /usr/share/bunkerweb/scripts/safe-fs.sh" in text, script
+
+
+@pytest.mark.parametrize("definition", sorted(ROOT.glob("src/linux/fpm-fedora-*")) + sorted(ROOT.glob("src/linux/fpm-rhel-*")), ids=lambda p: p.name)
+def test_rpm_packages_depend_on_the_tools_that_drop_to_nginx(definition):
+    """setpriv and runuser come from util-linux, which a minimal Fedora does not have. It is Essential on Debian and Ubuntu."""
+    assert "--depends util-linux " in definition.read_text(encoding="utf-8")

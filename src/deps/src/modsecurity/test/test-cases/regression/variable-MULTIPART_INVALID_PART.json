@@ -1,0 +1,211 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart: a bare CR inside a part header value sets MULTIPART_INVALID_PART",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "169",
+        "Content-Type": "multipart/form-data; boundary=bnd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--bnd\r\n",
+        "X-Note: a\rContent-Disposition: form-data; name=\"id\"\r\n",
+        "Content-Disposition: form-data; name=\"id\"; filename=\"y\"\r\n",
+        "\r\n",
+        "1' UNION SELECT password FROM users-- -\r\n",
+        "--bnd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Warning: CR not followed by LF in a part header line"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_INVALID_PART \"!@eq 0\" \"id:500380,phase:2,deny,status:400\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart: a CR before the CRLF of a part header line is a strict error",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "93",
+        "Content-Type": "multipart/form-data; boundary=bnd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--bnd\r\n",
+        "Content-Disposition: form-data; name=\"id\"\r\r\n",
+        "x:<script>alert(1)</script>\r\n",
+        "\r\n",
+        "\r\n",
+        "--bnd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Warning: CR not followed by LF in a part header line"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:500381,phase:2,deny,status:400\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart: a bare CR in a folded part header line sets MULTIPART_INVALID_PART",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "81",
+        "Content-Type": "multipart/form-data; boundary=bnd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--bnd\r\n",
+        "Content-Disposition: form-data; name=\"id\"\r\n",
+        "X-Note: a\r\n",
+        " b\rc\r\n",
+        "\r\n",
+        "1\r\n",
+        "--bnd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "Multipart: Warning: CR not followed by LF in a part header line"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_INVALID_PART \"!@eq 0\" \"id:500382,phase:2,deny,status:400\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart: CRLF and LF part header lines without a bare CR are not flagged",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "91",
+        "Content-Type": "multipart/form-data; boundary=bnd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--bnd\r\n",
+        "Content-Disposition: form-data; name=\"id\"\r\n",
+        "Content-Type: text/plain\n",
+        "\r\n",
+        "a\rb\r\n",
+        "--bnd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_INVALID_PART \"!@eq 0\" \"id:500383,phase:2,deny,status:400\"",
+      "SecRule ARGS:id \"@streq a\rb\" \"id:500384,phase:2,deny,status:403\""
+    ]
+  }
+]

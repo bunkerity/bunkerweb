@@ -59,6 +59,8 @@ class RuleMarker : public Rule {
 
     bool isMarker() override { return true; }
 
+    const std::string &getName() const { return m_name; }
+
  private:
     const std::string m_name;
 };

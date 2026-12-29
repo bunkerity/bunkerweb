@@ -46,6 +46,39 @@ namespace RequestBodyProcessor {
 static const char* mime_charset_special = "!#$%&+-^_`{}~";
 static const char* attr_char_special = "!#$&+-.^_`~";
 
+/**
+ * Checks the charset label of filename* and its percent-decoded value.
+ * The label must be utf-8, iso-8859-1 or us-ascii, matched
+ * case-insensitively. Under iso-8859-1 the bytes 0x80-0x9F are not
+ * accepted (the WHATWG Encoding Standard reads that label as
+ * windows-1252, so backends disagree on them), under us-ascii no byte
+ * 0x80 or above is. The value is not converted.
+ * Returns 0 if the label and the value are accepted, 1 if the label is
+ * not, and 2 if a byte of the value is not.
+ */
+static int filename_star_charset_check(const std::string &charset,
+    const std::string &value) {
+    const std::string label = utils::string::tolower(charset);
+    unsigned char hi;
+
+    if (label == "utf-8") {
+        return 0;
+    } else if (label == "iso-8859-1") {
+        hi = 0x9f;
+    } else if (label == "us-ascii") {
+        hi = 0xff;
+    } else {
+        return 1;
+    }
+
+    for (const unsigned char c : value) {
+        if (c >= 0x80 && c <= hi) {
+            return 2;
+        }
+    }
+    return 0;
+}
+
 MultipartPartTmpFile::~MultipartPartTmpFile() {
     /* make sure it is closed first */
     if (m_tmp_file_fd >= 0) {
@@ -110,6 +143,9 @@ void MultipartPartTmpFile::Close() {
 
 Multipart::Multipart(const std::string &header, Transaction *transaction)
     : m_reqbody_no_files_length(0),
+    m_arguments_limit_exceeded(false),
+    m_part_headers_name_length(0),
+    m_part_headers_limit_exceeded(false),
     m_nfiles(0),
     m_boundary_count(0),
     m_buf{0},
@@ -117,6 +153,9 @@ Multipart::Multipart(const std::string &header, Transaction *transaction)
     m_bufptr(NULL),
     m_bufleft(0),
     m_buf_offset(0),
+    m_boundary_search_matched(0),
+    m_boundary_search_line_pos(0),
+    m_boundary_search_found(0),
     m_crlf_state(0),
     m_crlf_state_buf_end(0),
     m_mpp(NULL),
@@ -141,6 +180,7 @@ Multipart::Multipart(const std::string &header, Transaction *transaction)
     m_flag_invalid_part(0),
     m_flag_invalid_header_folding(0),
     m_flag_file_limit_exceeded(0),
+    m_flag_nested_multipart(0),
     m_header(header),
     m_transaction(transaction) { }
 
@@ -260,6 +300,39 @@ int Multipart::boundary_characters_valid(const char *boundary) {
 }
 
 
+/**
+ * Returns true when the string holds an RFC 2047 encoded-word:
+ * "=?" charset "?" ("B" / "b" / "Q" / "q") "?" encoded-text "?=". The
+ * charset is any text without "?" (so it may be empty or carry an RFC 2231
+ * language, e.g. "utf-8*en"); the encoded-text may be empty.
+ */
+static bool contains_rfc2047_encoded_word(const std::string &s) {
+    /* An encoded-word needs a "?=" after its "?B?" / "?Q?": the last one is
+     * enough to know whether one follows.
+     */
+    const size_t last_end = s.rfind("?=");
+    if (last_end == std::string::npos) {
+        return false;
+    }
+
+    for (size_t p = s.find("=?"); p != std::string::npos;
+        p = s.find("=?", p + 1)) {
+        const size_t q = s.find('?', p + 2); /* end of the charset */
+        if (q == std::string::npos) {
+            return false;
+        }
+        if ((q + 2 < s.size())
+            && ((s[q + 1] == 'B') || (s[q + 1] == 'b')
+                || (s[q + 1] == 'Q') || (s[q + 1] == 'q'))
+            && (s[q + 2] == '?') && (last_end >= q + 3)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+
 void Multipart::validate_quotes(const char *data, char quote)  {
     int len;
 
@@ -282,6 +355,68 @@ void Multipart::validate_quotes(const char *data, char quote)  {
                 + std::to_string(len) + " bytes");
             m_flag_invalid_quoting = 1;
         }
+    }
+}
+
+
+static bool has_control_byte(const std::string &s) {
+    return std::any_of(s.begin(), s.end(), [](unsigned char c) {
+        return c < 0x20 || c == 0x7f;
+    });
+}
+
+
+void Multipart::boundary_search_init() {
+    m_boundary_search_pattern = "--" + m_boundary;
+    m_boundary_search_failure.assign(m_boundary_search_pattern.size(), 0);
+    size_t k = 0;
+    for (size_t i = 1; i < m_boundary_search_pattern.size(); i++) {
+        while ((k > 0) && (m_boundary_search_pattern[i]
+            != m_boundary_search_pattern[k])) {
+            k = m_boundary_search_failure[k - 1];
+        }
+        if (m_boundary_search_pattern[i] == m_boundary_search_pattern[k]) {
+            k++;
+        }
+        m_boundary_search_failure[i] = k;
+    }
+    m_boundary_search_matched = 0;
+    m_boundary_search_line_pos = 0;
+    m_boundary_search_found = 0;
+}
+
+
+void Multipart::boundary_search_feed(char c) {
+    if (m_boundary_search_pattern.empty()) {
+        return;
+    }
+
+    /* the boundary cannot contain a line feed: a new line starts */
+    if (c == '\n') {
+        m_boundary_search_matched = 0;
+        m_boundary_search_line_pos = 0;
+        return;
+    }
+
+    m_boundary_search_line_pos++;
+
+    while ((m_boundary_search_matched > 0)
+        && (c != m_boundary_search_pattern[m_boundary_search_matched])) {
+        m_boundary_search_matched =
+            m_boundary_search_failure[m_boundary_search_matched - 1];
+    }
+    if (c == m_boundary_search_pattern[m_boundary_search_matched]) {
+        m_boundary_search_matched++;
+    }
+
+    if (m_boundary_search_matched == m_boundary_search_pattern.size()) {
+        if (m_boundary_search_line_pos == m_boundary_search_pattern.size()) {
+            m_boundary_search_found |= BOUNDARY_SEARCH_AT_LINE_START;
+        } else {
+            m_boundary_search_found |= BOUNDARY_SEARCH_MID_LINE;
+        }
+        m_boundary_search_matched =
+            m_boundary_search_failure[m_boundary_search_matched - 1];
     }
 }
 
@@ -317,7 +452,7 @@ const char *contentDispositionErrorMessage(int rc) {
         case CD_ERR_FILENAME_STAR_CHARSET:
             return "filename*: missing or invalid charset";
         case CD_ERR_FILENAME_STAR_LANGUAGE:
-            return "filename*: closing quote of language not found";
+            return "filename*: invalid language or closing quote not found";
         case CD_ERR_FILENAME_STAR_PCT_ENCODING:
             return "filename*: invalid percent-encoding";
         case CD_ERR_FILENAME_STAR_CHARACTER:
@@ -332,9 +467,28 @@ const char *contentDispositionErrorMessage(int rc) {
 }
 
 
+/* RFC 9110 tchar without '*' and '\'': the characters an unquoted name or
+ * filename value may hold. Both are RFC 9110 token characters: '*' is left
+ * out because RFC 2231 gives it a meaning in a parameter and the backends we
+ * measured drop or cut a value that holds it, '\'' because it is a quote
+ * character to some backends (validate_quotes() flags it too). Backends that
+ * read only these (or that end the value at '{', '}' or '*') see another
+ * value or no value at all.
+ */
+static bool is_unquoted_value_char(unsigned char c) {
+    if (('0' <= c && c <= '9') || ('A' <= c && c <= 'Z')
+        || ('a' <= c && c <= 'z')) {
+        return true;
+    }
+    return (c != '\0') && (strchr("!#$%&+-.^_`|~", c) != NULL);
+}
+
+
 int Multipart::parse_content_disposition(const char *c_d_value, int offset,
-    bool *filename_param_space) {
+    bool *filename_param_space, bool *name_param_space) {
     const char *p = NULL;
+    /* filename* appeared, whatever its value (S001 decision 3) */
+    bool filename_star_seen = false;
 
     /* accept only what we understand */
     if (strncmp(c_d_value, "form-data", 9) != 0) {
@@ -394,12 +548,16 @@ int Multipart::parse_content_disposition(const char *c_d_value, int offset,
             return CD_ERR_EQUALS_EXPECTED;
         }
 
-        if (space_before_eq
-            && ((name == "filename") || (name == "filename*"))) {
-            *filename_param_space = true;
-        }
-
         p++;
+
+        /* whitespace before or after "=" */
+        if (space_before_eq || (*p == '\t') || (*p == ' ')) {
+            if ((name == "filename") || (name == "filename*")) {
+                *filename_param_space = true;
+            } else if (name == "name") {
+                *name_param_space = true;
+            }
+        }
 
         while ((*p == '\t') || (*p == ' ')) {
             p++;
@@ -440,7 +598,18 @@ int Multipart::parse_content_disposition(const char *c_d_value, int offset,
             p++;
             /* Read beyond the charset and the optional language*/
             const char* start_of_language = p;
+            /* RFC 8187 allows only an RFC 5646 language tag here (ASCII
+             * letters, digits and '-') or nothing. Any other byte, such as
+             * a quote, a backslash, ';', '=' or a blank, would let a parser
+             * that does not handle filename* split the header differently,
+             * so it is treated like a missing closing quote.
+             */
             while ((*p != '\0') && (*p != '\'')) {
+                if (!(((*p >= 'A') && (*p <= 'Z')) || ((*p >= 'a') && (*p <= 'z'))
+                    || ((*p >= '0') && (*p <= '9')) || (*p == '-'))) {
+                    m_flag_invalid_quoting = 1;
+                    return CD_ERR_FILENAME_STAR_LANGUAGE; // Invalid character in the language
+                }
                 p++;
             }
             if (*p != '\'') {
@@ -492,6 +661,17 @@ int Multipart::parse_content_disposition(const char *c_d_value, int offset,
 
             while (*p != '\0') {
                 if (*p == '\\') {
+                    /* Backends disagree on a backslash in a quoted field
+                     * name (some unescape it, some keep it, some drop it),
+                     * so each of them can read another name. Browsers send
+                     * one only when the form's field name holds one.
+                     */
+                    if (name == "name") {
+                        m_flag_invalid_quoting = 1;
+                        ms_dbg_a(m_transaction, 9,
+                            "Multipart: Invalid quoting detected: " \
+                            "backslash in a quoted name");
+                    }
                     if (*(p + 1) == '\0') {
                         /* improper escaping */
                         m_flag_invalid_quoting = 1;
@@ -532,15 +712,42 @@ int Multipart::parse_content_disposition(const char *c_d_value, int offset,
                 p++;
             }
             value.assign(start, p - start);
+
+            if ((name == "name") || (name == "filename")) {
+                for (const unsigned char c : value) {
+                    if (!is_unquoted_value_char(c)) {
+                        ms_dbg_a(m_transaction, 9,
+                            "Multipart: Invalid quoting detected: " \
+                            "unquoted " + name + " value with a " \
+                            "character that needs quoting: " + value);
+                        m_flag_invalid_quoting = 1;
+                        break;
+                    }
+                }
+            }
         }
 
         /* evaluate part */
         if (name == "name") {
             validate_quotes(value.c_str(), quote);
 
+            /* RFC 2047 does not allow an encoded-word in a quoted string,
+             * but some backends decode one in a field name and read
+             * another name than the rules see. The file name is not
+             * checked: .NET sends a non-ASCII file name that way. An
+             * unquoted value ends at "=" or "?", and the header is
+             * rejected below.
+             */
+            if ((quote != '\0') && contains_rfc2047_encoded_word(value)) {
+                m_flag_invalid_quoting = 1;
+                ms_dbg_a(m_transaction, 4,
+                    "Multipart: Warning: RFC 2047 encoded-word in a " \
+                    "quoted Content-Disposition name: " + value + ".");
+            }
+
             /* a duplicate name rejects the header: check for it before
              * the value is added to MULTIPART_NAME */
-            if (!m_mpp->m_name.empty()) {
+            if (m_mpp->m_hasName) {
                 m_flag_duplicate_part_header = 1;
                 ms_dbg_a(m_transaction, 4,
                     "Multipart: Warning: Duplicate Content-Disposition " \
@@ -551,6 +758,7 @@ int Multipart::parse_content_disposition(const char *c_d_value, int offset,
             m_transaction->m_variableMultipartName.set(value, value,
                 offset + ((p - c_d_value) - value.size()));
 
+            m_mpp->m_hasName = true;
             m_mpp->m_name.assign(value);
             m_mpp->m_nameOffset = offset + ((p - c_d_value) - value.size());
             ms_dbg_a(m_transaction, 9,
@@ -558,7 +766,7 @@ int Multipart::parse_content_disposition(const char *c_d_value, int offset,
         } else if (name == "filename") {
             // here we set up the 'm_filename'
             // only if it's not set up already (and not the m_filenameStar)
-            if (!m_mpp->m_filename.empty()) {
+            if (m_mpp->m_hasFilename) {
                 m_flag_duplicate_part_header = 1;
                 ms_dbg_a(m_transaction, 4,
                     "Multipart: Warning: Duplicate Content-Disposition " \
@@ -567,6 +775,7 @@ int Multipart::parse_content_disposition(const char *c_d_value, int offset,
             }
             else {
                 validate_quotes(value.c_str(), quote);
+                m_mpp->m_hasFilename = true;
                 m_mpp->m_filename.assign(value);
                 m_mpp->m_filenameOffset = offset + ((p - c_d_value) - value.size());
 
@@ -576,20 +785,31 @@ int Multipart::parse_content_disposition(const char *c_d_value, int offset,
         } else if (name == "filename*") {
             // here we set up the 'm_filenameStar'
             // only if it's not set up already (and not the m_filename)
-            if (!m_mpp->m_filenameStar.empty()) {
+            if (m_mpp->m_hasFilenameStar) {
                 m_flag_duplicate_part_header = 1;
                 ms_dbg_a(m_transaction, 4,
                     "Multipart: Warning: Duplicate Content-Disposition " \
                     "filename*: " + value + ".");
                 return CD_ERR_DUPLICATE_FILENAME;
             }
+            filename_star_seen = true;
 
             int invalid_count;
             std::string decoded_value = value;
             utils::urldecode_nonstrict_inplace_ext(decoded_value, false, invalid_count);
+            const int charset_check = filename_star_charset_check(
+                m_mpp->m_filename_charset, decoded_value);
+            if (charset_check != 0) {
+                m_flag_invalid_part = 1;
+                ms_dbg_a(m_transaction, 4, (charset_check == 1
+                    ? "Multipart: Warning: filename* charset not allowed: "
+                    : "Multipart: Warning: filename* byte not allowed "
+                      "under charset ") + m_mpp->m_filename_charset + ".");
+            }
             if (invalid_count > 0) {
                 m_flag_invalid_part = 1;
             }
+            m_mpp->m_hasFilenameStar = true;
             m_mpp->m_filenameStar.assign(decoded_value);
             m_mpp->m_filenameStarOffset = offset + ((p - c_d_value) - value.size());
             ms_dbg_a(m_transaction, 9,
@@ -599,6 +819,53 @@ int Multipart::parse_content_disposition(const char *c_d_value, int offset,
         }
 
         if (*p != '\0') {
+            /* Whitespace after an unquoted name value: parsers that read
+             * the value up to the next ';' keep the whitespace in the name
+             * (name=id ; ... becomes "id ").
+             */
+            if ((name == "name") && (quote == '\0')
+                && ((*p == '\t') || (*p == ' '))) {
+                ms_dbg_a(m_transaction, 9,
+                    "Multipart: Invalid quoting detected: " \
+                    "whitespace after the unquoted name value");
+                m_flag_invalid_quoting = 1;
+            }
+
+            /* A name or filename value that ends the header with whitespace
+             * or a ';' (and whitespace): some backends expect the value to
+             * end the header or to be followed by "; ", and read the part
+             * otherwise (for example as a form field).
+             */
+            if ((name == "name") || (name == "filename")) {
+                const char *q = p;
+                while ((*q == '\t') || (*q == ' ')) {
+                    q++;
+                }
+                if (*q == ';') {
+                    q++;
+                    while ((*q == '\t') || (*q == ' ')) {
+                        q++;
+                    }
+                }
+                if (*q == '\0') {
+                    ms_dbg_a(m_transaction, 9,
+                        "Multipart: Invalid quoting detected: " \
+                        "whitespace or ';' after the last " + name \
+                        + " value");
+                    m_flag_invalid_quoting = 1;
+                } else if ((name == "filename") && !((*p == ';')
+                    && (*(p + 1) == ' '))) {
+                    /* Another parameter follows the filename value: only
+                     * "; " lets every backend see the end of the value
+                     * (a tab after the ';' is not enough for some).
+                     */
+                    ms_dbg_a(m_transaction, 9,
+                        "Multipart: Invalid quoting detected: " \
+                        "filename value not followed by \"; \"");
+                    m_flag_invalid_quoting = 1;
+                }
+            }
+
             while ((*p == '\t') || (*p == ' ')) {
                 p++;
             }
@@ -633,7 +900,53 @@ int Multipart::parse_content_disposition(const char *c_d_value, int offset,
         /* loop will stop when (*p == '\0') */
     }
 
-    // filename* takes precedence over filename, so we set the variable accordingly
+    /* RFC 7578 (4.2) does not allow filename* in multipart/form-data, and
+     * backends which only know filename= (PHP, python-multipart, ...)
+     * treat a part that carries filename* alone as an ordinary form
+     * field. Such a part is parsed as a form field here too (see
+     * process_part_header()), and flagged so that MULTIPART_STRICT_ERROR
+     * can catch it. A filename* counts whatever its value, so an empty
+     * one (filename*=utf-8'') is flagged too.
+     */
+    if (filename_star_seen && m_mpp->m_filename.empty()) {
+        m_flag_invalid_part = 1;
+        /* Log the part name, not the decoded filename* value: that
+         * one can hold CR/LF (%0d%0a). The name comes from the header
+         * line, which ends at LF; a bare CR can still be in it.
+         */
+        ms_dbg_a(m_transaction, 4,
+            "Multipart: Warning: filename* without a non-empty " \
+            "filename in Content-Disposition, part \"" \
+            + m_mpp->m_name + "\".");
+    }
+
+    // A part can carry both filename and filename*. Backends disagree on
+    // which one they use (PHP takes filename, RFC 2231 decoders take
+    // filename*), so expose both, and set TX:MSC_MULTIPART_FILENAME_MISMATCH
+    // when they differ. The flag is not part of MULTIPART_STRICT_ERROR; rule
+    // 200005 in modsecurity.conf-recommended blocks on it.
+    if (m_mpp->m_hasFilenameStar && m_mpp->m_hasFilename
+        && m_mpp->m_filenameStar != m_mpp->m_filename) {
+        m_transaction->m_collections.m_tx_collection->storeOrUpdateFirst(
+            "MSC_MULTIPART_FILENAME_MISMATCH", "1");
+        // The values themselves are logged at level 9 above.
+        ms_dbg_a(m_transaction, 4, "Multipart: Warning: filename and " \
+            "filename* differ in part \"" + m_mpp->m_name + "\". Set " \
+            "TX.MSC_MULTIPART_FILENAME_MISMATCH to 1.");
+        m_transaction->m_variableMultipartFileName.set(m_mpp->m_name,
+            m_mpp->m_filename, m_mpp->m_filenameOffset);
+    }
+    // Strict: an empty filename* next to a non-empty filename, or a control
+    // byte in either value, is an invalid part.
+    if ((m_mpp->m_hasFilenameStar && m_mpp->m_filenameStar.empty()
+            && !m_mpp->m_filename.empty())
+        || has_control_byte(m_mpp->m_filename)
+        || has_control_byte(m_mpp->m_filenameStar)) {
+        m_flag_invalid_part = 1;
+        ms_dbg_a(m_transaction, 4, "Multipart: Warning: empty filename* " \
+            "or control byte in filename/filename* of part \"" \
+            + m_mpp->m_name + "\".");
+    }
     if (!m_mpp->m_filenameStar.empty()) {
         m_transaction->m_variableMultipartFileName.set(m_mpp->m_name, m_mpp->m_filenameStar, \
             m_mpp->m_filenameStarOffset);
@@ -887,6 +1200,16 @@ int Multipart::process_part_header(std::string *error, int offset) {
         m_flag_lf_line = 1;
     }
 
+    /* A CR is allowed only in the CRLF that ends the line. Backends that
+     * end a header line at a bare CR read the part headers differently.
+     */
+    if ((len_without_termination > 0)
+        && (memchr(m_buf, '\r', len_without_termination) != NULL)) {
+        m_flag_invalid_part = 1;
+        ms_dbg_a(m_transaction, 4, "Multipart: Warning: CR not followed " \
+            "by LF in a part header line.");
+    }
+
     /* Is this an empty line? */
     if (((m_buf[0] == '\r') && (m_buf[1] == '\n') && (m_buf[2] == '\0'))
         || ((m_buf[0] == '\n') && (m_buf[1] == '\0'))) { /* Empty line. */
@@ -911,10 +1234,11 @@ int Multipart::process_part_header(std::string *error, int offset) {
         header_value = m_mpp->m_headers.at("Content-Disposition").second;
 
         bool filename_param_space = false;
+        bool name_param_space = false;
         try {
             rc = parse_content_disposition(header_value.c_str(),
                 m_mpp->m_headers.at("Content-Disposition").first,
-                &filename_param_space);
+                &filename_param_space, &name_param_space);
         } catch (...) {
             ms_dbg_a(m_transaction, 1,
                 "Multipart: Unexpected error parsing Content-Disposition header.");
@@ -945,10 +1269,11 @@ int Multipart::process_part_header(std::string *error, int offset) {
 
         /* Some parsers use crude methods to extract the name and filename
          * values from the C-D header. We need to check for the case where they
-         * didn't understand C-D but we did: whitespace between "filename" or
-         * "filename*" and "=". Each parameter is checked on its own, so the
-         * presence of the other one (or of "filename=" somewhere else in the
-         * header, e.g. inside the name value) does not hide it.
+         * didn't understand C-D but we did: whitespace before or after the
+         * "=" of "filename", "filename*" or "name". Each parameter is checked
+         * on its own, so the presence of the other one (or of "filename="
+         * somewhere else in the header, e.g. inside the name value) does not
+         * hide it.
          */
         if (filename_param_space) {
             ms_dbg_a(m_transaction, 1,
@@ -960,10 +1285,84 @@ int Multipart::process_part_header(std::string *error, int offset) {
             return -1;
         }
 
-        if (!m_mpp->m_filename.empty() || !m_mpp->m_filenameStar.empty()) {
+        if (name_param_space) {
+            ms_dbg_a(m_transaction, 1,
+                "Multipart: Invalid Content-Disposition " \
+                "header (name).");
+
+            error->assign("Multipart: Invalid Content-Disposition " \
+                "header (name).");
+            return -1;
+        }
+
+        /* Only a non-empty filename parameter makes a part a file. filename* alone
+         * (already flagged as an invalid part) is not enough: backends
+         * which only know filename= read such a part as a form field, so
+         * it has to reach ARGS too.
+         */
+        if (!m_mpp->m_filename.empty()) {
             m_mpp->m_type = MULTIPART_FILE;
         } else {
             m_mpp->m_type = MULTIPART_FORMDATA;
+        }
+
+        /* A part that declares a multipart media type of its own holds a
+         * nested multipart body. It is not parsed (at any depth), so the
+         * files inside it never reach FILES, while some backends unpack
+         * them, whatever the part's filename says. Report every such
+         * part; its body is still passed on as an opaque value (ARGS, or
+         * FILES for a file part), and its headers to
+         * MULTIPART_PART_HEADERS.
+         * MULTIPART_INVALID_PART makes the reason visible in the message
+         * of the recommended strict-validation rule.
+         *
+         * This also rejects an ordinary saved web page (.mht), which is
+         * uploaded as a file part with multipart/related; a site that
+         * accepts such uploads needs an exception.
+         */
+        if (m_mpp->m_headers.count("Content-Type") > 0) {
+            const std::string &part_ct =
+                m_mpp->m_headers.at("Content-Type").second;
+            /* Skip every leading byte up to 0x20 and every leading byte
+             * from 0x80 up: backends trim control characters and
+             * (Unicode) white space from a header value before they read
+             * the media type.
+             */
+            size_t ct_start = 0;
+            while (ct_start < part_ct.size()
+                && (static_cast<unsigned char>(part_ct[ct_start]) <= 0x20
+                    || static_cast<unsigned char>(part_ct[ct_start])
+                        >= 0x80)) {
+                ct_start++;
+            }
+            /* A multipart media type, matched case-insensitively:
+             * "multipart" followed by '/', by ';', by a skipped byte or
+             * by the end of the value (a bare "multipart"). If the
+             * first 9 bytes match, media_type[9] exists: it is the next
+             * byte or the terminating NUL.
+             */
+            const unsigned char *media_type =
+                reinterpret_cast<const unsigned char *>(part_ct.c_str())
+                + ct_start;
+            if ((strncasecmp(reinterpret_cast<const char *>(media_type),
+                    "multipart", 9) == 0)
+                && ((media_type[9] == '/') || (media_type[9] == ';')
+                    || (media_type[9] <= 0x20)
+                    || (media_type[9] >= 0x80))) {
+                // cppcheck-suppress unreadVariable ; read by ms_dbg_a(), which is empty with NO_LOGS
+                std::string msg("Multipart: Invalid part (nested " \
+                    "multipart body is not inspected): name \""
+                    + utils::string::toHexIfNeeded(m_mpp->m_name, true)
+                    + "\", Content-Type: "
+                    + utils::string::toHexIfNeeded(part_ct, true));
+                if (m_flag_nested_multipart == 0) {
+                    ms_dbg_a(m_transaction, 3, msg);
+                } else {
+                    ms_dbg_a(m_transaction, 4, msg);
+                }
+                m_flag_nested_multipart = 1;
+                m_flag_invalid_part = 1;
+            }
         }
 
         m_mpp_state = 1;
@@ -1128,7 +1527,40 @@ int Multipart::process_boundary(int last_part) {
     /* if there was a part being built finish it */
     if (m_mpp != NULL) {
         /* record all the part header lines from the part into the transaction collection */
+        const auto &noFilesLimitConfig =
+            m_transaction->m_rules->m_requestBodyNoFilesLimit;
+        /* Without SecRequestBodyNoFilesLimit the other no-files data has
+         * no limit, as before; only the name copies are bounded then, on
+         * their own, by kRequestBodyNoFilesDefaultLimit.
+         */
+        const uint64_t noFilesLimit = noFilesLimitConfig.m_set
+            ? noFilesLimitConfig.m_value : kRequestBodyNoFilesDefaultLimit;
+        size_t &counted = noFilesLimitConfig.m_set
+            ? m_reqbody_no_files_length : m_part_headers_name_length;
         for (const auto& header_line : m_mpp->m_header_lines) {
+            /* Every entry stores its own copy of the part name. The header
+             * line itself was already counted as body data (see
+             * process_part_header()), but the name copies were not, so they
+             * count against SecRequestBodyNoFilesLimit too (or, without it,
+             * on their own against kRequestBodyNoFilesDefaultLimit). Once
+             * the limit is exceeded the request body is in error (see
+             * Transaction::processRequestBody()), and no more lines are
+             * stored.
+             */
+            if (counted > noFilesLimit) {
+                break;
+            }
+            counted += m_mpp->m_name.size();
+            if (counted > noFilesLimit) {
+                m_part_headers_limit_exceeded = !noFilesLimitConfig.m_set;
+                ms_dbg_a(m_transaction, 4, "Multipart: " \
+                    "MULTIPART_PART_HEADERS reached " \
+                    + std::string(noFilesLimitConfig.m_set ? "" : "the default ") \
+                    + "SecRequestBodyNoFilesLimit " \
+                    "(" + std::to_string(noFilesLimit) + "), " \
+                    "remaining part header lines are not stored.");
+                break;
+            }
             m_transaction->m_variableMultipartPartHeaders.set(m_mpp->m_name,
                 header_line.second, header_line.first);
             ms_dbg_a(m_transaction, 9, "Multipart: Added part header line:" + header_line.second );
@@ -1300,6 +1732,11 @@ int Multipart::multipart_complete(std::string *error) {
             "Multipart: Warning: invalid header folding used.");
     }
 
+    if (m_flag_nested_multipart) {
+        ms_dbg_a(m_transaction, 4,
+            "Multipart: Warning: nested multipart part not inspected.");
+    }
+
     m_transaction->m_variableMultipartStrictError.set(
         std::to_string(m_flag_error || m_flag_boundary_quoted != 0
         || m_flag_boundary_whitespace != 0 || m_flag_data_before != 0
@@ -1307,7 +1744,8 @@ int Multipart::multipart_complete(std::string *error) {
         || m_flag_header_folding != 0  || m_flag_lf_line != 0
         || m_flag_missing_semicolon != 0 || m_flag_invalid_quoting != 0
         || m_flag_invalid_part != 0 || m_flag_invalid_header_folding != 0
-        || m_flag_file_limit_exceeded != 0), m_transaction->m_variableOffset);
+        || m_flag_file_limit_exceeded != 0
+        || m_flag_nested_multipart != 0), m_transaction->m_variableOffset);
 
 
     if ((m_seen_data != 0) && (m_is_complete == 0)) {
@@ -1402,8 +1840,6 @@ int Multipart::multipart_complete(std::string *error) {
 
     int file_combined_size = 0;
     for (MultipartPart *m : m_parts) {
-        // FIXME: duplicate code, see transaction.
-        //        we need a helper function for this.
         if (m->m_name.empty()) {
             continue;
         }
@@ -1411,15 +1847,17 @@ int Multipart::multipart_complete(std::string *error) {
 
         if (m->m_type == MULTIPART_FILE) {
             if (m->m_tmp_file && !m->m_tmp_file->getFilename().empty()) {
-                m_transaction->m_variableFilesTmpNames.set(m->m_tmp_file->getFilename(),
+                m_transaction->m_variableFilesTmpNames.set(m->m_name,
                     m->m_tmp_file->getFilename(), m->m_filenameOffset);
             }
 
-            // filename* takes precedence over filename, so we set the variable accordingly
+            // Expose both filename and filename* when they differ, see
+            // parse_content_disposition().
             if (!m->m_filenameStar.empty()) {
                 m_transaction->m_variableFiles.set(m->m_name,
                     m->m_filenameStar, m->m_filenameStarOffset);
-            } else if (!m->m_filename.empty()) {
+            }
+            if (!m->m_filename.empty() && m->m_filename != m->m_filenameStar) {
                 m_transaction->m_variableFiles.set(m->m_name,
                     m->m_filename, m->m_filenameOffset);
             }
@@ -1441,33 +1879,17 @@ int Multipart::multipart_complete(std::string *error) {
                std::to_string(file_combined_size),
                m->m_tmp_file_size.second, m->m_tmp_file_size.first);
         } else {
-            ms_dbg_a(m_transaction, 4,
-                "Adding request argument (BODY): name \"" +
-                m->m_name + "\", value \"" + m->m_value + "\"");
-            m_transaction->m_variableArgs.set(m->m_name, m->m_value,
-                offset + m->m_valueOffset);
-            m_transaction->m_variableArgsPost.set(m->m_name, m->m_value,
-               offset + m->m_valueOffset);
+            // Through the transaction, so that SecArgumentsLimit and
+            // ARGS_COMBINED_SIZE count form fields as they count the
+            // arguments of the other body processors. A field over the
+            // limit is skipped; the remaining ones are still tried, as in
+            // v2, and the transaction reports the skip in REQBODY_ERROR.
+            if (!m_transaction->addArgumentWithOffsets("BODY", m->m_name,
+                m->m_value, offset + m->m_nameOffset,
+                offset + m->m_valueOffset)) {
+                m_arguments_limit_exceeded = true;
+            }
         }
-#if 0
-        if (m_transaction->m_namesArgs->empty()) {
-            m_transaction->m_namesArgs->assign(key);
-        } else {
-            m_transaction->m_namesArgs->assign(*m_namesArgs + " " + key);
-        }
-        if (m_transaction->m_namesArgsPost->empty()) {
-            m_transaction->m_namesArgsPost->assign(key);
-        } else {
-            m_transaction->m_namesArgsPost->assign(
-                *m_namesArgsPost + " " + key);
-        }
-
-        m_transaction->m_ARGScombinedSize = \
-            m_transaction->m_ARGScombinedSize + \
-            m->m_name.length() + m->m_value.length();
-        m_transaction->m_ARGScombinedSizeStr->assign(
-            std::to_string(m_transaction->->m_ARGScombinedSize));
-#endif
     }
 
 
@@ -1650,6 +2072,26 @@ bool Multipart::init(std::string *error) {
             return false;
         }
 
+        /* Unquoted, only letters, digits, '+', '_', '-' and '.' are safe.
+         * The other RFC 2046 bchars (space ' ( ) , / : = ?) are allowed
+         * only inside quotes: a backend that ends an unquoted parameter
+         * value at a tspecial or a blank, or that strips single quotes,
+         * uses another boundary.
+         */
+        if (m_flag_boundary_quoted == 0) {
+            for (const unsigned char c : m_boundary) {
+                if (!(('0' <= c && c <= '9') || ('A' <= c && c <= 'Z')
+                    || ('a' <= c && c <= 'z') || (c == '+') || (c == '_')
+                    || (c == '-') || (c == '.'))) {
+                    m_flag_invalid_quoting = 1;
+                    ms_dbg_a(m_transaction, 4,
+                        "Multipart: Invalid boundary in C-T (character " \
+                        "that needs quoting).");
+                    break;
+                }
+            }
+        }
+
         ms_dbg_a(m_transaction, 9, "Multipart: Boundary" +
             (m_flag_boundary_quoted ?
                 std::string(" (quoted)") : std::string("")) +
@@ -1662,6 +2104,8 @@ bool Multipart::init(std::string *error) {
             error->assign("Multipart: Invalid boundary in C-T (empty).");
             return false;
         }
+
+        boundary_search_init();
     } else { /* Could not find boundary in the C-T header. */
         m_flag_error = 1;
 
@@ -1732,6 +2176,8 @@ bool Multipart::process(const std::string& data, std::string *error,
             *(m_bufptr) = c;
             m_bufptr++;
             m_bufleft--;
+
+            boundary_search_feed(c);
         }
 
         /* until we either reach the end of the line
@@ -1742,8 +2188,17 @@ bool Multipart::process(const std::string& data, std::string *error,
 
             *(m_bufptr) = 0;
 
-            /* Do we have something that looks like a boundary? */
-            if (m_buf_contains_line && (strlen(m_buf) > 3) && (*(m_buf) == '-')
+            /* Do we have something that looks like a boundary? No minimum
+             * line length: a short line such as "--" LF, or "--a" NUL CRLF
+             * for the boundary "a" (strlen() stops at the NUL), must be
+             * tested too. The tests below only read up to the terminating
+             * NUL of m_buf. A line that does not match the boundary, a bare
+             * "--" line included, is no strict error by itself (unless the
+             * quote or whitespace check below rejects it): it sets the
+             * unmatched-boundary flag, as such lines are ordinary data too
+             * (SQL dumps, binary files).
+             */
+            if (m_buf_contains_line && (*(m_buf) == '-')
                 && (*(m_buf + 1) == '-')) {
                 /* Does it match our boundary? */
                 if ((strlen(m_buf) >= m_boundary.size() + 2)
@@ -1876,30 +2331,36 @@ bool Multipart::process(const std::string& data, std::string *error,
                     }
                 }
             } else { /* We do not think the buffer contains a boundary. */
-                /* Look into the buffer to see if there's anything
-                 * there that resembles a boundary.
+                /* "--" and the boundary at the start of the line, but the
+                 * line was not tested as a boundary above.
                  */
-                if (m_buf_contains_line) {
-                    int i, len = (MULTIPART_BUF_SIZE - m_bufleft);
-                    char *p = m_buf;
-
-                    for (i = 0; i < len; i++) {
-                        if ((p[i] == '-') && (i + 1 < len)
-                            && (p[i + 1] == '-')) {
-                            if (strncmp(p + i + 2, m_boundary.c_str(),
-                                m_boundary.size()) == 0) {
-                                m_flag_unmatched_boundary = 1;
-                                if (m_boundary_count == 0) {
-                                    /* Preamble, not part data: the flag
-                                       must not be changed to 2 later. */
-                                    m_flag_unmatched_boundary_preamble = 1;
-                                }
-                                break;
-                            }
-                        }
+                if (m_boundary_search_found & BOUNDARY_SEARCH_AT_LINE_START) {
+                    m_flag_unmatched_boundary = 1;
+                    if (m_boundary_count == 0) {
+                        /* Preamble, not part data: the flag
+                           must not be changed to 2 later. */
+                        m_flag_unmatched_boundary_preamble = 1;
                     }
                 }
             }
+
+            /* "--" and the boundary inside a line, wherever the line was
+             * cut into buffers: a backend that does not require a line
+             * break before the boundary splits the part there.
+             */
+            if ((m_boundary_search_found & BOUNDARY_SEARCH_MID_LINE)
+                && (processed_as_boundary == 0)) {
+                m_flag_unmatched_boundary = 1;
+                if (m_boundary_count == 0) {
+                    /* Preamble, not part data: the flag
+                       must not be changed to 2 later. */
+                    m_flag_unmatched_boundary_preamble = 1;
+                }
+                m_flag_invalid_part = 1;
+                ms_dbg_a(m_transaction, 3,
+                    "Multipart: Invalid part (boundary inside a line).");
+            }
+            m_boundary_search_found = 0;
 
             /* Process as data if it was not a boundary. */
             if (processed_as_boundary == 0) {

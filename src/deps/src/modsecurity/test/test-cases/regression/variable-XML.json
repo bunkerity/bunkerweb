@@ -18,16 +18,13 @@
         "User-Agent": "curl/7.38.0",
         "Accept": "*/*",
         "Content-Type": "text/xml",
-        "Content-Length": "181"
+        "Content-Length": "126"
       },
       "uri": "/?key=value&key=other_value",
       "method": "POST",
       "body": [
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-        "<!DOCTYPE author [",
-        "<!ELEMENT book ANY>",
-        "<!ENTITY js SYSTEM \"/etc/passwd\">",
-        "]>",
+        "<!DOCTYPE author>",
         "<bookstore>",
         "<some-tag>aaa</some-tag><some-tag>bbb</some-tag>",
         "</bookstore>"
@@ -70,16 +67,13 @@
         "User-Agent": "curl/7.38.0",
         "Accept": "*/*",
         "Content-Type": "text/xml",
-        "Content-Length": "181"
+        "Content-Length": "126"
       },
       "uri": "/",
       "method": "POST",
       "body": [
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-        "<!DOCTYPE author [",
-        "<!ELEMENT book ANY>",
-        "<!ENTITY js SYSTEM \"/etc/passwd\">",
-        "]>",
+        "<!DOCTYPE author>",
         "<bookstore>",
         "<some-tag>aaa</some-tag><some-tag>bbb</some-tag>",
         "</bookstore>"
@@ -123,16 +117,13 @@
         "User-Agent": "curl/7.38.0",
         "Accept": "*/*",
         "Content-Type": "text/xml",
-        "Content-Length": "181"
+        "Content-Length": "126"
       },
       "uri": "/",
       "method": "POST",
       "body": [
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-        "<!DOCTYPE author [",
-        "<!ELEMENT book ANY>",
-        "<!ENTITY js SYSTEM \"/etc/passwd\">",
-        "]>",
+        "<!DOCTYPE author>",
         "<bookstore>",
         "<some-tag>aaa</some-tag><some-tag>bbb</some-tag>",
         "</bookstore>"
@@ -176,16 +167,13 @@
         "User-Agent": "curl/7.38.0",
         "Accept": "*/*",
         "Content-Type": "text/xml",
-        "Content-Length": "181"
+        "Content-Length": "126"
       },
       "uri": "/",
       "method": "POST",
       "body": [
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-        "<!DOCTYPE author [",
-        "<!ELEMENT book ANY>",
-        "<!ENTITY js SYSTEM \"/etc/passwd\">",
-        "]>",
+        "<!DOCTYPE author>",
         "<bookstore>",
         "<some-tag>aaa</some-tag><some-tag>bbb</some-tag>",
         "</bookstore>"
@@ -229,16 +217,13 @@
         "User-Agent": "curl/7.38.0",
         "Accept": "*/*",
         "Content-Type": "text/xml",
-        "Content-Length": "181"
+        "Content-Length": "126"
       },
       "uri": "/",
       "method": "POST",
       "body": [
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-        "<!DOCTYPE author [",
-        "<!ELEMENT book ANY>",
-        "<!ENTITY js SYSTEM \"/etc/passwd\">",
-        "]>",
+        "<!DOCTYPE author>",
         "<bookstore>",
         "<some-tag>aaa</some-tag><some-tag>bbb</some-tag>",
         "</bookstore>"
@@ -282,16 +267,13 @@
         "User-Agent": "curl/7.38.0",
         "Accept": "*/*",
         "Content-Type": "text/xml",
-        "Content-Length": "181"
+        "Content-Length": "126"
       },
       "uri": "/",
       "method": "POST",
       "body": [
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-        "<!DOCTYPE author [",
-        "<!ELEMENT book ANY>",
-        "<!ENTITY js SYSTEM \"/etc/passwd\">",
-        "]>",
+        "<!DOCTYPE author>",
         "<bookstore>",
         "<some-tag>aaa</some-tag><some-tag>bbb</some-tag>",
         "</bookstore>"
@@ -335,16 +317,13 @@
         "User-Agent": "curl/7.38.0",
         "Accept": "*/*",
         "Content-Type": "text/xml",
-        "Content-Length": "181"
+        "Content-Length": "126"
       },
       "uri": "/",
       "method": "POST",
       "body": [
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-        "<!DOCTYPE author [",
-        "<!ELEMENT book ANY>",
-        "<!ENTITY js SYSTEM \"/etc/passwd\">",
-        "]>",
+        "<!DOCTYPE author>",
         "<bookstore>",
         "<some-tag>aaa</some-tag><some-tag>bbb</some-tag>",
         "</bookstore>"
@@ -388,16 +367,13 @@
         "User-Agent": "curl/7.38.0",
         "Accept": "*/*",
         "Content-Type": "text/xml",
-        "Content-Length": "181"
+        "Content-Length": "126"
       },
       "uri": "/?q=xml",
       "method": "POST",
       "body": [
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-        "<!DOCTYPE author [",
-        "<!ELEMENT book ANY>",
-        "<!ENTITY js SYSTEM \"/etc/passwd\">",
-        "]>",
+        "<!DOCTYPE author>",
         "<bookstore>",
         "<some-tag>aaa</some-tag><some-tag>bbb</some-tag>",
         "</bookstore>"
@@ -442,16 +418,13 @@
         "User-Agent": "curl/7.38.0",
         "Accept": "*/*",
         "Content-Type": "text/xml",
-        "Content-Length": "181"
+        "Content-Length": "126"
       },
       "uri": "/?q=xml",
       "method": "POST",
       "body": [
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-        "<!DOCTYPE author [",
-        "<!ELEMENT book ANY>",
-        "<!ENTITY js SYSTEM \"/etc/passwd\">",
-        "]>",
+        "<!DOCTYPE author>",
         "<bookstore>",
         "<some-tag>aaa</some-tag><some-tag>bbb</some-tag>",
         "</bookstore>"
@@ -496,16 +469,13 @@
         "User-Agent": "curl/7.38.0",
         "Accept": "*/*",
         "Content-Type": "text/xml",
-        "Content-Length": "181"
+        "Content-Length": "126"
       },
       "uri": "/?q=xml",
       "method": "POST",
       "body": [
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-        "<!DOCTYPE author [",
-        "<!ELEMENT book ANY>",
-        "<!ENTITY js SYSTEM \"/etc/passwd\">",
-        "]>",
+        "<!DOCTYPE author>",
         "<bookstore>",
         "<some-tag>aaa</some-tag><some-tag>bbb</some-tag>",
         "</bookstore>"
@@ -550,16 +520,13 @@
         "User-Agent": "curl/7.38.0",
         "Accept": "*/*",
         "Content-Type": "text/xml",
-        "Content-Length": "181"
+        "Content-Length": "126"
       },
       "uri": "/?q=xml",
       "method": "POST",
       "body": [
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-        "<!DOCTYPE author [",
-        "<!ELEMENT book ANY>",
-        "<!ENTITY js SYSTEM \"/etc/passwd\">",
-        "]>",
+        "<!DOCTYPE author>",
         "<bookstore>",
         "<some-tag>aaa</some-tag><some-tag>bbb</some-tag>",
         "</bookstore>"
@@ -604,16 +571,13 @@
         "User-Agent": "curl/7.38.0",
         "Accept": "*/*",
         "Content-Type": "text/xml",
-        "Content-Length": "181"
+        "Content-Length": "126"
       },
       "uri": "/?q=xml",
       "method": "POST",
       "body": [
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-        "<!DOCTYPE author [",
-        "<!ELEMENT book ANY>",
-        "<!ENTITY js SYSTEM \"/etc/passwd\">",
-        "]>",
+        "<!DOCTYPE author>",
         "<bookstore>",
         "<some-tag>aaa</some-tag><some-tag>bbb</some-tag>",
         "</bookstore>"
@@ -658,16 +622,13 @@
         "User-Agent": "curl/7.38.0",
         "Accept": "*/*",
         "Content-Type": "text/xml",
-        "Content-Length": "181"
+        "Content-Length": "126"
       },
       "uri": "/?q=xml",
       "method": "POST",
       "body": [
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-        "<!DOCTYPE author [",
-        "<!ELEMENT book ANY>",
-        "<!ENTITY js SYSTEM \"/etc/passwd\">",
-        "]>",
+        "<!DOCTYPE author>",
         "<bookstore>",
         "<some-tag>aaa</some-tag><some-tag>bbb</some-tag>",
         "</bookstore>"

@@ -2,6 +2,7 @@ local class = require "middleclass"
 local env = require "resty.env"
 local ipmatcher = require "resty.ipmatcher"
 local plugin = require "bunkerweb.plugin"
+local segment_path = require "bunkerweb.segment_path"
 local utils = require "bunkerweb.utils"
 
 local whitelist = class("whitelist", plugin)
@@ -285,7 +286,9 @@ function whitelist:kind_to_ele(kind)
 	elseif kind == "UA" then
 		return "ua/" .. self.ctx.bw.http_user_agent
 	elseif kind == "URI" then
-		return "uri/" .. self.ctx.bw.uri
+		-- The verdict covers both readings of the path. NGINX refuses a NUL in a path, so none can forge the separator.
+		local segment = segment_path(self.ctx.bw)
+		return "uri/" .. self.ctx.bw.uri .. (segment and "\0" .. segment or "")
 	end
 end
 
@@ -298,7 +301,7 @@ function whitelist:check_cache()
 		checks["UA"] = "ua/" .. self.ctx.bw.http_user_agent
 	end
 	if self.ctx.bw.uri then
-		checks["URI"] = "uri/" .. self.ctx.bw.uri
+		checks["URI"] = self:kind_to_ele("URI")
 	end
 	local already_cached = {}
 	for k, _ in pairs(checks) do
@@ -412,11 +415,23 @@ function whitelist:is_whitelisted_ip(skip_rdns)
 	return false, "ok", rdns_failed
 end
 
-function whitelist:is_whitelisted_uri()
-	-- Check if URI is in whitelist
+-- The whitelist pattern that matches this reading of the path
+function whitelist:match_uri(path)
 	for _, uri in ipairs(self.lists["URI"]) do
-		if regex_match(self.ctx.bw.uri, uri, nil, "WHITELIST_URI(_URLS)") then
-			return true, "URI " .. uri
+		if regex_match(path, uri, nil, "WHITELIST_URI(_URLS)") then
+			return uri
+		end
+	end
+	return nil
+end
+
+function whitelist:is_whitelisted_uri()
+	-- An exemption : every reading of the path must be listed
+	local pattern = self:match_uri(self.ctx.bw.uri)
+	if pattern then
+		local segment = segment_path(self.ctx.bw)
+		if not segment or self:match_uri(segment) then
+			return true, "URI " .. pattern
 		end
 	end
 	-- URI is not whitelisted

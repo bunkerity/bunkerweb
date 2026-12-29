@@ -1,5 +1,5 @@
 ---
--- File storage utilities
+-- File storage utilities.
 --
 -- @module resty.session.file.utils
 
@@ -48,7 +48,7 @@ end
 
 
 ---
--- Store data in file.
+-- Store data in a file.
 --
 -- @function file_create
 -- @tparam string path file path
@@ -75,10 +75,11 @@ end
 
 
 ---
--- Get the value modification time of a file.
+-- Get the modification time of a file.
 --
 -- @function utils.get_modification
 -- @tparam string path the path to the file
+-- @treturn number|nil modification time, or `nil` when the path is not a file
 local function get_modification(path)
   local attr = attributes(path)
   if not attr or attr.mode ~= "file" then
@@ -107,7 +108,7 @@ end
 
 
 ---
--- Store data in file only if the file does not exist.
+-- Store data in a file only if the file does not exist.
 --
 -- The data is written to a temporary file that is then hard linked to the path,
 -- which fails when the path exists. The file is complete when it appears at the path.
@@ -145,7 +146,7 @@ end
 
 
 ---
--- Append data in file.
+-- Append data to a file.
 --
 -- @function file_append
 -- @tparam string path file path
@@ -204,7 +205,7 @@ end
 -- @tparam string suffix the suffix for session files
 -- @tparam string name the cookie name
 -- @tparam string key session key
--- @treturn string  path
+-- @treturn string path
 local function get_path(path, prefix, suffix, name, key)
   if prefix and suffix then
     return fmt("%s%s_%s_%s.%s", path, prefix, name, key, suffix)
@@ -232,7 +233,7 @@ end
 
 ---
 -- Validate a file name.
--- Run a few checks to try to determine if the file is managed by this library
+-- Run a few checks to try to determine if the file is managed by this library.
 --
 -- @function utils.validate_file_name
 -- @tparam string prefix the prefix for session files
@@ -314,7 +315,7 @@ end
 -- @tparam string suffix the suffix for session files
 -- @tparam string name cookie name
 -- @tparam number current_time current time
--- @treturn true|false whether clean up completed
+-- @treturn true|false whether cleanup completed
 local function cleanup(path, prefix, suffix, name, current_time)
   if random() > CLEANUP_PROBABILITY then
     return false

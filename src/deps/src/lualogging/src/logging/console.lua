@@ -3,7 +3,7 @@
 --
 -- @author Thiago Costa Ponte (thiago@ideais.com.br)
 --
--- @copyright 2004-2010 Kepler Project, 2011-2013 Neopallium, 2020-2023 Thijs Schreijer
+-- @copyright 2004-2010 Kepler Project, 2011-2013 Neopallium, 2020-2026 Thijs Schreijer
 --
 -------------------------------------------------------------------------------
 
@@ -42,7 +42,9 @@ function M.new(params, ...)
   local logPatterns = logging.buildLogPatterns(params.logPatterns, params.logPattern)
 
   return logging.new( function(self, level, message)
-    io[destination]:write(prepareLogMsg(logPatterns[level], logging.date(timestampPattern), level, message))
+    local stream = io[destination]
+    stream:write(prepareLogMsg(logPatterns[level], logging.date(timestampPattern), level, message))
+    stream:flush()
     return true
   end, startLevel)
 end

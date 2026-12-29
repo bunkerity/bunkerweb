@@ -126,6 +126,49 @@ emit({{ cached = CACHE["plugin_blacklist_{SERVER}ip1.2.3.4"], ttl = CACHE_TTL }}
         assert run_plugin(MODULE, body) == {"cached": "ip", "ttl": 86400}
 
 
+class TestEncodedSlash:
+    """A path with ``%2F`` is read two ways; each reading is judged on its own."""
+
+    SIGN_IN = "^/users/sign_in[^/]*$"
+    SPELLED = {"uri": "/users/sign_in.x/y", "request_uri": "/users/sign_in.x%2Fy"}
+    CANONICAL = {"uri": "/users/sign_in.x/y", "request_uri": "/users/sign_in.x/y"}
+
+    def test_the_reading_that_keeps_the_encoded_slash_is_denied(self):
+        out = access({"URI": [self.SIGN_IN]}, ctx=self.SPELLED)
+        assert out["status"] == 403
+        assert out["data"] == {"id": "uri", "uri": self.SIGN_IN}
+        assert out["metrics"] == {"failed_uri": 1}
+
+    def test_the_decoded_reading_is_still_denied(self):
+        out = access({"URI": ["^/users/sign_in/"]}, ctx={"uri": "/users/sign_in/x", "request_uri": "/users/sign_in%2Fx"})
+        assert out["status"] == 403
+
+    @pytest.mark.parametrize(
+        ("blacklisted", "ignored", "status"),
+        [
+            pytest.param("^/users/sign_in[^/]*$", "^/users/sign_in%.x%%2F", None, id="same-reading-ignored"),
+            pytest.param("^/users/sign_in[^/]*$", "^/users/sign_in%.x/", 403, id="other-reading-ignored"),
+            pytest.param("^/users/sign_in%.x/", "^/users/sign_in%.x%%2F", 403, id="decoded-not-ignored"),
+            pytest.param("^/users/sign_in%.x/", "^/users/sign_in%.x/", None, id="decoded-ignored"),
+        ],
+    )
+    def test_the_ignore_list_applies_per_reading(self, blacklisted, ignored, status):
+        out = access({"URI": [blacklisted], "IGNORE_URI": [ignored]}, ctx=self.SPELLED)
+        assert out["status"] == status
+
+    def test_a_clean_verdict_of_the_decoded_path_does_not_cover_the_other_spelling(self):
+        body = f"""
+VARIABLES = {to_lua({"USE_BLACKLIST": "yes", "BLACKLIST_RDNS_GLOBAL": "no", **{f"BLACKLIST_{k}": "" for k in KINDS}})}
+STORE["plugin_blacklist_lists_{SERVER}"] = {{ URI = {{ "{self.SIGN_IN}" }}, IP = {{}}, IGNORE_IP = {{}}, IGNORE_URI = {{}}, RDNS = {{}}, ASN = {{}}, IGNORE_ASN = {{}}, IGNORE_RDNS = {{}} }}
+local statuses = {{}}
+for i, request_uri in ipairs({{ "/users/sign_in.x/y", "/users/sign_in.x%2Fy", "/users/sign_in.x/y" }}) do
+    statuses[i] = new_plugin(PLUGIN, {{ uri = "/users/sign_in.x/y", request_uri = request_uri }}):access().status or 0
+end
+emit({{ statuses = statuses }})
+"""
+        assert run_plugin(MODULE, body)["statuses"] == [0, 403, 0]
+
+
 class TestUriAndUserAgent:
     def test_a_matching_uri_is_denied_and_named_in_the_data(self):
         out = access({"URI": ["^/admin"]}, ctx={"uri": "/admin/users"})

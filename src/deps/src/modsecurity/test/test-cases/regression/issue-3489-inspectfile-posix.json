@@ -88,7 +88,7 @@
   {
     "enabled": 1,
     "version_min": 300000,
-    "title": "Issue 3489: @inspectFile handles exec failure as no match",
+    "title": "Issue 3489: @inspectFile handles exec failure as a match",
     "client": {
       "ip": "200.249.12.31",
       "port": 123
@@ -120,7 +120,7 @@
       ]
     },
     "expected": {
-      "debug_log": "Rule returned 0.",
+      "debug_log": "Rule returned 1.",
       "http_code": 200
     },
     "rules": [

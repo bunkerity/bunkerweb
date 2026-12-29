@@ -16,6 +16,7 @@
 #include "src/utils/shared_files.h"
 
 #include <fcntl.h>
+#include <cerrno>
 #ifdef WIN32
 #include <algorithm>
 #endif
@@ -106,6 +107,10 @@ bool SharedFiles::write(const std::string& fileName,
     const std::string &msg, std::string *error) {
     bool ret = true;
 
+    // Serialise writers of this process first: the fcntl() lock below
+    // does not exclude other threads of the same process.
+    std::lock_guard<std::mutex> guard(m_write_mutex);
+
     auto it = m_handlers.find(fileName);
     if (it == m_handlers.end()) {
         error->assign("file is not open: " + fileName);
@@ -117,7 +122,11 @@ bool SharedFiles::write(const std::string& fileName,
     struct flock lock {};
     lock.l_start = lock.l_len = lock.l_whence = 0;
     lock.l_type = F_WRLCK;
-    fcntl(fileno(it->second.fp), F_SETLKW, &lock);
+    // A signal handler installed without SA_RESTART interrupts the wait
+    // with EINTR; wait again instead of writing without the lock.
+    while (fcntl(fileno(it->second.fp), F_SETLKW, &lock) == -1
+        && errno == EINTR) {
+    }
 #else
     DWORD dwWaitResult = WaitForSingleObject(it->second.hMutex, INFINITE);
     if (dwWaitResult != WAIT_OBJECT_0) {

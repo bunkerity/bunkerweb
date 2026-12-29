@@ -34,6 +34,8 @@ The UI expects the scheduler/(BunkerWeb) API/redis/database stack to be reachabl
 
     Use the published images and the [quickstart guide](quickstart-guide.md#__tabbed_1_3) layout to bring the stack up, then finish the setup via the wizard in your browser.
 
+    Until an administrator exists, anyone who reaches `/setup` can create that account: see [how to protect the setup wizard](quickstart-guide.md#protect-the-setup-wizard).
+
 === "Advanced (preseeded env)"
 
     Skip the wizard by seeding credentials and network settings up front; example Compose with a syslog sidecar:

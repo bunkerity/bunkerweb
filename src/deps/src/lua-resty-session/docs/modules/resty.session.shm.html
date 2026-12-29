@@ -62,24 +62,22 @@
 <div id="content">
 
 <h1>Module <code>resty.session.shm</code></h1>
-<p>Shared Memory (SHM) backend for session library</p>
-<p>
-
-</p>
+<p>Shared Memory (SHM) backend for the session library.</p>
+<p></p>
 
 
 <h2><a href="#Configuration">Configuration </a></h2>
 <table class="function_list">
 	<tr>
 	<td class="name" nowrap><a href="#configuration">configuration</a></td>
-	<td class="summary">Shared memory storage backend configuration</td>
+	<td class="summary">Shared memory storage backend configuration.</td>
 	</tr>
 </table>
 <h2><a href="#Constructors">Constructors </a></h2>
 <table class="function_list">
 	<tr>
 	<td class="name" nowrap><a href="#module.new">module.new ([configuration])</a></td>
-	<td class="summary">Create a SHM storage.</td>
+	<td class="summary">Create an SHM storage.</td>
 	</tr>
 </table>
 <h2><a href="#Storage">Storage </a></h2>
@@ -97,11 +95,11 @@
 	<td class="summary">Store session data only if the key exists.</td>
 	</tr>
 	<tr>
-	<td class="name" nowrap><a href="#instance:get">instance:get (name, key)</a></td>
+	<td class="name" nowrap><a href="#instance:get">instance:get (name, key, current_time)</a></td>
 	<td class="summary">Retrieve session data.</td>
 	</tr>
 	<tr>
-	<td class="name" nowrap><a href="#instance:delete">instance:delete (name, key[, metadata])</a></td>
+	<td class="name" nowrap><a href="#instance:delete">instance:delete (name, key, current_time[, metadata])</a></td>
 	<td class="summary">Delete session data.</td>
 	</tr>
 	<tr>
@@ -122,19 +120,19 @@
     <strong>configuration</strong>
     </dt>
     <dd>
-    Shared memory storage backend configuration
+    Shared memory storage backend configuration.
 
 
     <h3>Fields:</h3>
     <ul>
         <li><span class="parameter">prefix</span>
-         Prefix for the keys stored in SHM.
+         The prefix for the keys stored in SHM.
         </li>
         <li><span class="parameter">suffix</span>
-         Suffix for the keys stored in SHM.
+         The suffix for the keys stored in SHM.
         </li>
         <li><span class="parameter">zone</span>
-         A name of shared memory zone (defaults to <code>sessions</code>).
+         The name of the shared memory zone (defaults to <code>sessions</code>).
         </li>
     </ul>
 
@@ -152,7 +150,7 @@
     <strong>module.new ([configuration])</strong>
     </dt>
     <dd>
-    Create a SHM storage. </p>
+    Create an SHM storage.</p>
 
 <p> This creates a new shared memory storage instance.
 
@@ -213,11 +211,11 @@
         </li>
         <li><span class="parameter">old_key</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
-         old session id
+         storage key of the old session
          (<em>optional</em>)
         </li>
         <li><span class="parameter">stale_ttl</span>
-            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
+            <span class="types"><span class="type">number</span></span>
          stale ttl
         </li>
         <li><span class="parameter">metadata</span>
@@ -335,7 +333,7 @@
 </dd>
     <dt>
     <a name = "instance:get"></a>
-    <strong>instance:get (name, key)</strong>
+    <strong>instance:get (name, key, current_time)</strong>
     </dt>
     <dd>
     Retrieve session data.
@@ -350,6 +348,10 @@
         <li><span class="parameter">key</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
          session key
+        </li>
+        <li><span class="parameter">current_time</span>
+            <span class="types"><span class="type">number</span></span>
+         current time
         </li>
     </ul>
 
@@ -369,7 +371,7 @@
 </dd>
     <dt>
     <a name = "instance:delete"></a>
-    <strong>instance:delete (name, key[, metadata])</strong>
+    <strong>instance:delete (name, key, current_time[, metadata])</strong>
     </dt>
     <dd>
     Delete session data.
@@ -385,21 +387,22 @@
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
          session key
         </li>
+        <li><span class="parameter">current_time</span>
+            <span class="types"><span class="type">number</span></span>
+         current time
+        </li>
         <li><span class="parameter">metadata</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.5">table</a></span>
-         session meta data
+         session metadata
          (<em>optional</em>)
         </li>
     </ul>
 
     <h3>Returns:</h3>
     <ol>
-        <li>
-           <span class="types"><span class="type">boolean</span> or <span class="type">nil</span></span>
-        session data</li>
-        <li>
-           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
-        error message</li>
+
+           <span class="types"><span class="type">true</span></span>
+        ok
     </ol>
 
 
@@ -422,11 +425,11 @@
         </li>
         <li><span class="parameter">audience</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
-         session key
+         session audience
         </li>
         <li><span class="parameter">subject</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
-         session key
+         session subject
         </li>
         <li><span class="parameter">current_time</span>
             <span class="types"><span class="type">number</span></span>
@@ -438,7 +441,7 @@
     <ol>
         <li>
            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.5">table</a> or <span class="type">nil</span></span>
-        session metadata</li>
+        session storage keys mapped to their expiry times</li>
         <li>
            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
         error message</li>
@@ -455,7 +458,7 @@
 </div> <!-- id="main" -->
 <div id="about">
 <i>generated by <a href="http://github.com/lunarmodules/LDoc">LDoc 1.5.0</a></i>
-<i style="float:right;">Last updated 2026-12-07 11:52:34 </i>
+<i style="float:right;">Last updated 2026-12-15 15:11:03 </i>
 </div> <!-- id="about" -->
 </div> <!-- id="container" -->
 </body>

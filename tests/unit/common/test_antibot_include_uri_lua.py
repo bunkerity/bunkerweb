@@ -53,6 +53,17 @@ do
         ("^/other", "", "/search", "//search?q=1", False),
         ("", "[", "/search", "/search", True),
         ("[", "^/search", "/search", "/search", False),
+        # "%2F": an exemption needs both readings of the path, an inclusion either of them
+        ("", "^/public", "/public", "/admin/x%2F..%2F..%2Fpublic", True),
+        ("", "^/public", "/public/a/b", "/public/a%2Fb", False),
+        ("", "^/public", "/admin", "/public/x%2F..%2F..%2Fadmin", True),
+        ("", "^/public[?]k=1$", "/public", "/public/x%2F..?k=1", True),
+        ("", "^/public.*[?]k=1$", "/public/a/b", "/public/a%2Fb?k=1", False),
+        ("^/users/sign_in[^/]*$", "", "/users/sign_in.x/y", "/users/sign_in.x%2Fy", True),
+        ("^/users/sign_in/", "", "/users/sign_in/x", "/users/sign_in%2Fx", True),
+        ("^/users/sign_in[^/]*[?]k=1$", "", "/users/sign_in.x/y", "/users/sign_in.x%2Fy?k=1", True),
+        ("^/users/sign_in$", "", "/users/sign_in.x/y", "/users/sign_in.x%2Fy", False),
+        ("^/users/sign_in[^/]*$", "^/users/sign_in%.x/", "/users/sign_in.x/y", "/users/sign_in.x%2Fy", True),
     ],
 )
 def test_include_ignore_uri_policy(include, ignore, uri, request_uri, challenged):
@@ -148,3 +159,19 @@ def test_setting_schema_is_multisite_empty_and_ordered_after_ignore():
     assert include["type"] == "multivalue"
     assert include["regex"] == "^.*$"
     assert len(include["help"]) <= 512
+
+
+@pytest.mark.parametrize("order", [("plain", "spelled"), ("spelled", "plain")])
+def test_the_cached_uri_exemption_keeps_the_two_spellings_apart(order):
+    requests = {"plain": "/public", "spelled": "/admin/x%2F..%2F..%2Fpublic"}
+    out = policy_run(f"""
+VARIABLES.ANTIBOT_IGNORE_URI = "^/public"
+local requests = {to_lua(requests)}
+local seen = {{}}
+for _, name in ipairs({to_lua(list(order) * 2)}) do
+    local result = new_plugin(PLUGIN, {{ uri = "/public", request_uri = requests[name] }}):access()
+    seen[#seen + 1] = name .. ":" .. tostring(result.redirect ~= nil)
+end
+emit({{ seen = seen }})
+""")
+    assert set(out["seen"]) == {"plain:false", "spelled:true"}

@@ -45,6 +45,9 @@ usage() {
     echo "  --compose-dir PATH       Directory for docker-compose.yml + .env (default: current dir)"
     echo "  --syslog                 (Docker Full only) collect local Web UI logs; interactive default: yes"
     echo "  --no-syslog              (Docker Full only) disable local Web UI log collection"
+    echo "  CrowdSec requires Docker Full, Compose 2.23.1 or later and enables --syslog."
+    echo "  Fresh interactive installs offer CrowdSec and AppSec (default yes to both)."
+    echo "  With --yes both default to off. Re-runs keep the saved choice."
     echo "  --overwrite-compose      Back up and overwrite existing compose files without prompting;"
     echo "                           on an upgrade, regenerate docker-compose.yml even if it was edited"
     echo "  --install-docker         Install Docker via the official convenience script if missing"
@@ -52,9 +55,15 @@ usage() {
     echo "  --docker-wait-timeout N  Seconds to wait for the stack to become ready (default: 600)"
     echo "  --http-port N            Host HTTP port      (default: 80;   bunkerweb)"
     echo "  --https-port N           Host HTTPS/QUIC port (default: 443; bunkerweb)"
-    echo "  --api-port N             Host worker-API port (default: 5000; worker)"
-    echo "  --ui-port N              Host Web UI port    (default: 7000; manager/ui)"
-    echo "  --fastapi-port N         Host FastAPI port   (default: 8888; api)"
+    echo "  --api-port N             Worker API host port (5000, or 5443 with --api-https)"
+    echo "  --ui-port N              Host Web UI port (7000, alias --ui-listen-port, direct/manager/ui)"
+    echo "  --fastapi-port N         Host FastAPI port (8888, alias --api-listen-port, full --api/api-only)"
+    echo "  --api                    Add bw-api to a full stack on 127.0.0.1 (--api-listen-ip to change)"
+    echo "  --ui-direct              Publish HTTP on 127.0.0.1 (--ui-listen-ip to change). No setup proxy."
+    echo "                           Manager, UI-only and API-only keep all interfaces unless an IP is set."
+    echo "  --no-wizard              Disable the full stack's default setup proxy. Direct UI still has /setup."
+    echo "  --no-ui-admin            Omit admin credentials. Secure access before anyone can claim setup."
+    echo "  --ui-https-selfsigned    Linux only. The Docker startup server requires HTTP."
     echo "                           (remap these to run several stacks on one host)"
     echo "  --api-token TOKEN        Shared API token (required for non-interactive"
     echo "                           --docker manager/worker/scheduler — same on every host)"
@@ -72,8 +81,14 @@ usage() {
     echo
     echo "Security integrations:"
     echo "  --crowdsec               Install and configure CrowdSec"
-    echo "  --no-crowdsec            Skip CrowdSec installation"
+    echo "  --no-crowdsec            Skip CrowdSec or disable it on Docker Full (keeps volumes)"
     echo "  --crowdsec-appsec        Install CrowdSec with AppSec component"
+    echo "  Docker full stacks bundle Redis by default. New Docker managers publish TCP 6379"
+    echo "  by default only on a private primary IPv4. Otherwise unattended installs skip"
+    echo "  Redis. To request bundled Redis, pass --redis-bind IP or enter an address"
+    echo "  when prompted. Redis uses a generated password without TLS on managers."
+    echo "  Allow only trusted workers. Use --redis-host HOST and BW_REDIS_PASSWORD"
+    echo "  for an external server to avoid exposing a password on the command line."
     echo "  --redis                  Install and configure Redis (or Valkey, see --redis-flavor)"
     echo "  --no-redis               Skip Redis installation"
     echo "  --redis-flavor FLAVOR    Local install flavor: redis (default) or valkey"
@@ -116,9 +131,9 @@ usage() {
     echo "  --ui-direct              (full) Expose the Web UI directly on port 7000 instead of"
     echo "                           reverse-proxying it behind BunkerWeb (default: behind)"
     echo "  --ui-reverse-proxy       (full) Force the UI behind BunkerWeb (the default)"
-    echo "  --ui-listen-ip IP        (full + --ui-direct) IPv4 the UI binds to (default: primary IP)"
+    echo "  --ui-listen-ip IP        (full + --ui-direct) UI IPv4 (Linux: primary IP, Docker: 127.0.0.1)"
     echo "  --ui-listen-port N       (full + --ui-direct) TCP port for the UI (default: 7000)"
-    echo "  --ui-https-selfsigned    Self-signed HTTPS on the UI listener: --manager, or --full"
+    echo "  --ui-https-selfsigned    Linux self-signed HTTPS on the UI listener: --manager, or --full"
     echo "                           with --ui-direct (default ON for --full --ui-direct)"
     echo "  --no-ui-https-selfsigned Disable self-signed HTTPS on the UI listener"
     echo "  --api-listen-ip IP       IPv4 the bunkerweb-api (FastAPI) binds to (default: 127.0.0.1;"
@@ -131,8 +146,11 @@ usage() {
     echo "  --manager-ip IPs         Manager/Scheduler IPs to whitelist (required for --worker in non-interactive mode, overrides auto-detect for --manager)"
     echo "  --server-ip IP|FQDN      Override the detected host in post-install URLs with an IPv4 address or host name (1-253 chars of A-Z a-z 0-9 . -)"
     echo "  --dns-resolvers \"IP1 IP2\"  Custom DNS resolver IPs (for --full, --manager, --worker)"
-    echo "  --api-https              Enable HTTPS for the internal Lua API (port 5000, scheduler↔worker;"
+    echo "                           With Docker, set upstream IPv4 addresses on full or worker, or default to reset."
+    echo "  --api-https              Enable HTTPS for the internal Lua API (port 5443, scheduler↔worker;"
     echo "                           default: HTTP only). Unrelated to the FastAPI service (--api)."
+    echo "  --no-api-https           Restore HTTP for the Docker internal API (full, manager, worker)"
+    echo "                           On managers, replace https:// URLs in --instances with hostnames, IPs or http:// URLs."
     echo "  --backup-dir PATH        Directory to store automatic backup before upgrade"
     echo "  --no-auto-backup         Skip automatic backup (you MUST have done it manually)"
     echo "  --redis-host HOST        Redis host for existing server"
@@ -140,7 +158,7 @@ usage() {
     echo "  --redis-database DB      Redis database number"
     echo "  --redis-username USER    Redis username"
     echo "  --redis-password PASS    Redis password"
-    echo "  --redis-bind IP          Redis bind address for local install (manager mode; default 0.0.0.0)"
+    echo "  --redis-bind IP          Manager Redis bind address (Linux default prompt: 0.0.0.0)"
     echo "  --redis-no-password      Skip the auto-generated REQUIREPASS when binding ≠ loopback"
     echo "  --redis-maxmemory MB     Memory cap in MB (e.g. 128, 256, 512, 1024); 0/unlimited keeps distro default"
     echo "  --redis-maxmemory-policy POLICY  Eviction policy (default volatile-lru). Other valid: allkeys-lru, volatile-ttl, noeviction, ..."
@@ -194,6 +212,14 @@ require_value() {
 }
 
 while [[ $# -gt 0 ]]; do
+    DOCKER_FLAGS+=("$1")
+    # Remember repeated port choices even when --docker follows the listener flags.
+    case "$1" in
+        --ui-port|--ui-listen-port)
+            if [ "${DOCKER_UI_PORT:-${UI_LISTEN_PORT_INPUT:-$2}}" != "$2" ]; then DOCKER_LISTENER_CONFLICT="--ui-port / --ui-listen-port"; fi ;;
+        --fastapi-port|--api-listen-port)
+            if [ "${DOCKER_FASTAPI_PORT:-${API_LISTEN_PORT_INPUT:-$2}}" != "$2" ]; then DOCKER_LISTENER_CONFLICT="--fastapi-port / --api-listen-port"; fi ;;
+    esac
     case $1 in
         -v|--version)
             require_value "$1" "$2" "version"
@@ -350,16 +376,19 @@ while [[ $# -gt 0 ]]; do
             shift 2
             ;;
         --crowdsec)
+            DOCKER_CROWDSEC_FLAG="$1"
             CROWDSEC_INSTALL="yes"
             _bw_explicit "$1" CROWDSEC_INSTALL
             shift
             ;;
         --no-crowdsec)
+            DOCKER_CROWDSEC_FLAG="$1"
             CROWDSEC_INSTALL="no"
             _bw_explicit "$1" CROWDSEC_INSTALL
             shift
             ;;
         --crowdsec-appsec)
+            DOCKER_CROWDSEC_FLAG="$1"
             CROWDSEC_INSTALL="yes"
             CROWDSEC_APPSEC_INSTALL="yes"
             _bw_implied "$1" CROWDSEC_INSTALL "CrowdSec"
@@ -728,6 +757,11 @@ while [[ $# -gt 0 ]]; do
             _bw_explicit "$1" DNS_RESOLVERS_INPUT
             shift 2
             ;;
+        --no-api-https)
+            API_LISTEN_HTTPS_INPUT="no"
+            _bw_explicit "$1" API_LISTEN_HTTPS_INPUT
+            shift
+            ;;
         --api-https)
             API_LISTEN_HTTPS_INPUT="yes"
             _bw_explicit "$1" API_LISTEN_HTTPS_INPUT
@@ -847,6 +881,11 @@ unset _bw_xtrace_was_on
 # when DOCKER_MODE=yes. (Kept un-indented to keep the diff reviewable.)
 # ---------------------------------------------------------------------------
 if [ "$DOCKER_MODE" != "yes" ]; then
+
+if [ "$API_LISTEN_HTTPS_INPUT" = no ]; then
+    print_error "--no-api-https requires --docker."
+    exit 1
+fi
 
 if [ "$DOCKER_SYSLOG_EXPLICIT" = "yes" ]; then
     print_error "--syslog/--no-syslog require --docker."
@@ -1033,6 +1072,7 @@ fi  # end DOCKER_MODE != yes — Linux-package post-argv guards
 
 if [ "$DOCKER_MODE" = "yes" ]; then
     _docker_refuse_sqlite
+    if [ -n "$INSTALL_TYPE" ] && [ "$INSTALL_TYPE" != full ]; then _docker_resolve_crowdsec; fi
 fi
 
 if [ "$DOCKER_MODE" = "yes" ] && [ "$DOCKER_SYSLOG" = "yes" ] \
@@ -1050,7 +1090,20 @@ if [ "$DRY_RUN" = "yes" ]; then
     # docker mode runs on any Linux with Docker installed.
     if [ "$DOCKER_MODE" = "yes" ]; then
         # NOTE: top-level block — no 'local'; _dt is a throwaway global (we exit 0).
-        _dt="${INSTALL_TYPE:-full}"
+        _docker_resolve_project_dir
+        if [ -f "$DOCKER_COMPOSE_FILE" ] && _recorded=$(_docker_marker_type) && [ -n "$_recorded" ]; then
+            DOCKER_STACK_DETECTED=yes
+            INSTALL_TYPE="${INSTALL_TYPE:-$_recorded}"
+            if [ -z "$DOCKER_AUTOCONF" ] && grep -q '^  bw-autoconf:' "$DOCKER_COMPOSE_FILE"; then DOCKER_AUTOCONF=yes; fi
+            _docker_load_existing_env
+        fi
+        INSTALL_TYPE="${INSTALL_TYPE:-full}"
+        _dt="$INSTALL_TYPE"
+        _docker_default_ports
+        _docker_validate_db_options
+        _docker_resolve_options
+        _docker_check_instance_scheme
+        _docker_resolve_crowdsec
         _dd="$(_docker_requested_db_engine)"; _dd="${_dd:-mariadb}"
         case "$_dd" in
             external) _dd_text="external (existing server, DATABASE_URI)" ;;
@@ -1060,18 +1113,27 @@ if [ "$DRY_RUN" = "yes" ]; then
         echo "Installation type: ${_dt}"
         [ "$_dt" = "full" ] && echo "Autoconf integration: ${DOCKER_AUTOCONF:-no}"
         if [ "$_dt" = "full" ]; then
-            _ds="${DOCKER_SYSLOG:-}"
+            _ds="${DOCKER_SYSLOG:-$DOCKER_SYSLOG_SAVED}"
+            if [ "$DOCKER_STACK_DETECTED" = yes ] && [ -z "$_ds" ]; then _ds=no; fi
             [ -n "$_ds" ] || { [ "$INTERACTIVE_MODE" = "yes" ] && _ds="prompt (default: yes)" || _ds="no"; }
             echo "Local Web UI log collection: $_ds"
+            if [ "$DOCKER_STACK_DETECTED" != yes ] && [ -z "$DOCKER_CROWDSEC_FLAG" ] && [ "$INTERACTIVE_MODE" = yes ] && [ "$DOCKER_SYSLOG" != no ]; then
+                echo "CrowdSec and AppSec: prompt (default: yes)"
+            else
+                echo "CrowdSec: $CROWDSEC_INSTALL (AppSec: $CROWDSEC_APPSEC_INSTALL)"
+            fi
+        fi
+        if [ -n "$DOCKER_SETTINGS_CHANGE" ] && [ "$BUNKERWEB_VERSION_EXPLICIT" != yes ] && [ -z "$DOCKER_IMAGE_TAG" ]; then
+            DOCKER_IMAGE_TAG="$DOCKER_INSTALLED_TAG"
         fi
         echo "Image tag: $(derive_docker_image_tag "${DOCKER_IMAGE_TAG:-$BUNKERWEB_VERSION}")"
         echo "Compose directory: ${DOCKER_PROJECT_DIR:-$(pwd -P)}"
         case "$_dt" in
-            full)      echo "Services: bunkerweb, bw-scheduler, bw-ui$([ "$_dd" = external ] || echo ", bw-db"), redis$([ "${DOCKER_SYSLOG:-}" = "yes" ] && echo ", bw-syslog")"
+            full)      echo "Services: bunkerweb, bw-scheduler, bw-ui$([ "$_dd" = external ] || echo ", bw-db")$(_docker_redis_service)$([ "$_ds" = "yes" ] && echo ", bw-syslog")$([ "$CROWDSEC_INSTALL" = yes ] && echo ", crowdsec")"
                        [ "${DOCKER_AUTOCONF:-no}" = "yes" ] && echo "         + bw-autoconf, bw-docker"
                        echo "Database: $_dd_text"
                        echo "Host ports: ${DOCKER_HTTP_PORT} (HTTP), ${DOCKER_HTTPS_PORT} (HTTPS/QUIC)" ;;
-            manager)   echo "Services: bw-scheduler, bw-ui$([ "$_dd" = external ] || echo ", bw-db"), redis"
+            manager)   echo "Services: bw-scheduler, bw-ui$([ "$_dd" = external ] || echo ", bw-db")$(_docker_redis_service)"
                        echo "Database: $_dd_text"
                        echo "Host ports: ${DOCKER_UI_PORT} (Web UI)"
                        echo "Requires: remote worker IPs, shared API token" ;;
@@ -1088,6 +1150,15 @@ if [ "$DRY_RUN" = "yes" ]; then
                        echo "Host ports: ${DOCKER_FASTAPI_PORT} (FastAPI)"
                        echo "Database: external (DATABASE_URI required)" ;;
         esac
+        case "$_dt" in full|manager) echo "Redis: $(_docker_redis_summary)" ;; esac
+        if [ "$SERVICE_API" = yes ]; then echo "bw-api (HTTP): ${API_LISTEN_ADDR_INPUT:-all interfaces}:$DOCKER_FASTAPI_PORT"; fi
+        if [[ "$_dt" = manager || "$_dt" = ui || "$UI_REVERSE_PROXY_INPUT" = no ]]; then
+            echo "Web UI (HTTP): ${UI_LISTEN_ADDR_INPUT:-all interfaces}:$DOCKER_UI_PORT"
+        elif [ "$_dt" = full ]; then
+            echo "Web UI setup proxy: $ENABLE_WIZARD"
+        fi
+        [ -z "$DNS_RESOLVERS_INPUT" ] || echo "Docker DNS upstreams: $DNS_RESOLVERS_INPUT"
+        [ "$API_LISTEN_HTTPS_INPUT" != yes ] || echo "Internal API: HTTPS (5443)"
         echo "Pull images: ${DOCKER_PULL}"
         echo "Wait timeout: ${DOCKER_WAIT_TIMEOUT}s"
         echo "(dry run — required flags such as --api-token / --database-uri / --manager-ip are not validated here)"

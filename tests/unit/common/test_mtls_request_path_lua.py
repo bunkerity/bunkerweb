@@ -202,6 +202,11 @@ class TestAcmeChallengeExemption:
         assert verdict(out) == NOTHING
         assert out["msg"].startswith("ACME HTTP-01 challenge")
 
+    @pytest.mark.parametrize("solver", [{"acme_local": True}, {"getvar": {"LETS_ENCRYPT_PASSTHROUGH": "yes"}}, {"getvar": {"ACME_PASSTHROUGH": "yes"}}])
+    def test_a_path_with_a_second_reading_is_not_a_challenge(self, solver):
+        out = access(policy="deny", uri=TOKEN, request_uri="/admin/x%2F..%2F..%2F.well-known/acme-challenge/abc_DEF-123", **solver)
+        assert verdict(out) == DENIED
+
     @pytest.mark.parametrize("variable", ["LETS_ENCRYPT_PASSTHROUGH", "ACME_PASSTHROUGH"])
     def test_a_passthrough_switch_that_is_off_exempts_nothing(self, variable):
         assert verdict(access(policy="deny", uri=TOKEN, getvar={variable: "no"})) == DENIED
