@@ -1,0 +1,18 @@
+.github/workflows/unit-tests.yml
+  h_a33a1e80933106 186-212,225
+tests/unit/README.md
+  h_a33a1e80933106 122-127,130-154,156-161
+tests/unit/harness/test_ci_coverage.py
+  h_a33a1e80933106 1-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c5a5fbe6c2b4cc3f2ce110d6fe681197c5741ea2",
+  "prompts": {},
+  "humans": {
+    "h_a33a1e80933106": {
+      "author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
