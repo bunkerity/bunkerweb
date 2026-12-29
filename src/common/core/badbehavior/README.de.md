@@ -43,14 +43,14 @@ Führen Sie die folgenden Schritte aus, um die Bad Behavior-Funktion zu konfigur
 | `BAD_BEHAVIOR_BAN_SCOPE`    | `service`                     | global    | nein     | **Sperrbereich:** Legt fest, ob Sperren nur für den aktuellen Dienst (`service`) oder für alle Dienste (`global`) gelten. Auf dem Standardserver (`_`) sind Sperren immer global. |
 | `BAD_BEHAVIOR_REPORT_MAX_EVENTS` | `100` | multisite | nein | Maximale Anzahl neuer Ereignisse als Sperrnachweis in Berichten, zusätzlich durch `BAD_BEHAVIOR_THRESHOLD` begrenzt. Bereich: `1` bis `10000`. |
 | `BAD_BEHAVIOR_REPORT_MAX_STRING_SIZE` | `512` | multisite | nein | Maximale Bytezahl je URL oder Methode im Bericht, einschließlich der Markierung `...`. Bereich: `4` bis `65536`. |
-| `BAD_BEHAVIOR_IGNORE_IP` | | multisite | nein | **Ignorierte IPs:** Durch Leerzeichen getrennte IPs/CIDRs, die dieses Plugin nie sperrt. Ihre Anfragen werden weiterhin geprüft, abgelehnt und gezählt. |
+| `BAD_BEHAVIOR_IGNORE_IP` | | multisite | nein | **Ignorierte IPs:** Durch Leerzeichen getrennte IPs/CIDRs, deren „schlechte“ Antworten auf diesem Dienst keine Sperre auslösen. Sie werden weiterhin gezählt, und alle anderen Prüfungen gelten weiter. |
 
 Der Sperrnachweis enthält die neuesten passenden Ereignisse. Diese Grenzen betreffen nur die in jeden Bericht kopierten Nachweise, nicht die Sperrlogik oder `MAX_LRU_HISTORY`. UTF-8-Zeichen werden beim Kürzen nicht geteilt. Höhere Grenzen erhöhen den Speicherbedarf der Berichte. Die Gesamtzahl der Anfragen bleibt der tatsächliche Sperrzähler, auch wenn weniger Ereignisse gespeichert werden.
 
 !!! info "Ignorierte IPs"
     Verwenden Sie `BAD_BEHAVIOR_IGNORE_IP`, wenn sich viele Benutzer eine Adresse teilen, zum Beispiel ein Büro hinter NAT. Anders als bei der Whitelist bleiben alle anderen Sicherheitsprüfungen aktiv. Eine bereits bestehende Sperre wird nicht aufgehoben.
 
-    Mit `BAD_BEHAVIOR_BAN_SCOPE=global` können Fehler auf einem Dienst, der die IP nicht ignoriert, sie weiterhin überall sperren. Sperren des Standardservers richten sich nur nach dem globalen Wert. Setzen Sie `BAD_BEHAVIOR_IGNORE_IP` global, um beide Fälle abzudecken.
+    Mit `BAD_BEHAVIOR_BAN_SCOPE=global` können Fehler auf einem Dienst, der die IP nicht ignoriert, sie weiterhin überall sperren. Sperren des Standardservers richten sich nur nach dem globalen Wert. Setzen Sie `BAD_BEHAVIOR_IGNORE_IP` global, um beide Fälle abzudecken. Ein Dienst mit eigener Liste verwendet diese anstelle der globalen; tragen Sie die IP auch dort ein.
 
 !!! warning "Falsch-Positive"
     Seien Sie vorsichtig bei der Einstellung des Schwellenwerts und der Zählzeit. Zu niedrige Werte können versehentlich legitime Benutzer sperren, die beim Surfen auf Ihrer Website auf Fehler stoßen.

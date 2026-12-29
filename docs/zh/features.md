@@ -1078,14 +1078,14 @@ STREAM 支持 :white_check_mark:
 | `BAD_BEHAVIOR_BAN_SCOPE`    | `service`                     | global    | 否   | **封禁范围：** 决定封禁是仅适用于当前服务 (`service`) 还是所有服务 (`global`)。命中默认服务器（`_`）时，封禁始终为全局。          |
 | `BAD_BEHAVIOR_REPORT_MAX_EVENTS` | `100` | multisite | 否 | 报告中作为封禁依据保留的最近事件数量上限，同时受 `BAD_BEHAVIOR_THRESHOLD` 限制。 范围：`1` 至 `10000`。 |
 | `BAD_BEHAVIOR_REPORT_MAX_STRING_SIZE` | `512` | multisite | 否 | 报告依据中每个 URL 或方法的最大字节数，包含 `...` 标记。范围：`4` 至 `65536`。 |
-| `BAD_BEHAVIOR_IGNORE_IP` | | multisite | 否 | **忽略的 IP：** 以空格分隔的 IP/CIDR，本插件永远不会封禁它们。其请求仍会被检查、拒绝和计数。 |
+| `BAD_BEHAVIOR_IGNORE_IP` | | multisite | 否 | **忽略的 IP：** 以空格分隔的 IP/CIDR，其在本服务上的“不良”响应不会触发封禁。这些响应仍会计数，其他检查照常进行。 |
 
 封禁依据保留最新的匹配事件。这些限制仅影响复制到每份报告中的依据，不改变封禁逻辑或 `MAX_LRU_HISTORY`。截断时不会拆分 UTF-8 字符。提高任一限制都会增加报告的存储占用。即使保留的事件较少，请求总数仍显示实际封禁计数器的值。
 
 !!! info "忽略的 IP"
     当许多用户共用一个地址（例如 NAT 后面的办公室）时，请使用 `BAD_BEHAVIOR_IGNORE_IP`。与白名单不同，其他所有安全检查仍然有效。它不会解除已有的封禁。
 
-    当 `BAD_BEHAVIOR_BAN_SCOPE=global` 时，如果某个服务没有忽略该 IP，该服务上的错误仍可能导致其在所有服务中被封禁。默认服务器的封禁只遵循全局值。请全局设置 `BAD_BEHAVIOR_IGNORE_IP` 以覆盖这两种情况。
+    当 `BAD_BEHAVIOR_BAN_SCOPE=global` 时，如果某个服务没有忽略该 IP，该服务上的错误仍可能导致其在所有服务中被封禁。默认服务器的封禁只遵循全局值。请全局设置 `BAD_BEHAVIOR_IGNORE_IP` 以覆盖这两种情况。如果某个服务设置了自己的列表，则会使用该列表而不是全局列表，因此也要在其中加入该 IP。
 
 !!! warning "误报"
     在设置阈值和计数时间时要小心。将这些值设置得太低可能会无意中封禁在浏览您网站时遇到错误的合法用户。

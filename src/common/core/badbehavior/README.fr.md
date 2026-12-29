@@ -41,14 +41,14 @@ Comment ça marche :
 | `BAD_BEHAVIOR_BAN_SCOPE`    | `service`                     | global    | non      | Portée du ban : site courant (`service`) ou global (`global`). Sur le serveur par défaut (`_`), les bans sont toujours globaux. |
 | `BAD_BEHAVIOR_REPORT_MAX_EVENTS` | `100` | multisite | non | Nombre maximal d’événements récents conservés dans les rapports comme preuves du ban, également limité par `BAD_BEHAVIOR_THRESHOLD`. Plage : de `1` à `10000`. |
 | `BAD_BEHAVIOR_REPORT_MAX_STRING_SIZE` | `512` | multisite | non | Nombre maximal d’octets par URL ou méthode dans les preuves du rapport, marqueur `...` compris. Plage : de `4` à `65536`. |
-| `BAD_BEHAVIOR_IGNORE_IP` | | multisite | non | IP/CIDR séparés par des espaces que ce plugin ne bannit jamais. Leurs requêtes restent vérifiées, refusées et comptées. |
+| `BAD_BEHAVIOR_IGNORE_IP` | | multisite | non | IP/CIDR séparés par des espaces dont les « mauvaises » réponses sur ce service ne déclenchent pas de ban. Elles restent comptées et tous les autres contrôles s’appliquent. |
 
 Les preuves du ban conservent les événements correspondants les plus récents. Ces limites concernent uniquement les preuves copiées dans chaque rapport, sans modifier le bannissement ni `MAX_LRU_HISTORY`. La troncature ne coupe pas les caractères UTF-8. Augmenter une limite accroît le stockage des rapports. Le total des requêtes reste le compteur réel du ban, même si moins d’événements sont conservés.
 
 !!! info "IP ignorées"
     Utilisez `BAD_BEHAVIOR_IGNORE_IP` lorsque de nombreux utilisateurs partagent une adresse, par exemple un bureau derrière un NAT. Contrairement à la liste blanche, tous les autres contrôles de sécurité restent actifs. Un ban déjà en place n’est pas levé.
 
-    Avec `BAD_BEHAVIOR_BAN_SCOPE=global`, des erreurs sur un service qui n’ignore pas l’IP peuvent toujours la bannir partout. Les bans du serveur par défaut ne suivent que la valeur globale. Définissez `BAD_BEHAVIOR_IGNORE_IP` globalement pour couvrir les deux cas.
+    Avec `BAD_BEHAVIOR_BAN_SCOPE=global`, des erreurs sur un service qui n’ignore pas l’IP peuvent toujours la bannir partout. Les bans du serveur par défaut ne suivent que la valeur globale. Définissez `BAD_BEHAVIOR_IGNORE_IP` globalement pour couvrir les deux cas. Un service qui définit sa propre liste l’utilise à la place de la liste globale : répétez-y l’IP.
 
 !!! warning "Faux positifs"
     Un seuil/fenêtre trop bas peut bannir des utilisateurs légitimes. Démarrez conservateur et ajustez.
