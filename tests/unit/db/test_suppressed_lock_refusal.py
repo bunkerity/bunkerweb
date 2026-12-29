@@ -123,7 +123,9 @@ SITES = {
     "save_custom_configs": Site(
         lambda db, mp: (seed_minimal(db), lambda: db.save_custom_configs([_config()], "manual", changed=True))[1], METADATA, probe=_flags
     ),
-    "upsert_custom_config": Site(lambda db, mp: (seed_minimal(db), lambda: db.upsert_custom_config("http", "snippet", _config()))[1], METADATA, probe=_flags),
+    "upsert_custom_config": Site(
+        lambda db, mp: (seed_minimal(db), lambda: db.upsert_custom_config("http", "snippet", _config()))[1], METADATA, answer="text", probe=_flags
+    ),
     "add_instance": Site(
         lambda db, mp: (_initialized(db, mp), lambda: db.add_instance("bw-9", 5000, "bwapi", "manual", changed=True))[1], METADATA, probe=_instances_probe
     ),
@@ -184,6 +186,12 @@ def test_a_refused_lock_at_the_flag_write_is_not_swallowed(db, monkeypatch, requ
         # A snapshot restart is the one refusal a redemption runs again (FIX-ENROLL-1020): the rerun is a fresh transaction, and the
         # refusal was injected once, so the code is redeemed.
         assert call()[1] == "" and fired
+        assert db.sql_engine.pool.checkedout() == 0
+        return
+
+    if name == "upsert_custom_config" and code == "mariadb-1020":
+        # The custom config save runs again on a snapshot restart too.
+        assert call() == "" and fired
         assert db.sql_engine.pool.checkedout() == 0
         return
 

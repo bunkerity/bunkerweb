@@ -9,7 +9,9 @@ Run with:
 
 from test_config_token_route import client  # noqa: E402,F401  (fixture; the import also bootstraps the guard)
 
+import app.routers.configs as configs_mod  # noqa: E402
 import app.routers.services as services_mod  # noqa: E402
+from db_methods.common import RESOURCE_LOCK_ERROR  # type: ignore  # noqa: E402
 
 REFUSAL = "Refused to save, nothing was written: it would delete all 3 global settings declared by the scheduler"
 
@@ -30,3 +32,13 @@ def test_the_single_service_save_answers_409(client, monkeypatch):  # noqa: F811
     response = services_mod._persist_config({})
 
     assert response.status_code == 409, response.body
+
+
+def test_a_refused_custom_config_save_answers_409(client, monkeypatch):  # noqa: F811
+    client.db.upsert_custom_config.return_value = RESOURCE_LOCK_ERROR
+    monkeypatch.setattr(configs_mod, "get_db", lambda: client.db)
+    client.app.include_router(configs_mod.router)
+
+    response = client.post("/configs", json={"service": "global", "type": "http", "name": "snip", "data": "# x"})
+
+    assert response.status_code == 409, response.text

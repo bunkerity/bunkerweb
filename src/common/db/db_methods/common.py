@@ -50,7 +50,7 @@ from unit_parser import normalize_unit  # type: ignore
 from pymysql import install_as_MySQLdb
 from sqlalchemy import delete, event, select
 from sqlalchemy.engine import Engine
-from sqlalchemy.exc import DatabaseError, OperationalError, ProgrammingError, SAWarning
+from sqlalchemy.exc import DBAPIError, DatabaseError, OperationalError, ProgrammingError, SAWarning
 
 install_as_MySQLdb()
 
@@ -191,6 +191,25 @@ def old_schema_error(error: BaseException) -> bool:
 
 
 @contextmanager
+def _keeps_first_error(session: Any) -> Iterator[None]:
+    """Raise the error that ended a savepoint when a failed ``ROLLBACK TO SAVEPOINT`` was raised over it.
+
+    A failed flush makes SQLAlchemy roll the savepoint back itself, before any handler of ours sees the failure. MariaDB ends
+    the whole transaction on a snapshot restart (1020) or a deadlock (1213), so that rollback answers 1305 and replaces the
+    engine's error. The first error goes out instead, marked: the transaction, and every write made in it, is gone.
+    """
+    try:
+        yield
+    except DBAPIError as cleanup_error:
+        first = cleanup_error.__context__
+        # Already marked: a helper below raised the failed cleanup itself, on purpose.
+        if first is None or transaction_lost(cleanup_error) or not str(cleanup_error.statement).startswith("ROLLBACK TO SAVEPOINT"):
+            raise
+        _discard_transaction(session)
+        raise mark_transaction_lost(first)
+
+
+@contextmanager
 def tolerate_old_schema(session: Any = None) -> Iterator[None]:
     """Skip a statement a database on an older schema cannot run (a missing table or column); any other error goes out.
 
@@ -213,21 +232,22 @@ def tolerate_old_schema(session: Any = None) -> Iterator[None]:
 
     # Outside the try: a failing business write is not an old-schema error, whatever it says.
     session.flush()
-    savepoint = session.begin_nested()
-    try:
-        yield
-    except (ProgrammingError, OperationalError) as exc:
-        # Any other error leaves the savepoint alone: the caller's rollback ends the whole transaction, and rolling a savepoint
-        # back after a MariaDB deadlock (which already ended it) would raise a second error over the first.
-        if not old_schema_error(exc):
-            raise
-        cleanup_error = _roll_back_savepoint(session, savepoint)
-        if cleanup_error is not None:
-            # Tolerating the old-schema error means carrying on with this transaction, and it is gone: the caller gets the failure
-            # (not the old-schema error, which an enclosing tolerant block would swallow).
-            raise mark_transaction_lost(cleanup_error) from exc
-    else:
-        savepoint.commit()
+    with _keeps_first_error(session):
+        savepoint = session.begin_nested()
+        try:
+            yield
+        except (ProgrammingError, OperationalError) as exc:
+            # Any other error leaves the savepoint alone: the caller's rollback ends the whole transaction, and rolling a savepoint
+            # back after a MariaDB deadlock (which already ended it) would raise a second error over the first.
+            if not old_schema_error(exc):
+                raise
+            cleanup_error = _roll_back_savepoint(session, savepoint)
+            if cleanup_error is not None:
+                # Tolerating the old-schema error means carrying on with this transaction, and it is gone: the caller gets the failure
+                # (not the old-schema error, which an enclosing tolerant block would swallow).
+                raise mark_transaction_lost(cleanup_error) from exc
+        else:
+            savepoint.commit()
 
 
 @contextmanager
@@ -240,17 +260,18 @@ def savepoint_scope(session: Any) -> Iterator[None]:
     exception is the one raised, whatever the cleanup does, so ``except (ProgrammingError, OperationalError)`` around the block
     can call :func:`lock_refused` or :func:`old_schema_error` on what actually happened.
     """
-    savepoint = session.begin_nested()
-    try:
-        yield
-    except BaseException as exc:
-        if _roll_back_savepoint(session, savepoint) is not None:
-            # The outer transaction was discarded with the savepoint: the error is still the primary one, now marked so that
-            # a caller that would tolerate it (a missing table, a unique conflict) lets it out instead of carrying on.
-            mark_transaction_lost(exc)
-        raise
-    else:
-        savepoint.commit()
+    with _keeps_first_error(session):
+        savepoint = session.begin_nested()
+        try:
+            yield
+        except BaseException as exc:
+            if _roll_back_savepoint(session, savepoint) is not None:
+                # The outer transaction was discarded with the savepoint: the error is still the primary one, now marked so that
+                # a caller that would tolerate it (a missing table, a unique conflict) lets it out instead of carrying on.
+                mark_transaction_lost(exc)
+            raise
+        else:
+            savepoint.commit()
 
 
 def _discard_transaction(session: Any) -> None:

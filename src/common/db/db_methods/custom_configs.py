@@ -8,7 +8,15 @@ from common_utils import bytes_hash, split_templates  # type: ignore
 
 from sqlalchemy import delete, func, select
 
-from .common import DatabaseMixinBase, tolerate_old_schema
+from .common import (
+    DatabaseMixinBase,
+    RESOURCE_LOCK_ERROR,
+    lock_refused,
+    refuses_on_lock_loss,
+    retry_on_snapshot_restart,
+    tolerate_old_schema,
+    write_session,
+)
 
 _ROW_COLUMNS = frozenset({"service_id", "type", "name", "data", "checksum", "method", "is_draft"})
 
@@ -429,9 +437,19 @@ class DatabaseCustomConfigsMixin(DatabaseMixinBase):
 
         return self.GLOBAL_CRS_SERVICE_SCOPED_MODSEC_CRS_ERROR if use_global_crs == "yes" else ""
 
+    @refuses_on_lock_loss
     def upsert_custom_config(self, config_type: str, name: str, config: Dict[str, Any], *, service_id: Optional[str] = None, new: bool = False) -> str:
         """Update or insert a custom config in the database"""
-        with self._db_session() as session:
+        return self._write_custom_config(config_type, name, config, service_id, new, [])
+
+    @retry_on_snapshot_restart
+    def _write_custom_config(self, config_type: str, name: str, config: Dict[str, Any], service_id: Optional[str], new: bool, first_read: list) -> str:
+        """One attempt of :meth:`upsert_custom_config`. ``first_read`` is empty at first and keeps the row that attempt read.
+
+        The caller's values come from a read made before the save (a draft change carries the content too), so a rerun that finds
+        another row than the first attempt did refuses: writing would undo an edit saved in between.
+        """
+        with write_session(self, RESOURCE_LOCK_ERROR) as session:
             if self.readonly:
                 return "The database is read-only, the changes will not be saved"
 
@@ -442,6 +460,10 @@ class DatabaseCustomConfigsMixin(DatabaseMixinBase):
             }
 
             custom_config = session.scalars(select(Custom_configs).filter_by(**filters).limit(1)).first()
+            row = custom_config and (custom_config.checksum, custom_config.is_draft, custom_config.method)
+            if first_read and first_read[0] != row and not new:
+                return RESOURCE_LOCK_ERROR
+            first_read.append(row)
 
             data = config["data"].encode("utf-8") if isinstance(config["data"], str) else config["data"]
             checksum = config.get("checksum") or bytes_hash(data, algorithm="sha256")
@@ -479,6 +501,8 @@ class DatabaseCustomConfigsMixin(DatabaseMixinBase):
             try:
                 session.commit()
             except BaseException as e:
+                if lock_refused(e):
+                    raise
                 return str(e)
 
         return ""

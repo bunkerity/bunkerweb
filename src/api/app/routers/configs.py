@@ -11,6 +11,7 @@ from ..auth.guard import guard
 from ..auth.biscuit import authorize_resource
 from ..utils import get_db
 from .ui_caller import is_ui_caller, recorded_method
+from .lock_refusal import LOCK_REFUSAL_STATUS, is_lock_refusal
 from ..schemas import (
     BulkSaveCustomConfigsRequest,
     ConfigCreateRequest,
@@ -265,7 +266,7 @@ def create_config(req: ConfigCreateRequest, from_ui: bool = Depends(is_ui_caller
         new=True,
     )
     if error:
-        code = 400 if ("already exists" in error or "read-only" in error) else 500
+        code = LOCK_REFUSAL_STATUS if is_lock_refusal(error) else 400 if ("already exists" in error or "read-only" in error) else 500
         return JSONResponse(status_code=code, content={"status": "error", "message": error})
     return JSONResponse(status_code=201, content={"status": "success"})
 
@@ -329,7 +330,9 @@ def update_config(
         service_id=s_orig,
     )
     if error:
-        code = 400 if ("read-only" in error or "already exists" in error or "does not exist" in error) else 500
+        code = (
+            LOCK_REFUSAL_STATUS if is_lock_refusal(error) else 400 if ("read-only" in error or "already exists" in error or "does not exist" in error) else 500
+        )
         return JSONResponse(status_code=code, content={"status": "error", "message": error})
     return JSONResponse(status_code=200, content={"status": "success"})
 
@@ -419,7 +422,9 @@ def update_config_upload(
         service_id=s_orig,
     )
     if error:
-        code = 400 if ("read-only" in error or "already exists" in error or "does not exist" in error) else 500
+        code = (
+            LOCK_REFUSAL_STATUS if is_lock_refusal(error) else 400 if ("read-only" in error or "already exists" in error or "does not exist" in error) else 500
+        )
         return JSONResponse(status_code=code, content={"status": "error", "message": error})
     return JSONResponse(status_code=200, content={"status": "success"})
 
