@@ -1,0 +1,29 @@
+CHANGELOG.md
+  s_cda6c50b3c7cf5::t_7887c98268674a 128
+src/common/db/db_methods/blobs.py
+  s_cda6c50b3c7cf5::t_11e2bbdcedd4ff 154-162
+src/common/db/db_methods/metadata.py
+  s_cda6c50b3c7cf5::t_0d8341407979d2 11,14,16,30-37,43-71
+src/linux/scripts/bunkerweb-scheduler.sh
+  s_cda6c50b3c7cf5::t_a53b75033e2a3b 155,157-162
+src/scheduler/entrypoint.sh
+  s_cda6c50b3c7cf5::t_7c285051fc1958 75,77-82
+tests/unit/linux/test_scheduler_wrapper_version_check.py
+  s_cda6c50b3c7cf5::t_127d4c543e4e30 1-125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "287bf739d07f11275779102e7928bd146f239f76",
+  "prompts": {},
+  "sessions": {
+    "s_cda6c50b3c7cf5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c134-4b01-7ea1-892f-2b631887bf40",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
