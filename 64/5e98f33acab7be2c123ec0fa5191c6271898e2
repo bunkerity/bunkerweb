@@ -1,0 +1,28 @@
+CHANGELOG.md
+  h_a33a1e80933106 11-12
+src/common/confs/default-server-http.conf
+  h_a33a1e80933106 265-276
+src/common/confs/http.conf
+  h_a33a1e80933106 50-59
+src/common/confs/server-http/server.conf
+  h_a33a1e80933106 51-63
+src/common/core/grpc/confs/server-http/grpc.conf
+  h_a33a1e80933106 110
+src/common/core/reverseproxy/confs/server-http/reverse-proxy.conf
+  h_a33a1e80933106 149
+src/common/core/ui/confs/default-server-http/ui.conf
+  h_a33a1e80933106 9-13,49,69,89,112,140,189
+tests/unit/gen/test_request_target_host.py
+  h_a33a1e80933106 1-200
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "645e98f33acab7be2c123ec0fa5191c6271898e2",
+  "prompts": {},
+  "humans": {
+    "h_a33a1e80933106": {
+      "author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
