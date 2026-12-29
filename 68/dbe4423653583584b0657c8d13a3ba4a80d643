@@ -1,0 +1,14 @@
+CHANGELOG.md
+  h_a33a1e80933106 1950
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "68dbe4423653583584b0657c8d13a3ba4a80d643",
+  "prompts": {},
+  "humans": {
+    "h_a33a1e80933106": {
+      "author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

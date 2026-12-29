@@ -1,0 +1,255 @@
+docs/de/features.md
+  s_10c76416f7e220::t_9e54991904347c 4567
+docs/es/features.md
+  s_10c76416f7e220::t_436b96bad00d99 4619
+docs/features.md
+  s_10c76416f7e220::t_7e3c547d75d539 4634
+docs/fr/features.md
+  s_10c76416f7e220::t_3e71d86282572b 4519
+docs/zh/features.md
+  s_10c76416f7e220::t_531d27682fb222 4629
+src/common/core/modsecurity/README.de.md
+  s_10c76416f7e220::t_0b9bcf9c3c8da6 85
+src/common/core/modsecurity/README.es.md
+  s_10c76416f7e220::t_908860453ff702 85
+src/common/core/modsecurity/README.fr.md
+  s_10c76416f7e220::t_ff56aab6bf4108 85
+src/common/core/modsecurity/README.md
+  s_10c76416f7e220::t_d030532df22496 85
+src/common/core/modsecurity/README.zh.md
+  s_10c76416f7e220::t_6b799f660b44b9 85
+src/common/core/modsecurity/files/coreruleset-v4/.pre-commit-config.yaml
+  s_10c76416f7e220::t_bd21186428deac 33,42
+src/common/core/modsecurity/files/coreruleset-v4/BACKPORT_POLICY.md
+  s_10c76416f7e220::t_88114464809201 64-66,75
+src/common/core/modsecurity/files/coreruleset-v4/CHANGES.md
+  s_10c76416f7e220::t_1121395f369ccc 8-84
+src/common/core/modsecurity/files/coreruleset-v4/CONTRIBUTING.md
+  s_10c76416f7e220::t_fb7a5186514e02 130-143
+src/common/core/modsecurity/files/coreruleset-v4/CONTRIBUTORS.md
+  s_10c76416f7e220::t_5d09c3fe9d016b 52,57,90,101
+src/common/core/modsecurity/files/coreruleset-v4/INSTALL.md
+  s_10c76416f7e220::t_7bee07c5db394a 179
+src/common/core/modsecurity/files/coreruleset-v4/KNOWN_BUGS.md
+  s_10c76416f7e220::t_b85b8fbdcfd6c4 28
+src/common/core/modsecurity/files/coreruleset-v4/PLUGIN-CONTRACT.md
+  s_10c76416f7e220::t_576a112f71e3d1 1-239
+src/common/core/modsecurity/files/coreruleset-v4/SECURITY.md
+  s_10c76416f7e220::t_f79779b417c67d 102-113
+src/common/core/modsecurity/files/coreruleset-v4/crs-linter.toml
+  s_10c76416f7e220::t_a1b1048d2d3253 153-155,208-212
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/913100.ra
+  s_10c76416f7e220::t_f72b8806e051b2 1-20,23-25,31-34,36-37,40-41,44-45,50-51,54-55,58-59,62,73-74,79-80,83-84,86-87,94,97-98,103,106,109-112,117-118,121,124,127,129,132,135,142-143,146,149,152,155,158,161,164,167,170,173,176,179,182,185,188,191,194,197-198,201,206,209-210,213-214,216,219,222,225,228,231-232,234,237,240,243,246,249,252,255,258-259
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/920521.ra
+  s_10c76416f7e220::t_d95d374ea8b861 4-5
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/920600.ra
+  s_10c76416f7e220::t_30353a42e416fb 4-5
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/921110.ra
+  s_10c76416f7e220::t_2d476b6983b640 4-5
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/921120.ra
+  s_10c76416f7e220::t_0ad17f3224863b 8-9
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/921160.ra
+  s_10c76416f7e220::t_54c04b4224cae1 4-5,27,36
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/921421.ra
+  s_10c76416f7e220::t_0002b05d5f3ac7 4-5
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/921422.ra
+  s_10c76416f7e220::t_a67333c7e86f16 4-5
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/922110.ra
+  s_10c76416f7e220::t_ac1091ab25e216 4-5
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/932120.ra
+  s_10c76416f7e220::t_6b259d3f083ab2 1-10,13
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/932125.ra
+  s_10c76416f7e220::t_f719c0cd0078e3 18,48-50,65-66,73,75-77,79-86,88,90,94
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/932170.ra
+  s_10c76416f7e220::t_3f2d8bcbcda6f2 1-6
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/932180.ra
+  s_10c76416f7e220::t_7b3330d0b690cd 13
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/932200.ra
+  s_10c76416f7e220::t_12f76f3f0736f5 17-19
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/932220.ra
+  s_10c76416f7e220::t_2e255215526b5a 12-22,25-44
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/932235.ra
+  s_10c76416f7e220::t_c5b9923fc700d1 11
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/932236.ra
+  s_10c76416f7e220::t_ee474c4ee0ad05 14-15
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/932237.ra
+  s_10c76416f7e220::t_4af339916444ee 13-15
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/932239.ra
+  s_10c76416f7e220::t_2ebea002c65965 14-15
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/932260.ra
+  s_10c76416f7e220::t_741026eb581d49 14
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/932330.ra
+  s_10c76416f7e220::t_9934da3d6db595 1-6
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/932331.ra
+  s_10c76416f7e220::t_1b837d496769f0 1-6
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/932340.ra
+  s_10c76416f7e220::t_4a3b58cc8742d8 10
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/932350.ra
+  s_10c76416f7e220::t_df7a50fd08e507 10
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/932400.ra
+  s_10c76416f7e220::t_5cbba7933eb5ad 1-6
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/933161.ra
+  s_10c76416f7e220::t_df59912339e904 4
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/933210.ra
+  s_10c76416f7e220::t_60a32afdb42f8c 6,11-16
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/933220.ra
+  s_10c76416f7e220::t_b9ddd67557ec21 4-5,13,26-33
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/934200.ra
+  s_10c76416f7e220::t_825e40745548e9 33,53
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/941140.ra
+  s_10c76416f7e220::t_57ccb6a16d3996 11-31,36-38,41-43,45-54,57,60
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/941160.ra
+  s_10c76416f7e220::t_a7cb955f844ec6 16-24,26-28,44-47,62-86
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/941170.ra
+  s_10c76416f7e220::t_36658320ffff46 74,79
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/941310-chain1.ra
+  s_10c76416f7e220::t_38fb22c9365f99 10-34,37-38
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/941310.ra
+  s_10c76416f7e220::t_5bd79e96b7c90c 11-16,18-19
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/941320.ra
+  s_10c76416f7e220::t_c3b7dd6ab45d20 4-5
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/942190.ra
+  s_10c76416f7e220::t_e9969028375d29 55-63
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/942260.ra
+  s_10c76416f7e220::t_83b74e97bf809c 31-34
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/942330.ra
+  s_10c76416f7e220::t_b73ef9321a25bc 14-46
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/942340.ra
+  s_10c76416f7e220::t_5b3c37b37a3d0f 14,50-53,57,67,108,128,131,134,189
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/942360.ra
+  s_10c76416f7e220::t_eb633af747eda8 9-13
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/942362.ra
+  s_10c76416f7e220::t_8f4d90def6e33d 8-12,53-71
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/942370.ra
+  s_10c76416f7e220::t_4a46d4275af32d 20-25,43-55,61-70,76-80
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/942550.ra
+  s_10c76416f7e220::t_7be1140ca8d142 39
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/943110.ra
+  s_10c76416f7e220::t_7e5173a34a967e 4-5,12-13
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/943120.ra
+  s_10c76416f7e220::t_d3af2792ff08be 4-5,15-16
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/944120.ra
+  s_10c76416f7e220::t_a9c8c25f3d5416 4-5,12-13
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/944240.ra
+  s_10c76416f7e220::t_5832b32ad33fb9 4-5,13-14
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/951150.ra
+  s_10c76416f7e220::t_8bb4ae6fd57b9b 1-6
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/951160.ra
+  s_10c76416f7e220::t_0f0b4e5a20c425 1-6
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/951170.ra
+  s_10c76416f7e220::t_51b0eeeddf01d8 1-6
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/951230.ra
+  s_10c76416f7e220::t_c90328a34a920c 22
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/generators/REQUEST-932-APPLICATION-ATTACK-RCE/932180.sh
+  s_10c76416f7e220::t_6155f20dfa27c8 16-21,26,31
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/include/932180-non-substring-dotfiles.ra
+  s_10c76416f7e220::t_3ecb7bf024db4c 1-121
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/include/932180-non-substring-matches.ra
+  s_10c76416f7e220::t_554a4f79ce67d3 8-9
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/include/932180-substring-matches.ra
+  s_10c76416f7e220::t_4b37f95fc07032 12,14-17,21-22,24-26,33-34,36-39,41-203,208,210-211,213,215-219,221,224,226-231,237,239-240,245-246,248,253,260,263-264,272-273,275,280,283-284,287,290-292,299-303,306,309,311-315,319-320,324,326,329,331-332,336-341,343-347,385-386,388,391-392,402,404,409,412,414-415,417-418,421-422,425-426
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/include/php-function-names-933151.ra
+  s_10c76416f7e220::t_b288173b3638ee 4
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/include/php-function-names-933152.ra
+  s_10c76416f7e220::t_ac476ba08025da 4
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/include/php-function-names-933153.ra
+  s_10c76416f7e220::t_547aa434418fb4 4
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/include/unix-shell-4andup.ra
+  s_10c76416f7e220::t_d6fcba451cae14 52
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/include/unix-shell-evasion-prefix.ra
+  s_10c76416f7e220::t_d5fc930e4f9aff 9-45,47-67,79-82,93-96,105-108,110-115,120-144,148-152,154-180,182-191,194-209,211-227,230-234,236-261,265,268-294,296
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/include/windows-commands-prefix.ra
+  s_10c76416f7e220::t_90186203784b8b 9,31-33,48-49,56,58-60,62-69,71,73,77
+src/common/core/modsecurity/files/coreruleset-v4/regex-assembly/toolchain.yaml
+  s_10c76416f7e220::t_66fcc9db572a55 22-28,30
+src/common/core/modsecurity/files/coreruleset-v4/rules/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf.example
+  s_10c76416f7e220::t_4d0507f9d01b9e 2
+src/common/core/modsecurity/files/coreruleset-v4/rules/REQUEST-901-INITIALIZATION.conf
+  s_10c76416f7e220::t_138a731c6307c8 2,29,63,82,92,102,112,122,132,142,152,161,170,179,189-190,199,209,219-220,229-230,239,249,252-339,356,366,376,386,404,446,472,484,495,499,505,525-534,545,583,594,619,638
+src/common/core/modsecurity/files/coreruleset-v4/rules/REQUEST-905-COMMON-EXCEPTIONS.conf
+  s_10c76416f7e220::t_f267512a3d653a 2,28,49
+src/common/core/modsecurity/files/coreruleset-v4/rules/REQUEST-911-METHOD-ENFORCEMENT.conf
+  s_10c76416f7e220::t_ef9b817e074f90 2,17-18,28,32-33,44,46-50,53-54,61-62,69-70
+src/common/core/modsecurity/files/coreruleset-v4/rules/REQUEST-913-SCANNER-DETECTION.conf
+  s_10c76416f7e220::t_6a4bfdda7e3665 2,17-18,31,37-42,58,63-64,71-72,79-80
+src/common/core/modsecurity/files/coreruleset-v4/rules/REQUEST-920-PROTOCOL-ENFORCEMENT.conf
+  s_10c76416f7e220::t_9a91aae8b7f61d 2,26-27,67,123,153,188,214,255,286,325,370,400,429,474,531,563,583,624,650,684,726,771,804,830,858,883,909,936,961,965,976,999,1011,1016,1027,1039,1043,1054,1095,1105-1109,1113,1125,1127-1131,1152,1180,1218-1219,1236,1259,1270,1289,1293,1303,1318,1341,1364,1397,1402-1403,1443,1468,1490,1513,1540,1563,1570-1571,1588,1617,1666,1672-1673,1676-1677,1703,1737,1771,1825,1841,1845,1856,1860-1861,1885,1913,1935,1962,1991,1996,2007
+src/common/core/modsecurity/files/coreruleset-v4/rules/REQUEST-921-PROTOCOL-ATTACK.conf
+  s_10c76416f7e220::t_d0fc92608eef06 2,17-18,39,44,55,77,82,93,99,104,115,150,179,190,195,206,234-268,307,324,329,340,351,356,367,395,400-401,429,449,454,465,470-471,502,540,557,601,608-609,652
+src/common/core/modsecurity/files/coreruleset-v4/rules/REQUEST-922-MULTIPART-ATTACK.conf
+  s_10c76416f7e220::t_e22bac168edb3e 2,40,58,89,92,97,102,110,115,127,133,138,150,163,174
+src/common/core/modsecurity/files/coreruleset-v4/rules/REQUEST-930-APPLICATION-ATTACK-LFI.conf
+  s_10c76416f7e220::t_4737f009db70c7 2,17-18,51,89,120,147,177,183-184,214,220-221,228-229
+src/common/core/modsecurity/files/coreruleset-v4/rules/REQUEST-931-APPLICATION-ATTACK-RFI.conf
+  s_10c76416f7e220::t_e1cf52f2688af1 2,20-21,63,89,110,117-118,150,182,187-188,195-196
+src/common/core/modsecurity/files/coreruleset-v4/rules/REQUEST-932-APPLICATION-ATTACK-RCE.conf
+  s_10c76416f7e220::t_fab48145afc3ba 2,17-18,45,49,54-56,61-66,68,70-74,76,78-79,81-82,97-100,102-105,107,114,119,125-134,141,157,167,175,191,207-212,229,237,240,247,263,307,354,394,433,464,472,488,497,505,521,531,539,555,575-580,596,637,652-657,673,678-683,700,742,765,781,792,828,830,832-834,836,855,871,880,892,908,914-915,928,944,951,953,961,977,1010,1050,1055,1066,1084-1087,1090,1097,1108,1140,1151,1172-1174,1177,1184,1195,1210,1219,1235,1248,1272,1316,1354,1396,1429,1464,1476,1484,1500,1511,1520,1536,1571,1612,1618-1619,1626,1628,1636,1652,1659,1667,1683,1690,1698,1704,1714,1719-1759,1789,1830,1839,1847,1863,1897,1931,1965,1980,1983-1989,2005-2045,2051-2052
+src/common/core/modsecurity/files/coreruleset-v4/rules/REQUEST-933-APPLICATION-ATTACK-PHP.conf
+  s_10c76416f7e220::t_99e02fcb9fcc9c 2,17-18,69,88-89,91-92,98,103,114,144,169,201,243,280,306,314,320,350,406,462,523,555,571,606-609,620,625,636,641-642,687,715,743,749-750,793,838,865,870,881,911,947,953-954
+src/common/core/modsecurity/files/coreruleset-v4/rules/REQUEST-934-APPLICATION-ATTACK-GENERIC.conf
+  s_10c76416f7e220::t_bd0120bba8ee7d 2,17-18,70,106,135,175,208,240,271,287,303,308-309,337,347,349-350,390,423,451,485,490-491,531,535-536
+src/common/core/modsecurity/files/coreruleset-v4/rules/REQUEST-941-APPLICATION-ATTACK-XSS.conf
+  s_10c76416f7e220::t_b99b5cf0b6fa8f 2,17-18,66,99,127,170,201,219,236,253,270,284,301,329,362,368,385,415,443,466,472,477,489,517,540,563,586,609,637,674-679,687-688,690-691,693-695,712,715,742,784,817,851,887,893-894,919,946,975,1051,1056,1068,1095,1120,1153,1160-1161,1168-1169
+src/common/core/modsecurity/files/coreruleset-v4/rules/REQUEST-942-APPLICATION-ATTACK-SQLI.conf
+  s_10c76416f7e220::t_c1ce7dcb930717 2,17-18,62,93,126,170,196,206,222,251,277,303,329,350,376,402,431,457,480,496,537,574,604,618,634,640-689,722,735-803,812,815-829,831,840,842-843,855,858-872,874,883,886,918,961,969-970,972-973,991,1023,1033,1049,1075,1101,1119,1135,1148,1164,1173,1189,1203,1219,1235,1251,1277,1303,1329,1360,1389,1418,1464,1523,1559,1611,1638,1650-1679,1692,1701,1703,1705,1707-1712,1717,1733,1771,1803,1833,1840-1841,1873,1897,1942,1976,2018,2071,2100,2106-2107,2139,2173
+src/common/core/modsecurity/files/coreruleset-v4/rules/REQUEST-943-APPLICATION-ATTACK-SESSION-FIXATION.conf
+  s_10c76416f7e220::t_ab36b9ca6fbbd8 2,17-18,52,63,68,79,96,101,112,123-124,131-132,139-140
+src/common/core/modsecurity/files/coreruleset-v4/rules/REQUEST-944-APPLICATION-ATTACK-JAVA.conf
+  s_10c76416f7e220::t_c9ce3f50925623 2,16-17,34,38,49,66,70,81,96,100,111,114,143,162-165,171,176,187,235,241-242,273,305,326,337,341,352,361,365,376,406,412-413,446,452-453,482
+src/common/core/modsecurity/files/coreruleset-v4/rules/REQUEST-949-BLOCKING-EVALUATION.conf
+  s_10c76416f7e220::t_da8de5883385c2 2,27,37,47,57,67,77,87,97,109,119,131,141,151,161,171,181,191,201,220,233,235-236,243-244,251-252,259-260
+src/common/core/modsecurity/files/coreruleset-v4/rules/REQUEST-999-COMMON-EXCEPTIONS-AFTER.conf
+  s_10c76416f7e220::t_c09ea5e599a667 2
+src/common/core/modsecurity/files/coreruleset-v4/rules/RESPONSE-950-DATA-LEAKAGES.conf
+  s_10c76416f7e220::t_5ea38553ac8b1b 2,33,44,55,59-60,84,116,139,144-145,169,175-176,183-184
+src/common/core/modsecurity/files/coreruleset-v4/rules/RESPONSE-951-DATA-LEAKAGES-SQL.conf
+  s_10c76416f7e220::t_b9abdd85071a9e 2,15-16,40,64,90,116,142,147-151,168,173-178,194,199-203,220,246,272,298,324,350,360,376,402,428,454,462-463,470-471,478-479
+src/common/core/modsecurity/files/coreruleset-v4/rules/RESPONSE-952-DATA-LEAKAGES-JAVA.conf
+  s_10c76416f7e220::t_4d53526cee78d2 2,15-16,47,53-54,61-62,69-70
+src/common/core/modsecurity/files/coreruleset-v4/rules/RESPONSE-953-DATA-LEAKAGES-PHP.conf
+  s_10c76416f7e220::t_d236d20b3ee07d 2,15-16,40,65,91-119,124-125,142,158,163-164,171-172
+src/common/core/modsecurity/files/coreruleset-v4/rules/RESPONSE-954-DATA-LEAKAGES-IIS.conf
+  s_10c76416f7e220::t_cbe0f630de4feb 2,15-16,40,61,85,107,117-118,143,148-149,156-157
+src/common/core/modsecurity/files/coreruleset-v4/rules/RESPONSE-955-WEB-SHELLS.conf
+  s_10c76416f7e220::t_1f205a214ac14f 2,15-16,38,58,78,98,118,138,158,178,198,218,238,258,278,298,318,338,360,380,400,420,442,462,482,502,522,542,548-549,571,576-577,585-586
+src/common/core/modsecurity/files/coreruleset-v4/rules/RESPONSE-956-DATA-LEAKAGES-RUBY.conf
+  s_10c76416f7e220::t_691c7b35479818 2,15-16,40,45-46,71,75-76,83-84
+src/common/core/modsecurity/files/coreruleset-v4/rules/RESPONSE-959-BLOCKING-EVALUATION.conf
+  s_10c76416f7e220::t_aa332c988b0b34 2,40,50,60,70,80,90,100,110,122,132,146,156,166,176,186,196,206,216,232,245,247-248,255-256,263-264,271-272
+src/common/core/modsecurity/files/coreruleset-v4/rules/RESPONSE-980-CORRELATION.conf
+  s_10c76416f7e220::t_b24df0806fcf5b 2,31,44,47,50,53-54,57,60-61,64,67,70,99,104-105,112-113,120-121,128-129
+src/common/core/modsecurity/files/coreruleset-v4/rules/RESPONSE-999-EXCLUSION-RULES-AFTER-CRS.conf.example
+  s_10c76416f7e220::t_9bde9c870c278c 2
+src/common/core/modsecurity/files/coreruleset-v4/rules/lfi-os-files.data
+  s_10c76416f7e220::t_81bc4ac3fdd3a7 1223
+src/common/core/modsecurity/files/coreruleset-v4/rules/php-errors.data
+  s_10c76416f7e220::t_13774f778f0c79 107,243,248-250,354,476,601,669,763,773,880,1293-1294,1324,1548,1611,1636-1637,1640,1693-1694,1708,1772,1778,1789,1807,1868,1876-1877,2111-2112
+src/common/core/modsecurity/files/coreruleset-v4/rules/php-function-names-933150.data
+  s_10c76416f7e220::t_5776c1b237a483 1
+src/common/core/modsecurity/files/coreruleset-v4/rules/restricted-files.data
+  s_10c76416f7e220::t_6ba7712f484508 399
+src/common/core/modsecurity/files/coreruleset-v4/rules/sql-errors.data
+  s_10c76416f7e220::t_77afcf5c41ce8a 172
+src/common/core/modsecurity/files/crs-setup-v4.conf
+  s_10c76416f7e220::t_5ebac06962e00c 2,180,208,234,269,330,391,423,444,460-464,483-484,513,553,572,603-604,618-619,623,642-643,698,724,743,746-753,777,791,805,819,833,847,887,911,933,954-955
+src/common/core/modsecurity/misc/versions.json
+  s_10c76416f7e220::t_ab697b304ee4d2 12,14-15
+tests/unit/gen/test_issue_656_redirect_keeps_acme_challenge.py
+  s_10c76416f7e220::t_1401a1aefb6405 66,78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3c0f97bfb60d0a57d64dcd182accb0ea68a61a09",
+  "prompts": {},
+  "sessions": {
+    "s_10c76416f7e220": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e2938c7a-61ff-454c-97f6-754085221565",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

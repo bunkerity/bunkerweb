@@ -1,0 +1,131 @@
+CHANGELOG.md
+  s_62ea10ca26aadf::t_bd0fe9c364be75 13
+docs/de/features.md
+  s_62ea10ca26aadf::t_daacffa6752864 1254,2872,3808,4840,6825
+docs/es/features.md
+  s_62ea10ca26aadf::t_9e78aa671d6d72 1263,2915,3861,4892,6902
+docs/features.md
+  s_62ea10ca26aadf::t_181bd33acfde22 1267,2928,3876,4907,6914
+docs/fr/features.md
+  s_62ea10ca26aadf::t_69bc86d042aed0 1235,2834,3761,4791,6721
+docs/zh/features.md
+  s_62ea10ca26aadf::t_0b040fd11ba4eb 1269,2925,3871,4902,6910
+src/bw/lua/bunkerweb/acme.lua
+  s_62ea10ca26aadf::t_793af0bd8053c4 1,15-16
+src/bw/lua/bunkerweb/segment_path.lua
+  s_62ea10ca26aadf::t_5d0c24935284ff 1-74
+src/common/core/antibot/antibot.lua
+  s_62ea10ca26aadf::t_322e1c050ff45b 8,1681,1684-1693,1696-1705,1707,1709-1715
+src/common/core/authbasic/authbasic.lua
+  s_62ea10ca26aadf::t_2e918401c82def 6,332,351-369
+src/common/core/blacklist/README.de.md
+  s_62ea10ca26aadf::t_4771a31badf863 122
+src/common/core/blacklist/README.es.md
+  s_62ea10ca26aadf::t_566ad0955df75d 122
+src/common/core/blacklist/README.fr.md
+  s_62ea10ca26aadf::t_48b28797f9ae11 122
+src/common/core/blacklist/README.md
+  s_62ea10ca26aadf::t_27e5fbb3e1835c 122
+src/common/core/blacklist/README.zh.md
+  s_62ea10ca26aadf::t_29e3d3b68022d3 122
+src/common/core/blacklist/blacklist.lua
+  s_62ea10ca26aadf::t_940cad6efb731c 4,169,251-253,374-375,377-378,381-383,386-398
+src/common/core/country/country.lua
+  s_62ea10ca26aadf::t_b45329298541fd 4,218-226,228-233
+src/common/core/crowdsec/lib/UPSTREAM.md
+  s_62ea10ca26aadf::t_aa70cad189d2a0 33,278-284
+src/common/core/crowdsec/lib/crowdsec.lua
+  s_62ea10ca26aadf::t_0b7eecf0edec89 29-30,663-678,699-704
+src/common/core/greylist/README.de.md
+  s_62ea10ca26aadf::t_aa79628a232ed9 87
+src/common/core/greylist/README.es.md
+  s_62ea10ca26aadf::t_7157bb598da81d 87
+src/common/core/greylist/README.fr.md
+  s_62ea10ca26aadf::t_5f2ce68ac2d313 87
+src/common/core/greylist/README.md
+  s_62ea10ca26aadf::t_7126c65d19ea18 87
+src/common/core/greylist/README.zh.md
+  s_62ea10ca26aadf::t_ef2b760fd6a62f 87
+src/common/core/greylist/greylist.lua
+  s_62ea10ca26aadf::t_cda2226fbd7cb1 4,149,208-210,283-284,286-299
+src/common/core/limit/README.de.md
+  s_62ea10ca26aadf::t_be9970031f2e60 33
+src/common/core/limit/README.es.md
+  s_62ea10ca26aadf::t_4880730db851bf 33
+src/common/core/limit/README.fr.md
+  s_62ea10ca26aadf::t_c0ea89d9f8bbf5 33
+src/common/core/limit/README.md
+  s_62ea10ca26aadf::t_46aa94ff11e3e1 33
+src/common/core/limit/README.zh.md
+  s_62ea10ca26aadf::t_29ede45f12b8d0 33
+src/common/core/limit/limit.lua
+  s_62ea10ca26aadf::t_1e3e8be3a3717d 6,274-293,296-315,321-352,407-409,412,417,426,437-438,465,521-522
+src/common/core/mtls/README.de.md
+  s_62ea10ca26aadf::t_6caa161b278541 80
+src/common/core/mtls/README.es.md
+  s_62ea10ca26aadf::t_426b3ed0b6c4a0 80
+src/common/core/mtls/README.fr.md
+  s_62ea10ca26aadf::t_3b718ee287fb17 80
+src/common/core/mtls/README.md
+  s_62ea10ca26aadf::t_6ea27a20c6d548 80
+src/common/core/mtls/README.zh.md
+  s_62ea10ca26aadf::t_2e8c35cde846cf 80
+src/common/core/mtls/mtls.lua
+  s_62ea10ca26aadf::t_c442089ea0861a 4,133-134,136,139-141,245,262
+src/common/core/whitelist/README.de.md
+  s_62ea10ca26aadf::t_046a4281755622 83
+src/common/core/whitelist/README.es.md
+  s_62ea10ca26aadf::t_e30c95f0321261 83
+src/common/core/whitelist/README.fr.md
+  s_62ea10ca26aadf::t_fbc075f27c3f19 83
+src/common/core/whitelist/README.md
+  s_62ea10ca26aadf::t_737901af4735a9 83
+src/common/core/whitelist/README.zh.md
+  s_62ea10ca26aadf::t_54787831d758bb 83
+src/common/core/whitelist/confs/default-server-http/whitelist.conf
+  s_62ea10ca26aadf::t_dc912f8e53f79a 7,26-28
+src/common/core/whitelist/whitelist.lua
+  s_62ea10ca26aadf::t_499c48160ad83b 5,289-291,304,418-419,421-434
+tests/unit/common/_lua_request_helpers.py
+  s_62ea10ca26aadf::t_ac1db71f37e261 22,217,240-241
+tests/unit/common/test_antibot_include_uri_lua.py
+  s_62ea10ca26aadf::t_7835203fb17d63 56-66,162-177
+tests/unit/common/test_authbasic_behaviour_lua.py
+  s_62ea10ca26aadf::t_fae794e6d4fa0a 227-248
+tests/unit/common/test_blacklist_behaviour_lua.py
+  s_62ea10ca26aadf::t_08a277b9607eca 129-171
+tests/unit/common/test_bw_acme_lua.py
+  s_62ea10ca26aadf::t_c4f0e48b4d5940 79-91
+tests/unit/common/test_country_behaviour_lua.py
+  s_62ea10ca26aadf::t_a4ded0afe65916 247-267
+tests/unit/common/test_crowdsec_bouncer_live_coverage_lua.py
+  s_62ea10ca26aadf::t_9070b114118d0d 305-319
+tests/unit/common/test_greylist_behaviour_lua.py
+  s_62ea10ca26aadf::t_ac931d9b0c11f6 266-296
+tests/unit/common/test_limit_behaviour_lua.py
+  s_62ea10ca26aadf::t_5eab077eb84038 241-323
+tests/unit/common/test_mtls_behaviour_lua.py
+  s_62ea10ca26aadf::t_60a609100f428e 119-141
+tests/unit/common/test_mtls_request_path_lua.py
+  s_62ea10ca26aadf::t_f10eccd91de8ff 205-209
+tests/unit/common/test_segment_path_lua.py
+  s_62ea10ca26aadf::t_07b00e9f80062e 1-69
+tests/unit/common/test_whitelist_coverage_lua.py
+  s_62ea10ca26aadf::t_71ce4e40057711 387-451
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "699e3eca486107057fa00a548e88171076e88777",
+  "prompts": {},
+  "sessions": {
+    "s_62ea10ca26aadf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "88a4cf40-643c-4a7e-b591-94fdde3a1533",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

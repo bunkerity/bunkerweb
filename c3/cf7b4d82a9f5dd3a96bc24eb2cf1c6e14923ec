@@ -1,0 +1,37 @@
+CHANGELOG.md
+  s_ff58ea49bc0e19::t_572c6e40ed69bd 28
+docs/de/upgrading.md
+  s_ff58ea49bc0e19::t_89072f015e4002 24
+docs/es/upgrading.md
+  s_ff58ea49bc0e19::t_bc67ea73f80119 24
+docs/fr/upgrading.md
+  s_ff58ea49bc0e19::t_1458ff8bad325c 24
+docs/upgrading.md
+  s_ff58ea49bc0e19::t_67b667550d0c2a 24
+docs/zh/upgrading.md
+  s_ff58ea49bc0e19::t_df3d282e33de5e 24
+src/common/core/modsecurity/files/coreruleset-v4/rules/REQUEST-900-BUNKERWEB-LIST-FORMAT.conf
+  s_ff58ea49bc0e19::t_7f413efb100194 1-10
+src/common/core/modsecurity/misc/REQUEST-900-BUNKERWEB-LIST-FORMAT.conf
+  s_ff58ea49bc0e19::t_c2e7a275a77ca7 1-10
+src/common/core/modsecurity/misc/patch.sh
+  s_ff58ea49bc0e19::t_0b2656d3ab107e 21-26
+tests/unit/modsecurity/test_crs4_list_format_guard.py
+  s_ff58ea49bc0e19::t_34373086846536 1-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c3cf7b4d82a9f5dd3a96bc24eb2cf1c6e14923ec",
+  "prompts": {},
+  "sessions": {
+    "s_ff58ea49bc0e19": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bbfad2a5-36ba-493b-bb4d-3137b1496f71",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

@@ -1,0 +1,39 @@
+CHANGELOG.md
+  s_d96180bd8edead::t_2227d5cc68b3f8 109
+docs/de/quickstart-guide.md
+  s_d96180bd8edead::t_516f60dc76c0e9 41-45
+docs/de/web-ui.md
+  s_d96180bd8edead::t_dcd6d81d4d783f 39-40
+docs/es/quickstart-guide.md
+  s_d96180bd8edead::t_ff30546906b25e 41-45
+docs/es/web-ui.md
+  s_d96180bd8edead::t_1dc75f69458a37 39-40
+docs/fr/quickstart-guide.md
+  s_d96180bd8edead::t_1df7f23684379e 41-45
+docs/fr/web-ui.md
+  s_d96180bd8edead::t_a900e5c6063934 39-40
+docs/quickstart-guide.md
+  s_d96180bd8edead::t_38026cf5d44d09 41-45
+docs/web-ui.md
+  s_d96180bd8edead::t_e1fca5ec74b79b 37-38
+docs/zh/quickstart-guide.md
+  s_d96180bd8edead::t_51a24505019ccd 41-45
+docs/zh/web-ui.md
+  s_d96180bd8edead::t_51a3fd179da9d8 39-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a9217babc32e7652c6646a2296c6b0c9c2aac4fb",
+  "prompts": {},
+  "sessions": {
+    "s_d96180bd8edead": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4dc1a5b6-7975-495c-882a-9227ccc0ad04",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
