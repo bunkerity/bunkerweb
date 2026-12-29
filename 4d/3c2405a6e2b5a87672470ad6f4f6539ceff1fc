@@ -1,0 +1,27 @@
+src/linux/fpm-fedora-44
+  s_d7e0dda560015a::t_a1a0a2c35fab96 6
+src/linux/fpm-rhel-10
+  s_d7e0dda560015a::t_8dbeeef4c39d39 6
+src/linux/fpm-rhel-8
+  s_d7e0dda560015a::t_f4c52ea63b84fd 6
+src/linux/fpm-rhel-9
+  s_d7e0dda560015a::t_4ae8e1ac65127a 6
+tests/unit/linux/test_linux_wrapper_symlink_hardening.py
+  s_d7e0dda560015a::t_53a4a6f8770042 395-400
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4d3c2405a6e2b5a87672470ad6f4f6539ceff1fc",
+  "prompts": {},
+  "sessions": {
+    "s_d7e0dda560015a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "019f441f-84e2-4fd0-adb1-aa3c08514160",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
