@@ -1,0 +1,25 @@
+src/worker/AGENTS.md
+  s_d7e0dda560015a::t_e6985accc8f089 91
+src/worker/app.py
+  s_d7e0dda560015a::t_b506a37db0d2b1 2,13-16,119,123-124,129
+tests/unit/integrations/test_all_in_one_broker_url.py
+  s_d7e0dda560015a::t_0936eb64e93dcd 125-126
+tests/unit/worker/test_app.py
+  s_d7e0dda560015a::t_747972d62a9dc4 154-207
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "55e69fb0b9adf7c7215ed39d8878fa9f991397d6",
+  "prompts": {},
+  "sessions": {
+    "s_d7e0dda560015a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "019f441f-84e2-4fd0-adb1-aa3c08514160",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
