@@ -44,6 +44,9 @@ fi
 if [ "$integration" == "Linux" ] || [ "$integration" == "Autoconf" ] || [ "$integration" == "All-in-one" ] || { [ "$integration" == "Docker" ] && [ ! -f /tmp/example_stack.txt ] ; } ; then
     if ! $IS_FREEBSD ; then
         fail_if_port_443_held || exit 1
+        if [ "$integration" == "Linux" ] ; then
+            linux_https_on_loopback || exit 1
+        fi
     fi
 fi
 

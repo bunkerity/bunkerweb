@@ -444,18 +444,36 @@ function log_port_holders() {
 }
 
 # Fail before the stack starts, with the holder's name, when something other than our own docker-proxy
-# already listens on tcp/443: GitHub's runner `outbound-proxy` sits on 127.0.0.2:443 on some VMs
-# (actions/runner-images#15496) and a wildcard bind then dies minutes later. IPv4 only: a [::1]:443 listener
-# does not stop a 0.0.0.0:443 bind. Stdout is the holder list.
+# holds the 127.0.0.1:443 the stacks bind, on that address or on the wildcard: the bind would die minutes
+# later. GitHub's runner `outbound-proxy` sits on 127.0.0.2:443 on some VMs (actions/runner-images#15496),
+# which does not conflict. IPv4 only: a [::1]:443 listener does not stop an IPv4 bind. Stdout is the holder list.
 function fail_if_port_443_held() {
     command -v ss > /dev/null 2>&1 || return 0
     local holders
-    holders="$({ sudo -n ss -4 -ltnpH 'sport = :443' 2> /dev/null || ss -4 -ltnpH 'sport = :443' 2> /dev/null ; } | grep -v 'docker-proxy')"
+    holders="$({ sudo -n ss -4 -ltnpH 'sport = :443' 2> /dev/null || ss -4 -ltnpH 'sport = :443' 2> /dev/null ; } | grep -v 'docker-proxy' | grep -E ' (0\.0\.0\.0|127\.0\.0\.1|\*):443 ')"
     if [ -z "$holders" ] ; then
         return 0
     fi
     log "START" "❌" "🔌 Port 443 is already taken on this host, the stack cannot bind it (runner issue: actions/runner-images#15496):"
     echo "$holders"
+    return 1
+}
+
+# The Linux stack runs on the host network, so its NGINX would bind 0.0.0.0:443 and collide with the
+# runner's listener on 127.0.0.2:443 (see above). Have it take 443 on 127.0.0.1, like the compose stacks:
+# only the templates installed in the test container change.
+function linux_https_on_loopback() {
+    docker exec -u 0 bunkerweb-linux sh -c '
+        confs=/usr/share/bunkerweb/confs
+        for template in $(grep -rlF "listen 0.0.0.0:{{ port }}" "$confs") ; do
+            sed -i "s/listen 0\.0\.0\.0:{{ port }}/listen {{ \"127.0.0.1\" if port|string == \"443\" else \"0.0.0.0\" }}:{{ port }}/" "$template" || exit 1
+            # The package may hold a config rendered before this edit, which the next start would keep
+            # (KEEP_CONFIG_ON_RESTART). NGINX cannot reload from 0.0.0.0:443 to 127.0.0.1:443: render afresh.
+            rm -f /var/tmp/bunkerweb/tmp.env
+        done
+        grep -rqF "port|string == \"443\"" "$confs" && ! grep -rqF "listen 0.0.0.0:{{ port }}" "$confs"
+    ' && return 0
+    log "START" "❌" "🐧 Failed to move port 443 of the Linux stack to 127.0.0.1"
     return 1
 }
 

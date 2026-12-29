@@ -211,6 +211,11 @@ def materialise(logger: Logger, name: str, integration: str, bw_version: str) ->
         # overrides go in as env-file lines, prepended for the same reason as below -- the
         # loader keeps the last assignment of a key, so the example still wins.
         content = "".join(f"{key}={value}\n" for key, value in SCHEDULER_OVERRIDES.items()) + content
+        # A front proxy the example installs (haproxy) shares the runner's network: give it 443 on
+        # loopback, a wildcard bind fails on runners that already hold 127.0.0.2:443.
+        setup = STACK_DIR.joinpath("setup-linux.sh")
+        if setup.is_file():
+            setup.write_text(setup.read_text().replace("*:443/", "127.0.0.1:443/"))
     else:
         for image in IMAGES:
             content = sub(rf"image: bunkerity/{image}:\S+", f"image: bunkerity/{image}:{bw_version}", content)
