@@ -244,3 +244,24 @@ local result = new_plugin(PLUGIN, {}):init()
 emit({ ret = result.ret, msg = result.msg })
 """
         assert run_module(MODULE, body) == {"ret": False, "msg": "shared dict full"}
+
+
+# An exempting rule needs both readings of the path to match
+READINGS = [
+    pytest.param("/public", "/admin/x%2F..%2F..%2Fpublic", False, id="other-reading-not-listed"),
+    pytest.param("/public/a/b", "/public/a%2Fb", True, id="both-readings-listed"),
+    pytest.param("/public/a", "/public/a", True, id="no-encoded-slash"),
+    pytest.param("/admin", "/public/x%2F..%2F..%2Fadmin", False, id="decoded-not-listed"),
+]
+
+
+class TestIgnoredUriWithEncodedSlash:
+    @pytest.mark.parametrize("uri,request_uri,ignored", READINGS)
+    def test_the_ignore_list_needs_both_readings(self, uri, request_uri, ignored):
+        out = access({"BLACKLIST_COUNTRY": "FR", "COUNTRY_IGNORE_URI": "^/public"}, ctx={"uri": uri, "request_uri": request_uri})
+        assert out["status"] == (None if ignored else 403)
+
+    @pytest.mark.parametrize("request_uri,ignored", [("/public/a%2Fb?k=1", True), ("/admin/x%2F..%2F..%2Fpublic/a/b?k=1", False)])
+    def test_a_pattern_on_the_query_is_matched_on_both_readings(self, request_uri, ignored):
+        out = access({"BLACKLIST_COUNTRY": "FR", "COUNTRY_IGNORE_URI": "^/public.*[?]k=1$"}, ctx={"uri": "/public/a/b", "request_uri": request_uri})
+        assert out["status"] == (None if ignored else 403)

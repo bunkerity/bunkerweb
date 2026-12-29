@@ -77,7 +77,7 @@ Eine HTTPS-Weiterleitung, die das SSL-Plugin bereits ausgibt (`REDIRECT_HTTP_TO_
 
 !!! tip "Schreiben Sie `MTLS_URL`-Regeln mit Sorgfalt"
     - Der Abgleich unterscheidet Groß- und Kleinschreibung: `^/admin` trifft `/Admin` nicht. Beginnen Sie das Muster mit `(?i)`, um die Schreibweise zu ignorieren.
-    - Die Regex läuft auf der URI, wie NGINX sie normalisiert (dekodiert, Punktsegmente aufgelöst, doppelte Schrägstriche zusammengeführt), ohne Query-String; `/a/../admin` und `//admin` sind daher schon abgedeckt.
+    - Die Regex läuft auf der URI, wie NGINX sie normalisiert (dekodiert, Punktsegmente aufgelöst, doppelte Schrägstriche zusammengeführt), ohne Query-String; `/a/../admin` und `//admin` sind daher schon abgedeckt; ein Pfad mit `%2F` wird zusätzlich mit kodiert belassenem `%2F` abgeglichen.
     - Verankern Sie auf ein Verzeichnis, nicht auf einen Dateinamen. Schreiben Sie `^/admin(/|$)` statt `^/admin$`, das `/admin/` nicht trifft. Eine auf einen Dateinamen verankerte Regel wie `^/admin/index\.html$` deckt `/admin/` ebenfalls nicht ab: NGINX liefert es per internem Redirect aus dieser Datei aus.
     - Pfadparameter wie `/admin;x=1` und jede weitere Normalisierung, die Ihr Backend zusätzlich zu der von NGINX vornimmt (zum Beispiel `..;/` oder Backslashes), müssen Sie selbst in der Regex abdecken. BunkerWeb gleicht die URI ab, die NGINX sieht.
     - Eine ungültige Regex schlägt geschlossen fehl: Jede Anfrage, auf die keine frühere Regel gepasst hat, wird abgelehnt (standardmäßig `403`, Verbindungsabbruch bei `DENY_HTTP_STATUS=444`), bis Sie sie korrigieren. BunkerWeb protokolliert beim Start und nach jedem Reload einen Fehler, der den Dienst und das Muster nennt.

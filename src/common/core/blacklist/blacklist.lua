@@ -1,6 +1,7 @@
 local class = require "middleclass"
 local plugin = require "bunkerweb.plugin"
 local request_lists = require "bunkerweb.requestlists"
+local segment_path = require "bunkerweb.segment_path"
 local utils = require "bunkerweb.utils"
 
 local blacklist = class("blacklist", plugin)
@@ -165,7 +166,7 @@ function blacklist:access()
 		checks["UA"] = "ua" .. self.ctx.bw.http_user_agent
 	end
 	if self.ctx.bw.uri then
-		checks["URI"] = "uri" .. self.ctx.bw.uri
+		checks["URI"] = self:kind_to_ele("URI")
 	end
 	local already_cached = {
 		["IP"] = false,
@@ -247,7 +248,9 @@ function blacklist:kind_to_ele(kind)
 	elseif kind == "UA" then
 		return "ua" .. self.ctx.bw.http_user_agent
 	elseif kind == "URI" then
-		return "uri" .. self.ctx.bw.uri
+		-- The verdict covers both readings of the path. NGINX refuses a NUL in a path, so none can forge the separator.
+		local segment = segment_path(self.ctx.bw)
+		return "uri" .. self.ctx.bw.uri .. (segment and "\0" .. segment or "")
 	end
 end
 
@@ -368,22 +371,30 @@ function blacklist:is_blacklisted_ip()
 	return false, "ok", rdns_failed
 end
 
-function blacklist:is_blacklisted_uri()
-	-- Check if URI is in ignore list
-	local ignore = false
+-- The blacklist pattern that denies this path, unless the ignore list exempts it
+function blacklist:match_uri(path)
 	for _, ignore_uri in ipairs(self.lists["IGNORE_URI"]) do
-		if regex_match(self.ctx.bw.uri, ignore_uri, nil, "BLACKLIST_IGNORE_URI(_URLS)") then
-			ignore = true
-			break
+		if regex_match(path, ignore_uri, nil, "BLACKLIST_IGNORE_URI(_URLS)") then
+			return nil
 		end
 	end
-	-- Check if URI is in blacklist
-	if not ignore then
-		for _, uri in ipairs(self.lists["URI"]) do
-			if regex_match(self.ctx.bw.uri, uri, nil, "BLACKLIST_URI(_URLS)") then
-				return true, "URI " .. uri
-			end
+	for _, uri in ipairs(self.lists["URI"]) do
+		if regex_match(path, uri, nil, "BLACKLIST_URI(_URLS)") then
+			return uri
 		end
+	end
+	return nil
+end
+
+function blacklist:is_blacklisted_uri()
+	-- Each reading of the path is judged on its own
+	local pattern = self:match_uri(self.ctx.bw.uri)
+	if not pattern then
+		local segment = segment_path(self.ctx.bw)
+		pattern = segment and self:match_uri(segment)
+	end
+	if pattern then
+		return true, "URI " .. pattern
 	end
 	-- URI is not blacklisted
 	return false, "ok"

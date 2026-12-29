@@ -1251,7 +1251,7 @@ Befolgen Sie diese Schritte, um die Blacklist-Funktion einzurichten und zu verwe
     | `BLACKLIST_IGNORE_URI_URLS` |          | Multisite | Nein     | **URI-Ignorierlisten-URLs:** Liste von URLs, die zu ignorierende URI-Muster enthalten.            |
 
     !!! tip "Verankern Sie ein Pfadmuster so, dass alles darunter erfasst wird"
-        Schreiben Sie `^/admin(/|$)` statt `^/admin$`. Ein Muster, das auf genau einen Pfad verankert ist, trifft weder `/admin/` noch `/admin%2f` oder `/admin;foo`, während Ihre Anwendung dort dieselbe Ressource ausliefern kann. Abgeglichen wird der dekodierte und normalisierte Pfad, daher sind `/a/../admin` und `//admin` schon abgedeckt.
+        Schreiben Sie `^/admin(/|$)` statt `^/admin$`. Ein Muster, das auf genau einen Pfad verankert ist, trifft weder `/admin/` noch `/admin%2f` oder `/admin;foo`, während Ihre Anwendung dort dieselbe Ressource ausliefern kann. Abgeglichen wird der dekodierte und normalisierte Pfad, daher sind `/a/../admin` und `//admin` schon abgedeckt; ein Pfad mit `%2F` wird zusätzlich mit kodiert belassenem `%2F` abgeglichen.
 
 === "Header"
     **Was dies bewirkt:** Blockiert Anfragen mit einem bestimmten Request-Header — oder nimmt sie umgekehrt aus —, geprüft über den Namen und optional über eine PCRE-Regex auf den Wert. Eine Ignore-Regel schlägt jeden Blacklist-Treffer, auch zwischengespeicherte.
@@ -2869,7 +2869,7 @@ Führen Sie die folgenden Schritte aus, um die Greylist-Funktion zu konfiguriere
     | `GREYLIST_URI_URLS` |          | multisite | nein     | **URI-Greylist-URLs:** Liste von URLs, die URI-Muster enthalten, die auf die Greylist gesetzt werden sollen, getrennt durch Leerzeichen. |
 
     !!! tip "Verankern Sie ein Pfadmuster so, dass alles darunter erfasst wird"
-        Schreiben Sie `^/admin(/|$)` statt `^/admin$`. Ein Muster, das auf genau einen Pfad verankert ist, trifft weder `/admin/` noch `/admin%2f` oder `/admin;foo`, während Ihre Anwendung dort dieselbe Ressource ausliefern kann. Abgeglichen wird der dekodierte und normalisierte Pfad, daher sind `/a/../admin` und `//admin` schon abgedeckt.
+        Schreiben Sie `^/admin(/|$)` statt `^/admin$`. Ein Muster, das auf genau einen Pfad verankert ist, trifft weder `/admin/` noch `/admin%2f` oder `/admin;foo`, während Ihre Anwendung dort dieselbe Ressource ausliefern kann. Abgeglichen wird der dekodierte und normalisierte Pfad, daher sind `/a/../admin` und `//admin` schon abgedeckt; ein Pfad mit `%2F` muss zusätzlich mit kodiert belassenem `%2F` passen.
 
 === "Header"
     **Was dies bewirkt:** Setzt Anfragen mit einem bestimmten Request-Header auf die Greylist, geprüft über den Namen und optional über eine PCRE-Regex auf den Wert.
@@ -3805,7 +3805,7 @@ Das Limit-Plugin in BunkerWeb bietet robuste Funktionen zur Durchsetzung von Beg
     | `LIMIT_REQ_RATE` | `2r/s`   | multisite | ja       | **Ratenbegrenzung:** Maximale Anfragerate im Format `Nr/t`, wobei N die Anzahl der Anfragen und t die Zeiteinheit ist: s (Sekunde), m (Minute), h (Stunde) oder d (Tag). |
 
     !!! tip "Verankern Sie ein Pfadmuster so, dass alles darunter erfasst wird"
-        Schreiben Sie `^/admin(/|$)` statt `^/admin$`. Ein Muster, das auf genau einen Pfad verankert ist, trifft weder `/admin/` noch `/admin%2f` oder `/admin;foo`, während Ihre Anwendung dort dieselbe Ressource ausliefern kann. Abgeglichen wird der dekodierte und normalisierte Pfad, daher sind `/a/../admin` und `//admin` schon abgedeckt.
+        Schreiben Sie `^/admin(/|$)` statt `^/admin$`. Ein Muster, das auf genau einen Pfad verankert ist, trifft weder `/admin/` noch `/admin%2f` oder `/admin;foo`, während Ihre Anwendung dort dieselbe Ressource ausliefern kann. Abgeglichen wird der dekodierte und normalisierte Pfad, daher sind `/a/../admin` und `//admin` schon abgedeckt; ein Pfad mit `%2F` wird zusätzlich mit kodiert belassenem `%2F` abgeglichen.
 
     !!! tip "Format der Ratenbegrenzung"
         Das Format der Ratenbegrenzung wird als `Nr/t` angegeben, wobei:
@@ -4837,7 +4837,7 @@ Eine HTTPS-Weiterleitung, die das SSL-Plugin bereits ausgibt (`REDIRECT_HTTP_TO_
 
 !!! tip "Schreiben Sie `MTLS_URL`-Regeln mit Sorgfalt"
     - Der Abgleich unterscheidet Groß- und Kleinschreibung: `^/admin` trifft `/Admin` nicht. Beginnen Sie das Muster mit `(?i)`, um die Schreibweise zu ignorieren.
-    - Die Regex läuft auf der URI, wie NGINX sie normalisiert (dekodiert, Punktsegmente aufgelöst, doppelte Schrägstriche zusammengeführt), ohne Query-String; `/a/../admin` und `//admin` sind daher schon abgedeckt.
+    - Die Regex läuft auf der URI, wie NGINX sie normalisiert (dekodiert, Punktsegmente aufgelöst, doppelte Schrägstriche zusammengeführt), ohne Query-String; `/a/../admin` und `//admin` sind daher schon abgedeckt; ein Pfad mit `%2F` wird zusätzlich mit kodiert belassenem `%2F` abgeglichen.
     - Verankern Sie auf ein Verzeichnis, nicht auf einen Dateinamen. Schreiben Sie `^/admin(/|$)` statt `^/admin$`, das `/admin/` nicht trifft. Eine auf einen Dateinamen verankerte Regel wie `^/admin/index\.html$` deckt `/admin/` ebenfalls nicht ab: NGINX liefert es per internem Redirect aus dieser Datei aus.
     - Pfadparameter wie `/admin;x=1` und jede weitere Normalisierung, die Ihr Backend zusätzlich zu der von NGINX vornimmt (zum Beispiel `..;/` oder Backslashes), müssen Sie selbst in der Regex abdecken. BunkerWeb gleicht die URI ab, die NGINX sieht.
     - Eine ungültige Regex schlägt geschlossen fehl: Jede Anfrage, auf die keine frühere Regel gepasst hat, wird abgelehnt (standardmäßig `403`, Verbindungsabbruch bei `DENY_HTTP_STATUS=444`), bis Sie sie korrigieren. BunkerWeb protokolliert beim Start und nach jedem Reload einen Fehler, der den Dienst und das Muster nennt.
@@ -6822,7 +6822,7 @@ Führen Sie die folgenden Schritte aus, um die Whitelist-Funktion zu konfigurier
     | `WHITELIST_URI_URLS`        |          | multisite | nein     | **URI-Whitelist-URLs:** Liste von URLs, die URI-Muster enthalten, die auf die Whitelist gesetzt werden sollen, getrennt durch Leerzeichen. |
 
     !!! tip "Verankern Sie ein Pfadmuster so, dass alles darunter erfasst wird"
-        Schreiben Sie `^/admin(/|$)` statt `^/admin$`. Ein Muster, das auf genau einen Pfad verankert ist, trifft weder `/admin/` noch `/admin%2f` oder `/admin;foo`, während Ihre Anwendung dort dieselbe Ressource ausliefern kann. Abgeglichen wird der dekodierte und normalisierte Pfad, daher sind `/a/../admin` und `//admin` schon abgedeckt.
+        Schreiben Sie `^/admin(/|$)` statt `^/admin$`. Ein Muster, das auf genau einen Pfad verankert ist, trifft weder `/admin/` noch `/admin%2f` oder `/admin;foo`, während Ihre Anwendung dort dieselbe Ressource ausliefern kann. Abgeglichen wird der dekodierte und normalisierte Pfad, daher sind `/a/../admin` und `//admin` schon abgedeckt; ein Pfad mit `%2F` muss zusätzlich mit kodiert belassenem `%2F` passen.
 
 === "Header"
     **Was dies bewirkt:** Setzt Anfragen mit einem bestimmten Request-Header auf die Whitelist, geprüft über den Namen und optional über eine PCRE-Regex auf den Wert. Nützlich für eine vertrauenswürdige Sonde oder ein Gateway, das ein gemeinsames Geheimnis senden kann.

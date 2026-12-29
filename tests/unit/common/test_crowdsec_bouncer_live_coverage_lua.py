@@ -302,6 +302,21 @@ def test_excluded_location_does_not_bypass_sibling_prefix(tmp_path):
     assert out["a"]["2"] == "denied" and out["a"]["3"] is True
 
 
+@pytest.mark.parametrize(
+    "uri,request_uri,excluded",
+    [
+        ("/private", "/admin/x%2F..%2F..%2Fprivate", False),
+        ("/private/a/b", "/private/a%2Fb", True),
+        ("/private/a", "/private/a", True),
+        ("/admin", "/private/x%2F..%2F..%2Fadmin", False),
+    ],
+)
+def test_an_excluded_location_needs_both_readings_of_the_path(tmp_path, uri, request_uri, excluded):
+    setup = f"ngx.var.uri={to_lua(uri)}; ngx.ctx.bw.uri=ngx.var.uri; ngx.ctx.bw.request_uri={to_lua(request_uri)}; LAPI_BODY={to_lua(decision())}"
+    out = run(tmp_path, "result({a=allow()})", conf={"EXCLUDE_LOCATION": "/private"}, setup=setup)
+    assert out["a"]["2"].startswith("whitelisted " if excluded else "denied")
+
+
 def test_invalid_appsec_endpoint_keeps_local_api_checks(tmp_path):
     out = run(tmp_path, "result({a=allow()})", conf={"APPSEC_URL": "http://bad_host:7422"})
     assert len(out["requests"]) == 1

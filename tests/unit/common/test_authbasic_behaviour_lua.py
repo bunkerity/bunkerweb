@@ -224,3 +224,25 @@ emit("challenge", ngx.header["WWW-Authenticate"])
 """,
     )
     assert out["challenge"] == 'Basic realm="Server", charset="UTF-8"'
+
+
+@pytest.mark.parametrize(
+    ("location", "request_uri", "uri", "status"),
+    [
+        pytest.param("^~ /admin", "/admin/x%2F..%2F..%2Fpublic", "/public", "401", id="prefix"),
+        pytest.param("= /admin/a%2F..%2Fb", "/admin/a%2F..%2Fb", "/admin/b", "401", id="exact"),
+        pytest.param("~ ^/admin/[^/]*$", "/admin/x%2Fy", "/admin/x/y", "401", id="regex"),
+        pytest.param("^~ /admin", "/admin%2Fx", "/admin/x", "401", id="decoded-reading"),
+        pytest.param("^~ /admin", "/public/a%2Fb", "/public/a/b", "nil", id="outside-both"),
+    ],
+)
+def test_scope_covers_both_readings_of_an_encoded_slash(location, request_uri, uri, status):
+    out = run(
+        "authbasic",
+        SCOPE % (location, "") + f"""
+HEADERS = {{}}
+local r = PLUGIN:new(ctx({{ uri = "{uri}", request_uri = "{request_uri}" }})):access()
+emit("status", r.status)
+""",
+    )
+    assert out["status"] == status

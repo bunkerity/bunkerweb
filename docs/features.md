@@ -1264,7 +1264,7 @@ Follow these steps to configure and use the Blacklist feature:
     | `BLACKLIST_IGNORE_URI_URLS` |         | multisite | no       | **URI Ignore List URLs:** List of URLs containing URI patterns to ignore.                   |
 
     !!! tip "Anchor a path pattern to cover everything below it"
-        Write `^/admin(/|$)` rather than `^/admin$`. A pattern anchored on a single exact path does not match `/admin/`, `/admin%2f` or `/admin;foo`, and your application may still serve the same resource on those. Matching runs on the decoded, dot-resolved path, so `/a/../admin` and `//admin` are already covered.
+        Write `^/admin(/|$)` rather than `^/admin$`. A pattern anchored on a single exact path does not match `/admin/`, `/admin%2f` or `/admin;foo`, and your application may still serve the same resource on those. Matching runs on the decoded, dot-resolved path, so `/a/../admin` and `//admin` are already covered; a path containing `%2F` is also matched with its `%2F` left encoded.
 
 === "Header"
     **What this does:** Blocks, or conversely exempts, requests carrying a given request header, matched by name and, optionally, by a PCRE regex on its value. An ignore rule wins over every blacklist match, cached verdicts included.
@@ -2925,7 +2925,7 @@ Follow these steps to configure and use the Greylist feature:
     | `GREYLIST_URI_URLS` |         | multisite | no       | **URI Greylist URLs:** List of URLs containing URI patterns to greylist, separated by spaces. |
 
     !!! tip "Anchor a path pattern to cover everything below it"
-        Write `^/admin(/|$)` rather than `^/admin$`. A pattern anchored on a single exact path does not match `/admin/`, `/admin%2f` or `/admin;foo`, and your application may still serve the same resource on those. Matching runs on the decoded, dot-resolved path, so `/a/../admin` and `//admin` are already covered.
+        Write `^/admin(/|$)` rather than `^/admin$`. A pattern anchored on a single exact path does not match `/admin/`, `/admin%2f` or `/admin;foo`, and your application may still serve the same resource on those. Matching runs on the decoded, dot-resolved path, so `/a/../admin` and `//admin` are already covered; a path containing `%2F` must also match with its `%2F` left encoded.
 
 === "Header"
     **What this does:** Greylists requests carrying a given request header, matched by name and, optionally, by a PCRE regex on its value.
@@ -3873,7 +3873,7 @@ The Limit plugin in BunkerWeb provides robust capabilities to enforce limiting p
     | `LIMIT_REQ_RATE` | `2r/s`  | multisite | yes      | **Rate Limit:** Maximum request rate in the format `Nr/t`, where N is the number of requests and t is the time unit: s (second), m (minute), h (hour), or d (day). |
 
     !!! tip "Anchor a path pattern to cover everything below it"
-        Write `^/admin(/|$)` rather than `^/admin$`. A pattern anchored on a single exact path does not match `/admin/`, `/admin%2f` or `/admin;foo`, and your application may still serve the same resource on those. Matching runs on the decoded, dot-resolved path, so `/a/../admin` and `//admin` are already covered.
+        Write `^/admin(/|$)` rather than `^/admin$`. A pattern anchored on a single exact path does not match `/admin/`, `/admin%2f` or `/admin;foo`, and your application may still serve the same resource on those. Matching runs on the decoded, dot-resolved path, so `/a/../admin` and `//admin` are already covered; a path containing `%2F` is also matched with its `%2F` left encoded.
 
     !!! tip "Rate Limiting Format"
         The rate limit format is specified as `Nr/t` where:
@@ -4904,7 +4904,7 @@ An HTTPS redirect already issued by the SSL plugin (`REDIRECT_HTTP_TO_HTTPS`, or
 
 !!! tip "Write `MTLS_URL` rules with care"
     - The match is case-sensitive: `^/admin` does not match `/Admin`. Start the pattern with `(?i)` to ignore case.
-    - The regex runs on the URI as NGINX normalizes it (decoded, dot segments resolved, repeated slashes merged), without the query string, so `/a/../admin` and `//admin` are already covered.
+    - The regex runs on the URI as NGINX normalizes it (decoded, dot segments resolved, repeated slashes merged), without the query string, so `/a/../admin` and `//admin` are already covered; a path containing `%2F` is also matched with its `%2F` left encoded.
     - Anchor on a directory, not on a file name. Write `^/admin(/|$)` rather than `^/admin$`, which does not match `/admin/`. A rule anchored on a file name such as `^/admin/index\.html$` does not cover `/admin/` either: NGINX serves it from that file through an internal redirect.
     - Path parameters such as `/admin;x=1`, and any other normalization your backend applies on top of NGINX's (for example `..;/` or backslashes), are yours to cover in the regex. BunkerWeb matches the URI NGINX sees.
     - An invalid regex fails closed: every request that no earlier rule matched is denied (`403` by default, connection closed with `DENY_HTTP_STATUS=444`) until you fix it. BunkerWeb logs an error that names the service and the pattern at startup and after each reload.
@@ -6911,7 +6911,7 @@ Follow these steps to configure and use the Whitelist feature:
     | `WHITELIST_URI_URLS`        |         | multisite | no       | **URI Whitelist URLs:** List of URLs containing URI patterns to whitelist, separated by spaces. |
 
     !!! tip "Anchor a path pattern to cover everything below it"
-        Write `^/admin(/|$)` rather than `^/admin$`. A pattern anchored on a single exact path does not match `/admin/`, `/admin%2f` or `/admin;foo`, and your application may still serve the same resource on those. Matching runs on the decoded, dot-resolved path, so `/a/../admin` and `//admin` are already covered.
+        Write `^/admin(/|$)` rather than `^/admin$`. A pattern anchored on a single exact path does not match `/admin/`, `/admin%2f` or `/admin;foo`, and your application may still serve the same resource on those. Matching runs on the decoded, dot-resolved path, so `/a/../admin` and `//admin` are already covered; a path containing `%2F` must also match with its `%2F` left encoded.
 
 === "Header"
     **What this does:** Whitelists requests carrying a given request header, matched by name and, optionally, by a PCRE regex on its value. Useful for a trusted probe or gateway that can send a shared secret.

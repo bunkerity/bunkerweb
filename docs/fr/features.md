@@ -1232,7 +1232,7 @@ Suivez ces étapes pour configurer et utiliser la fonctionnalité Blacklist :
     | `BLACKLIST_IGNORE_URI_URLS` |        | multisite | non      | **URL de listes d’ignorance d’URI :** Liste d’URL contenant des motifs d’URI à ignorer.                               |
 
     !!! tip "Ancrez un motif de chemin pour couvrir tout ce qui est en dessous"
-        Écrivez `^/admin(/|$)` plutôt que `^/admin$`. Un motif ancré sur un seul chemin exact ne correspond ni à `/admin/`, ni à `/admin%2f`, ni à `/admin;foo`, alors que votre application peut toujours y servir la même ressource. La correspondance se fait sur le chemin décodé et normalisé, donc `/a/../admin` et `//admin` sont déjà couverts.
+        Écrivez `^/admin(/|$)` plutôt que `^/admin$`. Un motif ancré sur un seul chemin exact ne correspond ni à `/admin/`, ni à `/admin%2f`, ni à `/admin;foo`, alors que votre application peut toujours y servir la même ressource. La correspondance se fait sur le chemin décodé et normalisé, donc `/a/../admin` et `//admin` sont déjà couverts ; un chemin contenant `%2F` est aussi comparé avec son `%2F` laissé encodé.
 
 === "En-tête"
     **Ce que cela fait :** Bloque, ou au contraire exempte, les requêtes portant un en-tête donné, identifié par son nom et, éventuellement, par une regex PCRE sur sa valeur. Une règle d’exclusion l’emporte sur toute correspondance de liste noire, y compris celles servies par le cache.
@@ -2831,7 +2831,7 @@ Suivez ces étapes pour configurer et utiliser la fonctionnalité Greylist :
     | `GREYLIST_URI_URLS` |        | multisite | non      | **URL de greylist URI :** Liste d'URL contenant des motifs d'URI à placer en greylist, séparées par des espaces. |
 
     !!! tip "Ancrez un motif de chemin pour couvrir tout ce qui est en dessous"
-        Écrivez `^/admin(/|$)` plutôt que `^/admin$`. Un motif ancré sur un seul chemin exact ne correspond ni à `/admin/`, ni à `/admin%2f`, ni à `/admin;foo`, alors que votre application peut toujours y servir la même ressource. La correspondance se fait sur le chemin décodé et normalisé, donc `/a/../admin` et `//admin` sont déjà couverts.
+        Écrivez `^/admin(/|$)` plutôt que `^/admin$`. Un motif ancré sur un seul chemin exact ne correspond ni à `/admin/`, ni à `/admin%2f`, ni à `/admin;foo`, alors que votre application peut toujours y servir la même ressource. La correspondance se fait sur le chemin décodé et normalisé, donc `/a/../admin` et `//admin` sont déjà couverts ; un chemin contenant `%2F` doit aussi correspondre avec son `%2F` laissé encodé.
 
 === "En-tête"
     **Ce que cela fait :** Place en liste grise les requêtes portant un en-tête donné, identifié par son nom et, éventuellement, par une regex PCRE sur sa valeur.
@@ -3758,7 +3758,7 @@ Le plugin Limit permet d’appliquer des politiques de limitation pour garantir 
     | `LIMIT_REQ_RATE` | `2r/s` | multisite | oui      | **Limite de débit :** Taux de requêtes maximal au format `Nr/t`, où N est le nombre de requêtes et t est l'unité de temps : s (seconde), m (minute), h (heure), ou d (jour). |
 
     !!! tip "Ancrez un motif de chemin pour couvrir tout ce qui est en dessous"
-        Écrivez `^/admin(/|$)` plutôt que `^/admin$`. Un motif ancré sur un seul chemin exact ne correspond ni à `/admin/`, ni à `/admin%2f`, ni à `/admin;foo`, alors que votre application peut toujours y servir la même ressource. La correspondance se fait sur le chemin décodé et normalisé, donc `/a/../admin` et `//admin` sont déjà couverts.
+        Écrivez `^/admin(/|$)` plutôt que `^/admin$`. Un motif ancré sur un seul chemin exact ne correspond ni à `/admin/`, ni à `/admin%2f`, ni à `/admin;foo`, alors que votre application peut toujours y servir la même ressource. La correspondance se fait sur le chemin décodé et normalisé, donc `/a/../admin` et `//admin` sont déjà couverts ; un chemin contenant `%2F` est aussi comparé avec son `%2F` laissé encodé.
 
     !!! tip "Format de la limitation de débit"
         Le format de la limite de débit est spécifié comme `Nr/t` où :
@@ -4788,7 +4788,7 @@ Une redirection vers HTTPS déjà émise par le plugin SSL (`REDIRECT_HTTP_TO_HT
 
 !!! tip "Écrivez les règles `MTLS_URL` avec soin"
     - La correspondance est sensible à la casse : `^/admin` ne correspond pas à `/Admin`. Commencez le motif par `(?i)` pour ignorer la casse.
-    - La regex s’applique à l’URI telle que NGINX la normalise (décodée, segments de points résolus, barres obliques répétées fusionnées), sans la chaîne de requête ; `/a/../admin` et `//admin` sont donc déjà couverts.
+    - La regex s’applique à l’URI telle que NGINX la normalise (décodée, segments de points résolus, barres obliques répétées fusionnées), sans la chaîne de requête ; `/a/../admin` et `//admin` sont donc déjà couverts ; un chemin contenant `%2F` est aussi comparé avec son `%2F` laissé encodé.
     - Ancrez sur un répertoire, pas sur un nom de fichier. Écrivez `^/admin(/|$)` plutôt que `^/admin$`, qui ne correspond pas à `/admin/`. Une règle ancrée sur un nom de fichier comme `^/admin/index\.html$` ne couvre pas non plus `/admin/` : NGINX le sert depuis ce fichier par une redirection interne.
     - Les paramètres de chemin comme `/admin;x=1` et toute autre normalisation que votre backend applique en plus de celle de NGINX (par exemple `..;/` ou les barres obliques inverses) sont à couvrir vous-même dans la regex. BunkerWeb compare l’URI que voit NGINX.
     - Une regex invalide échoue en mode fermé : toute requête qu’aucune règle précédente n’a retenue est refusée (`403` par défaut, connexion fermée si `DENY_HTTP_STATUS=444`) tant que vous ne la corrigez pas. BunkerWeb journalise une erreur qui nomme le service et le motif au démarrage et après chaque rechargement.
@@ -6718,7 +6718,7 @@ Suivez ces étapes pour configurer et utiliser la fonctionnalité Whitelist :
     | `WHITELIST_URI_URLS`        |        | multisite | non      | **URL de whitelist URI :** Liste d'URL contenant des motifs d'URI à placer en whitelist, séparées par des espaces. |
 
     !!! tip "Ancrez un motif de chemin pour couvrir tout ce qui est en dessous"
-        Écrivez `^/admin(/|$)` plutôt que `^/admin$`. Un motif ancré sur un seul chemin exact ne correspond ni à `/admin/`, ni à `/admin%2f`, ni à `/admin;foo`, alors que votre application peut toujours y servir la même ressource. La correspondance se fait sur le chemin décodé et normalisé, donc `/a/../admin` et `//admin` sont déjà couverts.
+        Écrivez `^/admin(/|$)` plutôt que `^/admin$`. Un motif ancré sur un seul chemin exact ne correspond ni à `/admin/`, ni à `/admin%2f`, ni à `/admin;foo`, alors que votre application peut toujours y servir la même ressource. La correspondance se fait sur le chemin décodé et normalisé, donc `/a/../admin` et `//admin` sont déjà couverts ; un chemin contenant `%2F` doit aussi correspondre avec son `%2F` laissé encodé.
 
 === "En-tête"
     **Ce que cela fait :** Place en whitelist les requêtes portant un en-tête donné, identifié par son nom et, éventuellement, par une regex PCRE sur sa valeur. Utile pour une sonde ou une passerelle de confiance capable d’envoyer un secret partagé.

@@ -1,6 +1,7 @@
 local acme = require "bunkerweb.acme"
 local class = require "middleclass"
 local plugin = require "bunkerweb.plugin"
+local segment_path = require "bunkerweb.segment_path"
 local utils = require "bunkerweb.utils"
 
 local mtls = class("mtls", plugin)
@@ -129,11 +130,15 @@ local function is_safe_host(host)
 	return type(host) == "string" and #host > 0 and #host <= 255 and match(host, "^[%w%.%-_:%[%]]+$") ~= nil
 end
 
--- Tries every rule on the URI. Returns true/false, or nil plus the offending pattern and the error.
+-- Tries every rule on the URI, and on its reading with "%2F" kept when there is one.
+-- Returns true/false, or nil plus the offending pattern and the error.
 -- ngx.re.match (not utils.regex_match) tells a non-match apart from a compile error.
-local function match_urls(urls, uri)
+local function match_urls(urls, uri, segment)
 	for _, pattern in ipairs(urls) do
 		local m, re_err = re_match(uri, pattern, "o")
+		if not m and not re_err and segment then
+			m, re_err = re_match(segment, pattern, "o")
+		end
 		if re_err then
 			return nil, pattern, re_err
 		end
@@ -237,7 +242,7 @@ function mtls:access()
 		if policy ~= "allow" then
 			local in_scope = server_wide
 			if not in_scope then
-				local matched, bad_pattern, re_err = match_urls(urls, uri)
+				local matched, bad_pattern, re_err = match_urls(urls, uri, segment_path(self.ctx.bw))
 				if matched == nil then
 					return self:deny_invalid_regex(bad_pattern, re_err)
 				end
@@ -254,7 +259,7 @@ function mtls:access()
 		return self:ret(true, "no per-path mTLS rules")
 	end
 
-	local matched, bad_pattern, re_err = match_urls(urls, uri)
+	local matched, bad_pattern, re_err = match_urls(urls, uri, segment_path(self.ctx.bw))
 	if matched == nil then
 		return self:deny_invalid_regex(bad_pattern, re_err)
 	end

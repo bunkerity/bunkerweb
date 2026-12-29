@@ -77,7 +77,7 @@ Una redirección a HTTPS que ya emite el plugin SSL (`REDIRECT_HTTP_TO_HTTPS`, o
 
 !!! tip "Escriba las reglas de `MTLS_URL` con cuidado"
     - La coincidencia distingue mayúsculas de minúsculas: `^/admin` no coincide con `/Admin`. Empiece el patrón con `(?i)` para ignorar la capitalización.
-    - La expresión regular se aplica a la URI tal como la normaliza NGINX (decodificada, con los segmentos de punto resueltos y las barras repetidas fusionadas), sin la cadena de consulta, así que `/a/../admin` y `//admin` ya están cubiertos.
+    - La expresión regular se aplica a la URI tal como la normaliza NGINX (decodificada, con los segmentos de punto resueltos y las barras repetidas fusionadas), sin la cadena de consulta, así que `/a/../admin` y `//admin` ya están cubiertos; una ruta que contiene `%2F` se compara además con su `%2F` sin decodificar.
     - Ancle a un directorio, no a un nombre de archivo. Escriba `^/admin(/|$)` en lugar de `^/admin$`, que no coincide con `/admin/`. Una regla anclada a un nombre de archivo como `^/admin/index\.html$` tampoco cubre `/admin/`: NGINX lo sirve desde ese archivo mediante una redirección interna.
     - Los parámetros de ruta como `/admin;x=1` y cualquier otra normalización que su backend aplique además de la de NGINX (por ejemplo `..;/` o las barras invertidas) deben cubrirse en la expresión regular por su cuenta. BunkerWeb compara la URI que ve NGINX.
     - Una expresión regular inválida falla en modo cerrado: toda solicitud que ninguna regla anterior haya aceptado se deniega (`403` por defecto, cierre de conexión con `DENY_HTTP_STATUS=444`) hasta que la corrija. BunkerWeb registra un error que nombra el servicio y el patrón al arrancar y tras cada recarga.

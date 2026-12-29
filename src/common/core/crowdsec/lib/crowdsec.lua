@@ -26,6 +26,8 @@ local live_lib = require "crowdsec.lib.plugins.crowdsec.live"
 local bw_utils = require "bunkerweb.utils"
 -- BunkerWeb local modification: lease epochs fence the decision cache against refresh_ip and unban.
 local banlease = require "bunkerweb.banlease"
+-- BunkerWeb local modification: an excluded location must cover both readings of a path with "%2F".
+local segment_path = require "bunkerweb.segment_path"
 local bit
 if _VERSION == "Lua 5.1" then bit = require "bit" else bit = require "bit32" end
 
@@ -658,6 +660,22 @@ function csmod.AppSecCheck(ip)
 
 end
 
+-- BunkerWeb local modification: the excluded location covering this reading of the path, if any
+local function excluded_location(path)
+  for _, v in pairs(runtime.conf["EXCLUDE_LOCATION"]) do
+    if path == v then
+      return v
+    end
+    local uri_to_check = v
+    if utils.ends_with(uri_to_check, "/") == false then
+      uri_to_check = uri_to_check .. "/"
+    end
+    if utils.starts_with(path, uri_to_check) then
+      return uri_to_check
+    end
+  end
+end
+
 function csmod.Allow(ip, challengePrefix)
   if runtime.conf["ENABLED"] == "false" then
     return true, "disabled"
@@ -678,18 +696,12 @@ function csmod.Allow(ip, challengePrefix)
   local ret_code = nil
 
   if utils.table_len(runtime.conf["EXCLUDE_LOCATION"]) > 0 then
-    for k, v in pairs(runtime.conf["EXCLUDE_LOCATION"]) do
-      if ngx.var.uri == v then
-        ngx.log(ngx.DEBUG,  "whitelisted location: " .. v)
-        return true, "whitelisted " .. v
-      end
-      local uri_to_check = v
-      if utils.ends_with(uri_to_check, "/") == false then
-        uri_to_check = uri_to_check .. "/"
-      end
-      if utils.starts_with(ngx.var.uri, uri_to_check) then
-        ngx.log(ngx.DEBUG,  "whitelisted location: " .. uri_to_check)
-        return true, "whitelisted " .. uri_to_check
+    local location = excluded_location(ngx.var.uri)
+    if location then
+      local segment = bw_ctx and segment_path(bw_ctx)
+      if not segment or excluded_location(segment) then
+        ngx.log(ngx.DEBUG,  "whitelisted location: " .. location)
+        return true, "whitelisted " .. location
       end
     end
   end

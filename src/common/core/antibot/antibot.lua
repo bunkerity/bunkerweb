@@ -5,6 +5,7 @@ local class = require "middleclass"
 local http = require "resty.http"
 local ipmatcher = require "resty.ipmatcher"
 local plugin = require "bunkerweb.plugin"
+local segment_path = require "bunkerweb.segment_path"
 local sha256 = require "resty.sha256"
 local str = require "resty.string"
 local utils = require "bunkerweb.utils"
@@ -1677,30 +1678,41 @@ end
 
 function antibot:is_ignored_uri()
 	-- Check if URI is in ignore list
-	-- Only the normalized path is matched, alone and joined with the query string : the raw request
+	-- Only normalized paths are matched, alone and joined with the query string : the raw request
 	-- path (//x, /%78, /./x) is routed like the normalized one but must not slip past a pattern.
-	local uri = self.ctx.bw.uri
 	local query = (self.ctx.bw.request_uri or ""):match("%?(.*)$")
-	local uri_query = query and (uri .. "?" .. query)
-	for _, ignore_uri in ipairs(self.lists["IGNORE_URI"]) do
-		if regex_match(uri, ignore_uri, nil, "ANTIBOT_IGNORE_URI") then
-			return true, "URI " .. ignore_uri
-		end
-		if uri_query and regex_match(uri_query, ignore_uri, nil, "ANTIBOT_IGNORE_URI") then
-			return true, "URI " .. ignore_uri
+	local function forms(path)
+		return { path, query and (path .. "?" .. query) }
+	end
+	local function ignore_pattern(subjects)
+		for _, ignore_uri in ipairs(self.lists["IGNORE_URI"]) do
+			for _, subject in ipairs(subjects) do
+				if regex_match(subject, ignore_uri, nil, "ANTIBOT_IGNORE_URI") then
+					return ignore_uri
+				end
+			end
 		end
 	end
+	local readings = { forms(self.ctx.bw.uri) }
+	local segment = segment_path(self.ctx.bw)
+	if segment then
+		readings[2] = forms(segment)
+	end
+	-- An exemption : every reading of the path must be listed
+	local pattern = ignore_pattern(readings[1])
+	if pattern and (not readings[2] or ignore_pattern(readings[2])) then
+		return true, "URI " .. pattern
+	end
 	if #self.lists["INCLUDE_URI"] > 0 then
+		-- A restriction : one included reading is enough
 		for _, include_uri in ipairs(self.lists["INCLUDE_URI"]) do
-			local matched, err = regex_match(uri, include_uri, nil, "ANTIBOT_INCLUDE_URI")
-			-- Fail closed on regex errors; the shared helper already logs and throttles bad patterns.
-			if matched or err then
-				return false, "ko"
-			end
-			if uri_query then
-				matched, err = regex_match(uri_query, include_uri, nil, "ANTIBOT_INCLUDE_URI")
-				if matched or err then
-					return false, "ko"
+			for _, subjects in ipairs(readings) do
+				for _, subject in ipairs(subjects) do
+					local matched, err = regex_match(subject, include_uri, nil, "ANTIBOT_INCLUDE_URI")
+					-- Fail closed on regex errors; the shared helper already logs and throttles bad patterns.
+					if matched or err then
+						return false, "ko"
+					end
 				end
 			end
 		end
