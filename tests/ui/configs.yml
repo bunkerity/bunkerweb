@@ -20,6 +20,12 @@ actions:
         username: "admin"
         password: "P@ssw0rd"
 
+      # The scheduler applies a change some time after the save, more than one reload later when it is still busy
+      # with the previous one. `count` reloads the /hello tab until it shows more matches than saved here (none).
+      count_baseline:
+        type: count
+        key: "none"
+        selector: '//pre[contains(text(), "world")] | //span[contains(text(), "Not Found")]'
       create_global_config:
         type: create
         item: "config"
@@ -48,17 +54,13 @@ actions:
         type: access
         url: "http://www.example.com/hello"
         new_tab: true
-        # The scheduler applies a new custom config only after the failover backup finishes, about
-        # 10 s after the save on a fresh stack; the later accesses below wait the same way.
-        sleep: 20.0
       switch_to_global_config_tab:
         type: switch_tab
         tab: 1
       find_world:
-        type: find
-        by: "js"
-        selector: 'Array.from(document.body.querySelectorAll("*"))
-          .find(el => el.textContent && el.textContent.includes("world"))'
+        type: count
+        selector: '//pre[contains(text(), "world")]'
+        greater_than: "none"
       close_global_config_tab:
         type: close_tab
 
@@ -77,15 +79,13 @@ actions:
         type: access
         url: "http://app1.example.com/hello"
         new_tab: true
-        sleep: 10.0
       switch_to_global_config_tab_1:
         type: switch_tab
         tab: 1
       find_world_1:
-        type: find
-        by: "js"
-        selector: 'Array.from(document.body.querySelectorAll("*"))
-          .find(el => el.textContent && el.textContent.includes("world"))'
+        type: count
+        selector: '//pre[contains(text(), "world")]'
+        greater_than: "none"
       close_global_config_tab_1:
         type: close_tab
 
@@ -102,33 +102,33 @@ actions:
               ngx.say('world')
             }
           }
-      access_service_config:
-        type: access
-        url: "http://app1.example.com/hello"
-        new_tab: true
-        sleep: 10.0
-      switch_to_service_config_tab:
-        type: switch_tab
-        tab: 1
-      find_world_service:
-        type: find
-        by: "js"
-        selector: 'Array.from(document.body.querySelectorAll("*"))
-          .find(el => el.textContent && el.textContent.includes("world"))'
-      close_global_service_tab:
-        type: close_tab
+      # The move leaves www.example.com first: only once it answers 404 does "world" on app1 come from the service's
+      # own config, not from the global one it had before (a move that dropped the config passes the 404 alone).
       access_service_config_non_existent:
         type: access
         url: "http://www.example.com/hello"
         new_tab: true
-        sleep: 15.0
       switch_to_service_config_tab_non_existent:
         type: switch_tab
         tab: 1
       find_world_service_non_existent:
-        type: find
+        type: count
         selector: '//span[contains(text(), "Not Found")]'
+        greater_than: "none"
       close_global_service_tab_non_existent:
+        type: close_tab
+      access_service_config:
+        type: access
+        url: "http://app1.example.com/hello"
+        new_tab: true
+      switch_to_service_config_tab:
+        type: switch_tab
+        tab: 1
+      find_world_service:
+        type: count
+        selector: '//pre[contains(text(), "world")]'
+        greater_than: "none"
+      close_global_service_tab:
         type: close_tab
 
       delete_clone_service:
@@ -155,8 +155,9 @@ actions:
       # elsewhere (a44b0c76f, #3992), so `/hello` on the deleted service lands on the 404 page
       # `find_world_service_non_existent` already expects for `www.example.com`.
       find_world_service_deletion:
-        type: find
+        type: count
         selector: '//span[contains(text(), "Not Found")]'
+        greater_than: "none"
       close_global_service_tab_deletion:
         type: close_tab
 

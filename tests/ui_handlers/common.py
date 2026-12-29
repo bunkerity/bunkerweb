@@ -7,11 +7,16 @@ from os import getenv, listdir
 from pathlib import Path
 from time import sleep, time
 from typing import Any, Optional
+from urllib.parse import urlparse
 
 from selenium import webdriver
+from selenium.webdriver.common.by import By
 from selenium.webdriver.firefox.options import Options
 from selenium.webdriver.firefox.service import Service
+from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
+
+from utils.ui import PAGE_LOAD_TIMEOUT_SECONDS, assert_button_click, on_page
 
 
 class UiContext:
@@ -36,6 +41,8 @@ def build_driver(LOGGER: Logger, accept_insecure_certs: bool = True, console: Op
     # The gateway advertises HTTP/3 (Alt-Svc) and the stack never completes a QUIC handshake: each probe Firefox
     # makes on a fresh connection is logged by nginx as "quic fixed bit is not set". Keep Firefox on TCP/h2.
     firefox_options.set_preference("network.http.http3.enable", False)
+    # example.com is a real domain with public AAAA records: without this Firefox can leave the test stack over IPv6.
+    firefox_options.set_preference("network.dns.localDomains", "www.example.com,app1.example.com,app2.example.com,app3.example.com,reader.example.com")
 
     if accept_insecure_certs:
         firefox_options.accept_insecure_certs = True
@@ -68,6 +75,27 @@ def maybe_sleep(LOGGER: Logger, seconds: float | int | None) -> None:
     if seconds and seconds > 0:
         LOGGER.info(f"🦊 Sleeping for {seconds} seconds ...")
         sleep(seconds)
+
+
+def open_raw_mode(LOGGER: Logger, driver: webdriver.Firefox) -> None:
+    """Switch a settings page to Raw and return once the page itself is in Raw mode."""
+    # Bootstrap switches the pane even before the page script has bound its handlers, and the save then posts the
+    # previous mode's form. The script turns the Raw editor into an ACE one in the same task that binds them.
+    WebDriverWait(driver, PAGE_LOAD_TIMEOUT_SECONDS).until(EC.presence_of_element_located((By.CSS_SELECTOR, "#raw-config-editor.ace_editor")))
+    assert_button_click(LOGGER, driver, "//button[@data-bs-target='#navs-modes-raw' and not(ancestor::div[@id='floating-modes-menu'])]")
+    WebDriverWait(driver, 30).until(
+        lambda d: "mode=raw" in urlparse(d.current_url).query and d.find_elements(By.CSS_SELECTOR, "#navs-modes-raw.active"),
+        "the settings page never switched to Raw mode",
+    )
+
+
+def click_save(LOGGER: Logger, driver: webdriver.Firefox, selector: str) -> None:
+    """Click a save button and return once the form and the loading page behind it are gone."""
+    page = driver.find_element(By.TAG_NAME, "html")
+    assert_button_click(LOGGER, driver, selector)
+    WebDriverWait(driver, 30).until(EC.staleness_of(page), "the save button did not submit the page")
+    # Navigating while the loading page is up would be undone by its own redirect.
+    WebDriverWait(driver, PAGE_LOAD_TIMEOUT_SECONDS).until(lambda d: not on_page(d, "loading"), "the save never left the loading page")
 
 
 def fresh_totp_code(LOGGER: Logger, ctx: UiContext) -> str:
