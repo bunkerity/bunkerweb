@@ -89,6 +89,29 @@ def test_unrelated_global_edit_leaves_existing_incomplete_service_alone(h, gs):
     h.config.edit_global_conf.assert_called_once()
 
 
+@pytest.mark.parametrize("method", ["scheduler", "ui"])
+def test_unrelated_edit_is_saved_while_the_global_provider_keys_are_set_per_service(h, gs, method):
+    h.state["config"].update(
+        {
+            "USE_ANTIBOT": _entry("turnstile", method=method),
+            "a.example.com_ANTIBOT_TURNSTILE_SITEKEY": _entry("site", **{"global": False}),
+            "a.example.com_ANTIBOT_TURNSTILE_SECRET": _entry("secret", **{"global": False}),
+        }
+    )
+    # The page leaves a value it cannot edit out of the post.
+    _post(h, {"X": "2"} | ({"USE_ANTIBOT": "turnstile"} if method == "ui" else {}))
+    h.config.edit_global_conf.assert_called_once()
+
+
+def test_provider_keys_of_the_global_template_count(h, gs):
+    keys = {"ANTIBOT_TURNSTILE_SITEKEY": "site", "ANTIBOT_TURNSTILE_SECRET": "secret"}
+    h.state["config"].update({"USE_TEMPLATE": _entry("mine", method="scheduler")} | {key: _entry(value, method="default") for key, value in keys.items()})
+    h.db.get_template_settings.return_value = keys
+    # The global page never posts USE_TEMPLATE, nor the values the template supplies.
+    _post(h, {"USE_ANTIBOT": "turnstile"})
+    h.config.edit_global_conf.assert_called_once()
+
+
 def test_a_changed_value_is_saved_and_copied_to_services_that_follow_the_global_value(h, gs):
     response = _post(h, {"X": "2"})
 

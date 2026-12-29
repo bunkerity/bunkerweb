@@ -35,7 +35,12 @@ def test_saving_another_global_value_retains_draft_and_its_filename(h, drafts, m
     assert response.status_code == 302
     call = h.config.edit_global_conf.call_args
     assert call.args[0] == {"X": "staged", "Y": "new", "app.example_Y": "new"}
-    assert call.kwargs == {"check_changes": True, "file_name_map": {"X": "staged.pem"} if posted else {}, "draft_settings": None}
+    assert call.kwargs == {
+        "check_changes": True,
+        "file_name_map": {"X": "staged.pem"} if posted else {},
+        "draft_settings": None,
+        "config_token": h.db.get_config_token.return_value,
+    }
     assert h.config.check_variables.call_args.args[2] == {"Y": "new"}
     if posted.get("X") == "edited":
         assert {"content": "Draft settings remain unchanged; activate or edit them in Raw mode.", "type": "warning"} in h.data["TO_FLASH"]

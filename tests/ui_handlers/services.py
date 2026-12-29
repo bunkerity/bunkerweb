@@ -11,6 +11,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support.ui import WebDriverWait
 
+from ui_handlers.common import click_save, open_raw_mode
 from utils.ui import access_page, assert_button_click, on_page, safe_get_element
 
 
@@ -134,12 +135,7 @@ def handle_service_flow(LOGGER: Logger, ctx, step_data: Any) -> None:
         if step_data.mode != "raw":
             LOGGER.warning(f"🦊 Mode '{step_data.mode}' is not driven by this handler, reading and writing through raw")
 
-        assert_button_click(
-            LOGGER,
-            driver,
-            "//button[@data-bs-target='#navs-modes-raw' and not(ancestor::div[@id='floating-modes-menu'])]",
-        )
-        sleep(1)
+        open_raw_mode(LOGGER, driver)
 
         LOGGER.info("🦊 Filling settings ...")
         LOGGER.debug(step_data.config)
@@ -208,22 +204,5 @@ def handle_service_flow(LOGGER: Logger, ctx, step_data: Any) -> None:
             document = "\n".join(f"{key}={value}" for key, value in raw_config_dict.items())
             driver.execute_script("ace.edit('raw-config-editor').setValue(arguments[0], -1);", document)
             sleep(0.5)
-            assert_button_click(
-                LOGGER,
-                driver,
-                "//div[@id='navs-modes-raw']//button[contains(@class, 'save-settings')]",
-            )
-
-            # Saving goes through /loading while the scheduler applies the change, and the page
-            # redirects itself when it is done. Returning here without waiting handed the next
-            # step a browser sitting on the interstitial: it navigated away on its own, killing
-            # the redirect, and then looked for a service the list had not picked up yet.
-            waited = 0
-            while on_page(driver, "loading") and waited < 120:
-                sleep(1)
-                waited += 1
-            if on_page(driver, "loading"):
-                LOGGER.error("🦊 Settings save never left the loading page, exiting ...")
-                driver.save_screenshot("error.png")
-                exit(1)
+            click_save(LOGGER, driver, "//div[@id='navs-modes-raw']//button[contains(@class, 'save-settings')]")
             sleep(2)

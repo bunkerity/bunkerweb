@@ -435,6 +435,7 @@ class Config:
         override_method: str = "ui",
         file_name_map: Optional[dict[str, str]] = None,
         draft_settings: Optional[Dict[str, Optional[bool]]] = None,
+        config_token: Optional[str] = None,
     ) -> Tuple[str, int]:
         """Edits the global conf
 
@@ -448,7 +449,8 @@ class Config:
         str
             the confirmation message
         """
-        token = self.__db.get_config_token()
+        if config_token is None:
+            config_token = self.__db.get_config_token()
         ret = self.gen_conf(
             variables,
             self.get_services(methods=False, with_drafts=True),
@@ -456,7 +458,7 @@ class Config:
             override_method=override_method,
             file_name_map=file_name_map,
             draft_settings=draft_settings,
-            config_token=token,
+            config_token=config_token,
         )
         if isinstance(ret, str):
             return ret, 1

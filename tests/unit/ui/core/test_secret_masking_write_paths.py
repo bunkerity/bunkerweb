@@ -195,6 +195,7 @@ def persisted(stack, db):
     stack.deps.BW_CONFIG.check_variables.side_effect = config.check_variables
     stack.deps.BW_CONFIG.edit_global_conf.side_effect = config.edit_global_conf
     stack.db.get_config.side_effect = db.get_config
+    stack.db.get_config_token.side_effect = db.get_config_token
     stack.store = db
     return stack
 

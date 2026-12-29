@@ -8,6 +8,7 @@ from typing import Any, List
 from selenium.webdriver.common.by import By
 from selenium.webdriver.remote.webelement import WebElement
 
+from ui_handlers.common import click_save
 from utils.ui import access_page, assert_button_click, safe_get_element
 
 
@@ -107,7 +108,7 @@ def handle_config_flow(LOGGER: Logger, ctx, step_data: Any) -> None:
         driver.execute_script(f"ace.edit('config-value').setValue(`{step_data.content}`);")
 
     if step_data.type in ("create", "update"):
-        assert_button_click(LOGGER, driver, "//button[contains(@class, 'save-config')]")
+        click_save(LOGGER, driver, "//button[contains(@class, 'save-config')]")
 
         LOGGER.info(f"🦊 {step_data.type.title()}d config {step_data.name} ✅")
     else:

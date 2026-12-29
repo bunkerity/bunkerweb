@@ -68,6 +68,8 @@ def pro_key():
     if not license_key:
         return handle_error("Invalid license key", "pro")
 
+    # Read before the snapshot: the save is refused when another change lands after it.
+    token = DB.get_config_token()
     global_config = DB.get_config(global_only=True)
     global_config_methods = DB.get_config(global_only=True, methods=True)
     variables = BW_CONFIG.check_variables(
@@ -86,24 +88,21 @@ def pro_key():
     def update_license_key(variables: dict):
         wait_applying()
 
-        operation, error = BW_CONFIG.edit_global_conf(variables, check_changes=True)
+        operation, error = BW_CONFIG.edit_global_conf(variables, check_changes=True, config_token=token)
 
-        if not error:
-            operation = "The PRO license key was updated successfully."
-
-        if operation:
-            if operation.startswith(("Can't", "The database is read-only")):
-                DATA["TO_FLASH"].append({"content": operation, "type": "error"})
-            else:
-                DATA["TO_FLASH"].append({"content": operation, "type": "success"})
-                DATA["TO_FLASH"].append(
-                    {"content": "The Scheduler will be in charge of applying the changes and downloading the PRO plugins.", "type": "success", "save": False}
-                )
+        if error:
+            DATA["TO_FLASH"].append({"content": operation, "type": "error"})
+            DATA["CONFIG_CHANGED"] = False
+        else:
+            DATA["PRO_LOADING"] = True
+            DATA["TO_FLASH"].append({"content": "Checking license key.", "type": "success"})
+            DATA["TO_FLASH"].append({"content": "The PRO license key was updated successfully.", "type": "success"})
+            DATA["TO_FLASH"].append(
+                {"content": "The Scheduler will be in charge of applying the changes and downloading the PRO plugins.", "type": "success", "save": False}
+            )
 
         DATA["RELOADING"] = False
 
-    DATA["PRO_LOADING"] = True
-    flash("Checking license key.")
     submit_config_task(update_license_key, variables)
     return redirect(
         url_for(

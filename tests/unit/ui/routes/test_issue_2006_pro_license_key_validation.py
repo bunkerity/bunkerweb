@@ -30,4 +30,4 @@ def test_the_validator_gets_all_its_arguments_and_the_new_key_is_saved(h, pro):
     assert response.status_code == 302
     variables, _config, to_check, global_config = calls[0]
     assert to_check == {"PRO_LICENSE_KEY": "new"} and variables["PRO_LICENSE_KEY"] == "new" and global_config is True
-    h.config.edit_global_conf.assert_called_once_with({"PRO_LICENSE_KEY": "new"}, check_changes=True)
+    h.config.edit_global_conf.assert_called_once_with({"PRO_LICENSE_KEY": "new"}, check_changes=True, config_token=h.db.get_config_token.return_value)
