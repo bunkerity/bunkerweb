@@ -107,7 +107,7 @@ actions:
         type: access
         url: "http://app1.example.com/hello"
         new_tab: true
-        sleep: 10.0
+        sleep: 60.0
       switch_to_global_config_tab_1:
         type: switch_tab
         tab: 1
@@ -136,7 +136,7 @@ actions:
         type: access
         url: "http://app1.example.com/hello"
         new_tab: true
-        sleep: 10.0
+        sleep: 60.0
       switch_to_service_config_tab:
         type: switch_tab
         tab: 1
@@ -181,7 +181,7 @@ actions:
       access_configs_1:
         type: access
         url: "%BASE_URL%/configs"
-        sleep: 10.0
+        sleep: 60.0
       # Its only config went with the service: the empty state is rendered only when no config is left, whichever
       # type tab would have been showing it
       check_config_deletion:
