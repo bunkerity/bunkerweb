@@ -50,7 +50,7 @@ def test_a_dotted_file_of_no_row_is_refused_and_stays(scan, db, monkeypatch, pol
     for _ in range(2):
         scan()
         assert file.read_bytes() == b"# rule"
-        assert (scan.root / "http/other.conf").read_bytes() == b"# other"
+        assert (scan.root / "http/other.conf").read_bytes() == b"# other\n"
     assert set(_rows(db)) == {"other"}
     assert str(file) in _warnings(scan)
     assert "letters, digits, underscore and hyphen" in _warnings(scan)
@@ -77,11 +77,11 @@ def test_edit_of_a_dotted_file_an_earlier_scan_recorded_stays(scan, db):  # noqa
 def test_a_stored_dotted_row_is_written_under_its_name_and_follows_it(scan, db):  # noqa: F811
     add_custom_config_row(db, name="my.rule", data=b"# stored")
     scan()
-    assert _files(scan) == {"my.rule.conf": b"# stored"}
+    assert _files(scan) == {"my.rule.conf": b"# stored\n"}
     (scan.root / "http/my.rule.conf").write_bytes(b"# edited")
     scan()
     assert _rows(db) == {"my.rule": b"# edited"}
-    assert _files(scan) == {"my.rule.conf": b"# edited"}
+    assert _files(scan) == {"my.rule.conf": b"# edited\n"}
     (scan.root / "http/my.rule.conf").unlink()
     scan()
     assert _rows(db) == {}
@@ -95,7 +95,7 @@ def test_the_old_copy_of_a_dotted_row_moves_to_its_name(scan, db, history):  # n
     for _ in range(2):
         scan()
         assert _rows(db) == {"my.rule": b"# stored"}
-        assert _files(scan) == {"my.rule.conf": b"# stored"}
+        assert _files(scan) == {"my.rule.conf": b"# stored\n"}
 
 
 def test_an_edit_of_the_old_copy_moves_with_it(scan, db):  # noqa: F811
@@ -103,7 +103,7 @@ def test_an_edit_of_the_old_copy_moves_with_it(scan, db):  # noqa: F811
     _written_before(scan, "http/my.conf", b"# stored").write_bytes(b"# edited")
     scan()
     assert _rows(db) == {"my.rule": b"# edited"}
-    assert _files(scan) == {"my.rule.conf": b"# edited"}
+    assert _files(scan) == {"my.rule.conf": b"# edited\n"}
 
 
 def test_the_old_copy_of_a_row_of_another_method_is_not_imported(scan, db):  # noqa: F811
@@ -111,7 +111,7 @@ def test_the_old_copy_of_a_row_of_another_method_is_not_imported(scan, db):  # n
     _written_before(scan, "http/my.conf", b"# ui")
     scan()
     assert _rows(db) == {"my.rule": b"# ui"}
-    assert _files(scan) == {"my.rule.conf": b"# ui"}
+    assert _files(scan) == {"my.rule.conf": b"# ui\n"}
 
 
 @pytest.mark.parametrize("gone, left", [("my.conf", "my.rule"), ("my.rule.conf", "my")])
@@ -122,7 +122,7 @@ def test_two_rows_that_shared_a_file_have_one_each(scan, db, gone, left):  # noq
     for _ in range(2):
         scan()
         assert _rows(db) == {"my": b"# mine", "my.rule": b"# dotted"}
-        assert _files(scan) == {"my.conf": b"# mine", "my.rule.conf": b"# dotted"}
+        assert _files(scan) == {"my.conf": b"# mine\n", "my.rule.conf": b"# dotted\n"}
     (scan.root / "http" / gone).unlink()
     scan()
     assert set(_rows(db)) == {left}
@@ -141,7 +141,7 @@ def test_a_folder_synced_again_from_the_source_keeps_the_row(scan, db, state):  
     for _ in range(2):
         scan()
         assert _rows(db) == {"my.rule": b"# from the source"}
-        assert _files(scan) == {"my.rule.conf": b"# from the source"}
+        assert _files(scan) == {"my.rule.conf": b"# from the source\n"}
 
 
 def test_an_old_copy_beside_the_source_file_is_not_applied_twice(scan, db):  # noqa: F811
@@ -150,7 +150,7 @@ def test_an_old_copy_beside_the_source_file_is_not_applied_twice(scan, db):  # n
     _put(scan, "http/my.rule.conf", b"# newer")
     scan()
     assert _rows(db) == {"my.rule": b"# newer"}
-    assert _files(scan) == {"my.rule.conf": b"# newer"}
+    assert _files(scan) == {"my.rule.conf": b"# newer\n"}
 
 
 @pytest.mark.parametrize("method", ["ui", "scheduler", "autoconf"])
@@ -160,7 +160,7 @@ def test_the_untouched_old_copy_of_a_row_changed_since_is_not_imported(scan, db,
     for _ in range(2):
         scan()
         assert _rows(db) == {"my.rule": b"# changed"}
-        assert _files(scan) == {"my.rule.conf": b"# changed"}
+        assert _files(scan) == {"my.rule.conf": b"# changed\n"}
     assert "my.conf" in _warnings(scan)
 
 
@@ -170,7 +170,7 @@ def test_the_old_copy_that_differs_from_a_manual_row_is_kept(scan, db):  # noqa:
     _written_before(scan, "http/my.conf", b"# newer")
     scan()
     assert _rows(db) == {"my": b"# newer", "my.rule": b"# restored"}
-    assert _files(scan) == {"my.conf": b"# newer", "my.rule.conf": b"# restored"}
+    assert _files(scan) == {"my.conf": b"# newer\n", "my.rule.conf": b"# restored\n"}
 
 
 @pytest.mark.parametrize("method", ["manual", "ui"])
@@ -182,7 +182,7 @@ def test_the_shared_file_won_by_the_dotted_row_does_not_overwrite_the_other(scan
     for _ in range(2):
         scan()
         assert _rows(db) == {"my": b"# mine", "my.rule": b"# dotted"}
-        assert _files(scan) == {"my.conf": b"# mine", "my.rule.conf": b"# dotted"}
+        assert _files(scan) == {"my.conf": b"# mine\n", "my.rule.conf": b"# dotted\n"}
 
 
 def test_an_edit_of_the_shared_file_to_the_other_content_is_saved_with_a_warning(scan, db):  # noqa: F811
@@ -208,7 +208,7 @@ def test_another_content_under_the_old_name_is_kept_with_a_warning(scan, db):  #
     _put(scan, "http/my.conf", b"# somebody's")  # no history says the row wrote it
     scan()
     assert _rows(db) == {"my": b"# somebody's", "my.rule": b"# stored"}
-    assert _files(scan) == {"my.conf": b"# somebody's", "my.rule.conf": b"# stored"}
+    assert _files(scan) == {"my.conf": b"# somebody's\n", "my.rule.conf": b"# stored\n"}
     assert "my.rule.conf" in _warnings(scan)
 
 
@@ -218,8 +218,8 @@ def test_a_copy_made_after_the_move_is_a_new_configuration(scan, db):  # noqa: F
     scan()
     (scan.root / "http/my.rule.conf").rename(scan.root / "http/my.conf")
     scan()
-    assert _rows(db) == {"my": b"# stored"}
-    assert _files(scan) == {"my.conf": b"# stored"}
+    assert _rows(db) == {"my": b"# stored\n"}
+    assert _files(scan) == {"my.conf": b"# stored\n"}
 
 
 def test_withdrawn_multi_dot_projection_is_removed(scan, db):  # noqa: F811

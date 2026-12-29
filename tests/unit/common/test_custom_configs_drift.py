@@ -19,6 +19,7 @@ from custom_configs_drift import (  # type: ignore
     get_drift_policy,
     log_drift,
     log_refusal,
+    move_dotted_copies,
     read_projection,
     write_projection,
 )
@@ -429,3 +430,34 @@ class TestManifest:
         write_projection(root, state)
 
         assert state.read_bytes() == before
+
+
+class TestTrailingNewline:
+    """The projected file ends with a newline the database does not hold: that is not drift, nor another config."""
+
+    @pytest.mark.parametrize("on_disk", [b"# r", b"# r\n"])
+    def test_a_file_that_holds_the_row_is_never_drift(self, tmp_path, on_disk):
+        tmp_path.joinpath("modsec").mkdir()
+        tmp_path.joinpath("modsec/r.conf").write_bytes(on_disk)
+
+        assert detect_drift(tmp_path, [_config("r", b"# r", _type="modsec")], {}) == []
+
+    @pytest.mark.parametrize("on_disk", [b"# r", b"# r\n"])
+    def test_a_dotted_copy_with_or_without_it_is_moved_to_the_name_of_its_row(self, tmp_path, on_disk):
+        """1.6.21 wrote `my.conf` for a row `my.rule`, with the newline; earlier versions without."""
+        tmp_path.joinpath("modsec").mkdir()
+        tmp_path.joinpath("modsec/my.conf").write_bytes(on_disk)
+
+        move_dotted_copies(Mock(), tmp_path, [_config("my.rule", b"# r", _type="modsec")], None)
+
+        assert [file.name for file in tmp_path.joinpath("modsec").iterdir()] == ["my.rule.conf"]
+
+    def test_the_two_rows_of_a_shared_dotted_copy_each_get_a_terminated_file(self, tmp_path):
+        tmp_path.joinpath("modsec").mkdir()
+        tmp_path.joinpath("modsec/my.conf").write_bytes(b"# dotted\n")
+        rows = [_config("my.rule", b"# dotted", _type="modsec"), _config("my", b"# plain", _type="modsec")]
+
+        move_dotted_copies(Mock(), tmp_path, rows, None)
+
+        assert tmp_path.joinpath("modsec/my.rule.conf").read_bytes() == b"# dotted\n"
+        assert tmp_path.joinpath("modsec/my.conf").read_bytes() == b"# plain\n"

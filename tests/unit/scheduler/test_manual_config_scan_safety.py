@@ -181,13 +181,13 @@ class TestEeb946821GenerationKeepsManualSources:
         assert not stale.exists()
         assert not stale_service.exists()
         assert not stale_service.parent.exists()
-        assert ui_file.read_text(encoding="utf-8") == "# new"
+        assert ui_file.read_text(encoding="utf-8") == "# new\n"
 
     def test_a_manual_row_replaces_its_file_with_the_database_bytes(self, generate):
         path = _put(generate.root, "server-http/app.example/mine.conf", "# old")
         generate([_row("mine", type="server_http", service_id="app.example", data=b"# new")])
 
-        assert path.read_text(encoding="utf-8") == "# new"
+        assert path.read_text(encoding="utf-8") == "# new\n"
 
     def test_a_symlinked_subfolder_is_unlinked_never_followed(self, generate, tmp_path):
         outside = tmp_path / "outside"

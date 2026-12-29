@@ -159,7 +159,7 @@ def test_files_the_database_no_longer_has_are_still_removed(push_configs):
     assert not stale_nested.exists()
     assert not stale_nested.parent.exists()
     assert not draft.exists()
-    assert kept.read_bytes() == b"# new bytes"
+    assert kept.read_bytes() == b"# new bytes\n"
 
 
 def test_a_manual_row_overwrites_its_own_file_and_the_modes_are_unchanged(push_configs):
@@ -167,7 +167,7 @@ def test_a_manual_row_overwrites_its_own_file_and_the_modes_are_unchanged(push_c
 
     assert push_configs._materialize_custom_configs(_db([_config("mine", b"# new")])) is True
 
-    assert mine.read_bytes() == b"# new"
+    assert mine.read_bytes() == b"# new\n"
     assert mine.stat().st_mode & 0o777 == 0o640
 
 
@@ -231,7 +231,7 @@ def test_a_stray_folder_that_holds_nothing_wanted_is_replaced_by_the_file(push_c
     assert push_configs._materialize_custom_configs(_db([_config("mine", b"# new")])) is True
 
     assert stray.parent.is_file()
-    assert stray.parent.read_bytes() == b"# new"
+    assert stray.parent.read_bytes() == b"# new\n"
 
 
 def _failing_unlink(monkeypatch, error):
@@ -306,7 +306,7 @@ def test_operator_dotted_file_is_neither_removed_nor_recorded(push_configs, monk
     for _ in range(2):
         assert push_configs._materialize_custom_configs(db) is True
         assert parked.read_bytes() == b"# operator"
-        assert root.joinpath("http/my.conf").read_bytes() == b"# mine"
+        assert root.joinpath("http/my.conf").read_bytes() == b"# mine\n"
     assert "http/my.rule.conf" not in custom_configs_drift.read_projection()
 
 
@@ -318,4 +318,4 @@ def test_every_row_is_pushed_once_under_its_own_name(push_configs, names):
 
     assert push_configs._materialize_custom_configs(db) is True
 
-    assert {file.name: file.read_bytes() for file in root.joinpath("http").iterdir()} == {f"{name}.conf": f"# {name}".encode() for name in names}
+    assert {file.name: file.read_bytes() for file in root.joinpath("http").iterdir()} == {f"{name}.conf": f"# {name}\n".encode() for name in names}

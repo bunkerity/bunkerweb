@@ -107,7 +107,7 @@ def test_unmarked_source_restores_before_marking(scan, db, state, tmp_path):
     assert scan(generate=False) is False
     scan.put.assert_not_called()
     assert db.get_custom_configs()[0]["data"] == b"# retained"
-    assert (scan.root / "server-http/app1.example.com/only.conf").read_bytes() == b"# retained"
+    assert (scan.root / "server-http/app1.example.com/only.conf").read_bytes() == b"# retained\n"
     if state != "symlink-marker":
         assert scan.marker.is_file()
 
@@ -209,7 +209,7 @@ def test_failed_restore_cannot_authorize_deletion_on_retry(scan, db, scheduler_m
     monkeypatch.setattr(scheduler_main, "_write_atomic", write)
     # Once the missing write succeeds, a partial tree must also ingest the files already present.
     scan(generate=False)
-    assert (scan.root / "http/missing.conf").read_bytes() == b"# snippet"
+    assert (scan.root / "http/missing.conf").read_bytes() == b"# snippet\n"
     assert scan.marker.is_file()
 
 
@@ -246,8 +246,8 @@ def test_database_restored_behind_a_marked_empty_folder_keeps_its_rows(scan, db,
     add_custom_config_row(db, name="scoped", type="server_http", service_id="app1.example.com", data=b"# scoped")
     scan(generate=generate)
     assert {row["name"] for row in db.get_custom_configs()} == {"restored", "scoped"}
-    assert (scan.root / "http/restored.conf").read_bytes() == b"# restored"
-    assert (scan.root / "server-http/app1.example.com/scoped.conf").read_bytes() == b"# scoped"
+    assert (scan.root / "http/restored.conf").read_bytes() == b"# restored\n"
+    assert (scan.root / "server-http/app1.example.com/scoped.conf").read_bytes() == b"# scoped\n"
 
 
 def test_marked_folder_keeps_rows_it_never_held(scan, db):
@@ -257,7 +257,7 @@ def test_marked_folder_keeps_rows_it_never_held(scan, db):
     add_custom_config_row(db, name="elsewhere", data=b"# elsewhere")
     scan(generate=False)
     assert {row["name"]: row["data"] for row in db.get_custom_configs()} == {"here": b"# here", "elsewhere": b"# elsewhere"}
-    assert (scan.root / "http/elsewhere.conf").read_bytes() == b"# elsewhere"
+    assert (scan.root / "http/elsewhere.conf").read_bytes() == b"# elsewhere\n"
 
 
 @pytest.mark.parametrize("generate", [False, True], ids=["reload", "boot"])
@@ -285,7 +285,7 @@ def test_without_a_manifest_no_row_is_withdrawn(scan, db, damage):
     file.unlink()
     scan()
     assert db.get_custom_config("http", "only")["data"] == b"# only"
-    assert file.read_bytes() == b"# only"
+    assert file.read_bytes() == b"# only\n"
     # The rewritten file is recorded again, so the next deletion counts.
     file.unlink()
     scan()
@@ -343,7 +343,7 @@ def test_a_row_scanned_under_another_name_does_not_come_back_over_the_edit(scan,
     scan()
     (scan.root / "http/my.conf").write_bytes(b"# edit")
     scan()
-    assert (scan.root / "http/my.conf").read_bytes() == b"# edit"
+    assert (scan.root / "http/my.conf").read_bytes() == b"# edit\n"
     assert [row["name"] for row in db.get_custom_configs()] == ["my"]
 
 
@@ -381,7 +381,7 @@ def test_a_file_as_last_written_never_overwrites_a_row_changed_since(scan, db, m
     scan()
     _change(db, method, data, is_draft=is_draft)
     file = scan.root / "http/only.conf"
-    written = None if is_draft or not data else data.encode()
+    written = None if is_draft or not data else data.encode() + b"\n"
 
     assert scan(generate=generate) is True  # a reload asks the main loop for a projection
     assert _stored(db) == (data.encode(), method, is_draft)
@@ -405,7 +405,7 @@ def test_an_edited_file_still_wins_over_a_row_changed_since(scan, db, method):
     (scan.root / "http/only.conf").write_bytes(b"# edited")
     scan()
     assert _stored(db) == (b"# edited", method, False)
-    assert (scan.root / "http/only.conf").read_bytes() == b"# edited"
+    assert (scan.root / "http/only.conf").read_bytes() == b"# edited\n"
 
 
 def test_the_file_of_a_manual_row_wins_even_unchanged(scan, db):
@@ -415,7 +415,7 @@ def test_the_file_of_a_manual_row_wins_even_unchanged(scan, db):
     scan()
     _change(db, "manual", "# restored")
     scan()
-    assert _stored(db) == (b"# newer", "manual", False)
+    assert _stored(db) == (b"# newer\n", "manual", False)
 
 
 def test_without_a_manifest_the_file_still_wins(scan, db):
@@ -424,7 +424,7 @@ def test_without_a_manifest_the_file_still_wins(scan, db):
     custom_configs_drift.PROJECTION_STATE_PATH.unlink()
     _change(db, "ui", "# changed")
     scan()
-    assert _stored(db) == (b"# as written", "ui", False)
+    assert _stored(db) == (b"# as written\n", "ui", False)
 
 
 def test_only_stale_files_and_a_manual_row_without_its_file(scan, db):
@@ -437,8 +437,8 @@ def test_only_stale_files_and_a_manual_row_without_its_file(scan, db):
         scan()
         assert _stored(db) == (b"# changed", "ui", False)
         assert db.get_custom_config("http", "elsewhere")["data"] == b"# manual"
-        assert (scan.root / "http/only.conf").read_bytes() == b"# changed"
-        assert (scan.root / "http/elsewhere.conf").read_bytes() == b"# manual"
+        assert (scan.root / "http/only.conf").read_bytes() == b"# changed\n"
+        assert (scan.root / "http/elsewhere.conf").read_bytes() == b"# manual\n"
 
 
 def _delete(db, name="only"):
@@ -524,7 +524,7 @@ def test_a_restored_database_gets_its_manual_files_back(scan, db):
     _project(scan)  # any later push rewrites the folder from the `manual` row
     _delete(db)  # an older database, without the row
     scan()
-    assert _rows(db) == [("only", "manual", b"# only")]
+    assert _rows(db) == [("only", "manual", b"# only\n")]
 
 
 def test_a_new_database_behind_an_old_volume_imports_the_files(scan, db, monkeypatch):
@@ -534,8 +534,8 @@ def test_a_new_database_behind_an_old_volume_imports_the_files(scan, db, monkeyp
     _delete(db)
     monkeypatch.setitem(scan.__globals__, "scheduler_first_start", True)
     scan()
-    assert (scan.root / "http/only.conf").read_bytes() == b"# mine"
-    assert _rows(db) == [("only", "manual", b"# mine")]
+    assert (scan.root / "http/only.conf").read_bytes() == b"# mine\n"
+    assert _rows(db) == [("only", "manual", b"# mine\n")]
 
 
 def test_a_new_database_keeps_a_file_that_no_scan_imports(scan, db, monkeypatch):
@@ -544,12 +544,12 @@ def test_a_new_database_keeps_a_file_that_no_scan_imports(scan, db, monkeypatch)
     scan()
     _project(scan)
     file = scan.root / "http/my.rule.conf"
-    assert file.read_bytes() == b"# mine"
+    assert file.read_bytes() == b"# mine\n"
     _delete(db, "my.rule")
     monkeypatch.setitem(scan.__globals__, "scheduler_first_start", True)
     scan()
     _project(scan)
-    assert file.read_bytes() == b"# mine"
+    assert file.read_bytes() == b"# mine\n"
 
 
 def test_a_history_that_cannot_be_forgotten_stops_the_scheduler_before_the_first_start_ends(scan, db, monkeypatch):
@@ -563,7 +563,7 @@ def test_a_history_that_cannot_be_forgotten_stops_the_scheduler_before_the_first
     with pytest.raises(SystemExit):
         scan()
     scan.put.assert_not_called()
-    assert (scan.root / "http/only.conf").read_bytes() == b"# mine"
+    assert (scan.root / "http/only.conf").read_bytes() == b"# mine\n"
 
 
 def test_a_refused_first_scan_on_a_new_database_does_not_cost_the_files(scan, db, monkeypatch):
@@ -576,7 +576,7 @@ def test_a_refused_first_scan_on_a_new_database_does_not_cost_the_files(scan, db
         scan()
     assert _rows(db) == []
     scan()  # `scheduler_first_start` was cleared at the end of the first loop all the same
-    assert _rows(db) == [("only", "manual", b"# mine")]
+    assert _rows(db) == [("only", "manual", b"# mine\n")]
 
 
 def test_a_manifest_without_the_record_behaves_as_before(scan, db):
@@ -589,7 +589,7 @@ def test_a_manifest_without_the_record_behaves_as_before(scan, db):
     state.write_text(dumps(manifest))
     _delete(db)
     scan()
-    assert _rows(db) == [("only", "manual", b"# mine")]
+    assert _rows(db) == [("only", "manual", b"# mine\n")]
     scan.__globals__["LOGGER"].error.assert_not_called()
 
 
@@ -625,7 +625,7 @@ def test_leaving_a_template_does_not_keep_its_config_as_a_manual_one(scan, db, m
     for leave_to in ("without", None):
         use("with")
         _project(scan)
-        assert file.read_bytes() == b"# tpl"
+        assert file.read_bytes() == b"# tpl\n"
         use(leave_to)
         scan(generate=generate)
         if not generate:

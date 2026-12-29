@@ -59,9 +59,12 @@ from job_env import reload_timeout  # type: ignore
 from Database import Database  # type: ignore
 from custom_configs_drift import (  # type: ignore
     DRIFT_SETTING,
+    custom_config_file_data,
     custom_config_path,
     get_drift_policy,
+    holds_config,
     is_as_written,
+    is_projected,
     log_drift,
     log_refusal,
     parked_files,
@@ -390,13 +393,6 @@ def _unsendable_entries(root: Path) -> list:
     return sorted(found)
 
 
-def _holds(path: Path, data: bytes) -> bool:
-    """Whether `path` is a file that already holds `data`: nothing is owed there then."""
-    with suppress(OSError):
-        return not path.is_symlink() and path.read_bytes() == data
-    return False
-
-
 def _repair(path: Path, error: Optional[OSError] = None) -> str:
     """What to repair for a `path` this job could not read, write or remove, its owner, and the command.
 
@@ -459,7 +455,9 @@ def _keep_replaced(wanted: dict, parked: set, previous: Optional[dict], held: di
                         continue
                     if file.is_file():
                         with suppress(OSError):  # unreadable: keep it
-                            if (file in wanted and file.read_bytes() == (wanted[file]["data"] or b"")) or is_as_written(CUSTOM_CONFIGS_PATH, file, previous):
+                            if (file in wanted and holds_config(file.read_bytes(), wanted[file]["data"] or b"")) or is_as_written(
+                                CUSTOM_CONFIGS_PATH, file, previous
+                            ):
                                 continue
                 name = file.relative_to(CUSTOM_CONFIGS_PATH)
                 target = run / name
@@ -521,7 +519,7 @@ def _completed_copy(wanted: dict) -> TemporaryDirectory:
         else:
             target.unlink(missing_ok=True)
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(data)
+        target.write_bytes(custom_config_file_data(data))
         target.chmod(0o640)
     return copy
 
@@ -589,12 +587,12 @@ def _materialize_custom_configs(db: Database) -> bool:
                 # A folder where a file goes. The collision check above guarantees nothing wanted is inside it, and what is left is
                 # what the cleanup below would remove anyway, so it goes now to make room for the file.
                 _remove_tree_except(tmp_path, desired)
-            _write_atomic(tmp_path, cc["data"] or b"")
+            _write_atomic(tmp_path, custom_config_file_data(cc["data"] or b""))
             if tmp_path.stat().st_mode & 0o777 != desired_perms:
                 tmp_path.chmod(desired_perms)
         except Exception as e:
             permission = isinstance(e, OSError) and e.errno in _DENIED
-            if permission and _holds(tmp_path, cc["data"] or b""):
+            if permission and is_projected(tmp_path, cc["data"] or b""):
                 continue
             LOGGER.error(f"Failed to materialize custom config {cc.get('name')!r}: {e}")
             if permission:

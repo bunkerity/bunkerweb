@@ -129,7 +129,7 @@ class TestOverwrite:
         assert edited.as_posix() in drift[0]
         assert "database method=scheduler" in drift[0]
         assert "CUSTOM_CONFIGS_DRIFT=overwrite" in drift[0]
-        assert edited.read_bytes() == b"# from env", "overwrite must still overwrite"
+        assert edited.read_bytes() == b"# from env\n", "overwrite must still overwrite"
 
     def test_an_orphan_is_named_before_it_is_deleted(self, push_configs, monkeypatch):
         monkeypatch.delenv("CUSTOM_CONFIGS_DRIFT", raising=False)
@@ -160,7 +160,7 @@ class TestRefuse:
 
         push_configs._materialize_custom_configs(_db([_config("fresh", b"# fresh")]))
 
-        assert push_configs.CUSTOM_CONFIGS_PATH.joinpath("http", "fresh.conf").read_bytes() == b"# fresh"
+        assert push_configs.CUSTOM_CONFIGS_PATH.joinpath("http", "fresh.conf").read_bytes() == b"# fresh\n"
         push_configs.LOGGER.error.assert_not_called()
 
 

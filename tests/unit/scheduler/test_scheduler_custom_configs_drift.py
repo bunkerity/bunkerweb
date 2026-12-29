@@ -142,7 +142,7 @@ class TestOverwriteLogsTheDriftAndStillOverwrites:
         assert "database method=scheduler" in drift[0]
         assert "disk sha256=" in drift[0] and "database sha256=" in drift[0]
         assert "CUSTOM_CONFIGS_DRIFT=overwrite" in drift[0]
-        assert edited.read_bytes() == b"# CREATED BY ENV\n# from env", "overwrite must still overwrite"
+        assert edited.read_bytes() == b"# CREATED BY ENV\n# from env\n", "overwrite must still overwrite"
 
     def test_a_file_with_no_row_is_named_before_it_is_deleted(self, scheduler_main, tree, logger, monkeypatch):
         monkeypatch.delenv("CUSTOM_CONFIGS_DRIFT", raising=False)
@@ -201,7 +201,7 @@ class TestRefuseKeepsTheFolder:
 
         scheduler_main.generate_custom_configs([_config("fresh", b"# fresh")], original_path=tree.root)
 
-        assert tree.root.joinpath("http", "fresh.conf").read_bytes() == b"# fresh"
+        assert tree.root.joinpath("http", "fresh.conf").read_bytes() == b"# fresh\n"
         logger.error.assert_not_called()
 
     def test_an_unknown_policy_value_falls_back_to_overwrite(self, scheduler_main, tree, logger, monkeypatch):
@@ -211,7 +211,7 @@ class TestRefuseKeepsTheFolder:
 
         scheduler_main.generate_custom_configs([_config("envcfg", b"# from env")], original_path=tree.root)
 
-        assert edited.read_bytes() == b"# from env"
+        assert edited.read_bytes() == b"# from env\n"
 
 
 class TestEnvOnlyInstallIsUnchanged:

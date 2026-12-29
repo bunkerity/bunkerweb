@@ -75,7 +75,7 @@ def test_an_edited_file_is_kept_before_it_is_overwritten(push):
 
     assert push._materialize_custom_configs(_db([_config("mine", b"# stored")])) is True
 
-    assert edited.read_bytes() == b"# stored"
+    assert edited.read_bytes() == b"# stored\n"
     assert _only_run(push) == {"http/mine.conf": b"# edited by hand"}
 
 
@@ -109,7 +109,7 @@ def test_an_unreadable_file_is_kept(push):
 
     assert push._materialize_custom_configs(_db([_config("secret", b"# stored")])) is True
 
-    assert unreadable.read_bytes() == b"# stored"
+    assert unreadable.read_bytes() == b"# stored\n"
     _assert_kept_unreadable(push)
 
 
@@ -168,7 +168,7 @@ def test_a_database_change_and_a_withdrawal_keep_nothing(push):
 
     assert push._materialize_custom_configs(_db([_config("changes", b"# two")])) is True
 
-    assert push.CUSTOM_CONFIGS_PATH.joinpath("http", "changes.conf").read_bytes() == b"# two"
+    assert push.CUSTOM_CONFIGS_PATH.joinpath("http", "changes.conf").read_bytes() == b"# two\n"
     assert not push.CUSTOM_CONFIGS_PATH.joinpath("http", "app.example", "goes.conf").exists()
     assert _kept(push) == {}
     assert _warnings(push) == []

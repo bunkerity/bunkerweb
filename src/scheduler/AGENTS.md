@@ -14,7 +14,7 @@ The Scheduler is the central orchestrator — the "brain":
 
 1. Saves configuration to the database on startup and on `SIGHUP`.
 2. Schedules plugin jobs on `once` / `minute` / `hour` / `day` / `week` cadences and **dispatches** them through the API to Celery workers — execution happens in `src/worker/`.
-3. Writes custom configs and external/PRO plugins from the database to its own disk, and imports the ones added by hand.
+3. Writes custom configs and external/PRO plugins from the database to its own disk, and imports the ones added by hand. A written custom config always ends with a newline the stored content may lack: tell drift with `holds_config`, and count a file as written only with `is_projected`.
 4. Monitors instance health and dispatches `push-configs` to instances that come back.
 5. Polls the database for changes through the API and triggers the matching work.
 

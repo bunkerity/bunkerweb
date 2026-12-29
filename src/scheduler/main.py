@@ -46,10 +46,13 @@ from custom_configs_drift import (  # type: ignore
     DRIFT_SETTING,
     PROJECTION_STATE_PATH,
     UNRESOLVED,
+    custom_config_file_data,
     custom_config_path,
     forget_projection,
     get_drift_policy,
+    holds_config,
     is_as_written,
+    is_projected,
     log_drift,
     log_refusal,
     move_dotted_copies,
@@ -582,13 +585,14 @@ def generate_custom_configs(
                     if restore_only and tmp_path.exists():
                         continue
                     tmp_path.parent.mkdir(parents=True, exist_ok=True)
-                    _write_atomic(tmp_path, custom_config["data"] or b"")
+                    _write_atomic(tmp_path, custom_config_file_data(custom_config["data"] or b""))
                     desired_perms = S_IRUSR | S_IWUSR | S_IRGRP  # 0o640
                     if tmp_path.stat().st_mode & 0o777 != desired_perms:
                         tmp_path.chmod(desired_perms)
             except OSError as e:
                 LOGGER.debug(format_exc())
-                if custom_config["method"] != "manual":
+                # A `manual` file is often another user's: nothing to say while it is complete.
+                if custom_config["method"] != "manual" or not is_projected(tmp_path, custom_config["data"] or b""):
                     LOGGER.error(
                         f"Error while generating custom configs \"{custom_config['name']}\"{' for service ' + custom_config['service_id'] if custom_config['service_id'] else ''}: {e}"
                     )
@@ -1321,6 +1325,7 @@ if __name__ == "__main__":
                             continue
 
                         content = file.read_text(encoding="utf-8")
+                        value = content
                         service_id = file.parent.name if file.parent.name not in CUSTOM_CONFIGS_DIRS else None
                         config_type = file.parent.parent.name if service_id else file.parent.name
 
@@ -1342,6 +1347,10 @@ if __name__ == "__main__":
                                 owner = db_conf.get("method")
                                 if db_conf["template"]:
                                     from_template = True
+                                # The newline a projection added is not an edit: submit the stored content. Raw bytes: `read_text` turns CRLF into LF.
+                                data = db_conf.get("data") or b""
+                                if holds_config(file.read_bytes(), data):
+                                    value = data.decode("utf-8")
 
                         if from_template or (not in_db and content.startswith("# CREATED BY ENV")):
                             saving = False
@@ -1358,7 +1367,7 @@ if __name__ == "__main__":
                         # submitting it would undo that change. A `manual` row's file is its source and is always read.
                         elif row is not None and owner != "manual" and is_as_written(CUSTOM_CONFIGS_PATH, file, written):
                             saving = False
-                            if row.get("is_draft") or (row.get("data") or b"") != file.read_bytes():
+                            if row.get("is_draft") or not holds_config(file.read_bytes(), row.get("data") or b""):
                                 LOGGER.warning(
                                     f"Custom config file {file} has not changed since it was last written and the stored configuration has: "
                                     "it is not imported, the stored one is kept."
@@ -1377,7 +1386,7 @@ if __name__ == "__main__":
                             )
 
                         if saving:
-                            custom_configs.append({"value": content, "exploded": (service_id, config_type, file.stem), "is_draft": False})
+                            custom_configs.append({"value": value, "exploded": (service_id, config_type, file.stem), "is_draft": False})
                             # A submission against a row of another method is dropped: its file is not the stored content.
                             if owner in (None, "manual", "ui", "api"):
                                 held_files.append(file)

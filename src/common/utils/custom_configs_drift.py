@@ -113,6 +113,26 @@ def custom_config_path(root: Union[Path, str], config: Dict[str, Any]) -> Path:
     )
 
 
+def custom_config_file_data(data: bytes) -> bytes:
+    """What both projections write for a stored content, which they leave as it is.
+
+    ModSecurity reads the included files one after the other: a last line without a newline breaks the next file.
+    """
+    return data + b"\n" if data and not data.endswith(b"\n") else data
+
+
+def holds_config(content: bytes, data: bytes) -> bool:
+    """True when `content` is the stored `data`, with the newline of a projection or without it: nothing to arbitrate."""
+    return content in (data, custom_config_file_data(data))
+
+
+def is_projected(path: Path, data: bytes) -> bool:
+    """True when `path` is the complete file of the stored `data`. Stricter than `holds_config`: without its newline it is not written."""
+    with suppress(OSError):
+        return not path.is_symlink() and path.read_bytes() == custom_config_file_data(data)
+    return False
+
+
 def move_dotted_copies(logger, root: Union[Path, str], configs: Iterable[Dict[str, Any]], projection: Optional[Dict[str, str]]) -> None:
     """Versions before wrote a row named `my.rule` to `my.conf`: give that copy the row's name, `my.rule.conf`.
 
@@ -141,10 +161,10 @@ def move_dotted_copies(logger, root: Union[Path, str], configs: Iterable[Dict[st
         owner = owners.get(old)
         if owner:
             data = _as_bytes(owner.get("data") or b"")
-            claim = next((config for config in claims if content == _as_bytes(config.get("data") or b"")), None)
-            if claim is None or content == data:
+            claim = next((config for config in claims if holds_config(content, _as_bytes(config.get("data") or b""))), None)
+            if claim is None or holds_config(content, data):
                 continue
-            if previous == _short(data):  # written with the owner's content, so edited since: the edit is the owner's
+            if _recorded(previous, data):  # written with the owner's content, so edited since: the edit is the owner's
                 logger.warning(f"{old} now holds the content of {claim['name']}: it is saved as {owner['name']} too.")
                 continue
             new = custom_config_path(root, claim)
@@ -160,7 +180,7 @@ def move_dotted_copies(logger, root: Union[Path, str], configs: Iterable[Dict[st
         for config in claims:
             new = custom_config_path(root, config)
             data = _as_bytes(config.get("data") or b"")
-            if content != data and (previous != _short(data) or new.exists()):
+            if not holds_config(content, data) and (not _recorded(previous, data) or new.exists()):
                 continue
             if new.exists():
                 old.unlink()  # its content is the stored one
@@ -184,7 +204,7 @@ def move_dotted_copies(logger, root: Union[Path, str], configs: Iterable[Dict[st
 def _write_copy(path: Path, data: bytes, like: Path) -> None:
     """Atomically, with the mode of `like`: the scan must never read a cut file as the row's content."""
     tmp = path.with_name(f"{path.name}.tmp")
-    tmp.write_bytes(data)
+    tmp.write_bytes(custom_config_file_data(data))
     tmp.chmod(like.stat().st_mode)
     tmp.replace(path)
 
@@ -219,6 +239,11 @@ def parked_files(root: Union[Path, str], configs: Iterable[Dict[str, Any]], proj
 
 def _short(data: bytes) -> str:
     return bytes_hash(data, algorithm="sha256")[:_SHORT_LEN]
+
+
+def _recorded(digest: Optional[str], data: bytes) -> bool:
+    """True when the manifest `digest` is that of the stored `data`, written with the newline or without it."""
+    return digest in (_short(data), _short(custom_config_file_data(data)))
 
 
 def _as_bytes(data: Union[str, bytes]) -> bytes:
@@ -445,7 +470,7 @@ def detect_drift(
             continue
 
         config = expected.get(file)
-        if config and _as_bytes(config["data"]) == content:
+        if config and holds_config(content, _as_bytes(config["data"])):
             # The folder and the database agree, so there is nothing to arbitrate no matter what
             # the manifest remembers. Without this, `refuse` is a one-way trap: the manifest is
             # written only by a projection that COMPLETES, and a refusal is precisely a projection

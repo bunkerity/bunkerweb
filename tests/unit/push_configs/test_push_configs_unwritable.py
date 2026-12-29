@@ -76,7 +76,7 @@ def test_a_folder_it_may_not_write_does_not_stop_the_round(push, lock):
 
     assert _round(push, [_config("w33api", b"# api", **API), _config("other", b"# other", method="ui")]) is True
 
-    assert (root / "http" / "other.conf").read_bytes() == b"# other"
+    assert (root / "http" / "other.conf").read_bytes() == b"# other\n"
     assert folder.is_dir(), "an empty folder another user made (a mount point elsewhere) was removed"
     assert not (folder / "w33api.conf").exists()
     (unwritten,) = push._UNWRITTEN
@@ -105,7 +105,7 @@ def test_the_file_on_disk_stays_when_it_may_not_be_replaced(push, lock):
 
 
 def test_a_file_that_already_holds_the_content_is_not_reported(push, lock):
-    held = _put(push.CUSTOM_CONFIGS_PATH, "server-http/s1.test/w33api.conf", b"# same")
+    held = _put(push.CUSTOM_CONFIGS_PATH, "server-http/s1.test/w33api.conf", b"# same\n")
     lock(held.parent)
 
     assert _round(push, [_config("w33api", b"# same", **API)]) is True
@@ -132,7 +132,7 @@ def test_a_service_folder_that_cannot_be_created_is_reported(push, lock):
 
     assert _round(push, [_config("w33api", b"# api", **API), _config("other", b"# other", method="ui")]) is True
 
-    assert (push.CUSTOM_CONFIGS_PATH / "http" / "other.conf").read_bytes() == b"# other"
+    assert (push.CUSTOM_CONFIGS_PATH / "http" / "other.conf").read_bytes() == b"# other\n"
     (unwritten,) = push._UNWRITTEN
     assert f"chmod -R u+rwX {push.CUSTOM_CONFIGS_PATH / 'server-http'}" in unwritten
 
@@ -145,7 +145,7 @@ def test_a_type_folder_that_cannot_be_used_does_not_stop_the_round(push, lock, m
 
     assert _round(push, [_config("w33api", b"# api", **API), _config("other", b"# other", method="ui")]) is True
 
-    assert (root / "http" / "other.conf").read_bytes() == b"# other"
+    assert (root / "http" / "other.conf").read_bytes() == b"# other\n"
     assert push._UNWRITTEN
     (root / "server-http").chmod(0o755)
     if mode != 0o333:
@@ -158,7 +158,7 @@ def test_a_missing_type_folder_that_cannot_be_created_does_not_stop_the_round(pu
 
     assert _round(push, [_config("other", b"# other", method="ui")]) is True
 
-    assert (push.CUSTOM_CONFIGS_PATH / "http" / "other.conf").read_bytes() == b"# other"
+    assert (push.CUSTOM_CONFIGS_PATH / "http" / "other.conf").read_bytes() == b"# other\n"
     assert push._UNWRITTEN == []
 
 
@@ -278,7 +278,7 @@ def test_the_scan_does_not_bring_back_a_withdrawn_file_that_could_not_be_removed
     assert _round(push, []) is True
 
     assert scan([], generate=generate) is None
-    assert stuck.read_bytes() == b"# from the api"
+    assert stuck.read_bytes() == b"# from the api\n"
 
 
 def test_an_edit_of_a_stuck_withdrawn_file_is_still_imported(push, lock, scan):
@@ -337,9 +337,9 @@ def test_the_capture_takes_from_the_database_what_it_cannot_read(push, lock, tmp
         assert _round(push, rows) is True
     capture = _capture(push, tmp_path)
 
-    assert (capture / "http" / "secret.conf").read_bytes() == b"# stored"
-    assert (capture / "server-http" / "s1.test" / "w33api.conf").read_bytes() == b"# api"
-    assert (capture / "modsec" / "never.conf").read_bytes() == b"# never"
+    assert (capture / "http" / "secret.conf").read_bytes() == b"# stored\n"
+    assert (capture / "server-http" / "s1.test" / "w33api.conf").read_bytes() == b"# api\n"
+    assert (capture / "modsec" / "never.conf").read_bytes() == b"# never\n"
     assert all(S_IMODE(Path(folder).stat().st_mode) & 0o200 for folder, _, _ in os.walk(capture)), "the capture could not be removed"
 
 
@@ -357,7 +357,7 @@ def test_nothing_is_added_to_the_capture_through_a_link(push, tmp_path, monkeypa
     capture = _capture(push, tmp_path)
 
     assert not (capture / linked).is_symlink()
-    assert (capture / wanted).read_bytes() == b"# api"
+    assert (capture / wanted).read_bytes() == b"# api\n"
     assert link.is_symlink() and theirs.read_bytes() == b"# theirs"
     assert [path for path in outside.rglob("*") if path.is_file()] == [theirs]
 
@@ -506,7 +506,7 @@ def test_the_instances_get_the_stored_version_of_a_stale_file(push, lock, tmp_pa
 
     assert _round(push, [_config("w33api", b"# new", **API)]) is True
 
-    assert (_capture(push, tmp_path) / "server-http" / "s1.test" / "w33api.conf").read_bytes() == b"# new"
+    assert (_capture(push, tmp_path) / "server-http" / "s1.test" / "w33api.conf").read_bytes() == b"# new\n"
     assert stale.read_bytes() == b"# previous"
 
 
@@ -556,7 +556,7 @@ def test_a_file_that_was_denied_never_replaces_the_newer_row(push, lock, scan, m
 
     assert scan(rows) == {"new": "# the operator's own"}
     assert _round(push, rows) is True
-    assert stale.read_bytes() == b"# new"
+    assert stale.read_bytes() == b"# new\n"
 
 
 def test_a_manual_row_whose_file_could_not_be_examined_is_not_withdrawn(push, lock, scan):
