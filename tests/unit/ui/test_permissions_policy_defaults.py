@@ -1,6 +1,6 @@
 """The default Permissions-Policy must not name features Chromium removed.
 
-``shared-storage``, ``shared-storage-select-url`` and ``browsing-topics`` are gone from Chromium: a
+``shared-storage``, ``shared-storage-select-url``, ``browsing-topics`` and ``tools`` are gone from Chromium: a
 browser logs "Unrecognized feature" for each one on every response. The default lives in several byte-identical
 copies (the plugin setting, the templates, the error and default-server pages, the UI handler); this
 checks all of them, and that they still agree.
@@ -14,9 +14,9 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
 CORE = ROOT / "src" / "common" / "core"
-REMOVED = ("shared-storage", "shared-storage-select-url", "browsing-topics")
+REMOVED = ("shared-storage", "shared-storage-select-url", "browsing-topics", "tools")
 # Directives the default must name: denying them is the point of a deny-by-default policy.
-REQUIRED = ("publickey-credentials-remote-client-data-json", "semantic-embedder")
+REQUIRED = ("cross-origin-storage", "monetization", "publickey-credentials-remote-client-data-json", "semantic-embedder", "tool-composition")
 
 # One quoted literal per file: the long comma-separated list that starts at the first directive.
 LITERAL = r'"(accelerometer=\(\)[^"]*xr-spatial-tracking=\(\))"'
@@ -36,7 +36,7 @@ def _names(policy):
     return [d.strip().split("=")[0] for d in policy.split(",")]
 
 
-def test_the_plugin_default_has_neither_removed_feature():
+def test_the_plugin_default_has_no_removed_feature():
     names = _names(_default())
 
     assert len(names) > 80, "the default was truncated"
@@ -44,7 +44,7 @@ def test_the_plugin_default_has_neither_removed_feature():
 
 
 @pytest.mark.parametrize("template", ["high.json", "medium.json"])
-def test_the_templates_have_neither_removed_feature(template):
+def test_the_templates_have_no_removed_feature(template):
     policy = loads((CORE / "templates" / "templates" / template).read_text(encoding="utf-8"))["settings"]["PERMISSIONS_POLICY"]
 
     assert [n for n in _names(policy) if n in REMOVED] == []
