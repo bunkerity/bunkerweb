@@ -74,6 +74,7 @@
 - [BUGFIX] `crowdsec`: CIDR values in `Ip` decisions now apply to the whole range. Thanks to @fabriziosalmi for the fix. (Fixes #4303)
 - [BUGFIX] `crowdsec`: old decisions no longer fill shared memory on stream startup. Thanks to @m4r1k for the fix. (Fixes #4285)
 - [BUGFIX] `greylist`, `whitelist`: a list that changed still reloads when another URL or service fails to download.
+- [BUGFIX] `installer`: Docker upgrades no longer stop at the backup step, which passed `bwcli` an option it reads as `--debug`.
 - [BUGFIX] `installer`: a Docker `.env` value that Compose would cut or trim, such as `Abc #def1!`, is refused.
 - [BUGFIX] `installer`: `bw-scheduler` waits for a healthy `bw-db`. Older Docker stacks get this on the next run, which recreates `bw-db`.
 - [BUGFIX] `installer`: the installer warns that `.env.bak` keeps the previous `DATABASE_URI` and passwords.

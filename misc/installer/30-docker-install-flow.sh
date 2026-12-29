@@ -306,13 +306,14 @@ _docker_upgrade_backup() {
     }
     print_step "💾 Creating pre-upgrade backup in $BACKUP_DIRECTORY"
 
-    # -d is mandatory and BACKUP_DIRECTORY must NOT be exported into the
+    # Pass an explicit directory (--directory, since bwcli takes -d for debug).
+    # BACKUP_DIRECTORY must NOT be exported into the
     # container: bwcli only auto-creates the directory when it differs from the
     # plugin default, and setting the env var makes the custom path *become*
     # that default, so the command would exit 1 on a stack whose backup
     # directory does not exist yet (a fresh install, or USE_BACKUP=no).
     local _in_container="/var/tmp/bunkerweb-upgrade-backup" _cid _ok="yes"
-    _docker_compose exec -T bw-scheduler bwcli plugin backup save -d "$_in_container" || _ok="no"
+    _docker_compose exec -T bw-scheduler bwcli plugin backup save --directory "$_in_container" || _ok="no"
     if [ "$_ok" = "yes" ]; then
         _cid=$(_docker_compose ps -q bw-scheduler 2>/dev/null)
         if [ -z "$_cid" ] || ! docker cp "${_cid}:${_in_container}/." "$BACKUP_DIRECTORY/"; then
