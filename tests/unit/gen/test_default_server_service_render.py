@@ -227,7 +227,7 @@ class TestTheReservedIdNeverReachesAGeneratedRule:
         tree = render_db_tree(self.GLOBALS | {"ALLOWED_METHODS": "GET|POST|HEAD|QUERY"}, {SERVICE: {"ALLOWED_METHODS": "GET"}, DEFAULT_SERVER_ID: {}})
         rendered = tree["http/modsecurity-rules-global-crs.conf.modsec"]
         assert "tx.allowed_methods" in rendered, sorted(tree)
-        line = next(ln for ln in rendered.splitlines() if "tx.allowed_methods" in ln)
+        line = next(ln for ln in rendered.splitlines() if "tx.allowed_methods=" in ln)
         assert "GET" in line
         for widened in ("POST", "HEAD", "QUERY"):
             assert widened not in line, line

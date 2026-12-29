@@ -209,13 +209,15 @@ include /etc/nginx/{{ service_id }}/modsec-crs/*.conf
     {% endif %}
 
 # Auto update allowed methods (Generated from ALLOWED_METHODS)
+# CRS 4.31+ compares whole |METHOD| entries, CRS 3 a space-separated list
+# Own ID instead of the CRS setup ID 900200: a user's SecRuleRemoveById 900200 must not remove BunkerWeb's list
 SecAction \
- "id:900200,\
+ "id:9800400,\
   phase:1,\
   nolog,\
   pass,\
   t:none,\
-  setvar:'tx.allowed_methods={{ ALLOWED_METHODS.replace("|", " ") }}'"
+  setvar:'tx.allowed_methods={{ ALLOWED_METHODS.replace("|", " ") if effective_crs_version == "3" else "|" ~ ALLOWED_METHODS.replace("|", "| |") ~ "|" }}'"
 
     {% if USE_WHITELIST == "yes" -%}
 # Check if client is whitelisted: ctl:ruleEngine=Off disables phases 2 to 5 and skipAfter jumps over

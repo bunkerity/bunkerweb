@@ -305,7 +305,8 @@
 - [BUGFIX] `modsecurity`: `USE_MODSECURITY_GLOBAL_CRS` no longer breaks the configuration when no service is defined yet, where an empty allowed-methods list surfaced as a syntax error in the CRS setup file. (Fixes #3761)
 - [BUGFIX] `modsecurity`: a request declaring an XML `Content-Type` with no body is no longer denied with a 400. Rule 200000 arms the XML processor from the header alone, so the empty body failed to parse and 200002/200005 blocked it, which broke WebDAV and SOAP clients. Genuine parse failures, including chunked bodies, are still blocked. (Refs #3682)
 - [BUGFIX] `core`: a plugin reading a setting that does not exist no longer logs an error on every request. The message is throttled to once per setting, which is what it is worth: the condition is a configuration fact, not a per-request event, and at scale the log volume was the bigger problem.
-- [SECURITY] `modsecurity`: update OWASP Core Rule Set to v4.30.0 (default), fixing charset and request-path inspection bypasses; retain v3.3.10.
+- [SECURITY] `modsecurity`: update OWASP Core Rule Set v4 (default) to 4.32.0, fixing 10 advisories and the charset and request-path inspection bypasses; retain v3.3.10. `.lock` URLs and a `useragent` User-Agent are now blocked.
+- [SECURITY] `modsecurity`: `ALLOWED_METHODS` now wins over `tx.allowed_methods` in custom configs, with the global CRS too. Method and HTTP version lists separated by spaces are still read. See Upgrading.
 - [SECURITY] `examples`: the Authelia and authentik examples send `$host` to the login service. If you started from one, copy the new `REVERSE_PROXY_HEADERS_999`.
 - [DEPS] `geoip`: monthly refresh of the bundled DB-IP Lite country and ASN databases.
 - [DEPS] `ui`: update DOMPurify to v3.4.17.

@@ -6,7 +6,11 @@
 ##! Helpers
 ##!> define quotes [\"'`]
 
-##!> define keyword_prefix ^(?:json\.)?[\W\d]+\s*?
+##! Start of the value, an optional `json.`, then one or more characters that are not letters
+##! or `_`. Whitespace is part of `[\W\d]`, so this one quantifier also reads the whitespace
+##! before the keyword. A second quantifier for that whitespace would let a run of whitespace
+##! be split between the two in many ways (catastrophic backtracking).
+##!> define keyword_prefix ^(?:json\.)?[\W\d]+
 
 ##!> assemble
 

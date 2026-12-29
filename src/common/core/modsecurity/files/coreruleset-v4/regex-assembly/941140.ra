@@ -5,30 +5,57 @@
 ##! declaration, e.g. <p style="background:url(javascript:alert(1))">.
 ##! An optional list of `name:value;` declarations may precede the payload.
 ##!
-##! The declaration value is bounded with `[^;]` instead of a free `.+` to
-##! avoid exponential backtracking (ReDoS): inside the `*`-quantified
-##! declaration list, a free `.+` and the `[^:=]+` key can consume the same
-##! characters in more than one way. `[^;]` stops the value at the `;`
-##! separator, so each declaration is matched exactly once.
-##!
 ##! The rule applies `t:removeWhitespace`, so the input is whitespace-free by
 ##! the time the regex runs; the character classes here intentionally do not
 ##! account for whitespace.
+##!
+##! The expression is written so that PCRE scans each character a bounded
+##! number of times (no quadratic or exponential backtracking):
+##!
+##! - The attribute name is preceded by the start of the input or a
+##!   non-letter. Without it, every position inside a long run of letters
+##!   (ordinary text once whitespace is removed) would start a scan to the
+##!   end of the run.
+##! - A declaration value stops at `;` and at `=`. A value that contains `=`
+##!   is matched by the attempt that starts at that `=` instead, so nothing
+##!   is lost, and an attempt never scans past the next `=`.
+##! - An attempt that starts at an `=` inside a value may need one declaration
+##!   with an empty key or an empty value to parse the rest of that value
+##!   (`a:=:;x:url(...)`, `a:b=c:;x:url(...)`). Only the first declaration may
+##!   have one, and only that declaration: in every other declaration both the
+##!   key and the value are non-empty, as on the previous expression. With empty
+##!   keys and values allowed everywhere, `:;` would be a 2-byte declaration,
+##!   and half as much padding would push the rule past the PCRE match limit.
+##! - The first declaration is optional only when its key or its value is
+##!   empty, so a declaration with both is read by the loop alone, never in two
+##!   ways.
 
 ##!+ i
 
 ##! A declaration key contains no `:` (name/value separator) or `=`.
-##!> define decl-key [^:=]+
-##! A declaration value runs up to the `;` separator.
-##!> define decl-value [^;]+
+##!> define decl-key [^:=]
+##! A declaration value runs up to the `;` separator or the next `=`.
+##!> define decl-value [^;=]
 
 ##!> assemble
+  ##! start of input or a non-letter before the attribute name
+  (?:^|[^a-z])
+  ##!=>
   ##! attribute/property assignment, e.g. `style=`
-  [a-z]+=
+  [a-z]*=
+  ##!=>
+  ##! optional first declaration with an empty key (`:value;`, `:;`) or an
+  ##! empty value (`key:;`)
+  ##!> assemble
+    :{{decl-value}}*;
+    {{decl-key}}+:;
+  ##!<
+  ##!=>
+  ?
   ##!=>
   ##! optional, lazily-matched list of `key:value;` declarations
-  (?:{{decl-key}}:{{decl-value}};)*?
+  (?:{{decl-key}}+:{{decl-value}}+;)*?
   ##!=>
   ##! the payload: a final `key:url(javascript`
-  {{decl-key}}:url\(javascript
+  {{decl-key}}*:url\(javascript
 ##!<

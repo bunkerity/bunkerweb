@@ -17,6 +17,12 @@
 ##!<
 
 ##! Main assembly
+##! Adjacent runs below never match the same characters, so a long run of
+##! symbols, dashes or spaces can only be split one way. When two runs next to
+##! each other accept the same character, PCRE tries every split point of the
+##! run, which costs O(n^2) or worse per start position and pushes the rule
+##! past the PCRE match limit. Each of the four rewrites below names the
+##! original expression and matches the same set of values.
 ##!> assemble
   {{quotes}}\s*?
   ##!=>
@@ -34,18 +40,41 @@
     \W*?{{quotes}}\d
     ##!=>
   ##!<
-  [^\w\s?]+\s*?[^\w\s]+\s*?{{quotes}}
-  [^\w\s]+\s*?[\W\d][^#]*#
-  [^\w\s]+\s*?[\W\d].*?--
+  ##! Originally `[^\w\s?]+\s*?[^\w\s]+\s*?{{quotes}}`: two symbol runs with
+  ##! optional whitespace between them. Without whitespace, a run of symbols
+  ##! could be cut into the two runs at any position. Now the first symbol
+  ##! stands alone, and any further symbols before the second run must be
+  ##! followed by whitespace, so the second run starts either directly after
+  ##! the first symbol or after the whitespace.
+  [^\w\s?](?:[^\w\s?]*\s+)?[^\w\s]+\s*?{{quotes}}
+  ##! Originally `[^\w\s]+\s*?[\W\d][^#]*#` and `[^\w\s]+\s*?[\W\d].*?--`.
+  ##! `[\W\d]` also matches symbols and whitespace, and the tail (`[^#]*`,
+  ##! `.*?`) absorbs whatever follows, so the shorter form matches exactly when
+  ##! the longer one does: one symbol, one `[\W\d]` character, then the tail.
+  [^\w\s][\W\d][^#]*#
+  [^\w\s][\W\d].*?--
   ##!> assemble
     ##!> assemble
       ##!=> operators
     ##!<
     ##!=>
-    \s[^\d]+[\w-]+[^\d]*\d
+    ##! Originally `\s[^\d]+[\w-]+[^\d]*\d`: after the operator, non-digits,
+    ##! then word characters or dashes, then non-digits, then a digit. Letters,
+    ##! `_` and `-` fit both `[^\d]+` and `[\w-]+`, so a run of them could be
+    ##! split in many ways. The rewrite reads the `[\w-]+` run as one character,
+    ##! in one of two ways:
+    ##! - the first letter, `_` or `-` after the first character, reached only
+    ##!   through characters that are neither word characters nor `-`; the
+    ##!   rest up to the final digit is non-digits;
+    ##! - a digit, followed by non-digits and the final digit.
+    \s[^\d](?:[^\w\-]*[a-z_\-][^\d]*|[^\d]*\d[^\d]*)\d
   ##!<
 ##!<
 
 \^{{quotes}}
 {{quotes}}[^*]*\*\s*?\d
-[()\*<>%+-][\w-]+[^\w\s]+{{quotes}}[^,]
+##! Originally `[()\*<>%+-][\w-]+[^\w\s]+{{quotes}}[^,]`. `-` fits both
+##! `[\w-]+` and `[^\w\s]+`, so a run of dashes could be split anywhere. Now
+##! the word-or-dash run ends with a word character, or is a single `-`, and
+##! any further dashes belong to the symbol run.
+[()\*<>%+-](?:[\w-]*\w|-)[^\w\s]+{{quotes}}[^,]

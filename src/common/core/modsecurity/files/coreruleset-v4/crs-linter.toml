@@ -150,6 +150,9 @@ test_exclusions = [
   "922140",
   "922150",
   "922160",
+  # 942130 and 942131 prepare 942133 and 942134
+  "942130",
+  "942131",
   # 942441 is an exclusion rule
   "942441",
   # 942442 is an exclusion rule
@@ -201,4 +204,9 @@ test_exclusions = [
   "959161",
   "959162",
   "959163",
+]
+
+# opt-in crs-linter checks (crs-linter 1.3.0 ignores this key)
+enable_checks = [
+  "rx_lowercase",
 ]

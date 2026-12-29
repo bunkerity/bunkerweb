@@ -1,6 +1,8 @@
 ##! Please refer to the documentation at
 ##! https://coreruleset.org/docs/development/regex_assembly/.
 
+##!+ i
+
 ##! PHP Session File Access Detection
 ##! This rule detects attempts to upload or create PHP session files, which can be used for PHP session deserialization attacks.
 ##! Session files are stored with prefix "sess_" followed by the session ID.
@@ -8,7 +10,7 @@
 ##! PHP session ID character sets (based on session.sid_bits_per_character):
 ##!   4 bits: 0-9a-f (hex, legacy)
 ##!   5 bits: 0-9a-v
-##!   6 bits: 0-9a-zA-Z,- (after t:lowercase becomes 0-9a-z,-)
+##!   6 bits: 0-9a-zA-Z,- (matched case-insensitively as 0-9a-z,-)
 ##!
 ##! Session ID length: 22-256 characters (session.sid_length, default 32)
 ##! Using 20 as minimum for some legacy/edge cases.
@@ -21,7 +23,14 @@
 ##!^ (?:^|[/\x5c])
 
 ##! Suffix: Match end of string
-##!$ $
+##! Trailing dots, slashes, backslashes and whitespace are also accepted,
+##! because the name can still resolve to sess_<id> (Windows strips trailing
+##! dots and spaces). The rule has no `t:removeWhitespace`, unlike rule 933110:
+##! removing whitespace inside the name would join ordinary words into
+##! something that looks like a session ID.
+##! A colon and anything after it is also accepted: Windows treats
+##! sess_<id>::$DATA as the main data stream of sess_<id>.
+##!$ [\s./\x5c]*(?::.*)?$
 
 ##! Main pattern: sess_ followed by valid session ID characters
 sess_[0-9a-z,-]{20,256}

@@ -264,6 +264,18 @@
         - En una configuración personalizada de tipo `server-http`, tu directiva se lee antes que las reglas de BunkerWeb. Un `SecRuleEngine` o un `SecRequestBodyLimit` escrito ahí ya no prevalece sobre el valor que fija BunkerWeb: `modsecurity_rules 'SecRuleEngine Off';` ya no desactiva la inspección, así que las solicitudes que pasaban ahí ahora pueden bloquearse. Para el límite del cuerpo, usa el ajuste `MODSECURITY_SEC_REQUEST_BODY_LIMIT`. También puedes poner cualquiera de las dos directivas en una configuración personalizada de tipo `modsec`.
         - En una configuración personalizada de tipo `http` con el CRS global, tu directiva se lee después de las reglas de BunkerWeb. Un `modsecurity_rules 'SecRuleEngine Off';` ahí se ignoraba. Ahora desactiva la inspección en el servidor por defecto: las solicitudes que se bloqueaban ahí pasan.
 
+!!! warning "OWASP CRS 4.32.0 cambia las listas de métodos y de versiones HTTP"
+
+    OWASP CRS 4.32.0 espera cada entrada de `tx.allowed_methods` y `tx.allowed_http_versions` entre barras verticales (`|GET| |POST|`). BunkerWeb escribe la lista de métodos a partir de `ALLOWED_METHODS`, así que solo afecta a sus propias configuraciones personalizadas `modsec-crs` y `crs-plugins-before`. Una lista separada por espacios se sigue leyendo, así que no tiene que reescribir la suya. Mientras los componentes tengan versiones distintas, las peticiones se siguen inspeccionando con la configuración que BunkerWeb generó antes de la actualización. Si tiene configuraciones personalizadas de ModSecurity, actualice el programador y las instancias a la vez. La versión 3 del CRS conserva el formato antiguo.
+
+    - `ALLOWED_METHODS` ahora tiene prioridad sobre un `tx.allowed_methods` propio, también con `USE_MODSECURITY_GLOBAL_CRS=yes`, como ya ocurría por servicio. Esto incluye una regla que cambie la lista para una sola ruta. Borre su ajuste y use `ALLOWED_METHODS`. La regla de BunkerWeb es ahora la `9800400`, así que un `SecRuleRemoveById 900200` existente ya no le afecta.
+    - Si excluyó la regla `942190` para corregir un falso positivo, excluya también `942570`: parte de sus comprobaciones se movió allí.
+    - Ahora se bloquean: las URL que terminan en `.lock` (regla `920440`), un User-Agent que es exactamente `useragent` (`913100`), una respuesta con el mensaje de PHP `Session object destruction failed` (`953100`), una ruta con un terminador de línea Unicode (`921290`) y la página generada por `phpinfo()` (`953130`). Para servir un archivo `.lock`, añada esta configuración personalizada `modsec-crs` (la regla `930130` ya rechazaba `yarn.lock` y `composer.lock`, y esta configuración no la elimina):
+
+        ```apache
+        SecRule REQUEST_BASENAME "@streq flake.lock" "id:1000,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=920440"
+        ```
+
 !!! warning "TLS mutuo: el Worker lee el paquete de CA de clientes y la CRL"
 
     El Worker lee ahora `MTLS_CA_CERTIFICATE` y `MTLS_CRL`. Valida los archivos y los distribuye a cada instancia. Lo que cambia depende de la versión desde la que actualizas:

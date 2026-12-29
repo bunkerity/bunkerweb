@@ -15,8 +15,7 @@
 
 ##!+ i
 
-##! Note: the quoting prefixes are part of the command prefixes, except for ^
-##!       which, for unknown reasons, is not part of the expression
+##! Note: the quoting prefixes, including ^, are part of the command prefixes
 
 ##! extension/switches suffix
 ##! cmd.com, cmd.exe, etc.
@@ -46,10 +45,9 @@
   `
   ##!=>
 
-  ##! match possible white space between prefix expressions
-  \s*
-  ##!=>
-
+  ##! No `\s*` before the commands prefix: its `\s` branch already matches
+  ##! whitespace, and two quantifiers over the same whitespace backtrack
+  ##! catastrophically.
   ##! commands prefix
   ##!> assemble
     ##! (cmd)
@@ -64,24 +62,36 @@
     \"
     ##! spacing+cmd
     \s
+    ##! ^cmd (caret escape)
+    \^
   ##!<
   ##!=>
 
   *
   ##!=>
 
-  ##! paths prefix
+  ##! paths prefix (+ quote/caret evasion suffix), optional
   ##!> assemble
+    ##! No path branch may start with a character the commands prefix above
+    ##! matches (whitespace, quotes). Leading quotes belong to the commands
+    ##! prefix only, so the boundary between the two is unambiguous.
     ##! /path/cmd
-    [\w'\"\./]+/
+    ##! The path body is required: with an optional body, a bare `/` would be a
+    ##! path, and ordinary text such as `see notes; /cd into it` would match at
+    ##! PL1. A fixed `['"]/` branch for `"/cmd` is not possible: a path branch
+    ##! starting with a commands-prefix character stops PCRE from making the
+    ##! prefix possessive, and long runs of whitespace or quotes then exceed the
+    ##! match limit. So a root-level command directly after a quote (`;"/cmd`) is
+    ##! not matched.
+    [\w\./][\w'\"\./]*/[\"\^]*
     ##! C:\Program Files\cmd
-    [\x5c'\"\^]*\w[\x5c'\"\^]*:.*\x5c
+    (?:\x5c[\x5c'\"\^]*)?\w[\x5c'\"\^]*:.*\x5c[\"\^]*
     ##! \\net\share\dir\cmd
-    [\^\.\w '\"/\x5c]*\x5c
+    (?:[\.\w/\x5c][\^\.\w '\"/\x5c]*)?\x5c[\"\^]*
   ##!<
   ##!=>
 
-  ?[\"\^]*
+  ?
   ##!=>
 
   ##!> cmdline windows

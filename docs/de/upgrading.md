@@ -270,6 +270,18 @@
         - In einer benutzerdefinierten Konfiguration vom Typ `server-http` wird Ihre Direktive vor den Regeln von BunkerWeb gelesen. Ein dort gesetztes `SecRuleEngine` oder `SecRequestBodyLimit` hat keinen Vorrang mehr vor dem Wert, den BunkerWeb setzt: `modsecurity_rules 'SecRuleEngine Off';` schaltet die Prüfung nicht mehr ab, sodass Anfragen, die dort durchkamen, jetzt blockiert werden können. Verwenden Sie für das Body-Limit die Einstellung `MODSECURITY_SEC_REQUEST_BODY_LIMIT`. Sie können auch jede der beiden Direktiven in eine benutzerdefinierte Konfiguration vom Typ `modsec` setzen.
         - In einer benutzerdefinierten Konfiguration vom Typ `http` mit dem globalen CRS wird Ihre Direktive nach den Regeln von BunkerWeb gelesen. Ein `modsecurity_rules 'SecRuleEngine Off';` dort wurde ignoriert. Es schaltet die Prüfung jetzt auf dem Standardserver ab: Anfragen, die dort blockiert wurden, kommen durch.
 
+!!! warning "OWASP CRS 4.32.0 ändert die Listen der Methoden und HTTP-Versionen"
+
+    OWASP CRS 4.32.0 erwartet jeden Eintrag von `tx.allowed_methods` und `tx.allowed_http_versions` zwischen senkrechten Strichen (`|GET| |POST|`). BunkerWeb schreibt die Methodenliste aus `ALLOWED_METHODS`, betroffen sind also nur Ihre eigenen benutzerdefinierten Konfigurationen vom Typ `modsec-crs` und `crs-plugins-before`. Eine durch Leerzeichen getrennte Liste wird weiterhin gelesen, Sie müssen Ihre Liste also nicht umschreiben. Solange die Komponenten unterschiedliche Versionen haben, werden Anfragen weiterhin mit der Konfiguration geprüft, die BunkerWeb vor dem Upgrade erzeugt hat. Wenn Sie eigene ModSecurity-Konfigurationen haben, aktualisieren Sie den Scheduler und die Instanzen gemeinsam. CRS-Version 3 behält das alte Format.
+
+    - `ALLOWED_METHODS` hat jetzt Vorrang vor einem eigenen `tx.allowed_methods`, auch mit `USE_MODSECURITY_GLOBAL_CRS=yes`, wie bisher schon pro Dienst. Das gilt auch für eine Regel, die die Liste für einen einzelnen Pfad ändert. Löschen Sie Ihre Einstellung und verwenden Sie `ALLOWED_METHODS`. Die Regel von BunkerWeb hat jetzt die ID `9800400`, ein vorhandenes `SecRuleRemoveById 900200` wirkt also nicht mehr darauf.
+    - Wenn Sie Regel `942190` wegen eines Fehlalarms ausgeschlossen haben, schließen Sie auch `942570` aus: Ein Teil ihrer Prüfungen wurde dorthin verschoben.
+    - Neu blockiert: URLs, die auf `.lock` enden (Regel `920440`), ein User-Agent, der genau `useragent` lautet (`913100`), eine Antwort mit der PHP-Meldung `Session object destruction failed` (`953100`), ein Pfad mit einem Unicode-Zeilenendezeichen (`921290`) und die von `phpinfo()` erzeugte Seite (`953130`). Um eine `.lock`-Datei auszuliefern, fügen Sie diese benutzerdefinierte Konfiguration vom Typ `modsec-crs` hinzu (`yarn.lock` und `composer.lock` wurden bereits von der Regel `930130` abgelehnt, die diese Konfiguration nicht entfernt):
+
+        ```apache
+        SecRule REQUEST_BASENAME "@streq flake.lock" "id:1000,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=920440"
+        ```
+
 !!! warning "Mutual TLS: Der Worker liest das Client-CA-Bundle und die CRL"
 
     Der Worker liest jetzt `MTLS_CA_CERTIFICATE` und `MTLS_CRL`. Er validiert die Dateien und verteilt sie an jede Instanz. Was sich ändert, hängt von der Version ab, von der Sie aktualisieren:

@@ -18,6 +18,12 @@ if [[ ! -d "$rules_dir" ]]; then
   exit 1
 fi
 
+# A CRS 4 configuration rendered before the upgrade still holds the old list format: the fix has to sit in the rules
+# folder that configuration already includes.
+if [[ "$1" == "4" ]]; then
+  cp "$(dirname "$0")/REQUEST-900-BUNKERWEB-LIST-FORMAT.conf" "$rules_dir/" || exit 1
+fi
+
 # Define score types and variables
 score_types=("critical" "error" "warning" "notice")
 score_variables=("inbound" "outbound")

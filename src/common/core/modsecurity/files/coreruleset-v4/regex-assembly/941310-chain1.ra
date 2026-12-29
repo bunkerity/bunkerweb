@@ -7,8 +7,33 @@
 ##! Matches either:
 ##!   - \xBC / ... (\xBE or >)  — malformed open bracket, normal or malformed close
 ##!   - < / ... \xBE             — normal open bracket, malformed close
+##! where `...` is any text, as long as a closing bracket follows the closing tag
+##! start somewhere in the value.
+
+##! Each run is scanned once, not once per closing tag start, or a long run of
+##! `</` or `\xBC/` takes quadratic time (GHSA-gcqw-prm8-pp9m). A run therefore
+##! stops at the next closing tag start; that later start matches whenever the
+##! earlier one did. To tell a closing tag start from any other opening bracket,
+##! the run crosses opening brackets in groups: one bracket, any further brackets
+##! and whitespace, then a character that is not `/`.
+##!
+##! The groups are a repeated group, and PCRE counts every pass through it
+##! against its match limit, so the repeat is bounded at 64 (about 135 steps).
+##! Past 64 groups the regex stops looking for the closing bracket and matches.
+##! This is the only difference from the earlier `[^\xBE]*\xBE` run: a closing
+##! tag start followed by 65 or more groups of other opening brackets, with no
+##! closing tag start among them, matches without a closing bracket.
+##! Don't remove the bound: a few hundred brackets inside a closing tag then
+##! exceed a match limit of 1000, and the rule doesn't match.
+##! Don't end the run at the first opening bracket either: `</p><p>` then matches,
+##! which is a false positive on ordinary HTML with multibyte characters.
+
+##!> define us_run [^\xbc\xbe>]*
+##!> define us_open \xbc[\xbc\s]*[^\s/\xbc\xbe>]
+##!> define lt_run [^<\xbe]*
+##!> define lt_open <[<\s]*[^\s/<\xbe]
 
 ##!> assemble
-  \xbc\s*/\s*[^\xbe>]*[\xbe>]
-  <\s*/\s*[^\xbe]*\xbe
+  \xbc\s*/(?:(?:{{us_run}}{{us_open}}){0,64}{{us_run}}(?:\xbc[\xbc\s]*)?[\xbe>]|(?:{{us_run}}{{us_open}}){65})
+  <\s*/(?:(?:{{lt_run}}{{lt_open}}){0,64}{{lt_run}}(?:<[<\s]*)?\xbe|(?:{{lt_run}}{{lt_open}}){65})
 ##!<

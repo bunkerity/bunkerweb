@@ -273,6 +273,18 @@
         - In a `server-http` custom configuration, your directive is read before BunkerWeb's rules. A `SecRuleEngine` or `SecRequestBodyLimit` written there no longer takes precedence over the value BunkerWeb sets: `modsecurity_rules 'SecRuleEngine Off';` no longer turns inspection off, so requests that passed there can now be blocked. For the body limit, use the setting `MODSECURITY_SEC_REQUEST_BODY_LIMIT`. You can also put either directive in a custom configuration of type `modsec`.
         - In an `http` custom configuration with the global CRS, your directive is read after BunkerWeb's rules. A `modsecurity_rules 'SecRuleEngine Off';` there was ignored. It now turns inspection off on the default server, so requests that were blocked there pass.
 
+!!! warning "OWASP CRS 4.32.0 changes the method and HTTP version lists"
+
+    OWASP CRS 4.32.0 expects every entry of `tx.allowed_methods` and `tx.allowed_http_versions` between pipes (`|GET| |POST|`). BunkerWeb writes the method list from `ALLOWED_METHODS`, so only your own `modsec-crs` and `crs-plugins-before` custom configurations are concerned. A list separated by spaces is still read, so you do not have to rewrite yours. While the components run different versions, requests are still inspected with the configuration BunkerWeb generated before the upgrade. If you have custom ModSecurity configurations, upgrade the scheduler and the instances together. CRS version 3 keeps the old format.
+
+    - `ALLOWED_METHODS` now wins over a `tx.allowed_methods` of your own, with `USE_MODSECURITY_GLOBAL_CRS=yes` too, as it already did per service. This includes a rule that changes the list for one path. Delete your setting and use `ALLOWED_METHODS`. BunkerWeb's rule is now `9800400`, so an existing `SecRuleRemoveById 900200` has no effect on it.
+    - If you excluded rule `942190` to fix a false positive, exclude `942570` too: part of its checks moved there.
+    - Newly blocked: URLs ending in `.lock` (rule `920440`), a User-Agent that is exactly `useragent` (`913100`), a response carrying PHP's `Session object destruction failed` (`953100`), a path with a Unicode line terminator (`921290`) and the output page of `phpinfo()` (`953130`). To serve a `.lock` file, add this `modsec-crs` custom configuration (`yarn.lock` and `composer.lock` were already refused by rule `930130`, which this does not remove):
+
+        ```apache
+        SecRule REQUEST_BASENAME "@streq flake.lock" "id:1000,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=920440"
+        ```
+
 !!! warning "Mutual TLS: the Worker reads the client CA bundle and CRL"
 
     The Worker now reads `MTLS_CA_CERTIFICATE` and `MTLS_CRL`. It validates the files and delivers them to every instance. What changes depends on the release that you upgrade from:

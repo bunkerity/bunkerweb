@@ -8,8 +8,9 @@ ROOT = Path(__file__).resolve().parents[3] / "src/common/core/modsecurity/files/
 
 def test_charset_header_name_is_case_insensitive():
     rules = (ROOT / "REQUEST-920-PROTOCOL-ENFORCEMENT.conf").read_text()
-    actions = rules.split('"id:920480,', 1)[1].split("msg:", 1)[0]
-    assert "t:lowercase" in actions
+    operator, actions = re.search(r'^SecRule REQUEST_HEADERS:Content-Type "@rx ([^\n]*)" \\\n\s+"id:920480,(.*?)msg:', rules, re.M | re.S).groups()
+    # 4.30 lowercased the header first, 4.32 matches it with (?i)
+    assert operator.startswith("(?i)charset") or "t:lowercase" in actions
 
 
 def test_multipart_checks_every_charset_value():
