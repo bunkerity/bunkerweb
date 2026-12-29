@@ -5,7 +5,11 @@
 
 ##! Helpers
 
-##!> define nonword_number ^(?:json\.)?[\W\d]+\s*?
+##! Start of the value, an optional `json.`, then one or more characters that are not letters
+##! or `_`. Whitespace is part of `[\W\d]`, so this one quantifier also reads the whitespace
+##! before the keyword. A second quantifier for that whitespace would let a run of whitespace
+##! be split between the two in many ways (catastrophic backtracking).
+##!> define nonword_number ^(?:json\.)?[\W\d]+
 
 ##!> define cmd_alter alter
 ##!> define cmd_create create
@@ -46,7 +50,25 @@
   end\s*?\);
   [\s(]load_file\s*?\(
   [\"'`]\s+regexp\W
-  [\d\W]\s+as\b\s*[\"'`\w]+\s*\bfrom
+  ##! `as <alias> from` when the whitespace before `as` follows a character that is not a
+  ##! letter or `_` (`1 as "foobar" from`). Whitespace is such a character too, so two or
+  ##! more whitespace characters match after anything. Every start form names the character
+  ##! before the run of whitespace, so that a run is read once from its first character and
+  ##! not again from each of its characters (quadratic on long runs).
+  ##!> assemble
+    ##! A digit or a non-word character that is not whitespace, then one whitespace character
+    ##! (`1 as`, `" as`, `) as`).
+    [^\s_a-z]\s
+    ##! The start of the value, then two whitespace characters (`  as`). `\A` and not `^`:
+    ##! ModSecurity v3 also matches `^` after a line break, which is inside a run of
+    ##! whitespace.
+    \A\s\s
+    ##! A letter or `_`, then two whitespace characters (`foo  as`).
+    [_a-z]\s\s
+    ##!=>
+    ##! The rest of the run, the keyword and the alias (`as "foobar" from`).
+    \s*as\b\s*[\"'`\w]+\s*\bfrom
+  ##!<
 
   ##!> assemble
     {{nonword_number}}

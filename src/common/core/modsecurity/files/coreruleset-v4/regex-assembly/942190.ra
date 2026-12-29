@@ -51,11 +51,16 @@
     \s*?{{quotes}}
   ##!<
 
-  select.*?\w?user\(
   union\sselect\s@
-  union[\w(\s]*?select
+  ##! `union` and `select` with only what SQL allows between them: whitespace,
+  ##! `(` and one of `all`, `distinct` or `distinctrow`. Comments count as
+  ##! separators, and `t:removeCommentsChar` leaves `union/**/select` as
+  ##! `unionselect`, so the gap may be empty. Comments with text in them
+  ##! (`union/*x*/select` becomes `unionxselect`) are left to 942100. The gap
+  ##! cannot contain another `union`, so each `union` is scanned only up to
+  ##! the end of its gap (a gap of any text scans to the end of the value from
+  ##! every `union`, which takes quadratic time).
+  union[\s(]*(?:(?:all|distinct(?:row)?)[\s(]*)?select
 ##!<
 
-\s*?exec.*?\Wxp_cmdshell
-\s*?execute.*?\Wxp_cmdshell
 \Wiif\s*?\(

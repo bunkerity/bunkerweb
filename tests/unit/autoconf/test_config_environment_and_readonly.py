@@ -73,7 +73,9 @@ def test_invalid_settings_are_dropped_with_a_warning(cfg, fake_db):
 
 def test_validation_knows_the_services_already_in_the_database(cfg, fake_db):
     seen = []
-    fake_db.is_valid_setting = lambda setting, value=None, multisite=False, extra_services=None: seen.append(extra_services) or (True, "")
+    fake_db.is_valid_setting = lambda setting, value=None, multisite=False, extra_services=None: (
+        (True, "") if setting == "SERVER_NAME" and extra_services is None else (seen.append(extra_services) or (True, ""))
+    )
     fake_db.services = [{"id": "stored.example.com"}, {"id": ""}, {}]
 
     apply(cfg, [{"SERVER_NAME": HOST, "USE_ANTIBOT": "captcha"}])
@@ -82,7 +84,9 @@ def test_validation_knows_the_services_already_in_the_database(cfg, fake_db):
 
 
 def test_kubernetes_falls_back_to_a_global_setting(k8s_cfg, fake_db):
-    fake_db.is_valid_setting = lambda setting, value=None, multisite=False, extra_services=None: (not multisite, "multisite only" if multisite else "")
+    fake_db.is_valid_setting = lambda setting, value=None, multisite=False, extra_services=None: (
+        (True, "") if extra_services is None and setting == "SERVER_NAME" else (not multisite, "not multisite" if multisite else "")
+    )
 
     apply(k8s_cfg, [{"SERVER_NAME": HOST, "SECURITY_MODE": "detect"}])
 
@@ -92,7 +96,7 @@ def test_kubernetes_falls_back_to_a_global_setting(k8s_cfg, fake_db):
 
 
 def test_a_global_setting_cannot_redefine_server_name(k8s_cfg, fake_db):
-    fake_db.is_valid_setting = lambda setting, value=None, multisite=False, extra_services=None: (not multisite, "")
+    fake_db.is_valid_setting = lambda setting, value=None, multisite=False, extra_services=None: (extra_services is None or not multisite, "")
 
     apply(k8s_cfg, [{"SERVER_NAME": HOST}])
 
@@ -101,7 +105,7 @@ def test_a_global_setting_cannot_redefine_server_name(k8s_cfg, fake_db):
 
 
 def test_only_kubernetes_may_fall_back_to_globals(cfg, fake_db):
-    fake_db.is_valid_setting = lambda setting, value=None, multisite=False, extra_services=None: (not multisite, "multisite only")
+    fake_db.is_valid_setting = lambda setting, value=None, multisite=False, extra_services=None: (not multisite, "not multisite")
 
     apply(cfg, [{"SERVER_NAME": HOST, "SECURITY_MODE": "detect"}])
 
@@ -123,7 +127,7 @@ def test_force_revalidates_labels_even_when_nothing_else_changed(cfg, fake_db):
     apply(cfg, services)
     assert fake_db.saved_configs == []
 
-    fake_db.is_valid_setting = lambda *a, **k: (False, "license expired")
+    fake_db.is_valid_setting = lambda setting, *a, **k: (setting == "SERVER_NAME" and k.get("extra_services") is None, "missing")
     apply(cfg, services, force=True)
     assert fake_db.saved_configs == [{"SERVER_NAME": HOST, "MULTISITE": "yes"}]
 

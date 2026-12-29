@@ -94,6 +94,8 @@ def test_instances_page_lists_the_instances(h, instances):
 
     assert h.client().get("/instances").status_code == 200
     assert h.renders[-1] == ("instances.html", {"instances": ["a"]})
+    # Only this page asks for the last reload error of each instance (one extra metadata read).
+    h.instances.get_instances.assert_called_once_with(with_reload_errors=True)
 
 
 @pytest.mark.parametrize(

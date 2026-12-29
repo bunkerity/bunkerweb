@@ -24,6 +24,7 @@
 
 #include "modsecurity/transaction.h"
 #include "modsecurity/rules_set.h"
+#include "src/request_body_processor/argument_budget.h"
 
 #ifndef SRC_REQUEST_BODY_PROCESSOR_XML_H_
 #define SRC_REQUEST_BODY_PROCESSOR_XML_H_
@@ -43,6 +44,9 @@ class NodeData {
         ~NodeData();
 
         bool has_child;
+        // text the element collected before its current child (mixed content)
+        std::string text;
+        bool text_is_set;
 };
 
 /*
@@ -55,10 +59,17 @@ class XMLNodes {
         std::string       currpath;
         std::string       currval;
         bool              currval_is_set;
+        // name (escaped) of the first entity reference the ARGS parser
+        // could not resolve, empty if none
+        std::string       unresolved_entity;
         Transaction      *m_transaction;
         // need to store context - this is the same as in xml_data
         // need to stop parsing if the number of arguments reached the limit
         xmlParserCtxtPtr  parsing_ctx_arg;
+        // set when the body has a DTD internal subset (refused)
+        bool              dtd_rejected;
+        // bytes of argument names and values, see ArgumentBudget
+        ArgumentBudget    argument_budget;
 
         explicit XMLNodes(Transaction *transaction);
         ~XMLNodes();
@@ -71,6 +82,9 @@ struct xml_data {
 
     unsigned int well_formed = 0;
 
+    /* set when the body has a DTD internal subset (refused) */
+    bool dtd_rejected = false;
+
     /* error reporting and XML array flag */
     std::string               xml_error;
 
@@ -79,6 +93,10 @@ struct xml_data {
 
     /* parser state for SAX parser */
     std::unique_ptr<XMLNodes> xml_parser_state;
+
+    /* the first bytes of the body, for the encoding check */
+    unsigned char head[4] = {};
+    unsigned int head_len = 0;
 };
 
 typedef struct xml_data xml_data;
@@ -96,6 +114,7 @@ class XML {
     xml_data m_data;
 
  private:
+    void freeArgsParserCtx();
     Transaction *m_transaction;
     std::string m_header;
 };

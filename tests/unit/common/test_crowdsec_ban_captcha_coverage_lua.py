@@ -23,6 +23,8 @@ for code, name in pairs({[200]='OK',[202]='ACCEPTED',[204]='NO_CONTENT',[301]='M
     [404]='NOT_FOUND',[405]='NOT_ALLOWED',[406]='NOT_ACCEPTABLE',[444]='CLOSE',[500]='INTERNAL_SERVER_ERROR'}) do
     ngx['HTTP_' .. name]=code
 end
+-- utils requires iputils, which needs LuaJIT's ffi at load: not what these tests exercise
+package.loaded['crowdsec.lib.plugins.crowdsec.iputils'] = {}
 HTTP_STATUS, HTTP_BODY, CLOSED, REQUESTS = 200, '{"success":true}', 0, {}
 package.loaded['resty.http'] = {new=function()
     return {set_timeout=function(_, ms) TIMEOUT=ms end,
@@ -49,7 +51,7 @@ def page(tmp_path):
 @pytest.mark.parametrize("code", [None, 0, "", "999", "401"])
 def test_ban_status_default_supported_and_unsupported(code):
     out = run(
-        "crowdsec.lib.ban",
+        "crowdsec.lib.plugins.crowdsec.ban",
         f"lib.new('', '', {to_lua(code)}); lib.apply(); emit({{response=RESPONSE,logs=LOGS}})",
     )
     expected = 401 if code == "401" else 403
@@ -62,7 +64,7 @@ def test_ban_template_sets_status_headers_and_body(tmp_path):
     path = tmp_path / "ban.html"
     path.write_text("Denied\n")
     out = run(
-        "crowdsec.lib.ban",
+        "crowdsec.lib.plugins.crowdsec.ban",
         f"lib.new({to_lua(str(path))}, '', '403'); lib.apply(429); " "emit({response=RESPONSE,status=ngx.status,headers=ngx.header})",
     )
     assert out == {"response": {"exit": 429, "body": "Denied"}, "status": 429, "headers": {"content_type": "text/html", "cache_control": "no-cache"}}
@@ -70,7 +72,7 @@ def test_ban_template_sets_status_headers_and_body(tmp_path):
 
 def test_ban_redirect_takes_precedence_over_template(tmp_path):
     out = run(
-        "crowdsec.lib.ban",
+        "crowdsec.lib.plugins.crowdsec.ban",
         f"lib.new({page(tmp_path)}, '/blocked', '403'); lib.apply(); emit({{response=RESPONSE,headers=ngx.header}})",
     )
     assert out == {"response": {"redirect": "/blocked"}, "headers": {}}
@@ -78,12 +80,12 @@ def test_ban_redirect_takes_precedence_over_template(tmp_path):
 
 @pytest.mark.parametrize("path", [None, "", "/nonexistent-l4f-ban-template"])
 def test_ban_missing_template_returns_forbidden(path):
-    assert run("crowdsec.lib.ban", f"lib.new({to_lua(path)}, '', nil); lib.apply(); emit(RESPONSE)") == {"exit": 403}
+    assert run("crowdsec.lib.plugins.crowdsec.ban", f"lib.new({to_lua(path)}, '', nil); lib.apply(); emit(RESPONSE)") == {"exit": 403}
 
 
 @pytest.mark.xfail(strict=True, reason="Bundled ban.new accepts nil redirect but ban.apply concatenates it, crashing instead of denying")
 def test_ban_nil_redirect_still_denies():
-    assert run("crowdsec.lib.ban", "lib.new(nil,nil,nil); lib.apply(); emit(RESPONSE)") == {"exit": 403}
+    assert run("crowdsec.lib.plugins.crowdsec.ban", "lib.new(nil,nil,nil); lib.apply(); emit(RESPONSE)") == {"exit": 403}
 
 
 @pytest.mark.parametrize(
@@ -98,15 +100,29 @@ def test_ban_nil_redirect_still_denies():
 )
 def test_captcha_configuration_rejects_invalid_keys(tmp_path, site, secret, provider, error):
     out = run(
-        "crowdsec.lib.captcha",
+        "crowdsec.lib.plugins.crowdsec.captcha",
         f"local c,e=lib.New({to_lua(site)},{to_lua(secret)},{page(tmp_path)},{to_lua(provider)}); emit({{missing=c==nil,error=e}})",
     )
     assert out == {"missing": True, "error": error}
 
 
+@pytest.mark.parametrize(("ret_code", "expected", "logged"), [(None, 200, False), (0, 200, False), ("", 200, False), ("403", 403, False), ("418", 200, True)])
+def test_captcha_ret_code_sets_the_status_of_the_page(tmp_path, ret_code, expected, logged):
+    """Upstream lua-cs-bouncer #99: CAPTCHA_RET_CODE, resolved through the supported codes, 200 otherwise."""
+    out = run(
+        "crowdsec.lib.plugins.crowdsec.captcha",
+        f"local c=lib.New('site','secret',{page(tmp_path)},'recaptcha',{to_lua(ret_code)}); emit({{status=c.GetRetCode(),logs=LOGS}})",
+    )
+    assert out["status"] == expected
+    assert any("CAPTCHA_RET_CODE" in message for _, message in out["logs"]) is logged
+
+
 @pytest.mark.parametrize("path", [None, "/nonexistent-l4f-captcha-template"])
 def test_captcha_missing_template_rejected(path):
-    assert run("crowdsec.lib.captcha", f"local c,e=lib.New('site','secret',{to_lua(path)},'recaptcha'); emit(e)") == "captcha template file does not exist"
+    assert (
+        run("crowdsec.lib.plugins.crowdsec.captcha", f"local c,e=lib.New('site','secret',{to_lua(path)},'recaptcha'); emit(e)")
+        == "captcha template file does not exist"
+    )
 
 
 @pytest.mark.parametrize(
@@ -119,7 +135,7 @@ def test_captcha_missing_template_rejected(path):
 )
 def test_captcha_provider_template_verification_and_instance_isolation(tmp_path, provider, host, frontend, key):
     out = run(
-        "crowdsec.lib.captcha",
+        "crowdsec.lib.plugins.crowdsec.captcha",
         f"""
 local c=assert(lib.New('site','secret',{page(tmp_path)},{to_lua(provider)}))
 local other=assert(lib.New('other','other-secret',{page(tmp_path)},'turnstile'))
@@ -144,7 +160,7 @@ emit({{ok=ok,error=e,key=c.GetCaptchaBackendKey(),view=c.GetTemplate(),request=R
 @pytest.mark.parametrize(("token", "ip"), [(None, "192.0.2.1"), ("", "192.0.2.1"), (False, "192.0.2.1"), ("token", None)])
 def test_captcha_missing_or_invalid_token_refused_without_request(tmp_path, token, ip):
     out = run(
-        "crowdsec.lib.captcha",
+        "crowdsec.lib.plugins.crowdsec.captcha",
         f"local c=assert(lib.New('site','secret',{page(tmp_path)},'recaptcha')); "
         f"local ok,e=c.Validate({to_lua(token)},{to_lua(ip)}); emit({{ok=ok,error=e,requests=#REQUESTS}})",
     )
@@ -166,7 +182,7 @@ def test_captcha_missing_or_invalid_token_refused_without_request(tmp_path, toke
 )
 def test_captcha_wrong_token_and_provider_failure_refused(tmp_path, setup, error):
     out = run(
-        "crowdsec.lib.captcha",
+        "crowdsec.lib.plugins.crowdsec.captcha",
         f"{setup}; local c=assert(lib.New('site','secret',{page(tmp_path)},'recaptcha')); "
         "local ok,e=c.Validate('wrong','192.0.2.1'); emit({ok=ok,error=e or json.null,closed=CLOSED})",
     )

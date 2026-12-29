@@ -150,8 +150,39 @@ class TestIgnoreRules:
 
 
 class TestInit:
+    def test_settings_are_scanned_once_per_config_and_selected_per_service(self, tmp_path):
+        preamble = """
+local read = utils.get_multiple_variables
+local scans = {}
+utils.get_multiple_variables = function(...)
+    scans[#scans + 1] = PHASE
+    return read(...)
+end
+"""
+        body = """
+VARIABLES = { USE_ROBOTSTXT = "yes" }
+GETVAR = { SERVER_NAME = "one.test two.test", MULTISITE = "yes" }
+HAS_VARIABLE = true
+for _, version in ipairs({"first", "second"}) do
+    PHASE, IS_REQUEST = "init", false
+    MULTI_VARS = {
+        ["one.test"] = { ROBOTSTXT_RULE = version },
+        ["two.test"] = { ROBOTSTXT_RULE = "other" },
+    }
+    assert(new_plugin(PLUGIN):init().ret)
+    PHASE, IS_REQUEST = "access", true
+    for _, name in ipairs({"one.test", "two.test", "one.test"}) do
+        assert(new_plugin(PLUGIN, { uri = "/robots.txt", server_name = name }):access().status == ngx.OK)
+    end
+end
+emit({ scans = scans, said = SAID })
+"""
+        out = run_module(MODULE, body, fs_root=tmp_path, preamble=preamble)
+        assert out["said"] == [f"{BANNER}\n{rule}" for rule in ("first", "other", "first", "second", "other", "second")]
+        assert out["scans"] == ["init", "init"]
+
     @staticmethod
-    def init(files, *, enabled=True, server_name=SERVER, setup="", tmp_path=None):
+    def init(files, *, tmp_path, enabled=True, server_name=SERVER, setup=""):
         for rel, content in files.items():
             path = tmp_path / "robotstxt" / rel
             path.parent.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,395 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart parser (invalid Content-Disposition header followed by empty lines is parsed only once)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "63",
+        "Content-Type": "multipart/form-data; boundary=X",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--X\r\n",
+        "Content-Disposition: form-data; name=\"AAAA\"; x\r\n",
+        "\r\n",
+        "\r\n",
+        "\r\n",
+        "\r\n",
+        "\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Invalid Content-Disposition header \\(-4\\): parameter has no value: form-data; name=\"AAAA\"; x",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule &MULTIPART_NAME \"!@eq 1\" \"id:500078,phase:2,deny,status:403\"",
+      "SecRule MULTIPART_DUPLICATE_PART_HEADER \"@eq 1\" \"id:500092,phase:2,deny,status:409\"",
+      "SecRule REQBODY_ERROR_MSG \"!@contains Invalid Content-Disposition header (-4)\" \"id:500093,phase:2,deny,status:402\"",
+      "SecRule REQBODY_ERROR \"@eq 1\" \"id:500079,phase:2,deny,status:400\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart parser (control: valid Content-Disposition header, then the final boundary)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "66",
+        "Content-Type": "multipart/form-data; boundary=X",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--X\r\n",
+        "Content-Disposition: form-data; name=\"AAAA\"\r\n",
+        "\r\n",
+        "value\r\n",
+        "--X--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule &MULTIPART_NAME \"!@eq 1\" \"id:500080,phase:2,deny,status:403\"",
+      "SecRule REQBODY_ERROR \"@eq 1\" \"id:500081,phase:2,deny,status:400\"",
+      "SecRule &ARGS:AAAA \"!@eq 1\" \"id:500082,phase:2,deny,status:401\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart parser (part header error: colon missing stops the parser)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "74",
+        "Content-Type": "multipart/form-data; boundary=X",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--X\r\n",
+        "Content-Disposition: form-data; name=\"a\"\r\n",
+        "badheader\r\n",
+        "\r\n",
+        "value\r\n",
+        "--X--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Invalid part header \\(colon missing\\)",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule &ARGS:a \"!@eq 0\" \"id:500083,phase:2,deny,status:401\"",
+      "SecRule REQBODY_ERROR_MSG \"!@contains Invalid part header (colon missing)\" \"id:500094,phase:2,deny,status:402\"",
+      "SecRule REQBODY_ERROR \"@eq 1\" \"id:500084,phase:2,deny,status:400\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart parser (part header error: valid parts before the bad one are not added to ARGS)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "113",
+        "Content-Type": "multipart/form-data; boundary=X",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--X\r\n",
+        "Content-Disposition: form-data; name=\"q\"\r\n",
+        "\r\n",
+        "value\r\n",
+        "--X\r\n",
+        "Content-Disposition: form-data; name=\"a\"; x\r\n",
+        "\r\n",
+        "--X--"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Invalid Content-Disposition header",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule &ARGS:q \"!@eq 0\" \"id:500085,phase:2,deny,status:401\"",
+      "SecRule REQBODY_ERROR \"@eq 1\" \"id:500086,phase:2,deny,status:400\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart parser (duplicate Content-Disposition name: only the first name is in MULTIPART_NAME)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "73",
+        "Content-Type": "multipart/form-data; boundary=X",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--X\r\n",
+        "Content-Disposition: form-data; name=\"a\"; name=\"b\"\r\n",
+        "\r\n",
+        "\r\n",
+        "\r\n",
+        "v\r\n",
+        "--X--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Warning: Duplicate Content-Disposition name: b",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_NAME \"@streq b\" \"id:500087,phase:2,deny,status:403\"",
+      "SecRule &MULTIPART_NAME \"!@eq 1\" \"id:500099,phase:2,deny,status:403\"",
+      "SecRule REQBODY_ERROR_MSG \"!@contains Invalid Content-Disposition header (-14)\" \"id:500088,phase:2,deny,status:402\"",
+      "SecRule REQBODY_ERROR \"@eq 1\" \"id:500089,phase:2,deny,status:400\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart parser (part header error: a valid part before a header line without colon is not added to ARGS)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "126",
+        "Content-Type": "multipart/form-data; boundary=X",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--X\r\n",
+        "Content-Disposition: form-data; name=\"q\"\r\n",
+        "\r\n",
+        "value\r\n",
+        "--X\r\n",
+        "Content-Disposition: form-data; name=\"a\"\r\n",
+        "badheader\r\n",
+        "\r\n",
+        "v\r\n",
+        "--X--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Invalid part header \\(colon missing\\)",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule &ARGS:q \"!@eq 0\" \"id:500096,phase:2,deny,status:401\"",
+      "SecRule REQBODY_ERROR_MSG \"!@contains Invalid part header (colon missing)\" \"id:500097,phase:2,deny,status:402\"",
+      "SecRule REQBODY_ERROR \"@eq 1\" \"id:500098,phase:2,deny,status:400\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart parser (part header error: duplicate part header stops the parser)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "115",
+        "Content-Type": "multipart/form-data; boundary=X",
+        "Expect": "100-continue"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--X\r\n",
+        "Content-Disposition: form-data; name=\"a\"\r\n",
+        "Content-Type: text/plain\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "value\r\n",
+        "--X--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "debug_log": "Multipart: Duplicate part header: Content-Type",
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule &ARGS:a \"!@eq 0\" \"id:500090,phase:2,deny,status:401\"",
+      "SecRule REQBODY_ERROR_MSG \"!@contains Duplicate part header: Content-Type.\" \"id:500095,phase:2,deny,status:402\"",
+      "SecRule REQBODY_ERROR \"@eq 1\" \"id:500091,phase:2,deny,status:400\""
+    ]
+  }
+]

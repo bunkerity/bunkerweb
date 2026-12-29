@@ -1,3 +1,4 @@
+from base64 import b64encode
 from contextlib import suppress
 from io import BytesIO
 from json import JSONDecodeError, loads as json_loads
@@ -88,17 +89,6 @@ def _extract_plugin_from_zip(zipf: ZipFile, root_dir: str, dest: Path) -> None:
             target.write_bytes(src.read())
 
 
-def _find_plugin_roots_in_tar(tar: TarFile) -> List[str]:
-    roots: List[str] = []
-    names = [m.name for m in tar.getmembers()]
-    for n in names:
-        if n.endswith("plugin.json"):
-            parent = str(Path(n).parent)
-            roots.append(parent)
-    # Normalize root of "." when plugin.json is at archive root
-    return [r if r != "." else "" for r in roots]
-
-
 def _find_plugin_roots_in_zip(zipf: ZipFile) -> List[str]:
     roots: List[str] = []
     for n in zipf.namelist():
@@ -114,11 +104,15 @@ def list_plugins(type: str = "all", with_data: bool = False) -> JSONResponse:  #
 
     Args:
         type: Plugin type filter ("all", "external", "ui", "pro")
-        with_data: Include plugin data/content
+        with_data: Include the packaged archive as base64 when available
     """
     if type not in _RECOGNIZED_TYPES:
         return JSONResponse(status_code=422, content={"status": "error", "message": "Invalid type"})
     plugins = get_db().get_plugins(_type=type, with_data=with_data)
+    if with_data:
+        for plugin in plugins:
+            if isinstance(plugin.get("data"), bytes):
+                plugin["data"] = b64encode(plugin["data"]).decode("ascii")
     return JSONResponse(status_code=200, content={"status": "success", "plugins": plugins})
 
 
@@ -237,17 +231,18 @@ async def upload_plugins(files: List[UploadFile] = File(...), method: str = Form
             # Tar formats
             try:
                 with tar_open(fileobj=BytesIO(data)) as tarf:
-                    roots = _find_plugin_roots_in_tar(tarf)
-                    if not roots:
+                    manifests = []
+                    for member in tarf.getmembers():
+                        path = Path(member.name)
+                        if member.isfile() and path.name == "plugin.json" and not path.is_absolute() and ".." not in path.parts:
+                            manifests.append(member)
+                    if not manifests:
                         errors.append({"file": filename, "error": "plugin.json not found"})
                         continue
-                    for root in roots:
+                    for manifest in manifests:
+                        root = manifest.name.rpartition("/")[0]
                         try:
-                            pj_member = next(m for m in tarf.getmembers() if m.name == (root + "/plugin.json" if root else "plugin.json"))
-                            meta = json_loads(tarf.extractfile(pj_member).read().decode("utf-8"))  # type: ignore[arg-type]
-                        except StopIteration:
-                            errors.append({"file": filename, "error": "Invalid plugin.json location"})
-                            continue
+                            meta = json_loads(tarf.extractfile(manifest).read().decode("utf-8"))  # type: ignore[union-attr]
                         except JSONDecodeError as e:
                             errors.append({"file": filename, "error": f"Invalid plugin.json: {e}"})
                             continue

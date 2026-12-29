@@ -28,9 +28,6 @@ function buildPackage() {
     if [ "$DISTRO" = "debian-trixie" ]; then
       sudo docker build -t linux-debian-trixie -f src/linux/Dockerfile-debian-trixie .
     fi
-    if [ "$DISTRO" = "fedora-43" ]; then
-      sudo docker build -t linux-fedora-43 -f src/linux/Dockerfile-fedora-43 .
-    fi
     if [ "$DISTRO" = "fedora-44" ]; then
       sudo docker build -t linux-fedora-44 -f src/linux/Dockerfile-fedora-44 .
     fi
@@ -68,9 +65,6 @@ function createContainer() {
     if [ "$DISTRO" = "debian-trixie" ]; then
       sudo docker run -v /tmp/debian-trixie:/data linux-debian-trixie
     fi
-    if [ "$DISTRO" = "fedora-43" ]; then
-      sudo docker run -v /tmp/fedora-43:/data linux-fedora-43
-    fi
     if [ "$DISTRO" = "fedora-44" ]; then
       sudo docker run -v /tmp/fedora-44:/data linux-fedora-44
     fi
@@ -98,7 +92,7 @@ function createContainer() {
 # Retrieve $DISTRO from the user
 
 function retrieveDistro() {
-  echo "Which distro do you want to use? (ubuntu, ubuntu-noble, ubuntu-jammy, debian-bookworm, debian-trixie, fedora-43, fedora-44, fedora-45, rhel-8, rhel-9, rhel-10)"
+  echo "Which distro do you want to use? (ubuntu, ubuntu-noble, ubuntu-jammy, debian-bookworm, debian-trixie, fedora-44, fedora-45, rhel-8, rhel-9, rhel-10)"
   read -r DISTRO
 }
 

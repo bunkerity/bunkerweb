@@ -270,13 +270,34 @@ function M.new(prefix, aliases, directory)
 			return nil
 		end
 		local records
-		if validated then
+		if validated and current:sub(1, #PENDING) ~= PENDING then
+			-- One file, replaced by rename: any read of it is a complete checkpoint, so no lock.
 			records = load(prefix)
 		else
-			-- The flock proves no writer is running, and checkpoints are renamed atomically, so what exists is the last
-			-- complete one. Restore as the constructor does, but fail on an I/O error instead of trusting a stale fallback.
-			local restored, failed = restore()
-			records = not failed and restored or nil
+			-- Several files: read them under the publication lock, never the stream lock, which the poller holds while it
+			-- waits on the Local API. Restore as the constructor does, but fail on an I/O error.
+			local done
+			local locked, lock_err = with_sequence_lock(function()
+				-- Another request of this worker may have restored while this one waited for the lock.
+				done = not state.changed()
+				if done then
+					return
+				end
+				-- save() holds this lock from its pending token to its last file: the writer of this token is over.
+				current = shared:get(revision_key)
+				local restored, failed = restore()
+				records = not failed and restored or nil
+			end)
+			if not locked then
+				-- No backoff: the next lookup tries again.
+				if lock_err ~= "busy" then
+					report()
+				end
+				return nil
+			end
+			if done then
+				return true
+			end
 		end
 		if not records then
 			failed_revision, retry_after = current, ngx.time() + 1
@@ -330,18 +351,17 @@ function M.new(prefix, aliases, directory)
 				records[target] = nil
 			end
 		end
-		-- A fresh token also detects an optional-metadata eviction followed by recreation.
-		-- This pending token announces the update, so waiting readers queue for the lock.
-		local current = PENDING .. next_revision()
-		if not shared:safe_set(revision_key, current) then
-			report()
-			return nil
-		end
 		-- The sequence orders checkpoints across prefixes (see restore). One global sequence is assigned and the files
 		-- are published under one global lock, always taken inside the per-prefix stream lock, so that publication
 		-- order, sequence order and binding order agree even when prefixes write at the same time.
 		local checkpoint
 		local locked, lock_err = with_sequence_lock(function()
+			-- A fresh token also detects an optional-metadata eviction followed by recreation. Set inside the lock and
+			-- before any file: a reader that holds the lock and sees it knows the files are no longer being written.
+			if not shared:safe_set(revision_key, PENDING .. next_revision()) then
+				report()
+				return
+			end
 			local reserved = reserve_sequence()
 			if not reserved then
 				return
@@ -366,7 +386,7 @@ function M.new(prefix, aliases, directory)
 		end
 		-- A constructor can read the pending token before the rename above and keep the previous file.
 		-- It trusts only this plain token, which is published after every file is complete.
-		current = next_revision()
+		local current = next_revision()
 		if not shared:safe_set(revision_key, current) then
 			report()
 			return nil

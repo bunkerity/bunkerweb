@@ -9,10 +9,39 @@
 
 ##!+ i
 
-##!^ .\|
+##! Blanks: space and tab, the characters the shell splits words on. `\s` is not
+##! used for these: it also matches `\n` and `\r`, which start a commands prefix
+##! themselves, so a run crossing them would be rescanned from each of them.
+##! `\x0b` and `\f` are left out too: the shell does not split words on them, and
+##! `\x0b` would be written as `\v`, which in a PCRE2 character class also
+##! matches `\n` and `\r`. Same set as `blank` in unix-shell-evasion-prefix.ra.
+##!> define blank \t\x20
+
+##! `/?`: a pipe straight into a root-level command (`a|/nc`). The paths prefix
+##! does not contain `|`, so it cannot consume the pipe itself.
+##!^ .\|/?
 
 ##!> assemble
-  \s*
+  ##! The commands prefix is optional after the pipe: an empty alternative, not
+  ##! `\s*`. The include's run already matches the whitespace after the pipe, and
+  ##! a `\s*` next to it would let a run of whitespace be split between the two
+  ##! in many ways (quadratic per pipe).
+  (?:)
+  ##! a| { VARNAME=xyz ifconfig; }, a|( { VARNAME=xyz ifconfig; } ): a brace
+  ##! group after the pipe and a run of blanks, `(` and `!`.
+  ##! `{` is a start token here, so that what follows it is read from the start
+  ##! of a commands prefix (assignments, wrapper commands), as after the pipe.
+  ##! a| \nifconfig, a|!\r\nifconfig, a|& \nifconfig: a line break after that run
+  ##! (the shell reads the next line as the rest of the pipeline). `&` is in the
+  ##! run for `|&`, which also pipes stderr.
+  ##! `\r?` is before the `\n`, not after it: a quantifier after `[\n\{]` takes
+  ##! from PCRE2's auto-possessification budget (see the include), and a long run
+  ##! of quotes after the pipe then needs about 28 times the match steps. A lone
+  ##! `\r` is not a line break for the shell. The run has to be followed by `\r`,
+  ##! `\n` or `{`, so PCRE2 makes it possessive, and a run without one of them
+  ##! fails at once. Blanks are the include's `blank` set: space and tab, not
+  ##! `\n`, `\r`, `\x0b` or `\f`.
+  [{{blank}}!\(&]*\r?[\n\{]
   ##!> include unix-shell-evasion-prefix
 
   ##!> cmdline unix

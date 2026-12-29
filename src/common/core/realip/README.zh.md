@@ -7,7 +7,7 @@ Real IP 插件可确保 BunkerWeb 即使在代理后面也能正确识别客户�
 3.  从指定的标头 (`REAL_IP_HEADER`) 中提取原始客户端 IP，并用于所有安全评估和日志记录。
 4.  对于递归 IP 链，BunkerWeb 可以追溯多个代理跃点以确定始发客户端 IP。
 5.  此外，可以启用 [PROXY 协议](https://netnut.io/what-is-proxy-protocol-and-how-does-it-work/) 支持，以直接从兼容的代理（如 [HAProxy](https://www.haproxy.org/)）接收客户端 IP。
-6.  受信任的代理 IP 列表可以通过 URL 从外部源自动下载和更新。
+6.  调度器每小时检查受信任代理列表的 URL。如果下载失败或没有有效地址，该 URL 上次缓存的地址仍然受信任。要撤销信任，请更改或移除已配置的来源。
 
 ### 如何使用
 

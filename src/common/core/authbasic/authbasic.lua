@@ -3,6 +3,7 @@ local class = require "middleclass"
 local kdf = require "resty.openssl.kdf"
 local plugin = require "bunkerweb.plugin"
 local random = require "resty.random"
+local segment_path = require "bunkerweb.segment_path"
 local utils = require "bunkerweb.utils"
 
 local authbasic = class("authbasic", plugin)
@@ -328,19 +329,7 @@ function authbasic:init()
 	return self:ret(true, message)
 end
 
-function authbasic:matches_scope()
-	local config = self.current_config
-	if not config or not config.matcher then
-		return false
-	end
-
-	local matcher = config.matcher
-	if matcher.kind == "sitewide" then
-		return true
-	end
-
-	local uri = self.ctx.bw.uri or ""
-
+local function matches_path(matcher, uri)
 	if matcher.kind == "exact" then
 		return uri == matcher.value
 	end
@@ -357,6 +346,25 @@ function authbasic:matches_scope()
 	end
 
 	return false
+end
+
+function authbasic:matches_scope()
+	local config = self.current_config
+	if not config or not config.matcher then
+		return false
+	end
+
+	local matcher = config.matcher
+	if matcher.kind == "sitewide" then
+		return true
+	end
+
+	if matches_path(matcher, self.ctx.bw.uri or "") then
+		return true
+	end
+	-- The login is required when either reading of the path is in scope
+	local segment = segment_path(self.ctx.bw)
+	return segment ~= nil and matches_path(matcher, segment)
 end
 
 function authbasic:validate_credentials()
@@ -428,6 +436,9 @@ function authbasic:access()
 	local uri = self.ctx.bw.uri or ""
 
 	if ok then
+		-- The name the server checked, through the variable PRO login plugins write; core copies it
+		-- at the end of the access phase. $remote_user is the client's text and is never written.
+		ngx.var.auth_user = result
 		self:set_metric("counters", "passed_authbasic", 1)
 		self:set_metric("counters", "passed_user_" .. result, 1)
 		self:set_metric("tables", "authentications", {

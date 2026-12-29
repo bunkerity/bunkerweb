@@ -1,0 +1,307 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart :: backslash in a quoted name :: before an ordinary character",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "multipart/form-data; boundary=b"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"i\\d\"\r\n",
+        "\r\n",
+        "1-2\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "Invalid quoting detected: backslash in a quoted name"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_INVALID_QUOTING \"!@eq 0\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart :: backslash in a quoted name :: before an ordinary character, strict error",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "multipart/form-data; boundary=b"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"i\\d\"\r\n",
+        "\r\n",
+        "1-2\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "Adding request argument \\(BODY\\): name \"i\\\\d\", value \"1-2\""
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:1,phase:3,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart :: backslash in a quoted name :: escaped backslash before the closing quote, with a filename",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "multipart/form-data; boundary=b"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"user[name]\\\\\"; filename=\"a.txt\"\r\n",
+        "\r\n",
+        "1-2\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "Invalid quoting detected: backslash in a quoted name"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_INVALID_QUOTING \"!@eq 0\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart :: backslash in a quoted name :: escaped quote",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "multipart/form-data; boundary=b"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"a\\\"b\"\r\n",
+        "\r\n",
+        "1-2\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "Invalid quoting detected: backslash in a quoted name"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_INVALID_QUOTING \"!@eq 0\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart :: backslash in a quoted name :: a backslash in a quoted filename is still accepted",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "multipart/form-data; boundary=b"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"f\"; filename=\"C:\\\\dir\\file.txt\"\r\n",
+        "\r\n",
+        "1-2\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_INVALID_QUOTING \"!@eq 0\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart :: backslash in a quoted name :: a name without a backslash is accepted",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "multipart/form-data; boundary=b"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--b\r\n",
+        "Content-Disposition: form-data; name=\"id\"\r\n",
+        "\r\n",
+        "1-2\r\n",
+        "--b--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "debug_log": "Adding request argument \\(BODY\\): name \"id\", value \"1-2\""
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_STRICT_ERROR \"!@eq 0\" \"id:1,phase:2,deny,status:403\""
+    ]
+  }
+]

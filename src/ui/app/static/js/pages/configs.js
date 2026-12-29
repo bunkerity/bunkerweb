@@ -44,7 +44,8 @@ $(document).ready(function () {
   services.forEach((service) => {
     if (service) {
       servicesSearchPanesOptions.push({
-        label: service,
+        // SearchPanes renders the label as HTML: escape what is user-supplied
+        label: $("<div>").text(service).html(),
         value: (rowData) => $(rowData[5]).text().trim() === service,
       });
     }
@@ -52,7 +53,7 @@ $(document).ready(function () {
   templates.forEach((template) => {
     if (template) {
       templatesSearchPanesOptions.push({
-        label: template,
+        label: $("<div>").text(template).html(),
         value: (rowData) => $(rowData[7]).text().trim() === template,
       });
     }
@@ -111,21 +112,22 @@ $(document).ready(function () {
       );
       const listItem = $(`<li class="list-group-item" style="flex: 1 1 0;">
           <div class="ms-2 me-auto">
-            <div class="fw-bold">${config.name}</div>
+            <div class="fw-bold"></div>
           </div>
         </li>`);
+      listItem.find(".fw-bold").text(config.name);
       list.append(listItem);
 
       const id = getConfigId(config);
 
-      const typeClone = $(`#type-${id}`).clone();
+      const typeClone = $(document.getElementById(`type-${id}`)).clone();
       const typeListItem = $(
         `<li class="list-group-item" style="flex: 1 1 0;"></li>`,
       );
       typeListItem.append(typeClone.removeClass("highlight"));
       list.append(typeListItem);
 
-      const serviceClone = $(`#service-${id}`).clone();
+      const serviceClone = $(document.getElementById(`service-${id}`)).clone();
       const serviceListItem = $(
         `<li class="list-group-item" style="flex: 1 1 0;"></li>`,
       );
@@ -493,7 +495,9 @@ $(document).ready(function () {
       }
 
       const filteredConfigs = configs.filter((cfg) => {
-        const statusValue = $(`#status-${getConfigId(cfg)}`).data("value");
+        const statusValue = $(
+          document.getElementById(`status-${getConfigId(cfg)}`),
+        ).data("value");
         return statusValue !== conversionType;
       });
 

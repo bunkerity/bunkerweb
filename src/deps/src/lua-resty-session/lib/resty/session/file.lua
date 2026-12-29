@@ -1,5 +1,5 @@
 ---
--- File storage backend for session library.
+-- File storage backend for the session library.
 --
 -- @module resty.session.file
 
@@ -71,8 +71,8 @@ end
 -- @tparam string value session value
 -- @tparam number ttl session ttl
 -- @tparam number current_time current time
--- @tparam[opt] string old_key old session id
--- @tparam string stale_ttl stale ttl
+-- @tparam[opt] string old_key storage key of the old session
+-- @tparam number stale_ttl stale ttl
 -- @tparam[opt] table metadata table of metadata
 -- @treturn true|nil ok
 -- @treturn string error message
@@ -82,11 +82,46 @@ end
 
 
 ---
+-- Store session data only if the key does not exist.
+--
+-- @function instance:add
+-- @tparam string name cookie name
+-- @tparam string key session key
+-- @tparam string value session value
+-- @tparam number ttl session ttl
+-- @tparam number current_time current time
+-- @treturn true|false|nil `true` when added, `false` when the key already exists
+-- @treturn string error message
+function metatable:add(...)
+  return run_thread(self, "add", ...)
+end
+
+
+---
+-- Store session data only if the key exists.
+--
+-- This is not atomic: a file deleted while it is replaced is written again.
+--
+-- @function instance:replace
+-- @tparam string name cookie name
+-- @tparam string key session key
+-- @tparam string value session value
+-- @tparam number ttl session ttl
+-- @tparam number current_time current time
+-- @treturn true|false|nil `true` when replaced, `false` when the key does not exist
+-- @treturn string error message
+function metatable:replace(...)
+  return run_thread(self, "replace", ...)
+end
+
+
+---
 -- Retrieve session data.
 --
 -- @function instance:get
 -- @tparam string name cookie name
 -- @tparam string key session key
+-- @tparam number current_time current time
 -- @treturn string|nil session data
 -- @treturn string error message
 function metatable:get(...)
@@ -100,8 +135,9 @@ end
 -- @function instance:delete
 -- @tparam string name cookie name
 -- @tparam string key session key
--- @tparam[opt] table metadata session meta data
--- @treturn boolean|nil session data
+-- @tparam number current_time current time
+-- @tparam[opt] table metadata session metadata
+-- @treturn true|nil ok
 -- @treturn string error message
 function metatable:delete(...)
   return run_thread(self, "delete", ...)
@@ -113,10 +149,10 @@ end
 --
 -- @function instance:read_metadata
 -- @tparam string name cookie name
--- @tparam string audience session key
--- @tparam string subject session key
+-- @tparam string audience session audience
+-- @tparam string subject session subject
 -- @tparam number current_time current time
--- @treturn table|nil session metadata
+-- @treturn table|nil session storage keys mapped to their expiry times
 -- @treturn string error message
 function metatable:read_metadata(...)
   return run_thread(self, "read_metadata", ...)
@@ -132,11 +168,11 @@ local storage = {}
 
 
 ---
--- File storage backend configuration
--- @field prefix File prefix for session file.
--- @field suffix File suffix (or extension without `.`) for session file.
--- @field pool Name of the thread pool under which file writing happens (available on Linux only).
--- @field path Path (or directory) under which session files are created.
+-- File storage backend configuration.
+-- @field prefix The file prefix for the session file.
+-- @field suffix The file suffix (or the extension without `.`) for the session file.
+-- @field pool The name of the thread pool in which all file operations run (defaults to `"default"`). Thread pools are available on Linux only.
+-- @field path The path (or directory) under which session files are created.
 -- @table configuration
 
 

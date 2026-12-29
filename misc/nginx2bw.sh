@@ -236,7 +236,10 @@ echo "[1/5] Backing up source nginx config..."
 # Guard so an unreadable file (common when not run as root) warns and continues
 # instead of aborting the whole run under set -e. tar still archives every readable
 # file before exiting non-zero, so the backup remains usable.
-if ! tar czf "$OUTPUT_DIR/backup/nginx-config-backup.tar.gz" -C "$SOURCE_DIR" .; then
+# The tarball holds the whole nginx setup (keys, basic-auth files): owner-only. The rest of the output is mounted
+# read-only into the containers of the generated project, so it keeps the caller's umask.
+chmod 700 "$OUTPUT_DIR/backup"
+if ! (umask 077 && tar czf "$OUTPUT_DIR/backup/nginx-config-backup.tar.gz" -C "$SOURCE_DIR" .); then
   echo "[warn] backup tar reported errors (unreadable files?) — continuing; review the tarball." >&2
 fi
 

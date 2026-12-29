@@ -28,4 +28,7 @@
 \w\s+like\s+{{quotes}}
 like\s*?{{quotes}}\%
 {{quotes}}\s*?like\W*?[\"'`\d]
-select\s+?[\[\]()\s\w\.,\"'`-]+from\s+
+##! `select` is followed by exactly one space: the character class after it
+##! already matches any further spaces. Letting both match a run of spaces costs
+##! O(n^2) per start position and pushes the rule past the PCRE match limit.
+select\s[\[\]()\s\w\.,\"'`-]+from\s+

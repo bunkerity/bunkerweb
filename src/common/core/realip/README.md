@@ -7,7 +7,7 @@ The Real IP plugin ensures that BunkerWeb correctly identifies the client’s IP
 3. The original client IP is extracted from the specified header (`REAL_IP_HEADER`) and used for all security evaluations and logging.
 4. For recursive IP chains, BunkerWeb can trace through multiple proxy hops to determine the originating client IP.
 5. Additionally, [PROXY protocol](https://netnut.io/what-is-proxy-protocol-and-how-does-it-work/) support can be enabled to receive client IPs directly from compatible proxies such as [HAProxy](https://www.haproxy.org/).
-6. Trusted proxy IP lists can be automatically downloaded and updated from external sources via URLs.
+6. The scheduler checks trusted-proxy URLs hourly. If a download fails or yields no valid addresses, the last cached addresses for that URL remain trusted, if available. To withdraw trust, change or remove the configured source.
 
 ### How to Use
 

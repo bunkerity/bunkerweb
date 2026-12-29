@@ -28,17 +28,17 @@ emit("expires", d.expires) emit("server_name", d.server_name) emit("sets", #SET_
 
 class TestAccess:
     @pytest.mark.parametrize("uri", [URI, "/security.txt"])
-    def test_the_security_txt_paths_are_claimed(self, uri):
+    @pytest.mark.parametrize("use,contact,claimed", [("no", "mailto:a@b.c", False), ("yes", "", False), ("yes", "mailto:a@b.c", True)])
+    def test_access_claims_only_locations_rendered_for_this_service(self, uri, use, contact, claimed):
         out = run(
             "securitytxt",
             f"""
-VARIABLES = {{ SECURITYTXT_URI = "{URI}" }}
+VARIABLES = {{ USE_SECURITYTXT = "{use}", SECURITYTXT_CONTACT = "{contact}", SECURITYTXT_URI = "{URI}" }}
 local r = PLUGIN:new(ctx({{ uri = "{uri}" }})):access()
 emit("msg", r.msg) emit("status", r.status)
 """,
         )
-        assert out["msg"] == "security.txt requested"
-        assert out["status"] == "0"
+        assert out["status"] == ("0" if claimed else "nil")
 
     def test_other_paths_are_left_to_the_next_plugin(self):
         out = run(

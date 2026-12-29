@@ -14,10 +14,13 @@ from jinja2 import Environment, FileSystemLoader
 from logger import getLogger  # type: ignore
 from jobs import Job  # type: ignore
 
-from crowdsec_conf_utils import get_services, render_variables
+from common_utils import bytes_hash  # type: ignore
+from crowdsec_conf_utils import TLS_CERT_NAME, TLS_KEY_NAME, get_services, render_variables, resolve_tls_client
 
 LOGGER = getLogger("CROWDSEC")
 PLUGIN_PATH = Path(sep, "usr", "share", "bunkerweb", "core", "crowdsec")
+# Where the instances read what this job caches (the bouncer loads the files named in crowdsec.conf)
+CACHE_PATH = Path(sep, "var", "cache", "bunkerweb", "crowdsec")
 CONF_NAME = "crowdsec.conf"
 status = 0
 
@@ -35,11 +38,40 @@ try:
         template = Environment(loader=FileSystemLoader(PLUGIN_PATH.joinpath("misc"))).get_template(CONF_NAME)
 
         for service in services:
-            content = template.render(**render_variables(getenv, service)).encode()
+            label = service or "the whole instance"
+            tls_files = None
+            tls_client, tls_error = resolve_tls_client(getenv, service)
+            if tls_error:
+                # Rendered without paths: the bouncer then refuses to start for this service instead of
+                # quietly going back to the API key.
+                status = 2
+                LOGGER.error(f"TLS client authentication of the CrowdSec API for {label} is unusable : {tls_error}")
+            elif tls_client:
+                for warning in tls_client["warnings"]:
+                    LOGGER.warning(f"{label}: CrowdSec API client certificate {warning}")
+                results = []
+                for name, blob in ((TLS_CERT_NAME, tls_client["cert"]), (TLS_KEY_NAME, tls_client["key"])):
+                    cached, err = JOB.cache_file(name, blob, service_id=service, checksum=bytes_hash(blob))
+                    if not cached:
+                        status = 2
+                        LOGGER.error(f"Error while caching {name} for {label} : {err}")
+                    results.append(cached)
+                if all(results):
+                    tls_files = (str(CACHE_PATH.joinpath(service, TLS_CERT_NAME)), str(CACHE_PATH.joinpath(service, TLS_KEY_NAME)))
+
+            content = template.render(**render_variables(getenv, service, tls_files)).encode()
             cached, err = JOB.cache_file(CONF_NAME, content, service_id=service)
             if not cached:
                 status = 2
-                LOGGER.error(f"Error while caching {CONF_NAME} file for {service or 'the whole instance'} : {err}")
+                LOGGER.error(f"Error while caching {CONF_NAME} file for {label} : {err}")
+
+            if not tls_client and not tls_error:
+                # The private key must not outlive the setting that asked for it
+                for name in (TLS_CERT_NAME, TLS_KEY_NAME):
+                    if JOB.job_path.joinpath(service, name).is_file():
+                        deleted, err = JOB.del_cache(name, service_id=service)
+                        if not deleted:
+                            LOGGER.warning(f"Couldn't remove stale {name} for {label} : {err}")
 
     # Drop configurations left behind by services that no longer use CrowdSec, and the
     # instance-wide one written by older versions in multisite. They hold the API key.
@@ -65,10 +97,11 @@ try:
                     stale.add(entry.name)
 
     for service in sorted(stale):
-        if JOB.job_path.joinpath(service, CONF_NAME).is_file():
-            deleted, err = JOB.del_cache(CONF_NAME, service_id=service)
-            if not deleted:
-                LOGGER.warning(f"Couldn't remove stale {CONF_NAME} for {service or 'the whole instance'} : {err}")
+        for name in (CONF_NAME, TLS_CERT_NAME, TLS_KEY_NAME):
+            if JOB.job_path.joinpath(service, name).is_file():
+                deleted, err = JOB.del_cache(name, service_id=service)
+                if not deleted:
+                    LOGGER.warning(f"Couldn't remove stale {name} for {service or 'the whole instance'} : {err}")
 
     if not services:
         LOGGER.info("CrowdSec is not activated, skipping generation...")

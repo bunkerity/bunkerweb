@@ -72,12 +72,17 @@ Führen Sie die folgenden Schritte aus, um ModSecurity zu konfigurieren und zu v
 
     Prüfen Sie, ob der Upstream tatsächlich unkomprimiert antwortet. Komprimiert er weiterhin, deaktivieren Sie die Komprimierung für diese Route auf dem Upstream. Dies erhöht die Bandbreitennutzung zwischen Upstream und BunkerWeb. BunkerWeb kann die Antwort nach der Prüfung weiterhin für den Client komprimieren; die konfigurierten MIME-Typen und Größenlimits für die Antwortkörperprüfung gelten weiterhin.
 
+!!! warning "Range-Anfragen"
+    Solange ModSecurity aktiv ist, ignoriert der Connector die Anfrage-Header `Range` und `If-Range` bei Antworten, die BunkerWeb selbst erzeugt, also statische Dateien und gecachte Antworten, und entfernt `Accept-Ranges`. Diese kommen vollständig zurück (200 statt 206), sodass ein Client nicht wählen kann, welche Bytes davon geprüft werden. Eine nicht gecachte Reverse-Proxy-Anfrage erreicht das Backend weiterhin mit ihrem `Range`-Header, das Backend kann also mit 206 antworten und nur dieser Teil kann geprüft werden.
+
+    Lassen Sie ModSecurity für den Dienst aktiviert. Benötigt ein Pfad wirklich Byte-Bereiche (Video, fortsetzbare Downloads), schalten Sie ModSecurity nur für diesen Pfad ab: Setzen Sie `REVERSE_PROXY_MODSECURITY_N=no` auf einer Reverse-Proxy-URL, die nur diesen Dateien dient, oder fügen Sie eine benutzerdefinierte Konfiguration `server-http` mit einer `location` für diesen Pfad hinzu, die `modsecurity off;` enthält. Alles außerhalb dieses Pfads bleibt geprüft.
+
 ### Verfügbare CRS-Versionen
 
 Wählen Sie eine CRS-Version, die Ihren Sicherheitsanforderungen am besten entspricht:
 
 - **`3`**: Stabile [v3.3.10](https://github.com/coreruleset/coreruleset/releases/tag/v3.3.10).
-- **`4`**: Stabile [v4.30.0](https://github.com/coreruleset/coreruleset/releases/tag/v4.30.0) (**Standard**).
+- **`4`**: Stabile [v4.32.0](https://github.com/coreruleset/coreruleset/releases/tag/v4.32.0) (**Standard**).
 
 !!! warning "Nightly-Build veraltet"
     Die Option `nightly` für `MODSECURITY_CRS_VERSION` ist veraltet, da das OWASP Core Rule Set-Projekt die Nightly-Releases eingestellt hat. Wenn Ihre Konfiguration noch `nightly` verwendet, wird stattdessen CRS v4 verwendet. Bitte aktualisieren Sie Ihre Konfiguration auf `MODSECURITY_CRS_VERSION=4`.

@@ -127,6 +127,8 @@ if __name__ == "__main__":
         else:
             config: Dict[str, Any] = db.get_non_default_settings() | {"DATABASE_URI": db.database_uri}
             full_config = db.get_config(methods=True) | {"DATABASE_URI": {"default": "sqlite:////var/lib/bunkerweb/db.sqlite3", "value": db.database_uri}}
+            # A template value is not a stored row: name it too, or `is defined` and `| default` miss it.
+            config |= {setting: data["value"] for setting, data in full_config.items() if data.get("template")}
             default_config = {setting: data["default"] for setting, data in full_config.items()}
             full_config = {setting: data["value"] for setting, data in full_config.items()}
 

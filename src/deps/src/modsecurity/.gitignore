@@ -35,6 +35,7 @@ src/stamp-h1
 src/headers.mk
 /test/rules_optimization
 /test/regression_tests
+/test/rules_set_load_order_tests
 /test/unit_tests
 /test-driver
 /test/massif.out.*

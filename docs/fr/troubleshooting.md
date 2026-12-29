@@ -462,7 +462,7 @@ vous pouvez forcer la mise à jour du « marqueur de changement » :
 Si vous avez oublié vos informations d'identification de l'interface utilisateur ou si vous rencontrez des problèmes de 2FA, vous pouvez vous connecter à la base de données pour retrouver l'accès.
 
 !!! warning "Le 2FA ne fonctionne plus après une recréation du conteneur"
-    Les clés qui déchiffrent les secrets TOTP sont stockées dans le conteneur de l'UI, dans `/var/lib/bunkerweb/.totp_encryption_keys.json`, soit `/data/lib` dans l'image. Recréer le conteneur `bw-ui` sans volume persistant sur `/data` génère un nouveau jeu de clés : les secrets conservés en base ne sont plus déchiffrables, l'inscription de l'admin est supprimée et les autres comptes doivent être réinitialisés avec le SQL ci-dessous. Montez un volume sur `/data` (voir la [documentation de l'interface web](web-ui.md)) pour conserver les clés, ou fournissez vos propres `TOTP_ENCRYPTION_KEYS`.
+    Les clés qui déchiffrent les secrets TOTP sont stockées dans le conteneur de l'UI, dans `/var/lib/bunkerweb/.totp_encryption_keys.json`, soit `/data/lib` dans l'image. Recréer le conteneur `bw-ui` sans volume persistant sur `/data` fait perdre ce fichier, et la suite dépend de `TOTP_ENCRYPTION_KEYS`. Variable absente : de nouvelles clés aléatoires sont générées, les secrets conservés en base ne sont plus déchiffrables et l'inscription de l'admin est supprimée. Variable contenant les clés d'origine : rien n'est perdu. Variable définie mais sans aucune clé d'exactement 43 caractères : des clés aléatoires sont utilisées, les inscriptions sont conservées mais ne peuvent pas être vérifiées tant que les clés d'origine ne sont pas revenues. Si vous ne les restaurez pas, un compte qui a encore un code de récupération peut se connecter avec, renouveler ses codes de récupération dans son profil (mot de passe actuel seul), désactiver la double authentification avec son mot de passe et un code neuf, puis s'inscrire de nouveau. N'utilisez le SQL ci-dessous que si vous ne pouvez ni restaurer les clés ni accéder à un profil authentifié. Montez un volume sur `/data` (voir la [documentation de l'interface web](web-ui.md)) pour conserver les clés, ou fournissez vos propres `TOTP_ENCRYPTION_KEYS`.
 
 ### Accéder à la base de données {#access-database}
 
@@ -721,7 +721,7 @@ Si vous avez oublié vos informations d'identification de l'interface utilisateu
     - Ouvrez l’interface Web et allez à la page Support.
     - Choisissez la portée : exporter les paramètres globaux ou sélectionner un Service spécifique.
     - Cliquez pour télécharger l’archive de configuration pour la portée choisie.
-    - À partir de la version 1.6.19~rc2, seuls les super-administrateurs peuvent télécharger l’archive des journaux. Les adresses IP et les domaines y sont masqués.
+    - À partir de la version 1.6.19, seuls les super-administrateurs peuvent télécharger l’archive des journaux. Les adresses IP et les domaines y sont masqués.
 
 === "Exporter un paquet de support avec bwcli"
 

@@ -249,9 +249,9 @@ def test_an_unreachable_redis_still_clears_the_local_counters():
         'utils.remove_ban("192.0.2.1", nil, "global")',
         use_redis="yes",
     )
-    assert out["ok"] is True
+    assert out["ok"] is False
     assert out["calls"] == []
-    assert out["left"] == []
+    assert out["left"] == ["pending_unban_192.0.2.1"]  # only the remote keys still waiting for a retry
 
 
 def test_no_counter_key_is_sent_to_redis_when_redis_is_off():

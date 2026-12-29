@@ -1,6 +1,7 @@
 """/logs: the file allowlist, pagination, download and the live-follow event stream."""
 
 import json
+import os
 
 import pytest
 
@@ -28,6 +29,24 @@ def test_page_without_any_log_file_explains_how_to_enable_logging(h, logs):
     context = h.renders[-1][1]
     assert "There are no log files to display" in context["logs"]
     assert context["files"] == {"main": [], "letsencrypt": []}
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root lists any directory")
+@pytest.mark.parametrize("unlistable", ["main", "letsencrypt"])
+def test_page_skips_a_log_directory_the_ui_user_cannot_list(h, logs, unlistable):
+    _write(logs, "ui.log", "x\n")
+    (logs.root / "letsencrypt" / "letsencrypt.log").write_text("x")
+    blocked = logs.root if unlistable == "main" else logs.root / "letsencrypt"
+    blocked.chmod(0o300)  # enter and create, no listing
+    try:
+        resp = h.client().get("/logs")
+    finally:
+        blocked.chmod(0o755)
+
+    assert resp.status_code == 200
+    files = h.renders[-1][1]["files"]
+    assert files["main" if unlistable == "letsencrypt" else "letsencrypt"] == (["ui.log"] if unlistable == "letsencrypt" else ["letsencrypt_letsencrypt.log"])
+    assert files[unlistable] == []
 
 
 def test_page_lists_main_and_letsencrypt_files_in_order(h, logs):

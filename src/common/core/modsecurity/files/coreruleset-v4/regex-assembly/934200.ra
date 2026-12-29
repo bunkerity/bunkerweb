@@ -30,7 +30,7 @@
 
 ##! ERB/JSP: <%=7*7%>, <% system('id') %>
 ##!> assemble
-  <%=?\s*[^%]*?
+  <%=?[^%]*?
   ##!=>
   {{exec-indicators}}
   ##!=>
@@ -50,7 +50,7 @@
 
 ##! FreeMarker directives: <#assign ex=("..."+"...")?new()>, <@ex("id")>
 ##!> assemble
-  <[#@]\w+[^>]*?
+  <[#@]\w[^>]*?
   ##!=>
   {{exec-indicators}}
   ##!=>

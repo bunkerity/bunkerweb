@@ -226,6 +226,11 @@ def update_instance(hostname: str, req: InstanceUpdateRequest) -> JSONResponse:
             _ = _validate_port(req.port)
         except ValueError as ve:
             return JSONResponse(status_code=422, content={"status": "error", "message": f"Invalid port: {ve}"})
+    if req.https_port is not None:
+        try:
+            _ = _validate_port(req.https_port)
+        except ValueError as ve:
+            return JSONResponse(status_code=422, content={"status": "error", "message": f"Invalid https_port: {ve}"})
 
     err = db.update_instance_fields(
         hostname,

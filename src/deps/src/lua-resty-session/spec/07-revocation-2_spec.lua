@@ -293,37 +293,6 @@ describe("Revocation tests 2 session: revocation_fail_mode", function()
     assert.equals(value, opened:get(test_key))
   end)
 
-  it("destroy: open fail mode succeeds when marking revoked fails", function()
-    session.init({
-      cookie_name = cookie_name,
-      storage = "cookie",
-      revocation = {
-        set = function()
-          return nil, "connection refused"
-        end,
-        get = function()
-          return nil
-        end,
-      },
-      revocation_fail_mode = "open",
-    })
-
-    local s = session.new()
-    session.__set_ngx_var({
-      ["cookie_" .. cookie_name] = session_cookie,
-    })
-
-    local ok, err = s:open()
-    assert.is_true(ok)
-    assert.is_nil(err)
-
-    session.__set_ngx_header(cookies)
-    ok, err = s:destroy()
-    assert.is_true(ok)
-    assert.is_nil(err)
-    assert.equals("closed", s.state)
-  end)
-
   it("open: closed fail mode rejects when store is unreachable", function()
     session.init({
       cookie_name = cookie_name,
@@ -344,32 +313,36 @@ describe("Revocation tests 2 session: revocation_fail_mode", function()
     assert.matches("unable to check session revocation", err)
   end)
 
-  it("destroy: closed fail mode fails when marking revoked fails", function()
-    local s = session.new({
-      revocation = {
-        set = function()
-          return nil, "connection refused"
-        end,
-        get = function()
-          return nil
-        end,
-      },
-      revocation_fail_mode = "closed",
-    })
-    session.__set_ngx_var({
-      ["cookie_" .. cookie_name] = session_cookie,
-    })
+  for _, fail_mode in ipairs({ "open", "closed" }) do
+    it("destroy: clears the cookie and fails when marking revoked fails in " .. fail_mode .. " fail mode", function()
+      local s = session.new({
+        revocation = {
+          set = function()
+            return nil, "connection refused"
+          end,
+          get = function()
+            return nil
+          end,
+        },
+        revocation_fail_mode = fail_mode,
+      })
+      session.__set_ngx_var({
+        ["cookie_" .. cookie_name] = session_cookie,
+      })
 
-    local ok, err = s:open()
-    assert.is_true(ok)
-    assert.is_nil(err)
+      local ok, err = s:open()
+      assert.is_true(ok)
+      assert.is_nil(err)
 
-    session.__set_ngx_header(cookies)
-    ok, err = s:destroy()
-    assert.is_nil(ok)
-    assert.matches("unable to mark session revoked", err)
-    assert.equals("open", s.state)
-  end)
+      local headers = {}
+      session.__set_ngx_header(headers)
+      ok, err = s:destroy()
+      assert.is_nil(ok)
+      assert.matches("unable to mark session revoked", err)
+      assert.equals("closed", s.state)
+      assert.matches("^" .. cookie_name .. "=;", headers["Set-Cookie"])
+    end)
+  end
 end)
 
 

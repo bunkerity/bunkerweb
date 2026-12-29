@@ -156,7 +156,7 @@ Whether you need to restrict HTTP methods, manage request sizes, optimize file c
     | Setting       | Default                       | Context   | Multiple | Description                                                                                            |
     | ------------- | ----------------------------- | --------- | -------- | ------------------------------------------------------------------------------------------------------ |
     | `SERVE_FILES` | `yes`                         | multisite | no       | **Serve Files:** When set to `yes`, BunkerWeb will serve static files from the configured root folder. |
-    | `ROOT_FOLDER` | `/var/www/html/{server_name}` | multisite | no       | **Root Folder:** The directory from which to serve static files. Empty means use the default location. |
+    | `ROOT_FOLDER` |                               | multisite | no       | Directory for static files. When empty, BunkerWeb uses `/var/www/html/` in single-site mode and `/var/www/html/<first-server-name>` in multisite mode, using the first name in `SERVER_NAME`. |
 
     !!! tip "Best Practices for Static File Serving"
         - **Direct Serving:** Enable file serving (`SERVE_FILES=yes`) when BunkerWeb is responsible for serving static files directly.

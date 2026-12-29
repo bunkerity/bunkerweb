@@ -12,6 +12,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from _lua_state_helpers import BW_LUA_PATH
 
 ROOT = Path(__file__).resolve().parents[3]
 IPMATCHER = ROOT / "src" / "deps" / "src" / "lua-resty-ipmatcher" / "resty" / "ipmatcher.lua"
@@ -23,7 +24,7 @@ pytestmark = pytest.mark.skipif(not LUAJIT, reason="no LuaJIT on PATH (BW_LUAJIT
 
 KINDS = ["IP", "RDNS", "ASN", "USER_AGENT", "URI", "IGNORE_IP", "IGNORE_RDNS", "IGNORE_ASN", "IGNORE_USER_AGENT", "IGNORE_URI"]
 
-PRELUDE = r"""
+PRELUDE = BW_LUA_PATH + r"""
 package.preload["resty.core.base"] = function() return {new_tab = function() return {} end} end
 package.preload["table.clear"] = function() return function(t) for k in pairs(t) do t[k] = nil end end end
 package.preload["table.nkeys"] = function() return function(t) local n = 0; for _ in pairs(t) do n = n + 1 end; return n end end
@@ -31,6 +32,12 @@ package.preload["ngx.errlog"] = function() return {get_sys_filter_level = functi
 ngx = {config = {subsystem = "http"}, WARN = 5, DEBUG = 8, INFO = 7, ERR = 4, log = function() end, get_phase = function() return "access" end}
 package.loaded["middleclass"] = dofile(MIDDLECLASS_PATH)
 package.loaded["resty.ipmatcher"] = dofile(IPMATCHER_PATH)
+local builds, merges = 0, 0
+local build = package.loaded["resty.ipmatcher"].new
+package.loaded["resty.ipmatcher"].new = function(list)
+    builds = builds + 1
+    return build(list)
+end
 STORE, CACHE = {}, {}
 local class = package.loaded["middleclass"]
 local base = class("plugin")
@@ -50,6 +57,7 @@ package.loaded["bunkerweb.utils"] = {
     has_variable = function() return true end,
     get_deny_status = function() return 403 end,
     deduplicate_list = function(list)
+        merges = merges + 1
         local seen, out = {}, {}
         for _, v in ipairs(list) do if not seen[v] then seen[v] = true; out[#out + 1] = v end end
         return out
@@ -97,6 +105,47 @@ print(tostring(result.status) .. "|" .. result.msg)
 
 
 STORED = {"IP": ["192.0.2.0/24", "2001:db8::/32", "::ffff:198.51.100.0/120"], "IGNORE_IP": ["192.0.2.7", "2001:db8::7"]}
+
+
+def test_cached_verdict_skips_inline_merges_and_matcher_builds():
+    out = run(
+        STORED,
+        {"BLACKLIST_IP": "203.0.113.1", "BLACKLIST_IGNORE_IP": "192.0.2.3", "BLACKLIST_URI": "^/admin"},
+        """
+CACHE["plugin_blacklist_www.example.comip192.0.2.8"] = "ip"
+local result = plugin("192.0.2.8"):access()
+assert(result.status == 403 and result.msg:find("cached blacklist"))
+print(builds, merges)
+""",
+    )
+    assert out == "0\t0"
+
+
+def test_uncached_clients_reuse_both_matchers_until_inline_rules_or_feed_change():
+    out = run(
+        STORED,
+        {"BLACKLIST_IP": "203.0.113.1", "BLACKLIST_IGNORE_IP": "192.0.2.3"},
+        """
+local function check(ip, expected)
+    CACHE = {}
+    assert((plugin(ip):preread().status or 200) == expected, ip)
+end
+check("192.0.2.8", 403)
+check("192.0.2.3", 200)
+check("203.0.113.1", 403)
+check("2001:db8::7", 200)
+local warm_builds, warm_merges = builds, merges
+VARIABLES.BLACKLIST_IGNORE_IP = ""
+check("192.0.2.3", 403)
+VARIABLES.BLACKLIST_IP = ""
+check("203.0.113.1", 200)
+STORE["plugin_blacklist_lists_www.example.com"] = { IP = {"203.0.113.1"}, IGNORE_IP = {} }
+check("192.0.2.8", 200)
+check("203.0.113.1", 403)
+print(warm_builds, warm_merges, builds)
+""",
+    )
+    assert out == "2\t2\t6"
 
 
 @pytest.mark.parametrize(

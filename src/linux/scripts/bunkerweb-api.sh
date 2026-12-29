@@ -3,6 +3,8 @@
 # Source the utils helper script
 # shellcheck disable=SC1091
 source /usr/share/bunkerweb/helpers/utils.sh
+# shellcheck disable=SC1091
+source /usr/share/bunkerweb/scripts/safe-fs.sh
 
 # Get the highest Python version available and export it
 PYTHON_BIN=$(get_python_bin)
@@ -151,35 +153,17 @@ start() {
             echo "# REDIS_SENTINEL_MASTER=mymaster"
             echo "# REDIS_SENTINEL_USERNAME="
             echo "# REDIS_SENTINEL_PASSWORD="
-        } > /etc/bunkerweb/api.env
-        chown root:nginx /etc/bunkerweb/api.env
-        chmod 660 /etc/bunkerweb/api.env
+        } | bw_create_file /etc/bunkerweb/api.env 660 root:nginx
     fi
 
     if [ ! -f /etc/bunkerweb/api.yml ]; then
-        touch /etc/bunkerweb/api.yml
-        chown root:nginx /etc/bunkerweb/api.yml
-        chmod 660 /etc/bunkerweb/api.yml
+        bw_create_file /etc/bunkerweb/api.yml 660 root:nginx < /dev/null
     fi
 
-    # Create PID folder
-    if [ ! -f /var/run/bunkerweb ] ; then
-        mkdir -p /var/run/bunkerweb
-        chown nginx:nginx /var/run/bunkerweb
-    fi
-
-    # Create TMP folder
-    if [ ! -f /var/tmp/bunkerweb ] ; then
-        mkdir -p /var/tmp/bunkerweb
-        chown nginx:nginx /var/tmp/bunkerweb
-        chmod 2770 /var/tmp/bunkerweb
-    fi
-
-    # Create LOG folder
-    if [ ! -f /var/log/bunkerweb ] ; then
-        mkdir -p /var/log/bunkerweb
-        chown nginx:nginx /var/log/bunkerweb
-    fi
+    # Create the PID, TMP and LOG folders a reboot wipes. Never re-owned through a link nginx may have planted.
+    bw_ensure_dir /var/run/bunkerweb || exit 1
+    bw_ensure_dir /var/tmp/bunkerweb 2770 || exit 1
+    bw_ensure_dir /var/log/bunkerweb || exit 1
 
     # Extract environment variables with fallback
     LISTEN_ADDR=$(get_env_var "API_LISTEN_ADDR" "")

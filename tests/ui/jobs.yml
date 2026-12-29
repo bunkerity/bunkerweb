@@ -21,6 +21,11 @@ actions:
         password: "P@ssw0rd"
 
       # The scheduler's jobs are listed
+      assert_jobs_rows:
+        type: access
+        page: "jobs"
+        expect_rows: "jobs"
+        sleep: 1.0
       verify_job:
         type: find
         selector: '//td[text()="cleanup-expired-ui-sessions"]'

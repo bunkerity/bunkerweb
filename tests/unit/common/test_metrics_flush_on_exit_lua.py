@@ -406,15 +406,31 @@ emit({ ret = res.ret, left = left, sets_after = SHM.sets["handoff:requests:1:999
     assert out["ids"] == ["r1"]
 
 
-CONF_HARNESS = r"""
+CONF_SETUP = r"""
 local source = assert(io.open(CONF, "r")):read("*a")
 local body = assert(source:match("\ninit_worker_by_lua_block {\n(.*)}%s*$"), "unexpected layout")
 local calls = {}
 local order = { init_workers = {}, init_worker = {}, timer = TIMER_ORDER }
 ngx.shared.internalstore:set("plugins_order", order)
 package.loaded["resty.lock"] = { new = function() return { lock = function() return 0 end, unlock = function() return true end } end }
-local timers = {}
-ngx.timer = { at = function(delay, fn) timers[#timers + 1] = { delay = delay, fn = fn } return true end }
+local timers, periodic, attempts = {}, nil, 0
+ngx.timer = {
+    at = function(delay, fn)
+        if delay == 0 and FAIL_IMMEDIATE then return nil, "no immediate slot" end
+        timers[#timers + 1] = { delay = delay, fn = fn }
+        return true
+    end,
+    every = function(delay, fn)
+        attempts = attempts + 1
+        if attempts <= (FAIL_REGISTRATIONS or 0) then
+            if attempts == 1 then error("no periodic slot") end
+            return nil, "no periodic slot"
+        end
+        assert(not periodic and delay == 5)
+        periodic = { delay = delay, fn = fn }
+        return true
+    end,
+}
 VARS.IS_LOADING, VARS.TIMERS_LOG_LEVEL = "no", "info"
 
 local worker = new_worker(1)
@@ -446,14 +462,111 @@ local real_exit = worker.mod.flush_on_exit
 worker.mod.flush_on_exit = function(self) calls[#calls + 1] = "metrics:flush_on_exit" CUR_ID = 1 return real_exit(self) end
 
 assert(load(body, "=init-worker-lua.conf"))()
-local ready
-for _, t in ipairs(timers) do if t.delay == 5 then ready = t end end
-timers = {}
-ready.fn(false)                                  -- the ready timer registers the recurrent one
+-- A dropped dispatch consumes a one-shot. NGINX copies a periodic timer before entering Lua.
+local function fire(delay, drop)
+    local event = periodic
+    for i, t in ipairs(timers) do
+        if t.delay == delay then event = table.remove(timers, i) break end
+    end
+    assert(event and event.delay == delay, "missing timer at delay " .. delay)
+    if not drop then event.fn(false) end
+end
+"""
+
+CONF_HARNESS = CONF_SETUP + r"""
+fire(5, DROP_READY)
+if DROP_READY then fire(5) end
 local recurrent
 for _, t in ipairs(timers) do if t.delay == 0 then recurrent = t.fn end end
-assert(recurrent, "the recurrent timer was not registered")
+if not FAIL_IMMEDIATE then assert(recurrent, "the recurrent timer was not registered") end
 """
+
+
+def test_exit_before_first_tick_flushes_metrics_without_publishing_readiness():
+    out = run(
+        CONF_SETUP + """
+worker.block(metrics_obj, "r1")
+local initial = periodic or timers[1]
+initial.fn(true)
+emit({ calls = calls, ids = requests_in_dict(), ready = ngx.shared.internalstore:get("misc_ready_startup") })
+""",
+        TIMER_ORDER=["metrics", "badbehavior"],
+    )
+    assert out == {"calls": ["metrics:flush_on_exit"], "ids": ["r1"]}
+
+
+@pytest.mark.parametrize("dropped", ["ready", "immediate", "periodic"])
+def test_dropped_dispatch_does_not_stop_later_ticks(dropped):
+    out = run(
+        CONF_HARNESS + """
+fire(0, DROP_IMMEDIATE)
+calls = {}
+if DROP_PERIODIC then fire(5, true) end
+fire(5)
+emit({ calls = calls, ready = ngx.shared.internalstore:get("misc_ready_startup") })
+""",
+        TIMER_ORDER=["badbehavior"],
+        DROP_READY=dropped == "ready",
+        DROP_IMMEDIATE=dropped == "immediate",
+        DROP_PERIODIC=dropped == "periodic",
+    )
+    assert out == {"calls": ["badbehavior:timer"], "ready": "ok"}
+
+
+def test_periodic_tick_skips_overlap_and_recovers_after_an_exception():
+    out = run(
+        CONF_HARNESS + """
+local first = true
+local get = DS.get
+function DS:get(key)
+    if first and key == "plugins_order" then
+        first = false
+        recurrent(false)
+        error("order lookup failed")
+    end
+    return get(self, key)
+end
+fire(0)
+assert(#calls == 0, "nested tick ran during a slow tick")
+fire(5)
+periodic.fn(true)
+emit({ calls = calls, logs = LOGS })
+""",
+        TIMER_ORDER=["metrics", "badbehavior"],
+    )
+    assert out["calls"] == ["metrics:timer", "badbehavior:timer", "metrics:flush_on_exit"]
+    assert any("order lookup failed" in message for _, message in out["logs"])
+
+
+def test_timer_registration_retries_with_capped_backoff_without_repeating_readiness():
+    out = run(
+        CONF_HARNESS + """
+fire(0)
+for _, delay in ipairs({10, 20, 30, 30}) do fire(delay) end
+assert(periodic and #timers == 0)
+fire(5)
+emit({ calls = calls, attempts = attempts, logs = LOGS })
+""",
+        TIMER_ORDER=["badbehavior"],
+        FAIL_REGISTRATIONS=5,
+    )
+    assert out["attempts"] == 6
+    assert sum("no periodic slot" in message for _, message in out["logs"]) == 5
+    assert sum("init_worker phase started" in message for _, message in out["logs"]) == 1
+    assert out["calls"][-1] == "badbehavior:timer"
+
+
+def test_failed_immediate_registration_leaves_the_periodic_timer_running():
+    out = run(
+        CONF_HARNESS + """
+fire(5)
+emit({ calls = calls, logs = LOGS })
+""",
+        TIMER_ORDER=["badbehavior"],
+        FAIL_IMMEDIATE=True,
+    )
+    assert out["calls"] == ["badbehavior:timer"]
+    assert any("no immediate slot" in message for _, message in out["logs"])
 
 
 def test_exit_run_of_the_recurrent_timer_flushes_metrics_and_runs_no_other_timer():

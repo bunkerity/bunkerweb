@@ -62,17 +62,15 @@
 <div id="content">
 
 <h1>Module <code>resty.session.redis</code></h1>
-<p>Redis backend for session library</p>
-<p>
-
-</p>
+<p>Redis backend for the session library.</p>
+<p></p>
 
 
 <h2><a href="#Configuration">Configuration </a></h2>
 <table class="function_list">
 	<tr>
 	<td class="name" nowrap><a href="#configuration">configuration</a></td>
-	<td class="summary">Redis storage backend configuration</td>
+	<td class="summary">Redis storage backend configuration.</td>
 	</tr>
 </table>
 <h2><a href="#Constructors">Constructors </a></h2>
@@ -89,11 +87,19 @@
 	<td class="summary">Store session data.</td>
 	</tr>
 	<tr>
-	<td class="name" nowrap><a href="#instance:get">instance:get (name, key)</a></td>
+	<td class="name" nowrap><a href="#instance:add">instance:add (name, key, value, ttl, current_time)</a></td>
+	<td class="summary">Store session data only if the key does not exist.</td>
+	</tr>
+	<tr>
+	<td class="name" nowrap><a href="#instance:replace">instance:replace (name, key, value, ttl, current_time)</a></td>
+	<td class="summary">Store session data only if the key exists.</td>
+	</tr>
+	<tr>
+	<td class="name" nowrap><a href="#instance:get">instance:get (name, key, current_time)</a></td>
 	<td class="summary">Retrieve session data.</td>
 	</tr>
 	<tr>
-	<td class="name" nowrap><a href="#instance:delete">instance:delete (name, key[, metadata])</a></td>
+	<td class="name" nowrap><a href="#instance:delete">instance:delete (name, key, current_time[, metadata])</a></td>
 	<td class="summary">Delete session data.</td>
 	</tr>
 	<tr>
@@ -114,43 +120,46 @@
     <strong>configuration</strong>
     </dt>
     <dd>
-    Redis storage backend configuration
+    Redis storage backend configuration.
 
 
     <h3>Fields:</h3>
     <ul>
         <li><span class="parameter">prefix</span>
-         Prefix for the keys stored in Redis.
+         The prefix for the keys stored in Redis.
         </li>
         <li><span class="parameter">suffix</span>
-         Suffix for the keys stored in Redis.
+         The suffix for the keys stored in Redis.
         </li>
         <li><span class="parameter">host</span>
-         The host to connect (defaults to <code>&quot;127.0.0.1&quot;</code>).
+         The host to connect to (defaults to <code>&quot;127.0.0.1&quot;</code>).
         </li>
         <li><span class="parameter">port</span>
-         The port to connect (defaults to <code>6379</code>).
+         The port to connect to (defaults to <code>6379</code>).
         </li>
         <li><span class="parameter">socket</span>
          The socket file to connect to (defaults to <code>nil</code>).
         </li>
         <li><span class="parameter">username</span>
-         The database username to authenticate.
+         The database username to authenticate with.
         </li>
         <li><span class="parameter">password</span>
-         Password for authentication.
+         The password for authentication.
+        </li>
+        <li><span class="parameter">force_auth</span>
+         When <code>true</code>, authenticate also the connections that are reused from the connection pool (by default, only new connections are authenticated).
         </li>
         <li><span class="parameter">database</span>
-         The database to connect.
+         The database to connect to.
         </li>
         <li><span class="parameter">connect_timeout</span>
-         Controls the default timeout value used in TCP/unix-domain socket object's <code>connect</code> method.
+         Controls the default timeout value used in the TCP/unix-domain socket object&rsquo;s <code>connect</code> method.
         </li>
         <li><span class="parameter">send_timeout</span>
-         Controls the default timeout value used in TCP/unix-domain socket object's <code>send</code> method.
+         Controls the default timeout value used in the TCP/unix-domain socket object&rsquo;s <code>send</code> method.
         </li>
         <li><span class="parameter">read_timeout</span>
-         Controls the default timeout value used in TCP/unix-domain socket object's <code>receive</code> method.
+         Controls the default timeout value used in the TCP/unix-domain socket object&rsquo;s <code>receive</code> method.
         </li>
         <li><span class="parameter">keepalive_timeout</span>
          Controls the default maximal idle time of the connections in the connection pool.
@@ -162,13 +171,13 @@
          The size of the connection pool.
         </li>
         <li><span class="parameter">backlog</span>
-         A queue size to use when the connection pool is full (configured with @pool_size).
+         The queue size to use when the connection pool is full (configured with @pool_size).
         </li>
         <li><span class="parameter">ssl</span>
          Enable SSL (defaults to <code>false</code>).
         </li>
         <li><span class="parameter">ssl_verify</span>
-         Verify server certificate (defaults to <code>nil</code>).
+         Verify the server certificate (defaults to <code>nil</code>).
         </li>
         <li><span class="parameter">server_name</span>
          The server name for the new TLS extension Server Name Indication (SNI).
@@ -189,7 +198,7 @@
     <strong>module.new ([configuration])</strong>
     </dt>
     <dd>
-    Create a Redis storage. </p>
+    Create a Redis storage.</p>
 
 <p> This creates a new Redis storage instance.
 
@@ -250,11 +259,11 @@
         </li>
         <li><span class="parameter">old_key</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
-         old session id
+         storage key of the old session
          (<em>optional</em>)
         </li>
         <li><span class="parameter">stale_ttl</span>
-            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
+            <span class="types"><span class="type">number</span></span>
          stale ttl
         </li>
         <li><span class="parameter">metadata</span>
@@ -267,8 +276,100 @@
     <h3>Returns:</h3>
     <ol>
         <li>
-           <span class="types"><span class="type">true</span> or <span class="type">nil</span></span>
-        ok</li>
+           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a>, <a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.5">table</a> or <span class="type">nil</span></span>
+        <code>&quot;OK&quot;</code>, or the pipeline results when <code>old_key</code> or <code>metadata</code> is given</li>
+        <li>
+           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
+        error message</li>
+    </ol>
+
+
+
+
+</dd>
+    <dt>
+    <a name = "instance:add"></a>
+    <strong>instance:add (name, key, value, ttl, current_time)</strong>
+    </dt>
+    <dd>
+    Store session data only if the key does not exist.
+
+
+    <h3>Parameters:</h3>
+    <ul>
+        <li><span class="parameter">name</span>
+            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
+         cookie name
+        </li>
+        <li><span class="parameter">key</span>
+            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
+         session key
+        </li>
+        <li><span class="parameter">value</span>
+            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
+         session value
+        </li>
+        <li><span class="parameter">ttl</span>
+            <span class="types"><span class="type">number</span></span>
+         session ttl
+        </li>
+        <li><span class="parameter">current_time</span>
+            <span class="types"><span class="type">number</span></span>
+         current time
+        </li>
+    </ul>
+
+    <h3>Returns:</h3>
+    <ol>
+        <li>
+           <span class="types"><span class="type">true</span>, <span class="type">false</span> or <span class="type">nil</span></span>
+        <code>true</code> when added, <code>false</code> when the key already exists</li>
+        <li>
+           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
+        error message</li>
+    </ol>
+
+
+
+
+</dd>
+    <dt>
+    <a name = "instance:replace"></a>
+    <strong>instance:replace (name, key, value, ttl, current_time)</strong>
+    </dt>
+    <dd>
+    Store session data only if the key exists.
+
+
+    <h3>Parameters:</h3>
+    <ul>
+        <li><span class="parameter">name</span>
+            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
+         cookie name
+        </li>
+        <li><span class="parameter">key</span>
+            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
+         session key
+        </li>
+        <li><span class="parameter">value</span>
+            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
+         session value
+        </li>
+        <li><span class="parameter">ttl</span>
+            <span class="types"><span class="type">number</span></span>
+         session ttl
+        </li>
+        <li><span class="parameter">current_time</span>
+            <span class="types"><span class="type">number</span></span>
+         current time
+        </li>
+    </ul>
+
+    <h3>Returns:</h3>
+    <ol>
+        <li>
+           <span class="types"><span class="type">true</span>, <span class="type">false</span> or <span class="type">nil</span></span>
+        <code>true</code> when replaced, <code>false</code> when the key does not exist</li>
         <li>
            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
         error message</li>
@@ -280,7 +381,7 @@
 </dd>
     <dt>
     <a name = "instance:get"></a>
-    <strong>instance:get (name, key)</strong>
+    <strong>instance:get (name, key, current_time)</strong>
     </dt>
     <dd>
     Retrieve session data.
@@ -295,6 +396,10 @@
         <li><span class="parameter">key</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
          session key
+        </li>
+        <li><span class="parameter">current_time</span>
+            <span class="types"><span class="type">number</span></span>
+         current time
         </li>
     </ul>
 
@@ -314,7 +419,7 @@
 </dd>
     <dt>
     <a name = "instance:delete"></a>
-    <strong>instance:delete (name, key[, metadata])</strong>
+    <strong>instance:delete (name, key, current_time[, metadata])</strong>
     </dt>
     <dd>
     Delete session data.
@@ -330,9 +435,13 @@
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
          session key
         </li>
+        <li><span class="parameter">current_time</span>
+            <span class="types"><span class="type">number</span></span>
+         current time
+        </li>
         <li><span class="parameter">metadata</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.5">table</a></span>
-         session meta data
+         session metadata
          (<em>optional</em>)
         </li>
     </ul>
@@ -340,8 +449,8 @@
     <h3>Returns:</h3>
     <ol>
         <li>
-           <span class="types"><span class="type">boolean</span> or <span class="type">nil</span></span>
-        session data</li>
+           <span class="types"><span class="type">number</span>, <a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.5">table</a> or <span class="type">nil</span></span>
+        number of deleted keys, or the pipeline results when <code>metadata</code> is given</li>
         <li>
            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
         error message</li>
@@ -367,11 +476,11 @@
         </li>
         <li><span class="parameter">audience</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
-         session key
+         session audience
         </li>
         <li><span class="parameter">subject</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
-         session key
+         session subject
         </li>
         <li><span class="parameter">current_time</span>
             <span class="types"><span class="type">number</span></span>
@@ -383,7 +492,7 @@
     <ol>
         <li>
            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.5">table</a> or <span class="type">nil</span></span>
-        session metadata</li>
+        session storage keys mapped to their expiry times, as returned by Redis (the sorted set scores as strings)</li>
         <li>
            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
         error message</li>
@@ -400,7 +509,7 @@
 </div> <!-- id="main" -->
 <div id="about">
 <i>generated by <a href="http://github.com/lunarmodules/LDoc">LDoc 1.5.0</a></i>
-<i style="float:right;">Last updated 2026-11-09 14:57:07 </i>
+<i style="float:right;">Last updated 2026-12-15 15:11:03 </i>
 </div> <!-- id="about" -->
 </div> <!-- id="container" -->
 </body>

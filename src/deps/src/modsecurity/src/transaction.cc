@@ -60,9 +60,61 @@
 
 using modsecurity::actions::Action;
 using modsecurity::RequestBodyProcessor::Multipart;
+using modsecurity::RequestBodyProcessor::kRequestBodyNoFilesDefaultLimit;
 using modsecurity::RequestBodyProcessor::XML;
 
 namespace modsecurity {
+
+static constexpr uint64_t kRequestBodyDefaultLimit = 134217728;
+static constexpr uint64_t kResponseBodyDefaultLimit = 524288;
+
+
+static uint64_t bodyLimit(const ConfigUnsignedLong &limit,
+    uint64_t defaultLimit) {
+    return limit.m_set ? limit.m_value : defaultLimit;
+}
+
+
+static RulesSetProperties::BodyLimitAction bodyLimitAction(
+    RulesSetProperties::BodyLimitAction action) {
+    if (action == RulesSetProperties::PropertyNotSetBodyLimitAction) {
+        return RulesSetProperties::RejectBodyLimitAction;
+    }
+    return action;
+}
+
+
+static bool requestBodyAccess(int secRequestBodyAccess,
+    int ctlRequestBodyAccess) {
+    if (ctlRequestBodyAccess != RulesSetProperties::PropertyNotSetConfigBoolean) {
+        return ctlRequestBodyAccess == RulesSetProperties::TrueConfigBoolean;
+    }
+    return secRequestBodyAccess != RulesSetProperties::FalseConfigBoolean;
+}
+
+/*
+ * FULL_REQUEST is the request line, a blank line, the request headers (one
+ * "name: value" line each), a blank line and the request body, as in
+ * ModSecurity v2. FULL_REQUEST_LENGTH is its length.
+ */
+static void setFullRequest(Transaction *t) {
+    std::string fullRequest(t->m_variableRequestLine.m_value);
+    fullRequest.append("\n\n");
+
+    std::vector<const VariableValue *> l;
+    t->m_variableRequestHeaders.resolve(&l);
+    for (const auto *h : l) {
+        fullRequest.append(h->getKey()).append(": ")
+            .append(h->getValue()).append("\n");
+        delete h;
+    }
+    fullRequest.append("\n");
+    fullRequest.append(t->m_requestBody.str());
+
+    t->m_variableFullRequest.set(fullRequest, t->m_variableOffset);
+    t->m_variableFullRequestLength.set(std::to_string(fullRequest.size()),
+        t->m_variableOffset);
+}
 
 /**
  * @name    Transaction
@@ -281,6 +333,23 @@ bool Transaction::extractArguments(const std::string &orig,
 
 bool Transaction::addArgument(const std::string& orig, const std::string& key,
     const std::string& value, size_t offset) {
+    // offset is where "key=value" starts; the value follows the '='.
+    return addArgumentWithOffsets(orig, key, value, offset,
+        offset + key.size() + 1);
+}
+
+
+/**
+ * Adds one request argument to ARGS (and to ARGS_GET for orig "GET", or to
+ * ARGS_POST for "POST" and the multipart processor's "BODY"),
+ * applying SecArgumentsLimit and updating ARGS_COMBINED_SIZE. Every body
+ * processor adds its arguments through here, so that the limits apply to
+ * all of them alike. keyOffset and valueOffset are the positions of the
+ * name and the value in the request data.
+ */
+bool Transaction::addArgumentWithOffsets(const std::string& orig,
+    const std::string& key, const std::string& value, size_t keyOffset,
+    size_t valueOffset) {
     ms_dbg(4, "Adding request argument (" + orig + "): name \"" + \
                 key + "\", value \"" + value + "\"");
 
@@ -290,24 +359,69 @@ bool Transaction::addArgument(const std::string& orig, const std::string& key,
         return false;
     }
 
-    offset = offset + key.size() + 1;
-    m_variableArgs.set(key, value, offset);
+    m_variableArgs.set(key, value, valueOffset);
 
     if (orig == "GET") {
-        m_variableArgsGet.set(key, value, offset);
-    } else if (orig == "POST") {
-        m_variableArgsPost.set(key, value, offset);
+        m_variableArgsGet.set(key, value, valueOffset);
+    } else if (orig == "POST" || orig == "BODY") {
+        m_variableArgsPost.set(key, value, valueOffset);
     }
 
     m_ARGScombinedSizeDouble = m_ARGScombinedSizeDouble + \
         key.length() + value.length();
 
     m_variableARGScombinedSize.set(std::to_string(m_ARGScombinedSizeDouble),
-        offset - key.size() - 1, key.size());
+        keyOffset, key.size());
     m_variableARGScombinedSize.set(std::to_string(m_ARGScombinedSizeDouble),
-        offset, value.length());
+        valueOffset, value.length());
 
     return true;
+}
+
+
+/*
+ * Length of the part of the request target that precedes its origin form
+ * (RFC 9112, section 3.2.1), or 0 if the target is not in absolute form.
+ * The scheme is ALPHA *( ALPHA / DIGIT / "+" / "-" / "." ) (RFC 3986,
+ * section 3.1). The prefix is:
+ * - "scheme://authority", the authority ending at the first "/" or "?"
+ *   (RFC 3986, section 3.2; a fragment is already removed); *authority is
+ *   set to true;
+ * - "scheme:" when the scheme is followed by a single "/", by "?" or by
+ *   nothing ("http:/admin", "http:?a=b", "http:"). Any valid scheme is
+ *   removed: httpd serves such a target with "http" or "https" as the
+ *   path that follows, and rejects other schemes.
+ * Any other target ("/x", "*", "host:443", "http:admin") gives 0.
+ */
+static size_t absoluteFormPrefixLength(const std::string &target,
+    bool *authority) {
+    *authority = false;
+    size_t colon = target.find(':');
+    if (colon == std::string::npos || colon == 0) {
+        return 0;
+    }
+    for (size_t i = 0; i < colon; i++) {
+        char c = target[i];
+        bool alpha = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+        bool other = (c >= '0' && c <= '9') || c == '+' || c == '-'
+            || c == '.';
+        if (!alpha && (i == 0 || !other)) {
+            return 0;
+        }
+    }
+    size_t rest = colon + 1;
+    if (target.compare(rest, 2, "//") == 0) {
+        *authority = true;
+        size_t end = target.find_first_of("/?", rest + 2);
+        if (end == std::string::npos) {
+            return target.size();
+        }
+        return end;
+    }
+    if (rest == target.size() || target[rest] == '/' || target[rest] == '?') {
+        return rest;
+    }
+    return 0;
 }
 
 
@@ -352,13 +466,35 @@ int Transaction::processURI(const char *uri, const char *method,
         uri_s = uri_s.substr(0, pos_raw_fragment);
     }
 
+    // Rules see the request target in origin form (RFC 9112, section 3.2.1):
+    // an absolute-form target loses "scheme://authority", and a target with
+    // a scheme and no authority ("http:/admin") loses "scheme:". When an
+    // absolute-form target with an authority has no path ("http://host",
+    // "http://host?a=b"), the path is "/", because an empty path in absolute
+    // form is equivalent to "/" (RFC 9110, section 4.2.3), or "*" for
+    // OPTIONS, as httpd does. A target without an authority and without a
+    // path ("?a=b", "http:?a=b", "http:") is not a valid origin form: it gets
+    // an empty PATH_INFO, REQUEST_FILENAME and REQUEST_BASENAME, not a "/"
+    // the client did not send. Any other target is kept as sent.
+    bool authority;
+    size_t origin_start = absoluteFormPrefixLength(uri_s, &authority);
+    std::string origin(uri_s, origin_start);
+    // The inserted "/" or "*" is not part of the target as sent, so the
+    // anchored spans below do not cover it: PATH_INFO and REQUEST_FILENAME
+    // get length 0, and the span of REQUEST_URI leaves it out. Matching
+    // uses the values only, so it is not affected.
+    if (authority && (origin.empty() || origin[0] == '?')) {
+        origin.insert(0, strcmp(method, "OPTIONS") == 0 ? "*" : "/");
+    }
+
     size_t pos_raw_query = uri_s.find("?");
 
     std::string path_info_raw;
-    if (pos_raw_query == std::string::npos) {
-        path_info_raw = std::string(uri_s, 0);
+    size_t pos_origin_query = origin.find("?");
+    if (pos_origin_query == std::string::npos) {
+        path_info_raw = origin;
     } else {
-        path_info_raw = std::string(uri_s, 0, pos_raw_query);
+        path_info_raw = std::string(origin, 0, pos_origin_query);
     }
     std::string path_info = utils::uri_decode(path_info_raw);
 
@@ -389,11 +525,12 @@ int Transaction::processURI(const char *uri, const char *method,
     if (var_size == std::string::npos) {
         var_size = uri_s.size();
     }
+    var_size = var_size - origin_start;
 
     m_variablePathInfo.set(path_info, m_variableOffset + strlen(method) +
-        1, var_size);
+        1 + origin_start, var_size);
     m_variableRequestFilename.set(path_info,  m_variableOffset +
-        strlen(method) + 1, var_size);
+        strlen(method) + 1 + origin_start, var_size);
 
 
     size_t offset = path_info.find_last_of("/\\");
@@ -401,37 +538,15 @@ int Transaction::processURI(const char *uri, const char *method,
         std::string basename = std::string(path_info, offset + 1,
             path_info.length() - (offset + 1));
         m_variableRequestBasename.set(basename, m_variableOffset +
-            strlen(method) + 1 + offset + 1);
+            strlen(method) + 1 + origin_start + offset + 1);
     }
 
     m_variableOffset = m_variableRequestLine.m_value.size();
 
-    std::string parsedURI = m_uri_decoded;
-    // The more popular case is without domain
-    if (!m_uri_decoded.empty() && m_uri_decoded[0] != '/') {
-        bool fullDomain = true;
-        size_t scheme = m_uri_decoded.find(":")+1;
-        if (scheme == std::string::npos) {
-            fullDomain = false;
-        }
-        // Searching with a pos of -1 is undefined we also shortcut
-        if (scheme != std::string::npos && fullDomain == true) {
-            // Assuming we found a colon make sure its followed
-            size_t netloc = m_uri_decoded.find("//", scheme) + 2;
-            if (netloc == std::string::npos || (netloc != scheme + 2)) {
-                fullDomain = false;
-            }
-            if (netloc != std::string::npos && fullDomain == true) {
-                size_t path = m_uri_decoded.find("/", netloc);
-                if (path != std::string::npos) {
-                    parsedURI = m_uri_decoded.substr(path);
-                }
-            }
-        }
-    }
+    std::string parsedURI = utils::uri_decode(origin);
 
-    m_variableRequestURI.set(parsedURI, std::string(method).size() + 1,
-        uri_s.size());
+    m_variableRequestURI.set(parsedURI, std::string(method).size() + 1
+        + origin_start, uri_s.size() - origin_start);
     m_variableRequestURIRaw.set(uri, std::string(method).size() + 1);
 
     if (m_variableQueryString.m_value.empty() == false) {
@@ -472,6 +587,27 @@ int Transaction::processRequestHeaders() {
 }
 
 
+/*
+ * SERVER_NAME from a Host header value: the host as the web server compares
+ * it when it chooses the virtual host (S006 decision 3), in lower case and
+ * without the port and a trailing dot. An IPv6 literal keeps its brackets.
+ */
+static std::string serverNameFromHost(const std::string &value) {
+    std::string host;
+    if (!value.empty() && value[0] == '[') {
+        const size_t end = value.find(']');
+        host = (end == std::string::npos) ? value : value.substr(0, end + 1);
+    } else {
+        host = value.substr(0, value.find(':'));
+    }
+    host = utils::string::tolower(host);
+    while (!host.empty() && host.back() == '.') {
+        host.pop_back();
+    }
+    return host;
+}
+
+
 /**
  * @name    addRequestHeader
  * @brief   Adds a request header
@@ -490,10 +626,26 @@ int Transaction::processRequestHeaders() {
  *
  */
 int Transaction::addRequestHeader(const std::string& key,
-    const std::string& value) {
+    const std::string& rawValue) {
     m_variableRequestHeadersNames.set(key, key, m_variableOffset);
 
     m_variableOffset = m_variableOffset + key.size() + 2;
+
+    /*
+     * Leading and trailing whitespace (SP and HTAB) is not part of a field
+     * value (RFC 9110, section 5.5). Remove it before the value is stored
+     * and used, for example to choose the request body processor. The
+     * offsets still count the value as it was received.
+     */
+    size_t valueStart = rawValue.find_first_not_of(" \t");
+    if (valueStart == std::string::npos) {
+        valueStart = rawValue.size();
+    }
+    const size_t valueEnd = rawValue.find_last_not_of(" \t");
+    const std::string value = (valueEnd == std::string::npos) ? "" :
+        rawValue.substr(valueStart, valueEnd - valueStart + 1);
+    m_variableOffset = m_variableOffset + valueStart;
+
     m_variableRequestHeaders.set(key, value, m_variableOffset);
 
 
@@ -548,13 +700,16 @@ int Transaction::addRequestHeader(const std::string& key,
                 localOffset++;
             }
 
-            // if the key is empty (eg: "Cookie:   =bar;") skip it
-            if (ckey.empty() == true) {
+            // A piece with neither a name nor '=' (eg: "Cookie: a=1; ; b=2")
+            // carries nothing: skip it. A cookie with an empty name
+            // (eg: "Cookie:   =bar;") is kept under the empty name, as an
+            // argument without a name is, so that its value reaches the
+            // rules.
+            if (ckey.empty() == true && pos == std::string::npos) {
                 localOffset = localOffset + c.length() + 1;
                 continue;
             }
             else {
-                // handle cookie only if the key is not empty
                 // set cookie name
                 m_variableRequestCookiesNames.set(ckey,
                         ckey, localOffset);
@@ -589,10 +744,9 @@ int Transaction::addRequestHeader(const std::string& key,
     }
 
     if (keyl == "host") {
-        std::vector<std::string> host = utils::string::split(value, ':');
-        m_variableServerName.set(host[0], m_variableOffset);
+        m_variableServerName.set(serverNameFromHost(value), m_variableOffset);
     }
-    m_variableOffset = m_variableOffset + value.size() + 1;
+    m_variableOffset = m_variableOffset + (rawValue.size() - valueStart) + 1;
 
     return 1;
 }
@@ -683,6 +837,39 @@ int Transaction::processRequestBody() {
         m_variableInboundDataError.set("0", 0);
     }
 
+    if (requestBodyAccess(m_rules->m_secRequestBodyAccess,
+        m_requestBodyAccess) == false) {
+        if (m_rules->m_secRequestBodyAccess
+            == RulesSetProperties::FalseConfigBoolean) {
+            ms_dbg(4, "Request body processing is disabled");
+        } else {
+            ms_dbg(4, "Request body processing is enabled, but " \
+                "disabled to this transaction due to ctl:requestBodyAccess " \
+                "action");
+        }
+        m_variableReqbodyError.set("0", m_variableOffset);
+        m_variableReqbodyProcessorError.set("0", m_variableOffset);
+        /*
+         * FULL_REQUEST does not depend on body access: without it, it holds
+         * the request line and the headers.
+         */
+        setFullRequest(this);
+        /*
+         * SecRequestBodyAccess (and ctl:requestBodyAccess) only controls
+         * whether the body is parsed and exposed through variables. Phase 2
+         * rules must still run either way, otherwise every non-body rule in
+         * phase 2 is silently skipped (issue #2465).
+         */
+        this->m_rules->evaluate(modsecurity::RequestBodyPhase, this);
+        return true;
+    }
+    if (m_rules->m_secRequestBodyAccess
+        == RulesSetProperties::FalseConfigBoolean) {
+        ms_dbg(4, "Request body processing is disabled, but " \
+            "enabled to this transaction due to ctl:requestBodyAccess " \
+            "action");
+    }
+
     /*
      * Process the request body even if there is nothing to be done.
      *
@@ -709,8 +896,42 @@ int Transaction::processRequestBody() {
 	}
     }
 
-#ifdef WITH_LIBXML2
+    /*
+     * ctl:requestBodyProcessor=XML or =JSON is accepted on every build. When
+     * the library that parses the body is not part of this build, the body
+     * is not parsed: report a body processor error, as a parse error would,
+     * instead of letting the body reach the rules as a clean one. An empty
+     * body gets the result a build with the library gives: the XML branch
+     * rejects it, the JSON branch ignores the parser's error on it.
+     */
+#if !defined(WITH_LIBXML2) || !defined(WITH_YAJL)
+    auto processorNotAvailable = [this, requestBodyNoFilesLimitExceeded](
+        const std::string &name, bool emptyBodyIsValid) {
+        if (requestBodyNoFilesLimitExceeded) {
+            /* REQBODY_ERROR is already set, and the parser is skipped */
+            return;
+        }
+        if (emptyBodyIsValid && m_requestBody.str().empty()) {
+            m_variableReqbodyError.set("0", m_variableOffset);
+            m_variableReqbodyProcessorError.set("0", m_variableOffset);
+            return;
+        }
+        /*
+         * the prefix of the XML, JSON and multipart parse errors, then the
+         * text ModSecurity v2 uses for JSON without YAJL; v2 logs it at level 2
+         */
+        const std::string msg(name + " parsing error: " + name
+            + " support was not enabled");
+        ms_dbg(2, msg + ", the request body was not parsed");
+        m_variableReqbodyError.set("1", m_variableOffset);
+        m_variableReqbodyProcessorError.set("1", m_variableOffset);
+        m_variableReqbodyErrorMsg.set(msg, m_variableOffset);
+        m_variableReqbodyProcessorErrorMsg.set(msg, m_variableOffset);
+    };
+#endif
+
     if (m_requestBodyProcessor == XMLRequestBody) {
+#ifdef WITH_LIBXML2
         // large size might cause issues in the parsing itself; omit if exceeded
         if (!requestBodyNoFilesLimitExceeded) {
             std::string error;
@@ -732,13 +953,11 @@ int Transaction::processRequestBody() {
                 m_variableReqbodyProcessorError.set("0", m_variableOffset);
             }
         }
-#endif
-#if WITH_YAJL
-#ifdef WITH_LIBXML2
-    } else if (m_requestBodyProcessor == JSONRequestBody) {
 #else
-    if (m_requestBodyProcessor == JSONRequestBody) {
+        processorNotAvailable("XML", false);
 #endif
+    } else if (m_requestBodyProcessor == JSONRequestBody) {
+#ifdef WITH_YAJL
         // large size might cause issues in the parsing itself; omit if exceeded
         if (!requestBodyNoFilesLimitExceeded) {
             std::string error;
@@ -763,21 +982,27 @@ int Transaction::processRequestBody() {
                 m_variableReqbodyProcessorError.set("0", m_variableOffset);
             }
         }
-#endif
-#if defined(WITH_LIBXML2) or defined(WITH_YAJL)
-    } else if (m_requestBodyType == MultiPartRequestBody) {
 #else
-    if (m_requestBodyType == MultiPartRequestBody) {
+        processorNotAvailable("JSON", true);
 #endif
+    } else if (m_requestBodyType == MultiPartRequestBody) {
         std::string error;
         int reqbodyNoFilesLength = 0;
+        bool argumentsLimitExceeded = false;
+        bool partHeadersLimitExceeded = false;
         if (a != NULL) {
             Multipart m(*a, this);
             if (m.init(&error) == true) {
                 m.process(m_requestBody.str(), &error, m_variableOffset);
             }
-            reqbodyNoFilesLength = m.m_reqbody_no_files_length;
+            /* After multipart_complete(): it can still finish the last part
+             * (a final boundary at the very end of the body), and that adds
+             * to the no-files length too.
+             */
             m.multipart_complete(&error);
+            reqbodyNoFilesLength = m.m_reqbody_no_files_length;
+            argumentsLimitExceeded = m.m_arguments_limit_exceeded;
+            partHeadersLimitExceeded = m.m_part_headers_limit_exceeded;
         }
         if (error.empty() == false) {
             m_variableReqbodyError.set("1", m_variableOffset);
@@ -793,6 +1018,33 @@ int Transaction::processRequestBody() {
             m_variableInboundDataError.set("1", m_variableOffset);
             ms_dbg(5, "Request body excluding files is bigger than the maximum expected. Limit: " \
                 + std::to_string(m_rules->m_requestBodyNoFilesLimit.m_value));
+        } else if (partHeadersLimitExceeded) {
+            /* No SecRequestBodyNoFilesLimit: the MULTIPART_PART_HEADERS
+             * name copies went over kRequestBodyNoFilesDefaultLimit and
+             * the remaining part header lines were not stored (see
+             * Multipart::process_boundary()).
+             */
+            m_variableReqbodyError.set("1", 0);
+            m_variableReqbodyErrorMsg.set("Request body excluding files is bigger than the maximum expected.", 0);
+            m_variableInboundDataError.set("1", m_variableOffset);
+            ms_dbg(5, "MULTIPART_PART_HEADERS part-name copies are bigger than the default SecRequestBodyNoFilesLimit. Limit: " \
+                + std::to_string(kRequestBodyNoFilesDefaultLimit));
+        } else if (argumentsLimitExceeded) {
+            /*
+             * Form fields over SecArgumentsLimit were left out of ARGS, so
+             * the rules cannot inspect them: report it as a request body
+             * error, with the message of v2 (msc_parsers.c add_argument()),
+             * so that a REQBODY_ERROR rule rejects the request. An earlier
+             * error keeps its message, as in v2.
+             */
+            const std::string msg("SecArgumentsLimit exceeded");
+            ms_dbg(4, "Request body error: " + msg + " (" \
+                + std::to_string(m_rules->m_argumentsLimit.m_value) \
+                + "), multipart form fields were skipped");
+            m_variableReqbodyError.set("1", m_variableOffset);
+            m_variableReqbodyProcessorError.set("1", m_variableOffset);
+            m_variableReqbodyErrorMsg.set(msg, m_variableOffset);
+            m_variableReqbodyProcessorErrorMsg.set(msg, m_variableOffset);
         } else {
             m_variableReqbodyError.set("0", m_variableOffset);
             m_variableReqbodyProcessorError.set("0", m_variableOffset);
@@ -824,41 +1076,11 @@ int Transaction::processRequestBody() {
         m_variableReqbodyProcessorError.set("0", m_variableOffset);
     }
 
-    if (m_rules->m_secRequestBodyAccess == RulesSetProperties::FalseConfigBoolean) {
-        if (m_requestBodyAccess != RulesSetProperties::TrueConfigBoolean) {
-            ms_dbg(4, "Request body processing is disabled");
-            return true;
-        } else {
-            ms_dbg(4, "Request body processing is disabled, but " \
-                "enabled to this transaction due to ctl:requestBodyAccess " \
-                "action");
-        }
-    } else {
-        if (m_requestBodyAccess == RulesSetProperties::FalseConfigBoolean) {
-            ms_dbg(4, "Request body processing is enabled, but " \
-                "disabled to this transaction due to ctl:requestBodyAccess " \
-                "action");
-            return true;
-        }
-    }
-
     /**
      * FIXME: This variable should be calculated on demand, it is
      * computationally intensive.
      */
-    std::string fullRequest;
-    std::vector<const VariableValue *> l;
-    m_variableRequestHeaders.resolve(&l);
-    for (auto &h : l) {
-        fullRequest = fullRequest + h->getKey() + ": " + h->getValue() + "\n";
-        delete h;
-    }
-
-    fullRequest = fullRequest + "\n\n";
-    fullRequest = fullRequest + m_requestBody.str();
-    m_variableFullRequest.set(fullRequest, m_variableOffset);
-    m_variableFullRequestLength.set(std::to_string(fullRequest.size()),
-        m_variableOffset);
+    setFullRequest(this);
 
     if (m_requestBody.tellp() > 0) {
         m_variableRequestBody.set(m_requestBody.str(), m_variableOffset);
@@ -897,6 +1119,14 @@ int Transaction::processRequestBody() {
  *
  */
 int Transaction::requestBodyFromFile(const char *path) {
+    if (getRuleEngineState() == RulesSet::DisabledRuleEngine
+        || requestBodyAccess(m_rules->m_secRequestBodyAccess,
+            m_requestBodyAccess) == false) {
+        ms_dbg(4, "Not loading request body from file. Rule engine or " \
+            "request body access is disabled.");
+        return true;
+    }
+
     std::ifstream request_body(path);
     std::string str;
 
@@ -921,7 +1151,8 @@ int Transaction::requestBodyFromFile(const char *path) {
 
     ms_dbg(9, "Adding request body: " + std::to_string(len) + " bytes. " \
         "Limit set to: "
-        + std::to_string(this->m_rules->m_requestBodyLimit.m_value));
+        + std::to_string(bodyLimit(this->m_rules->m_requestBodyLimit,
+            kRequestBodyDefaultLimit)));
 
     return appendRequestBody(reinterpret_cast<const unsigned char*>(buf), len);
 }
@@ -929,41 +1160,47 @@ int Transaction::requestBodyFromFile(const char *path) {
 int Transaction::appendRequestBody(const unsigned char *buf, size_t len) {
     int current_size = this->m_requestBody.tellp();
 
-    ms_dbg(9, "Appending request body: " + std::to_string(len) + " bytes. " \
-        "Limit set to: "
-        + std::to_string(this->m_rules->m_requestBodyLimit.m_value));
+    if (getRuleEngineState() == RulesSet::DisabledRuleEngine) {
+        ms_dbg(4, "Not appending request body. Rule engine disabled.");
+        return true;
+    }
 
-    if (this->m_rules->m_requestBodyLimit.m_value > 0
-        && this->m_rules->m_requestBodyLimit.m_value < len + current_size) {
+    if (requestBodyAccess(m_rules->m_secRequestBodyAccess,
+        m_requestBodyAccess) == false) {
+        ms_dbg(4, "Not appending request body. " \
+            "Request body access is disabled.");
+        return true;
+    }
+
+    const uint64_t limit = bodyLimit(this->m_rules->m_requestBodyLimit,
+        kRequestBodyDefaultLimit);
+
+    ms_dbg(9, "Appending request body: " + std::to_string(len) + " bytes. " \
+        "Limit set to: " + std::to_string(limit));
+
+    if (limit > 0 && limit < len + current_size) {
         m_variableInboundDataError.set("1", m_variableOffset);
         ms_dbg(5, "Request body is bigger than the maximum expected.");
-
-        if (this->m_rules->m_requestBodyLimitAction ==
+        size_t spaceLeft = limit - current_size;
+        this->m_requestBody.write(reinterpret_cast<const char*>(buf),
+            spaceLeft);
+        if (bodyLimitAction(this->m_rules->m_requestBodyLimitAction) ==
             RulesSet::BodyLimitAction::ProcessPartialBodyLimitAction) {
-            size_t spaceLeft = this->m_rules->m_requestBodyLimit.m_value
-                - current_size;
-            this->m_requestBody.write(reinterpret_cast<const char*>(buf),
-                spaceLeft);
             ms_dbg(5, "Request body limit is marked to process partial");
             return false;
-        } else {
-            if (this->m_rules->m_requestBodyLimitAction ==
-                RulesSet::BodyLimitAction::RejectBodyLimitAction) {
-                ms_dbg(5, "Request body limit is marked to reject the " \
-                    "request");
-                if (getRuleEngineState() == RulesSet::EnabledRuleEngine) {
-                    intervention::free(&m_it);
-                    m_it.log = strdup("Request body limit is marked to " \
-                            "reject the request");
-                    m_it.status = 403;
-                    m_it.disruptive = true;
-                } else {
-                    ms_dbg(5, "Not rejecting the request as the engine is " \
-                        "not Enabled");
-                }
-            }
-            return true;
         }
+        ms_dbg(5, "Request body limit is marked to reject the request");
+        if (getRuleEngineState() == RulesSet::EnabledRuleEngine) {
+            intervention::free(&m_it);
+            m_it.log = strdup("Request body limit is marked to " \
+                    "reject the request");
+            m_it.status = 403;
+            m_it.disruptive = true;
+        } else {
+            ms_dbg(5, "Not rejecting the request as the engine is " \
+                "not Enabled");
+        }
+        return true;
     }
 
     this->m_requestBody.write(reinterpret_cast<const char*>(buf), len);
@@ -1034,7 +1271,15 @@ int Transaction::addResponseHeader(const std::string& key,
         // Content-Type: text/html; charset=UTF-8
         std::vector<std::string> val = utils::string::split(value, ';');
         if (val.size() > 0) {
-            m_variableResponseContentType.set(val[0], 0);
+            // The media type does not include the optional whitespace
+            // (SP, HTAB) around it: "text/html ; charset=UTF-8" is
+            // text/html, for SecResponseBodyMimeType as for the rules.
+            const std::string &type = val[0];
+            const size_t first = type.find_first_not_of(" \t");
+            const size_t last = type.find_last_not_of(" \t");
+            m_variableResponseContentType.set(
+                (first == std::string::npos) ? std::string("")
+                    : type.substr(first, last - first + 1), 0);
         }
     }
     return 1;
@@ -1122,15 +1367,17 @@ int Transaction::processResponseBody() {
         return true;
     }
 
+    bool inspectBody = true;
+
     if (m_rules->m_secResponseBodyAccess != RulesSetProperties::TrueConfigBoolean) {
-        ms_dbg(4, "Response body is disabled, returning... " + std::to_string(m_rules->m_secResponseBodyAccess));
-        return true;
+        ms_dbg(4, "Response body is disabled, not inspecting it. " + std::to_string(m_rules->m_secResponseBodyAccess));
+        inspectBody = false;
     }
 
     const std::set<std::string> &bi = \
         m_rules->m_responseBodyTypeToBeInspected.m_value;
     auto t = bi.find(utils::string::tolower(m_variableResponseContentType.m_value));
-    if (t == bi.end()
+    if (inspectBody && t == bi.end()
         && m_rules->m_responseBodyTypeToBeInspected.m_set == true) {
         ms_dbg(5, "Response Content-Type is " \
             + m_variableResponseContentType.m_value \
@@ -1142,15 +1389,19 @@ int Transaction::processResponseBody() {
         }
         ms_dbg(8, "Content-Type(s) marked to be inspected: " \
             + validContetTypes);
-        return true;
-    }
-    if (m_variableOutboundDataError.m_value.empty() == true) {
-        m_variableOutboundDataError.set("0", m_variableOffset);
+        inspectBody = false;
     }
 
-    m_variableResponseBody.set(m_responseBody.str(), m_variableOffset);
-    m_variableResponseContentLength.set(std::to_string(
-        m_responseBody.str().size()), m_variableOffset);
+    if (inspectBody) {
+        if (m_variableOutboundDataError.m_value.empty() == true) {
+            m_variableOutboundDataError.set("0", m_variableOffset);
+        }
+        m_variableResponseBody.set(m_responseBody.str(), m_variableOffset);
+        m_variableResponseContentLength.set(std::to_string(
+            m_responseBody.str().size()), m_variableOffset);
+    } else {
+        m_variableOutboundDataError.unset();
+    }
 
     m_rules->evaluate(modsecurity::ResponseBodyPhase, this);
     return true;
@@ -1178,10 +1429,22 @@ int Transaction::processResponseBody() {
 int Transaction::appendResponseBody(const unsigned char *buf, size_t len) {
     int current_size = this->m_responseBody.tellp();
 
+    if (getRuleEngineState() == RulesSet::DisabledRuleEngine) {
+        ms_dbg(4, "Not appending response body. Rule engine disabled.");
+        return true;
+    }
+
+    if (m_rules->m_secResponseBodyAccess != RulesSetProperties::TrueConfigBoolean) {
+        ms_dbg(4, "Not appending response body. " \
+            "Response body access is disabled.");
+        return true;
+    }
+
     const std::set<std::string> &bi = \
         this->m_rules->m_responseBodyTypeToBeInspected.m_value;
     auto t = bi.find(utils::string::tolower(m_variableResponseContentType.m_value));
-    if (t == bi.end() && bi.empty() == false) {
+    if (t == bi.end()
+        && m_rules->m_responseBodyTypeToBeInspected.m_set == true) {
         ms_dbg(4, "Not appending response body. " \
             "Response Content-Type is " \
             + m_variableResponseContentType.m_value \
@@ -1189,40 +1452,35 @@ int Transaction::appendResponseBody(const unsigned char *buf, size_t len) {
         return true;
     }
 
-    ms_dbg(9, "Appending response body: " + std::to_string(len + current_size)
-        + " bytes. Limit set to: " +
-        std::to_string(this->m_rules->m_responseBodyLimit.m_value));
+    const uint64_t limit = bodyLimit(this->m_rules->m_responseBodyLimit,
+        kResponseBodyDefaultLimit);
 
-    if (this->m_rules->m_responseBodyLimit.m_value > 0
-        && this->m_rules->m_responseBodyLimit.m_value < len + current_size) {
+    ms_dbg(9, "Appending response body: " + std::to_string(len + current_size)
+        + " bytes. Limit set to: " + std::to_string(limit));
+
+    if (limit > 0 && limit < len + current_size) {
         m_variableOutboundDataError.set("1", m_variableOffset);
         ms_dbg(5, "Response body is bigger than the maximum expected.");
-        if (this->m_rules->m_responseBodyLimitAction ==
+        size_t spaceLeft = limit - current_size;
+        this->m_responseBody.write(reinterpret_cast<const char*>(buf),
+            spaceLeft);
+        if (bodyLimitAction(this->m_rules->m_responseBodyLimitAction) ==
             RulesSet::BodyLimitAction::ProcessPartialBodyLimitAction) {
-            size_t spaceLeft = this->m_rules->m_responseBodyLimit.m_value \
-                - current_size;
-            this->m_responseBody.write(reinterpret_cast<const char*>(buf),
-                spaceLeft);
             ms_dbg(5, "Response body limit is marked to process partial");
             return false;
-        } else {
-            if (this->m_rules->m_responseBodyLimitAction ==
-                RulesSet::BodyLimitAction::RejectBodyLimitAction) {
-                ms_dbg(5, "Response body limit is marked to reject the " \
-                    "request");
-                if (getRuleEngineState() == RulesSet::EnabledRuleEngine) {
-                    intervention::free(&m_it);
-                    m_it.log = strdup("Response body limit is marked to reject " \
-                        "the request");
-                    m_it.status = 403;
-                    m_it.disruptive = true;
-                } else {
-                    ms_dbg(5, "Not rejecting the request as the engine is " \
-                        "not Enabled");
-                }
-            }
-            return true;
         }
+        ms_dbg(5, "Response body limit is marked to reject the request");
+        if (getRuleEngineState() == RulesSet::EnabledRuleEngine) {
+            intervention::free(&m_it);
+            m_it.log = strdup("Response body limit is marked to reject " \
+                "the request");
+            m_it.status = 403;
+            m_it.disruptive = true;
+        } else {
+            ms_dbg(5, "Not rejecting the request as the engine is " \
+                "not Enabled");
+        }
+        return true;
     }
 
     this->m_responseBody.write(reinterpret_cast<const char*>(buf), len);

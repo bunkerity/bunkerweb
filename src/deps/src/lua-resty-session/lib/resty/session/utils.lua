@@ -1,5 +1,5 @@
 ---
--- Common utilities for session library and storage backends
+-- Common utilities for the session library and the storage backends.
 --
 -- @module resty.session.utils
 
@@ -45,7 +45,7 @@ end
 -- nor non-nil key-value pairs, or false otherwise.
 --
 -- @function utils.table_is_empty
--- @treturn boolean `true` if table is empty, otherwise `false`
+-- @treturn boolean `true` if the table is empty, otherwise `false`
 --
 -- @usage
 -- local empty = require("resty.session.utils").table_is_empty({})
@@ -59,7 +59,7 @@ local table_is_empty do
     table_is_empty = function(t)
       local typ = type(t)
       assert(typ == "table", "bad argument #1 to 'isempty' (table expected, got " .. typ .. ")")
-      return next(t) and true or false
+      return next(t) == nil
     end
   end
 end
@@ -73,10 +73,10 @@ local is_fips_mode do
   end
 
   ---
-  -- Returns whether OpenSSL is in FIPS-mode.
+  -- Returns whether OpenSSL is in FIPS mode.
   --
   -- @function utils.is_fips_mode
-  -- @treturn boolean `true` if OpenSSL is in FIPS-mode, otherwise `false`
+  -- @treturn boolean `true` if OpenSSL is in FIPS mode, otherwise `false`
   --
   -- @usage
   -- local is_fips = require("resty.session.utils").is_fips_mode()
@@ -103,20 +103,20 @@ local bpack, bunpack do
   local buf = buffer.new()
 
   ---
-  -- Binary pack unsigned integer.
+  -- Binary pack an unsigned integer.
   --
-  -- Returns binary packed version of an integer in little endian unsigned format.
+  -- Returns a binary packed version of an integer in the little endian unsigned format.
   --
-  -- Size can be:
+  -- The size can be:
   --
-  -- * `1`, pack input as a little endian unsigned char (`<C`)
-  -- * `2`, pack input as a little endian unsigned short (`<S`)
-  -- * `3`, pack input as a little endian unsigned integer (truncated) (`<I`)
-  -- * `4`, pack input as a little endian unsigned integer (`<I`)
-  -- * `5`, pack input as a little endian unsigned long (truncated) (`<L`)
-  -- * `6`, pack input as a little endian unsigned long (truncated) (`<L`)
-  -- * `7`, pack input as a little endian unsigned long (truncated) (`<L`)
-  -- * `8`, pack input as a little endian unsigned long (`<L`)
+  -- * `1`, pack the input as a little endian unsigned char (`<C`)
+  -- * `2`, pack the input as a little endian unsigned short (`<S`)
+  -- * `3`, pack the input as a little endian unsigned integer (truncated) (`<I`)
+  -- * `4`, pack the input as a little endian unsigned integer (`<I`)
+  -- * `5`, pack the input as a little endian unsigned long (truncated) (`<L`)
+  -- * `6`, pack the input as a little endian unsigned long (truncated) (`<L`)
+  -- * `7`, pack the input as a little endian unsigned long (truncated) (`<L`)
+  -- * `8`, pack the input as a little endian unsigned long (`<L`)
   --
   -- @function utils.bpack
   -- @tparam number size size of binary packed output
@@ -138,24 +138,24 @@ local bpack, bunpack do
   end
 
   ---
-  -- Binary unpack unsigned integer.
+  -- Binary unpack an unsigned integer.
   --
-  -- Returns number from a little endian unsigned binary packed format.
+  -- Returns a number from a little endian unsigned binary packed format.
   --
-  -- Size can be:
+  -- The size can be:
   --
-  -- * `1`, unpack input from little endian unsigned char (`<C`)
-  -- * `2`, unpack input from little endian unsigned short (`<S`)
-  -- * `3`, unpack input from little endian unsigned integer (truncated) (`<I`)
-  -- * `4`, unpack input from little endian unsigned integer (`<I`)
-  -- * `5`, unpack input from little endian unsigned integer (truncated) (`<L`)
-  -- * `6`, unpack input from little endian unsigned integer (truncated) (`<L`)
-  -- * `7`, unpack input from little endian unsigned integer (truncated) (`<L`)
-  -- * `8`, unpack input from little endian unsigned long (`<L`)
+  -- * `1`, unpack the input from a little endian unsigned char (`<C`)
+  -- * `2`, unpack the input from a little endian unsigned short (`<S`)
+  -- * `3`, unpack the input from a little endian unsigned integer (truncated) (`<I`)
+  -- * `4`, unpack the input from a little endian unsigned integer (`<I`)
+  -- * `5`, unpack the input from a little endian unsigned long (truncated) (`<L`)
+  -- * `6`, unpack the input from a little endian unsigned long (truncated) (`<L`)
+  -- * `7`, unpack the input from a little endian unsigned long (truncated) (`<L`)
+  -- * `8`, unpack the input from a little endian unsigned long (`<L`)
   --
   -- @function utils.bunpack
-  -- @tparam number size size of binary packed output
-  -- @tparam number value value to binary pack
+  -- @tparam number size size of binary packed input
+  -- @tparam string value value to binary unpack
   -- @treturn number binary unpacked value
   --
   -- @usage
@@ -181,7 +181,7 @@ local trim do
   local CR_BYTE    = byte("\r")
 
   ---
-  -- Trim whitespace from the start and from the end of string.
+  -- Trim whitespace from the start and from the end of a string.
   --
   -- Characters that are trimmed:
   --
@@ -235,11 +235,12 @@ local encode_json, decode_json do
   local cjson
 
   ---
-  -- JSON encode value.
+  -- JSON encode a value.
   --
   -- @function utils.encode_json
   -- @tparam any value value to json encode
-  -- @treturn string json encoded value
+  -- @treturn string|nil json encoded value
+  -- @treturn string|nil error message
   --
   -- @usage
   -- local json = require("resty.session.utils").encode_json({ hello = "world" })
@@ -252,11 +253,12 @@ local encode_json, decode_json do
   end
 
   ---
-  -- JSON decode value.
+  -- JSON decode a value.
   --
   -- @function utils.decode_json
   -- @tparam string value string to json decode
   -- @treturn any json decoded value
+  -- @treturn string|nil error message
   --
   -- @usage
   -- local tbl = require("resty.session.utils").decode_json('{ "hello": "world" }')
@@ -274,7 +276,7 @@ local encode_base64url, decode_base64url, base64_size do
   local base64
 
   ---
-  -- Base64 URL encode value.
+  -- Base64 URL encode a value.
   --
   -- @function utils.encode_base64url
   -- @tparam string value string to base64 url encode
@@ -291,11 +293,12 @@ local encode_base64url, decode_base64url, base64_size do
   end
 
   ---
-  -- Base64 URL decode value
+  -- Base64 URL decode a value.
   --
   -- @function utils.decode_base64url
   -- @tparam string value string to base64 url decode
-  -- @treturn string base64 url decoded value
+  -- @treturn string|nil base64 url decoded value
+  -- @treturn string|nil error message
   --
   -- @usage
   -- local utils = require "resty.session.utils"
@@ -310,7 +313,7 @@ local encode_base64url, decode_base64url, base64_size do
   end
 
   ---
-  -- Base64 size from original size (without padding).
+  -- The Base64 size from the original size (without padding).
   --
   -- @function utils.base64_size
   -- @tparam number size original size
@@ -371,11 +374,12 @@ local deflate, inflate do
 
 
   ---
-  -- Compress the data with deflate algorithm.
+  -- Compress the data with the deflate algorithm.
   --
   -- @function utils.deflate
   -- @tparam string data data to deflate
-  -- @treturn string deflated data
+  -- @treturn string|nil deflated data
+  -- @treturn string|nil error message
   --
   -- @usage
   -- local test = "test"
@@ -389,11 +393,12 @@ local deflate, inflate do
   end
 
   ---
-  -- Decompress the data compressed with deflate algorithm.
+  -- Decompress the data compressed with the deflate algorithm.
   --
   -- @function utils.inflate
   -- @tparam string data data to inflate
-  -- @treturn string inflated data
+  -- @treturn string|nil inflated data
+  -- @treturn string|nil error message
   --
   -- @usage
   -- local utils = require "resty.session.utils"
@@ -460,7 +465,7 @@ local sha256 do
   end
 
   ---
-  -- Calculates SHA-256 hash of the value.
+  -- Calculates the SHA-256 hash of the value.
   --
   -- @function utils.sha256
   -- @tparam string value value from which to calculate hash
@@ -481,56 +486,86 @@ end
 
 local derive_hkdf_sha256 do
   local kdf
+  local hmac
+  local lrucache
   local hkdf_extract
-  local hkdf_expand
 
-  local EXTRACTED_KEYS = {}
+  -- HMAC instances for HKDF-Expand keyed by the ikm: an instance uses the key that is
+  -- extracted from that ikm, so an instance is never used with another key. The cache
+  -- is limited, as configurations with secrets of their own may come and go.
+  local EXPAND_HMACS
+  local EXPAND_HMACS_SIZE = 1024
 
   local HKDF_SHA256_EXTRACT_OPTS
-  local HKDF_SHA256_EXPAND_OPTS
 
-  local function derive_hkdf_sha256_real(ikm, nonce, usage, size)
-    local key, err, _ = EXTRACTED_KEYS[ikm]
-    if not key then
+  local function get_expand_hmac(ikm)
+    local mac = EXPAND_HMACS:get(ikm)
+    if mac then
+      return mac
+    end
+
+    local err
+    if not hkdf_extract then
+      hkdf_extract, err = kdf.new("HKDF")
       if not hkdf_extract then
-        hkdf_extract, err = kdf.new("HKDF")
-        if not hkdf_extract then
-          return nil, err
-        end
-      end
-
-      HKDF_SHA256_EXTRACT_OPTS.key = ikm
-      key, err = hkdf_extract:derive(32, HKDF_SHA256_EXTRACT_OPTS)
-      HKDF_SHA256_EXTRACT_OPTS.key = ""
-      if not key then
-        hkdf_extract = nil
-        return nil, err
-      end
-      EXTRACTED_KEYS[ikm] = key
-    end
-
-    if not hkdf_expand then
-      hkdf_expand, err = kdf.new("HKDF")
-      if not hkdf_expand then
         return nil, err
       end
     end
 
-    HKDF_SHA256_EXPAND_OPTS.key = key
-    HKDF_SHA256_EXPAND_OPTS.info = usage .. ":" .. nonce
-
-    key, err = hkdf_expand:derive(size or 44, HKDF_SHA256_EXPAND_OPTS)
-    if not key then
-      hkdf_expand = nil
+    HKDF_SHA256_EXTRACT_OPTS.key = ikm
+    local prk
+    prk, err = hkdf_extract:derive(32, HKDF_SHA256_EXTRACT_OPTS)
+    HKDF_SHA256_EXTRACT_OPTS.key = ""
+    if not prk then
+      hkdf_extract = nil
       return nil, err
     end
 
-    _, err = hkdf_expand:reset()
-    if err then
-      hkdf_expand = nil
+    mac, err = hmac.new(prk, "sha256")
+    if not mac then
+      return nil, err
     end
 
-    return key
+    EXPAND_HMACS:set(ikm, mac)
+
+    return mac
+  end
+
+  -- HKDF-Expand with SHA-256 (RFC 5869). It reuses an HMAC instance for the key
+  -- (reset after each use), which is much faster than the KDF of resty.openssl
+  -- that builds the OpenSSL parameters on every call.
+  local function derive_hkdf_sha256_real(ikm, nonce, usage, size)
+    local mac, err = get_expand_hmac(ikm)
+    if not mac then
+      return nil, err
+    end
+
+    size = size or 44
+
+    local info = usage .. ":" .. nonce
+    local okm = ""
+    local t = ""
+    local i = 1
+    while #okm < size do
+      t, err = mac:final(t .. info .. char(i))
+      if t then
+        local ok
+        ok, err = mac:reset()
+        if not ok then
+          t = nil
+        end
+      end
+
+      if not t then
+        EXPAND_HMACS:delete(ikm)
+        return nil, err
+      end
+
+      okm = okm .. t
+      i = i + 1
+    end
+
+    return sub(okm, 1, size)
   end
 
   ---
@@ -540,7 +575,7 @@ local derive_hkdf_sha256 do
   -- @tparam string ikm initial key material
   -- @tparam string nonce nonce
   -- @tparam string usage e.g. `"encryption"` or `"authentication"`
-  -- @tparam number size how many bytes to return
+  -- @tparam[opt=44] number size how many bytes to return
   -- @treturn string|nil key material
   -- @treturn string|nil error message
   --
@@ -552,16 +587,12 @@ local derive_hkdf_sha256 do
   derive_hkdf_sha256 = function(ikm, nonce, usage, size)
     if not kdf then
       kdf = require("resty.openssl.kdf")
+      hmac = require("resty.openssl.hmac")
+      lrucache = require("resty.lrucache")
+      EXPAND_HMACS = assert(lrucache.new(EXPAND_HMACS_SIZE))
       HKDF_SHA256_EXTRACT_OPTS = {
         digest = "sha256",
         mode = kdf.HKDEF_MODE_EXTRACT_ONLY,
-        key = "",
-        salt = "",
-        info = "",
-      }
-      HKDF_SHA256_EXPAND_OPTS = {
-        digest = "sha256",
-        mode = kdf.HKDEF_MODE_EXPAND_ONLY,
         key = "",
         salt = "",
         info = "",
@@ -613,8 +644,8 @@ local derive_pbkdf2_hmac_sha256 do
   -- @tparam string pass password
   -- @tparam string salt salt
   -- @tparam string usage e.g. `"encryption"` or `"authentication"`
-  -- @tparam number size how many bytes to return
-  -- @tparam number iterations how many iterations to run, e.g. `10000`
+  -- @tparam[opt=44] number size how many bytes to return
+  -- @tparam[opt=10000] number iterations how many iterations to run
   -- @treturn string|nil key material
   -- @treturn string|nil error message
   --
@@ -631,7 +662,7 @@ local derive_pbkdf2_hmac_sha256 do
         iter = 10000,
         salt = "",
         pass = "",
-        pkcs5 = 1, -- Disables the SP800-132 compliance checks on FIPS-mode
+        pkcs5 = 1, -- Disables the SP800-132 compliance checks in FIPS mode
       }
     end
     derive_pbkdf2_hmac_sha256 = derive_pbkdf2_hmac_sha256_real
@@ -643,12 +674,12 @@ end
 ---
 -- Derive a new AES-256 GCM-mode key and initialization vector.
 --
--- Safety can be:
--- * `nil` or `"None"`: key and iv will be derived using HKDF with SHA-256, except on FIPS-mode uses PBKDF2 with SHA-256 (single iteration)
--- * `Low`: key and iv will be derived using PBKDF2 with SHA-256 (1.000 iterations)
--- * `Medium`: key and iv will be derived using PBKDF2 with SHA-256 (10.000 iterations)
--- * `High`: key and iv will be derived using PBKDF2 with SHA-256 (100.000 iterations)
--- * `Very High`: key and iv will be derived using PBKDF2 with SHA-256 (1.000.000 iterations)
+-- The safety can be:
+-- * `nil` or `"None"`: the key and the iv will be derived using HKDF with SHA-256, except that in FIPS mode it uses PBKDF2 with SHA-256 (a single iteration).
+-- * `Low`: the key and the iv will be derived using PBKDF2 with SHA-256 (1,000 iterations).
+-- * `Medium`: the key and the iv will be derived using PBKDF2 with SHA-256 (10,000 iterations).
+-- * `High`: the key and the iv will be derived using PBKDF2 with SHA-256 (100,000 iterations).
+-- * `Very High`: the key and the iv will be derived using PBKDF2 with SHA-256 (1,000,000 iterations).
 --
 -- @function utils.derive_aes_gcm_256_key_and_iv
 -- @tparam string ikm initial key material
@@ -696,8 +727,8 @@ end
 
 
 ---
--- Derive HMAC SHA-256 key for message authentication using HDKF with SHA-256,
--- except on FIPS-mode it uses PBKDF2 with SHA-256 (single iteration).
+-- Derive an HMAC SHA-256 key for message authentication using HKDF with SHA-256,
+-- except that in FIPS mode it uses PBKDF2 with SHA-256 (a single iteration).
 --
 -- @function utils.derive_hmac_sha256_key
 -- @tparam string ikm initial key material
@@ -792,7 +823,7 @@ local encrypt_aes_256_gcm, decrypt_aes_256_gcm do
   -- @function utils.decrypt_aes_256_gcm
   -- @tparam string key encryption key
   -- @tparam string iv initialization vector
-  -- @tparam string ciphertext plain text
+  -- @tparam string ciphertext ciphertext
   -- @tparam string aad additional authenticated data
   -- @tparam string tag authentication tag
   -- @treturn string|nil plaintext
@@ -804,7 +835,7 @@ local encrypt_aes_256_gcm, decrypt_aes_256_gcm do
   -- local nonce = utils.rand_bytes(32)
   -- local key, err, iv = utils.derive_aes_gcm_256_key_and_iv(ikm, nonce)
   -- local enc, err, tag = utils.encrypt_aes_256_gcm(key, iv, "hello", "john@doe.com")
-  -- local out, err = utils.decrypt_aes_256_gcm(key, iv, ciphertext, "john@doe.com", tag)
+  -- local out, err = utils.decrypt_aes_256_gcm(key, iv, enc, "john@doe.com", tag)
   decrypt_aes_256_gcm = function(key, iv, ciphertext, aad, tag)
     if not cipher then
       cipher = require("resty.openssl.cipher")
@@ -834,7 +865,7 @@ local hmac_sha256 do
   end
 
   ---
-  -- Calculate message authentication code with HMAC with SHA-256.
+  -- Calculate a message authentication code with HMAC with SHA-256.
   --
   -- @function utils.hmac_sha256
   -- @tparam string key key
@@ -872,12 +903,20 @@ local load_storage do
   local CUSTOM = {}
 
   ---
-  -- Loads session storage and creates a new instance using session configuration.
+  -- Loads a session storage and creates a new instance using the session configuration.
+  --
+  -- The storage can be `"dshm"`, `"file"`, `"memcached"` (or `"memcache"`), `"mysql"`
+  -- (or `"mariadb"`), `"postgres"` (or `"postgresql"`), `"redis"`, `"shm"`, or the name
+  -- of a custom storage module. The `"cookie"` storage returns `nil`, as the session
+  -- data is then stored in the cookie. The `"redis"` storage loads the Redis Cluster or
+  -- the Redis Sentinel storage when its configuration has `nodes` or `sentinels`. The
+  -- configuration of the storage is read from the session configuration under the
+  -- storage name.
   --
   -- @function utils.load_storage
   -- @tparam string storage name of the storage to load
   -- @tparam[opt] table configuration session configuration
-  -- @treturn table|nil instance of session storage
+  -- @treturn table|nil instance of session storage, or `nil` for the `"cookie"` storage
   -- @treturn string|nil error message
   --
   -- @usage
@@ -906,19 +945,19 @@ local load_storage do
       if not MEMCACHED then
         MEMCACHED = require("resty.session.memcached")
       end
-      return MEMCACHED.new(configuration and configuration.memcached or configuration.memcache)
+      return MEMCACHED.new(configuration and (configuration.memcached or configuration.memcache))
 
     elseif storage == "mysql" or storage == "mariadb" then
       if not MYSQL then
         MYSQL = require("resty.session.mysql")
       end
-      return MYSQL.new(configuration and configuration.mysql or configuration.mariadb)
+      return MYSQL.new(configuration and (configuration.mysql or configuration.mariadb))
 
     elseif storage == "postgres" or storage == "postgresql" then
       if not POSTGRES then
         POSTGRES = require("resty.session.postgres")
       end
-      return POSTGRES.new(configuration and configuration.postgres or configuration.postgresql)
+      return POSTGRES.new(configuration and (configuration.postgres or configuration.postgresql))
 
     elseif storage == "redis" then
       local cfg = configuration and configuration.redis
@@ -963,7 +1002,7 @@ end
 -- Helper to format error messages.
 --
 -- @function utils.errmsg
--- @tparam[opt] string|nil err a possible error coming from underlying library
+-- @tparam[opt] string|nil err a possible error coming from an underlying library
 -- @tparam string|nil msg error message
 -- @tparam any ... arguments for formatting the msg
 -- @treturn string formatted error message
@@ -973,7 +1012,7 @@ end
 -- local test = "aaaa"
 -- local data, err = utils.deflate(test)
 -- if not data then
---   print(utils.errmsg(err, "unable to deflate data '%s'", test)
+--   print(utils.errmsg(err, "unable to deflate data '%s'", test))
 -- end
 local function errmsg(err, msg, ...)
   if not msg then
@@ -1003,7 +1042,7 @@ end
 -- @tparam table storage a storage implementation
 -- @tparam string name name
 -- @tparam string key key
--- @tparam string subject subject
+-- @tparam[opt] string subject subject
 -- @treturn string formatted and delimited name
 local function get_name(storage, name, key, subject)
   local prefix = storage.prefix
@@ -1037,6 +1076,7 @@ end
 -- @treturn number flags with the flag applied
 --
 -- @usage
+-- local utils = require "resty.session.utils"
 -- local flags = 0x0000
 -- local FLAG_DOG = 0x001
 -- flags = utils.set_flag(flags, FLAG_DOG)
@@ -1054,42 +1094,44 @@ end
 -- @treturn number flags with the flag removed
 --
 -- @usage
--- local options = 0x0000
+-- local utils = require "resty.session.utils"
+-- local flags = 0x0000
 -- local FLAG_DOG = 0x001
--- flags = utils.set_flag(options, FLAG_DOG)
--- flags = utils.unset_flag(options, FLAG_DOG)
+-- flags = utils.set_flag(flags, FLAG_DOG)
+-- flags = utils.unset_flag(flags, FLAG_DOG)
 local function unset_flag(flags, flag)
   return band(flags, bnot(flag))
 end
 
 
 ---
--- Helper to check if flag is enabled.
+-- Helper to check if a flag is enabled.
 --
 -- @function utils.has_flag
 -- @tparam number flags flags on which the flag is checked
 -- @tparam number flag flag that is checked
--- @treturn boolean true if flag has is present, otherwise false
+-- @treturn boolean true if the flag is present, otherwise false
 --
 -- @usage
+-- local utils = require "resty.session.utils"
 -- local flags = 0x0000
 -- local FLAG_DOG = 0x001
 -- local FLAG_BONE = 0x010
 -- flags = utils.set_flag(flags, FLAG_DOG)
 -- flags = utils.set_flag(flags, FLAG_BONE)
--- print(utils.has_flag(flags, FLAG_BONE)
+-- print(utils.has_flag(flags, FLAG_BONE))
 local function has_flag(flags, flag)
   return band(flags, flag) ~= 0
 end
 
 
 ---
--- Helper to get the value used to store metadata for a certain aud and sub
--- Empty exp means the session id has been invalidated
+-- Helper to get the value used to store metadata for a certain aud and sub.
+-- An exp of `nil` or `0` means that the session has been invalidated.
 --
 -- @function utils.meta_get_value
 -- @tparam string key storage key
--- @tparam string exp expiration
+-- @tparam[opt] number exp expiration
 -- @treturn string the value to store in the metadata collection
 local function meta_get_value(key, exp)
   if not exp or exp == 0 then
@@ -1108,15 +1150,17 @@ local meta_get_next do
 
   ---
   -- Function to extract the next key and exp from a serialized
-  -- metadata list, starting from index
+  -- metadata list, starting from the index.
+  --
+  -- On a decode error, it returns `nil` and the error message.
   --
   -- @function utils.meta_get_next
   -- @tparam string val list of key:exp;
   -- @tparam number index start index
-  -- @treturn key string session id
-  -- @treturn err string error
-  -- @treturn exp number expiration
-  -- @treturn index number|nil index of the cursor
+  -- @treturn string|nil key storage key
+  -- @treturn string|nil err error message
+  -- @treturn number|nil exp expiration, or `nil` when the session has been invalidated
+  -- @treturn number|nil index index of the cursor
   meta_get_next = function(val, index)
     local key = sub(val, index, index + KEY_OFFSET - 1)
     index = index + KEY_OFFSET
@@ -1142,11 +1186,16 @@ end
 
 ---
 -- Function to filter out the latest valid key:exp from a
--- serialized list, used to store session metadata
+-- serialized list, used to store session metadata.
+--
+-- It returns all the keys that are not invalidated and have not expired by the
+-- current time.
 --
 -- @function utils.meta_get_latest
 -- @tparam string sessions list of key:exp;
--- @treturn table valid sessions and their exp
+-- @tparam number current_time current time
+-- @treturn table|nil valid storage keys mapped to their expiry times
+-- @treturn string|nil error message
 local function meta_get_latest(sessions, current_time)
   current_time = current_time
 

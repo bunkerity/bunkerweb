@@ -122,7 +122,7 @@ def test_a_setting_that_is_absent_entirely_emits_no_directive(template, setting,
 class _InlinePool:
     """Runs submitted work in-process; ``render()`` otherwise forks and the assertion never sees it."""
 
-    def __init__(self, max_workers=None, mp_context=None):
+    def __init__(self, max_workers=None, mp_context=None, initializer=None):
         self.max_workers = max_workers
 
     def __enter__(self):

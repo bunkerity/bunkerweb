@@ -16,11 +16,15 @@
     <input type="hidden"
            id="used-template"
            name="used_template"
-           {% if current_endpoint == "new" and not clone %}value="low"{% else %}value="{{ config.get('USE_TEMPLATE', {'value': 'low'})['value'] }}"{% endif %}>
+           value="{{ stored_template }}">
     <input type="hidden"
            id="selected-template"
            name="selected_template"
            value="{{ current_template }}">
+    {# Values of the template the Advanced and Raw panes of a new service were rendered with (name to value). #}
+    <input type="hidden"
+           id="template-values"
+           value='{{ (template_values or {}) | tojson }}'>
     <input type="hidden"
            id="selected-template-method"
            name="selected_template_method"
@@ -35,6 +39,34 @@
            value="{{ is_draft }}"
            data-original="{% if current_endpoint != 'new' and not clone %}{{ is_draft }}{% else %}no{% endif %}"
            data-default="no">
+    {% set template_locked = (current_endpoint != "new" or clone) and selected_template and not is_editable_method(template_method) %}
+    <div id="template-selector-card" class="card p-3 mb-4">
+        <div class="row align-items-start g-3">
+            <div class="col-12 col-md-5 col-lg-4">
+                <div class="form-floating"
+                     {% if template_locked %}data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-title="The template of this service is managed by {{ template_method }} and cannot be changed here." data-i18n="tooltip.template_selector_locked" data-i18n-options='{{ {"method": template_method} | tojson }}'{% endif %}>
+                    <select id="template-selector"
+                            class="form-select"
+                            aria-describedby="template-selector-help"
+                            {% if template_locked or is_readonly %}disabled{% endif %}>
+                        <option value="" {% if not current_template %}selected{% endif %} data-i18n="form.label.no_template">No template</option>
+                        {% for template, template_data in templates.items() if template != "ui" %}
+                            <option value="{{ template }}" {% if template == current_template %}selected{% endif %}>{{ template|capitalize }}</option>
+                        {% endfor %}
+                        {% if current_template and current_template not in templates or current_template == "ui" %}
+                            <option value="{{ current_template }}" selected>{{ current_template }}</option>
+                        {% endif %}
+                    </select>
+                    <label for="template-selector" data-i18n="form.label.service_template">Template</label>
+                </div>
+            </div>
+            <div class="col-12 col-md-7 col-lg-8">
+                <p id="template-selector-help" class="form-text mb-0" data-i18n="form.help.service_template">
+                    A template is a set of default values for this service. A value set on the service overrides the template.
+                </p>
+            </div>
+        </div>
+    </div>
     <div class="tab-content p-0 position-relative">
         <div class="tab-pane fade{% if mode == 'easy' %} show active{% endif %}"
              id="navs-modes-easy"
@@ -45,6 +77,49 @@
         <div class="tab-pane position-relative fade{% if mode == 'raw' %} show active{% endif %}"
              id="navs-modes-raw"
              role="tabpanel">{% include "models/plugins_settings_raw.html" %}</div>
+    </div>
+    <div class="modal fade"
+         id="modal-template-change"
+         data-bs-backdrop="static"
+         tabindex="-1"
+         aria-hidden="true"
+         aria-labelledby="template-change-title"
+         aria-describedby="template-change-description"
+         role="dialog">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 id="template-change-title"
+                        class="modal-title"
+                        data-i18n="modal.title.template_change">Change the template?</h5>
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Close"
+                            data-i18n="aria.label.close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-warning mb-0" role="alert">
+                        <p id="template-change-description" class="mb-0"></p>
+                        <p id="template-change-discard"
+                           class="mb-0 mt-2 d-none"
+                           data-i18n="modal.body.template_change_discard">
+                            The page is loaded again for this template: values you typed and did not save are lost.
+                        </p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button"
+                            class="btn btn-outline-secondary"
+                            data-bs-dismiss="modal"
+                            data-i18n="button.cancel">Cancel</button>
+                    <button id="confirm-template-change"
+                            type="button"
+                            class="btn btn-primary don-jose"
+                            data-i18n="modal.button.template_change_confirm">Change the template</button>
+                </div>
+            </div>
+        </div>
     </div>
     <div id="feedback-toast"
          class="bs-toast toast fade bg-{% if theme == 'light' %}white{% else %}dark{% endif %} border border-warning"

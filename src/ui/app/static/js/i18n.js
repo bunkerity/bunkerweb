@@ -26,6 +26,8 @@ function applyTranslations() {
       }
     }
     const translation = i18next.t(key, options);
+    // Plugin catalogs can arrive after the core catalog. Keep the rendered label until its translation exists.
+    if (translation === key && !i18next.exists(key, options)) return;
     if (element.is("[placeholder]")) {
       element.attr("placeholder", translation);
     } else if (element.is("[title]")) {
@@ -272,6 +274,7 @@ function updateFilterTranslations() {
         }
       }
       const translation = i18next.t(key, options);
+      if (translation === key && !i18next.exists(key, options)) return;
       if (element.is("input")) {
         element.attr("placeholder", translation);
       } else {
@@ -389,7 +392,9 @@ document.addEventListener("DOMContentLoaded", function () {
         }
       }
 
-      element.text(i18next.t(key, options));
+      const translation = i18next.t(key, options);
+      if (translation === key && !i18next.exists(key, options)) return;
+      element.text(translation);
     });
   });
 

@@ -17,16 +17,30 @@ local sha256 = require "resty.sha256"
 local to_hex = require("resty.string").to_hex
 local encode = require("cjson").encode
 
--- The Local API a rendered configuration targets. Matched line by line, anchored, so
--- APPSEC_URL is never mistaken for it. Returns "" when the configuration has none.
+-- The decisions source a rendered configuration reads: its Local API, narrowed by the scenario filters when
+-- there are any. Services share a cache namespace only when they pull the very same decisions, so two services on
+-- one Local API with different filters must not see each other's decisions. Without filters this is the bare
+-- Local API URL, and so is the namespace every unfiltered deployment already has.
+-- The filters end the string with a line break, which normalize leaves alone.
+function cache_partition.endpoint(api_url, containing, not_containing)
+	containing, not_containing = containing or "", not_containing or ""
+	if api_url == "" or (containing == "" and not_containing == "") then
+		return api_url
+	end
+	return cache_partition.normalize(api_url) .. "\n" .. containing .. "\n" .. not_containing .. "\n"
+end
+
+-- The decisions source a rendered configuration targets. Matched line by line, anchored, so
+-- APPSEC_URL is never mistaken for it. Returns "" when the configuration has no Local API.
 function cache_partition.api_url(content)
+	local values = {}
 	for line in content:gmatch("[^\n]+") do
-		local value = line:match("^%s*API_URL%s*=%s*(.-)%s*$")
-		if value then
-			return value
+		local key, value = line:match("^%s*([A-Z_]+)%s*=%s*(.-)%s*$")
+		if key == "API_URL" or key == "SCENARIOS_CONTAINING" or key == "SCENARIOS_NOT_CONTAINING" then
+			values[key] = values[key] or value
 		end
 	end
-	return ""
+	return cache_partition.endpoint(values.API_URL or "", values.SCENARIOS_CONTAINING, values.SCENARIOS_NOT_CONTAINING)
 end
 
 -- Trailing slashes are the only variance seen in practice between equivalent
@@ -43,21 +57,32 @@ function cache_partition.hash(str)
 end
 
 function cache_partition.fingerprint(conf)
-	return cache_partition.hash(encode({
+	local policy = {
 		cache_partition.normalize(conf.API_URL or ""),
 		cache_partition.hash(conf.API_KEY or ""),
 		conf.BOUNCING_ON_TYPE or "",
 		conf.FALLBACK_REMEDIATION or "",
 		conf.MODE or "",
 		conf.CACHE_EXPIRATION or "",
-	}))
+	}
+	-- The scenario filters decide which decisions are stored, so a change must not reuse a snapshot
+	-- built under the old ones. Left out while empty, so the fingerprint of an unfiltered configuration
+	-- is the one it had before the filters existed and an upgrade does not resync every snapshot.
+	local containing, not_containing = conf.SCENARIOS_CONTAINING or "", conf.SCENARIOS_NOT_CONTAINING or ""
+	if containing ~= "" or not_containing ~= "" then
+		table.insert(policy, containing)
+		table.insert(policy, not_containing)
+	end
+	return cache_partition.hash(encode(policy))
 end
 
 -- One prefix can serve several private bouncers; their shared policy must not alternate on each pull.
 function cache_partition.fingerprints(configs)
 	local policies, fingerprints = {}, {}
 	for _, conf in ipairs(configs) do
-		local api = cache_partition.normalize(conf.API_URL or "")
+		local api = cache_partition.normalize(
+			cache_partition.endpoint(conf.API_URL or "", conf.SCENARIOS_CONTAINING, conf.SCENARIOS_NOT_CONTAINING)
+		)
 		policies[api] = policies[api] or {}
 		policies[api][cache_partition.fingerprint(conf)] = true
 	end

@@ -22,7 +22,11 @@ class VerifySVNR : public Operator {
     /** @ingroup ModSecurity_Operator */
     explicit VerifySVNR(std::unique_ptr<RunTimeString> param)
         : Operator("VerifySVNR", std::move(param))
-        , m_re(std::make_unique<Regex>(m_param)) { }
+        , m_re(std::make_unique<Regex>(m_param))
+        , m_step_by_byte(Utils::patternNeedsByteStepping(m_param))
+        , m_search_after_nomatch(
+            Utils::patternNeedsSearchAfterNoMatch(m_param))
+        , m_utf(m_param.find("(*UTF") != std::string::npos) { }
 
     bool operator=(const VerifySVNR &a) = delete;
     VerifySVNR(const VerifySVNR &a) = delete;
@@ -35,6 +39,9 @@ class VerifySVNR : public Operator {
 
  private:
     std::unique_ptr<Regex> m_re;
+    const bool m_step_by_byte;
+    const bool m_search_after_nomatch;
+    const bool m_utf;
     static int convert_to_int(const char c);
     const char bad_svnr[12][11] = { "0000000000",
         "0123456789",

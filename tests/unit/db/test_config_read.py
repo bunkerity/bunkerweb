@@ -83,6 +83,52 @@ class TestGetConfig:
 
 
 class TestGetServicesSettings:
+    def test_scoped_keys_are_not_checked_against_every_service_for_each_result(self, db, monkeypatch):
+        names = [f"site_{n}.example.com" for n in range(12)]
+        checks = 0
+
+        class Key(str):
+            def startswith(self, *args):
+                nonlocal checks
+                checks += 1
+                return super().startswith(*args)
+
+        config = {"SERVER_NAME": " ".join(names), "SECURITY_MODE": "detect"}
+        config.update({Key(f"{name}_SERVER_NAME"): name for name in names})
+        config[Key(f"{names[0]}_SECURITY_MODE")] = "block"
+        config[Key(f"{names[-1]}_REVERSE_PROXY_URL_2")] = "/api"
+        monkeypatch.setattr(db, "get_config", lambda **kwargs: config)
+
+        services = db.get_services_settings()
+        assert services == [
+            {"SERVER_NAME": name, "SECURITY_MODE": "block" if name == names[0] else "detect"} | ({"REVERSE_PROXY_URL_2": "/api"} if name == names[-1] else {})
+            for name in names
+        ]
+        assert checks <= 4 * len(config)
+
+    def test_legacy_overlapping_service_ids_keep_key_order_semantics(self, db, monkeypatch):
+        config = {"SERVER_NAME": "a a_b b", "a_b_SECURITY_MODE": "detect", "b_SECURITY_MODE": "block"}
+        monkeypatch.setattr(db, "get_config", lambda **kwargs: config)
+
+        first, nested, last = db.get_services_settings()
+        assert "b_SECURITY_MODE" not in first
+        assert nested["SECURITY_MODE"] == "detect"
+        assert last["SECURITY_MODE"] == "block"
+
+        config["a_b_SECURITY_MODE"] = config.pop("a_b_SECURITY_MODE")
+        assert db.get_services_settings()[0]["b_SECURITY_MODE"] == "detect"
+
+    def test_metadata_keeps_overrides_and_independent_global_values(self, db):
+        seed_multisite(db)
+        services = {svc["SERVER_NAME"]["value"]: svc for svc in db.get_services_settings(methods=True)}
+        first, second = services["app1.example.com"], services["app2.example.com"]
+        assert first["SECURITY_MODE"]["value"] == "block"
+        assert second["SECURITY_MODE"]["value"] == "detect"
+        assert first["REVERSE_PROXY_URL_1"]["method"] == "manual"
+        assert "REVERSE_PROXY_URL_1" not in second
+        first["MULTISITE"]["value"] = "no"
+        assert second["MULTISITE"]["value"] == "yes"
+
     def test_returns_one_dict_per_service(self, db):
         seed_multisite(db)
         services = db.get_services_settings(methods=False)

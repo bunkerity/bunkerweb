@@ -135,9 +135,10 @@ if [ "$current_version" != "$installed_version" ]; then
 			exit 1
 		fi
 	else
-		python3 -c "
+		# The version reaches Python through the environment and the SQL through a bound parameter, never through the source text.
+		if ! BW_INSTALLED_VERSION="$installed_version" python3 -c "
 import sqlalchemy as sa
-from os import getenv
+from os import environ
 
 from Database import Database
 from logger import getLogger
@@ -145,9 +146,13 @@ from logger import getLogger
 LOGGER = getLogger('SCHEDULER')
 
 db = Database(LOGGER)
-with db.sql_engine.connect() as conn:
-		conn.execute(sa.text('UPDATE bw_metadata SET version = \"${installed_version}\" WHERE id = 1'))
-"
+with db.sql_engine.begin() as conn:
+	conn.execute(sa.text('UPDATE bw_metadata SET version = :version WHERE id = 1'), {'version': environ['BW_INSTALLED_VERSION']})
+"; then
+			log "ENTRYPOINT" "❌" "Failed to update the database version to $installed_version"
+			exit 1
+		fi
+		log "ENTRYPOINT" "⚠️" "WARNING: the database was created by a development or testing build and was marked as version $installed_version without running a migration; this path is not a supported upgrade"
 	fi
 fi
 

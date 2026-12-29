@@ -61,6 +61,9 @@ BunkerWeb 允许您指定某些用户、IP 或请求应完全绕过 antibot 挑�
 !!! tip "在子域之间共享挑战状态"
     antibot 状态（包括 `turnstile`、`hcaptcha`、`recaptcha`、`mcaptcha`、`captcha`、`javascript` 和 `cookie`）会保存在 BunkerWeb 的[会话 Cookie](#sessions) 中。默认情况下，该 Cookie 仅作用于设置它的确切主机，因此用户如果在 `a.example.com` 上完成了挑战，在 `b.example.com` 上仍会再次被挑战。若要让同一可注册域名下的所有同级子域只需完成一次挑战，请为**每个相关服务器**将 [`SESSIONS_DOMAIN`](#sessions) 设置为父域名（例如 `example.com`）。`SESSIONS_DOMAIN` 是一项 multisite 设置，应按服务器分别配置，这样同一 BunkerWeb 实例上托管的无关租户就不会收到跨租户共享的 `Domain` 属性。
 
+!!! warning "将忽略模式锚定在路径开头"
+    `ANTIBOT_IGNORE_URI` 会匹配两次：先匹配规范化后的路径，再匹配该路径加上 `?` 和客户端发送的查询字符串。因此，没有锚定在开头的模式（例如 `\.css$` 或 `/static/`）可能命中精心构造的查询（`/login?a=x.css`、`/login?next=/static/`），从而绕过挑战。请以 `^` 开头，并用 `[^?]*` 防止模式越过路径部分：`^/static/` 或 `^[^?]*\.css$`。
+
 **示例：**
 
 - `ANTIBOT_INCLUDE_URI=^/search(/|$) ^/login(/|$)`

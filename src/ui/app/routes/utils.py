@@ -461,6 +461,54 @@ def extract_file_setting_names(variables: Dict[str, str]) -> Dict[str, str]:
     return file_setting_names
 
 
+ANTIBOT_PROVIDERS = {
+    "altcha": ("ANTIBOT_ALTCHA_SITEKEY", "ANTIBOT_ALTCHA_SECRET", "ANTIBOT_ALTCHA_FRONTEND_URL"),
+    "capjs": ("ANTIBOT_CAPJS_SITEKEY", "ANTIBOT_CAPJS_SECRET", "ANTIBOT_CAPJS_FRONTEND_URL"),
+    "hcaptcha": ("ANTIBOT_HCAPTCHA_SITEKEY", "ANTIBOT_HCAPTCHA_SECRET"),
+    "turnstile": ("ANTIBOT_TURNSTILE_SITEKEY", "ANTIBOT_TURNSTILE_SECRET"),
+    "mcaptcha": ("ANTIBOT_MCAPTCHA_SITEKEY", "ANTIBOT_MCAPTCHA_SECRET", "ANTIBOT_MCAPTCHA_URL"),
+    "recaptcha": ("ANTIBOT_RECAPTCHA_SITEKEY", "ANTIBOT_RECAPTCHA_CLASSIC", "ANTIBOT_RECAPTCHA_SCORE"),
+}
+ANTIBOT_SETTINGS = {
+    "USE_ANTIBOT",
+    "ANTIBOT_RECAPTCHA_SECRET",
+    "ANTIBOT_RECAPTCHA_PROJECT_ID",
+    "ANTIBOT_RECAPTCHA_API_KEY",
+    "ANTIBOT_ALTCHA_BACKEND_URL",
+    "ANTIBOT_CAPJS_BACKEND_URL",
+}.union(*ANTIBOT_PROVIDERS.values())
+
+
+def validate_antibot(values: dict, catalog: dict, scope: str) -> bool:
+    """Validate the active provider after inheritance. Never include credentials in the error."""
+    mode = values.get("USE_ANTIBOT")
+    if mode not in ANTIBOT_PROVIDERS:
+        return True
+
+    def value(key: str) -> str:
+        return values.get(key, catalog.get(key, {}).get("default", ""))
+
+    keys = list(ANTIBOT_PROVIDERS[mode])
+    if mode == "recaptcha":
+        if value("ANTIBOT_RECAPTCHA_CLASSIC") == "no":
+            keys.extend(("ANTIBOT_RECAPTCHA_PROJECT_ID", "ANTIBOT_RECAPTCHA_API_KEY"))
+        else:
+            keys.append("ANTIBOT_RECAPTCHA_SECRET")
+    elif mode in ("altcha", "capjs"):
+        backend = f"ANTIBOT_{mode.upper()}_BACKEND_URL"
+        if value(backend):
+            keys.append(backend)
+    invalid = []
+    for key in keys:
+        setting = value(key)
+        if not setting.strip() or not re_search(catalog.get(key, {}).get("regex", ".*"), setting):
+            invalid.append(key)
+    if not invalid:
+        return True
+    DATA["TO_FLASH"].append({"content": f"{scope} requires valid {mode.upper()} settings: {', '.join(invalid)}.", "type": "error"})
+    return False
+
+
 def reset_cleared_settings(variables: Dict[str, str], plugins_settings: Dict[str, dict]) -> List[str]:
     """
     Easy mode: give a field the user emptied the setting's default, as if the default had been typed.

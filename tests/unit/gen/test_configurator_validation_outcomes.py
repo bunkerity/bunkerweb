@@ -88,6 +88,21 @@ def test_settings_acceptance_and_rejection_logs(configure, caplog, variables, ke
         assert key in configurator.explicit_keys
 
 
+@pytest.mark.parametrize(
+    "variables,key",
+    [
+        ({"GLOBAL_MODE": "s3cr3t-token-value"}, "GLOBAL_MODE"),
+        ({"MULTISITE": "yes", "SERVER_NAME": "site.example", "site.example_SITE_MODE": "s3cr3t-token-value"}, "site.example_SITE_MODE"),
+    ],
+)
+def test_a_value_rejected_by_its_regex_is_never_logged(configure, caplog, variables, key):
+    """A secret typed into a setting with the wrong shape must not reach the logs through the regex-miss message."""
+    configure(variables).get_config()
+    messages = [record.message for record in caplog.records if f"Ignoring variable {key} :" in record.message]
+    assert len(messages) == 1 and "doesn't match regex" in messages[0], "the operator still learns which regex was missed"
+    assert "s3cr3t-token-value" not in caplog.text
+
+
 @pytest.mark.parametrize("plugin_type", ["external", "pro"])
 @pytest.mark.parametrize("value,expected", [("on", "on"), ("invalid", "off")])
 def test_packaged_plugin_settings_obey_same_regex(configure, caplog, plugin_type, value, expected):

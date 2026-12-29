@@ -18,6 +18,7 @@ for directory in ("src/common/utils", "src/common/db", "src/common/api", "src/co
 
 from ApiCaller import MIN_RELOAD_TIMEOUT
 from common_utils import parse_duration
+from reload_outcome import cap_reload_message
 from reload_utils import RELOAD_CONFIRM_HTTP_WAIT, wait_for_reload
 
 
@@ -89,7 +90,7 @@ class PublicationChecks(unittest.TestCase):
                     "instances": [{}],
                     "services": ["service"] * count,
                     "reload_min_timeout": minimum,
-                    "API": SimpleNamespace(from_instance=lambda instance: api),
+                    "API": SimpleNamespace(from_instance=lambda instance: api, try_from_instance=lambda instance, **kwargs: api),
                     "ApiCaller": lambda apis: caller,
                     "files": {},
                     "LOGGER": logging.getLogger("check"),
@@ -275,7 +276,11 @@ class PublicationChecks(unittest.TestCase):
                     "republish_after_jobs": True,
                     "retry_delay": None,
                     "monotonic": lambda: 1000,
-                    "failover_message": "",
+                    "reload_results": {},
+                    "reload_notes": [],
+                    "reload_log": [],
+                    "reload_round_ran": False,
+                    "cap_reload_message": cap_reload_message,
                     "GENERATION_RETRY_DELAYS": (30, 60, 120, 300),
                     "SCHEDULER": scheduler,
                     "task_futures": [],

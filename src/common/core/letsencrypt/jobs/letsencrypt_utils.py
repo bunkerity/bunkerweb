@@ -24,6 +24,7 @@ from os.path import join
 from pathlib import Path
 from re import match as re_match, search as re_search
 from subprocess import TimeoutExpired
+from sys import executable as sys_executable
 from threading import Thread
 from traceback import format_exc
 from typing import Callable, Dict, List, Mapping, Optional, Type, Union
@@ -696,6 +697,7 @@ from letsencrypt_consistency import (  # noqa: E402,F401
     letsencrypt_cache_consistent,
     purge_lineage,
     quarantine_account,
+    refresh_hook_interpreters,
     repoint_orphan_renewals,
     sanitize_le_cache,
 )
@@ -736,6 +738,8 @@ def sanitize_and_persist(job, data_path: Path, logger) -> List[str]:
     file_name = f"folder:{data_path.as_posix()}.tgz"
     before = _le_cache_checksum(job, file_name)
     repointed = repoint_orphan_renewals(data_path, logger)
+    # Same persist rule as a repoint: an unwritten rewrite is redone from the restored blob on every run.
+    repointed += refresh_hook_interpreters(data_path, sys_executable, LETSENCRYPT_JOBS_PATH, logger)
     names = sanitize_le_cache(data_path, logger)
     # A partial repair is persisted even when the tree is still inconsistent overall. A repoint only
     # ever rewrites `account` to an id that exists, so it cannot add an orphan: the result is

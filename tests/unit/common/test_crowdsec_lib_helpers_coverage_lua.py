@@ -63,18 +63,23 @@ package.loaded['ffi'] = {
        flock=function() return LOCK.result or 0 end,
        fclose=function() CLOSED=CLOSED+1 end},
 }
+-- utils requires iputils (LuaJIT's ffi at load) and resty.http: neither is what the helpers below exercise
+package.loaded['crowdsec.lib.plugins.crowdsec.iputils'] = {}
+package.loaded['resty.http'] = {new=function() error('no HTTP in this test') end}
 """
 
 
 def run(module, body):
     header = f"ROOT = {to_lua(str(ROOT))}\n"
-    return last_json(run_lua(BASE_LUA + header + HARNESS + f"\nlocal lib = require('crowdsec.lib.{module}')\n" + body))
+    # the BunkerWeb-only modules sit next to the vendored ones, which live in plugins/crowdsec like upstream's
+    name = module if module in ("decision_cache", "stream_lock", "sync") else "plugins.crowdsec." + module
+    return last_json(run_lua(BASE_LUA + header + HARNESS + f"\nlocal lib = require('crowdsec.lib.{name}')\n" + body))
 
 
 def config(tmp_path, content):
     path = tmp_path / "bouncer.conf"
     path.write_text(content)
-    return run("config", f"local conf, err = lib.loadConfig({to_lua(str(path))}); emit({{conf=conf,err=err,logs=LOGS}})")
+    return run("config", f"local conf, err = lib.loadConfig({to_lua(str(path))}, true); emit({{conf=conf,err=err,logs=LOGS}})")
 
 
 def test_config_missing_file_reports_path(tmp_path):

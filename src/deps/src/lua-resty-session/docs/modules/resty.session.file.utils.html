@@ -60,29 +60,35 @@
 <div id="content">
 
 <h1>Module <code>resty.session.file.utils</code></h1>
-<p>File storage utilities</p>
-<p>
-
-</p>
+<p>File storage utilities.</p>
+<p></p>
 
 
 <h2><a href="#Functions">Functions</a></h2>
 <table class="function_list">
 	<tr>
 	<td class="name" nowrap><a href="#file_create">file_create (path, content)</a></td>
-	<td class="summary">Store data in file.</td>
+	<td class="summary">Store data in a file.</td>
+	</tr>
+	<tr>
+	<td class="name" nowrap><a href="#get_modification">get_modification (path)</a></td>
+	<td class="summary">Get the modification time of a file.</td>
+	</tr>
+	<tr>
+	<td class="name" nowrap><a href="#get_file_name">get_file_name (path)</a></td>
+	<td class="summary">Get the file name part of a path.</td>
+	</tr>
+	<tr>
+	<td class="name" nowrap><a href="#file_add">file_add (dir, path, content[, mtime])</a></td>
+	<td class="summary">Store data in a file only if the file does not exist.</td>
 	</tr>
 	<tr>
 	<td class="name" nowrap><a href="#file_append">file_append (path, data)</a></td>
-	<td class="summary">Append data in file.</td>
+	<td class="summary">Append data to a file.</td>
 	</tr>
 	<tr>
 	<td class="name" nowrap><a href="#file_read">file_read (path)</a></td>
 	<td class="summary">Read data from a file.</td>
-	</tr>
-	<tr>
-	<td class="name" nowrap><a href="#get_modification">get_modification (path)</a></td>
-	<td class="summary">Get the value modification time of a file.</td>
 	</tr>
 	<tr>
 	<td class="name" nowrap><a href="#meta_get_key">meta_get_key (audience, subject)</a></td>
@@ -110,7 +116,7 @@
     <strong>file_create (path, content)</strong>
     </dt>
     <dd>
-    Store data in file.
+    Store data in a file.
 
 
     <h3>Parameters:</h3>
@@ -140,11 +146,111 @@
 
 </dd>
     <dt>
+    <a name = "get_modification"></a>
+    <strong>get_modification (path)</strong>
+    </dt>
+    <dd>
+    Get the modification time of a file.
+
+
+    <h3>Parameters:</h3>
+    <ul>
+        <li><span class="parameter">path</span>
+            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
+         the path to the file
+        </li>
+    </ul>
+
+    <h3>Returns:</h3>
+    <ol>
+
+           <span class="types"><span class="type">number</span> or <span class="type">nil</span></span>
+        modification time, or <code>nil</code> when the path is not a file
+    </ol>
+
+
+
+
+</dd>
+    <dt>
+    <a name = "get_file_name"></a>
+    <strong>get_file_name (path)</strong>
+    </dt>
+    <dd>
+    Get the file name part of a path.
+
+
+    <h3>Parameters:</h3>
+    <ul>
+        <li><span class="parameter">path</span>
+            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
+         file path
+        </li>
+    </ul>
+
+    <h3>Returns:</h3>
+    <ol>
+
+           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
+        file name
+    </ol>
+
+
+
+
+</dd>
+    <dt>
+    <a name = "file_add"></a>
+    <strong>file_add (dir, path, content[, mtime])</strong>
+    </dt>
+    <dd>
+    Store data in a file only if the file does not exist.</p>
+
+<p> The data is written to a temporary file that is then hard linked to the path,
+ which fails when the path exists. The file is complete when it appears at the path.
+
+
+    <h3>Parameters:</h3>
+    <ul>
+        <li><span class="parameter">dir</span>
+            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
+         directory of the file (with a trailing slash)
+        </li>
+        <li><span class="parameter">path</span>
+            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
+         file path
+        </li>
+        <li><span class="parameter">content</span>
+            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
+         file content
+        </li>
+        <li><span class="parameter">mtime</span>
+            <span class="types"><span class="type">number</span></span>
+         file modification time
+         (<em>optional</em>)
+        </li>
+    </ul>
+
+    <h3>Returns:</h3>
+    <ol>
+        <li>
+           <span class="types"><span class="type">true</span>, <span class="type">false</span> or <span class="type">nil</span></span>
+        <code>true</code> when added, <code>false</code> when the file already exists</li>
+        <li>
+           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
+        error message</li>
+    </ol>
+
+
+
+
+</dd>
+    <dt>
     <a name = "file_append"></a>
     <strong>file_append (path, data)</strong>
     </dt>
     <dd>
-    Append data in file.
+    Append data to a file.
 
 
     <h3>Parameters:</h3>
@@ -204,27 +310,6 @@
 
 </dd>
     <dt>
-    <a name = "get_modification"></a>
-    <strong>get_modification (path)</strong>
-    </dt>
-    <dd>
-    Get the value modification time of a file.
-
-
-    <h3>Parameters:</h3>
-    <ul>
-        <li><span class="parameter">path</span>
-            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
-         the path to the file
-        </li>
-    </ul>
-
-
-
-
-
-</dd>
-    <dt>
     <a name = "meta_get_key"></a>
     <strong>meta_get_key (audience, subject)</strong>
     </dt>
@@ -261,7 +346,7 @@
     </dt>
     <dd>
     Validate a file name.
- Run a few checks to try to determine if the file is managed by this library
+ Run a few checks to try to determine if the file is managed by this library.
 
 
     <h3>Parameters:</h3>
@@ -331,7 +416,7 @@
     <ol>
 
            <span class="types"><span class="type">true</span> or <span class="type">false</span></span>
-        whether clean up completed
+        whether cleanup completed
     </ol>
 
 
@@ -345,7 +430,7 @@
 </div> <!-- id="main" -->
 <div id="about">
 <i>generated by <a href="http://github.com/lunarmodules/LDoc">LDoc 1.5.0</a></i>
-<i style="float:right;">Last updated 2026-11-09 14:57:07 </i>
+<i style="float:right;">Last updated 2026-12-15 15:11:03 </i>
 </div> <!-- id="about" -->
 </div> <!-- id="container" -->
 </body>

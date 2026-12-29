@@ -16,7 +16,7 @@ from app.raw_drafts import (
 )
 from app.utils import get_blacklisted_settings, is_editable_method
 
-from app.routes.utils import extract_file_setting_names, handle_error, mask_secrets, submit_config_task, wait_applying
+from app.routes.utils import ANTIBOT_SETTINGS, extract_file_setting_names, handle_error, mask_secrets, submit_config_task, validate_antibot, wait_applying
 
 global_settings = Blueprint("global_settings", __name__)
 
@@ -30,6 +30,8 @@ def _settings_catalog() -> Dict:
 @global_settings.route("/global-settings", methods=["GET", "POST"])
 @login_required
 def global_settings_page():
+    # Read before any snapshot of the save: it is refused when another change lands after them, the wait for the scheduler included.
+    token = DB.get_config_token() if request.method == "POST" else None
     global_config = DB.get_config(global_only=True, methods=True)
 
     if request.method == "POST":
@@ -74,6 +76,7 @@ def global_settings_page():
             file_setting_names: Dict[str, str],
             draft_settings: Optional[Dict[str, Optional[bool]]],
             mode: str,
+            token: str,
         ):
             wait_applying()
 
@@ -199,9 +202,6 @@ def global_settings_page():
                 DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
                 return
 
-            if "PRO_LICENSE_KEY" in variables:
-                DATA["PRO_LOADING"] = True
-
             for variable, value in changed_variables.items():
                 for service in services:
                     setting = config.get(f"{service}_{variable}", None)
@@ -212,32 +212,74 @@ def global_settings_page():
                     ):
                         variables[f"{service}_{variable}"] = value
 
-            with suppress(BaseException):
-                if config["PRO_LICENSE_KEY"]["value"] != variables["PRO_LICENSE_KEY"]:
-                    DATA["TO_FLASH"].append({"content": "Checking license key to upgrade.", "type": "success", "save": False})
+            catalog = _settings_catalog()
+            # The global page never posts USE_TEMPLATE: the stored one supplies its values.
+            template = config.get("USE_TEMPLATE", {}).get("value", "")
+            defaults = DB.get_template_settings(template) if template else {}
+            effective = {}
+            for key in ANTIBOT_SETTINGS:
+                entry = config.get(key, {})
+                if key in variables and (draft_settings or {}).get(key, _is_draft(draft_config, key)) is False:
+                    effective[key] = variables[key]
+                elif entry and not is_editable_method(entry.get("method"), allow_default=True):
+                    effective[key] = entry["value"]
+                else:
+                    effective[key] = defaults.get(key, catalog.get(key, {}).get("default", ""))
+
+            # Keys set per service leave the global provider incomplete: judge it only when this save changes it.
+            changed = any(value != config.get(key, {}).get("value", "") for key, value in effective.items())
+            if changed and not validate_antibot(effective, catalog, "Global configuration"):
+                DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
+                return
+            for service in services:
+                if _entry_value(config, f"{service}_IS_DRAFT") == "yes":
+                    continue
+                service_values = effective.copy()
+                for key in ANTIBOT_SETTINGS:
+                    full_key = f"{service}_{key}"
+                    entry = config.get(full_key, {})
+                    if full_key in variables:
+                        service_values[key] = variables[full_key]
+                    elif entry and not entry["global"]:
+                        service_values[key] = entry["value"]
+                changed = any(value != config.get(f"{service}_{key}", config.get(key, {})).get("value", "") for key, value in service_values.items())
+                if changed and not validate_antibot(service_values, catalog, service):
+                    DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
+                    return
+
+            # This page never posts these and the full save deletes what is missing: keep the stored values (gen_conf sets SERVER_NAME).
+            for key in blacklist - {"SERVER_NAME"}:
+                entry = config.get(key, {})
+                if entry.get("method", "default") != "default":
+                    variables.setdefault(key, entry["value"])
 
             operation, error = BW_CONFIG.edit_global_conf(
                 variables,
                 check_changes=True,
                 file_name_map=file_setting_names,
                 draft_settings=draft_settings,
+                config_token=token,
             )
 
-            if not error:
-                operation = "Global settings successfully saved."
+            if error:
+                DATA["TO_FLASH"].append({"content": operation, "type": "error"})
+                DATA["CONFIG_CHANGED"] = False
+            else:
+                if "PRO_LICENSE_KEY" in variables:
+                    DATA["PRO_LOADING"] = True
 
-            if operation:
-                if operation.startswith(("Can't", "The database is read-only")):
-                    DATA["TO_FLASH"].append({"content": operation, "type": "error"})
-                else:
-                    DATA["TO_FLASH"].append({"content": operation, "type": "success"})
-                    if preserved_draft_edits:
-                        DATA["TO_FLASH"].append({"content": "Draft settings remain unchanged; activate or edit them in Raw mode.", "type": "warning"})
-                    DATA["TO_FLASH"].append({"content": "The Scheduler will be in charge of applying the changes.", "type": "success", "save": False})
+                with suppress(BaseException):
+                    if config["PRO_LICENSE_KEY"]["value"] != variables["PRO_LICENSE_KEY"]:
+                        DATA["TO_FLASH"].append({"content": "Checking license key to upgrade.", "type": "success", "save": False})
+
+                DATA["TO_FLASH"].append({"content": "Global settings successfully saved.", "type": "success"})
+                if preserved_draft_edits:
+                    DATA["TO_FLASH"].append({"content": "Draft settings remain unchanged; activate or edit them in Raw mode.", "type": "warning"})
+                DATA["TO_FLASH"].append({"content": "The Scheduler will be in charge of applying the changes.", "type": "success", "save": False})
 
             DATA["RELOADING"] = False
 
-        submit_config_task(update_global_config, variables, override_non_global_services, file_setting_names, draft_settings, mode)
+        submit_config_task(update_global_config, variables, override_non_global_services, file_setting_names, draft_settings, mode, token)
 
         arguments = {}
         if request.args.get("mode", "advanced") != "advanced":

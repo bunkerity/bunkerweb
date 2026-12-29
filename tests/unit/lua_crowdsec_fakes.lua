@@ -29,6 +29,9 @@ return function(root)
 		id = function()
 			return 0
 		end,
+		exiting = function()
+			return false
+		end,
 	}
 	ngx.ALERT, ngx.DEBUG = 2, 8
 	ngx.HTTP_FORBIDDEN = 403
@@ -219,7 +222,7 @@ return function(root)
 	for cidr = 32, 0, -1 do
 		masks[#masks + 1] = mask_for(cidr)
 	end
-	package.loaded["crowdsec.lib.iputils"] = {
+	package.loaded["crowdsec.lib.plugins.crowdsec.iputils"] = {
 		netmasks_by_key_type = { ipv4 = masks },
 		splitRange = function(range)
 			local ip, cidr = range:match("^([^/]+)/(%d+)")
@@ -252,7 +255,7 @@ return function(root)
 			return true
 		end,
 	}
-	package.loaded["crowdsec.lib.config"] = {
+	package.loaded["crowdsec.lib.plugins.crowdsec.config"] = {
 		loadConfig = function()
 			local conf = {}
 			for k, v in pairs(H.conf) do
@@ -265,14 +268,14 @@ return function(root)
 			return conf
 		end,
 	}
-	package.loaded["crowdsec.lib.captcha"] = {
+	package.loaded["crowdsec.lib.plugins.crowdsec.captcha"] = {
 		New = function()
 			return nil, "not configured"
 		end,
 	}
-	package.loaded["crowdsec.lib.flag"] =
+	package.loaded["crowdsec.lib.plugins.crowdsec.flag"] =
 		{ BOUNCER_SOURCE = 1, APPSEC_SOURCE = 2, VERIFY_STATE = 4, VALIDATED_STATE = 8, Flags = {} }
-	package.loaded["crowdsec.lib.utils"] = {
+	package.loaded["crowdsec.lib.plugins.crowdsec.utils"] = {
 		table_len = function(t)
 			local n = 0
 			for _ in pairs(t) do
@@ -281,8 +284,8 @@ return function(root)
 			return n
 		end,
 	}
-	package.loaded["crowdsec.lib.ban"] = {}
-	package.loaded["crowdsec.lib.url"] = {
+	package.loaded["crowdsec.lib.plugins.crowdsec.ban"] = {}
+	package.loaded["crowdsec.lib.plugins.crowdsec.url"] = {
 		parse = function()
 			return {}
 		end,
@@ -407,14 +410,14 @@ return function(root)
 		H.requests, H.sleeps, H.lock_busy, H.hooks = {}, {}, 0, {}
 		ngx.shared.crowdsec_cache = H.new_dict()
 		ngx.shared.crowdsec_metadata = H.new_dict()
-		package.preload["crowdsec.lib.bouncer"] = nil
-		package.loaded["crowdsec.lib.bouncer"] = nil
+		package.preload["crowdsec.lib.crowdsec"] = nil
+		package.loaded["crowdsec.lib.crowdsec"] = nil
 		package.loaded["crowdsec.lib.decision_cache"] = nil
 		-- The bouncer always gets the real lease module, whatever stub the plugin test installed
 		package.loaded["bunkerweb.banlease"] = H.banlease
 		local saved = package.loaded["cjson"]
 		package.loaded["cjson"] = cjson
-		local bouncer = require("crowdsec.lib.bouncer")
+		local bouncer = require("crowdsec.lib.crowdsec")
 		package.loaded["cjson"] = saved
 		assert(bouncer.init("conf", "agent", nil))
 		return bouncer
@@ -478,10 +481,10 @@ return function(root)
 	-- opts.banlease: module to hand the plugin; opts.bouncer: module new_bouncer() returns
 	function H.load_plugin(opts)
 		package.loaded["bunkerweb.banlease"] = opts.banlease
-		package.preload["crowdsec.lib.bouncer"] = function()
+		package.preload["crowdsec.lib.crowdsec"] = function()
 			return opts.bouncer
 		end
-		package.loaded["crowdsec.lib.bouncer"] = nil
+		package.loaded["crowdsec.lib.crowdsec"] = nil
 		package.loaded["crowdsec.crowdsec"] = nil
 		package.loaded["cjson.safe"] = cjson
 		local plugin = require("crowdsec.crowdsec")

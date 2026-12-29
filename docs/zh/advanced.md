@@ -1,8 +1,8 @@
 # 高级用法
 
-GitHub 仓库的 [examples](https://github.com/bunkerity/bunkerweb/tree/v1.6.19-rc2/examples) 文件夹中提供了许多真实世界的用例示例。
+GitHub 仓库的 [examples](https://github.com/bunkerity/bunkerweb/tree/v1.6.21-rc1/examples) 文件夹中提供了许多真实世界的用例示例。
 
-我们还提供了许多样板文件，例如用于各种集成和数据库类型的 YAML 文件。这些都可以在 [misc/integrations](https://github.com/bunkerity/bunkerweb/tree/v1.6.19-rc2/misc/integrations) 文件夹中找到。
+我们还提供了许多样板文件，例如用于各种集成和数据库类型的 YAML 文件。这些都可以在 [misc/integrations](https://github.com/bunkerity/bunkerweb/tree/v1.6.21-rc1/misc/integrations) 文件夹中找到。
 
 本节仅关注高级用法和安全调整，请参阅文档的[功能部分](features.md)以查看所有可用的设置。
 
@@ -85,7 +85,7 @@ BunkerWeb 实际上支持两种方法来检索客户端的真实 IP 地址：
             -p 80:8080/tcp \
             -p 443:8443/tcp \
             -p 443:8443/udp \
-            bunkerity/bunkerweb-all-in-one:1.6.19-rc2
+            bunkerity/bunkerweb-all-in-one:1.6.21-rc1
         ```
 
         请注意，如果您的容器已经创建，您需要删除并重新创建它，以便更新新的环境变量。
@@ -96,7 +96,7 @@ BunkerWeb 实际上支持两种方法来检索客户端的真实 IP 地址：
 
         ```yaml
         bunkerweb:
-          image: bunkerity/bunkerweb:1.6.19-rc2
+          image: bunkerity/bunkerweb:1.6.21-rc1
           ...
           environment:
             USE_REAL_IP: "yes"
@@ -104,7 +104,7 @@ BunkerWeb 实际上支持两种方法来检索客户端的真实 IP 地址：
             REAL_IP_HEADER: "X-Forwarded-For"
           ...
         bw-scheduler:
-          image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+          image: bunkerity/bunkerweb-scheduler:1.6.21-rc1
           ...
           environment:
             USE_REAL_IP: "yes"
@@ -121,7 +121,7 @@ BunkerWeb 实际上支持两种方法来检索客户端的真实 IP 地址：
 
         ```yaml
         bunkerweb:
-          image: bunkerity/bunkerweb:1.6.19-rc2
+          image: bunkerity/bunkerweb:1.6.21-rc1
           ...
           environment:
             USE_REAL_IP: "yes"
@@ -129,7 +129,7 @@ BunkerWeb 实际上支持两种方法来检索客户端的真实 IP 地址：
             REAL_IP_HEADER: "X-Forwarded-For"
           ...
         bw-scheduler:
-          image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+          image: bunkerity/bunkerweb-scheduler:1.6.21-rc1
           ...
           environment:
             USE_REAL_IP: "yes"
@@ -176,7 +176,7 @@ BunkerWeb 实际上支持两种方法来检索客户端的真实 IP 地址：
 
         ```yaml
         bunkerweb:
-          image: bunkerity/bunkerweb:1.6.19-rc2
+          image: bunkerity/bunkerweb:1.6.21-rc1
           ...
           environment:
             USE_REAL_IP: "yes"
@@ -184,7 +184,7 @@ BunkerWeb 实际上支持两种方法来检索客户端的真实 IP 地址：
             REAL_IP_HEADER: "X-Forwarded-For"
           ...
         bw-scheduler:
-          image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+          image: bunkerity/bunkerweb-scheduler:1.6.21-rc1
           ...
           environment:
             USE_REAL_IP: "yes"
@@ -249,7 +249,7 @@ BunkerWeb 实际上支持两种方法来检索客户端的真实 IP 地址：
             -p 80:8080/tcp \
             -p 443:8443/tcp \
             -p 443:8443/udp \
-            bunkerity/bunkerweb-all-in-one:1.6.19-rc2
+            bunkerity/bunkerweb-all-in-one:1.6.21-rc1
         ```
 
         请注意，如果您的容器已经创建，您需要删除并重新创建它，以便更新新的环境变量。
@@ -260,7 +260,7 @@ BunkerWeb 实际上支持两种方法来检索客户端的真实 IP 地址：
 
         ```yaml
         bunkerweb:
-          image: bunkerity/bunkerweb:1.6.19-rc2
+          image: bunkerity/bunkerweb:1.6.21-rc1
           ...
           environment:
             USE_REAL_IP: "yes"
@@ -270,7 +270,7 @@ BunkerWeb 实际上支持两种方法来检索客户端的真实 IP 地址：
           ...
         ...
         bw-scheduler:
-          image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+          image: bunkerity/bunkerweb-scheduler:1.6.21-rc1
           ...
           environment:
             USE_REAL_IP: "yes"
@@ -288,7 +288,7 @@ BunkerWeb 实际上支持两种方法来检索客户端的真实 IP 地址：
 
         ```yaml
         bunkerweb:
-          image: bunkerity/bunkerweb:1.6.19-rc2
+          image: bunkerity/bunkerweb:1.6.21-rc1
           ...
           environment:
             USE_REAL_IP: "yes"
@@ -298,7 +298,7 @@ BunkerWeb 实际上支持两种方法来检索客户端的真实 IP 地址：
           ...
         ...
         bw-scheduler:
-          image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+          image: bunkerity/bunkerweb-scheduler:1.6.21-rc1
           ...
           environment:
             USE_REAL_IP: "yes"
@@ -350,7 +350,7 @@ BunkerWeb 实际上支持两种方法来检索客户端的真实 IP 地址：
 
         ```yaml
         bunkerweb:
-          image: bunkerity/bunkerweb:1.6.19-rc2
+          image: bunkerity/bunkerweb:1.6.21-rc1
           ...
           environment:
             USE_REAL_IP: "yes"
@@ -360,7 +360,7 @@ BunkerWeb 实际上支持两种方法来检索客户端的真实 IP 地址：
           ...
         ...
         bw-scheduler:
-          image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+          image: bunkerity/bunkerweb-scheduler:1.6.21-rc1
           ...
           environment:
             USE_REAL_IP: "yes"
@@ -485,8 +485,8 @@ Manager 是集群的大脑，运行 Scheduler、数据库以及可选的 Web 界
 
         ```bash
         # 下载脚本及校验文件
-        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19-rc2/install-bunkerweb.sh
-        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19-rc2/install-bunkerweb.sh.sha256
+        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.21-rc1/install-bunkerweb.sh
+        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.21-rc1/install-bunkerweb.sh.sha256
 
         # 校验完整性
         sha256sum -c install-bunkerweb.sh.sha256
@@ -501,25 +501,27 @@ Manager 是集群的大脑，运行 Scheduler、数据库以及可选的 Web 界
 
     2. 在安装类型菜单中**选择 Manager**（使用 ↑/↓ 然后按回车），并按提示操作：
 
-        | 提示                    | 操作                                                                      |
-        | :---------------------- | :------------------------------------------------------------------------ |
-        | **BunkerWeb 实例**      | 输入 Worker 节点 IP，空格分隔（例如 `192.168.10.11 192.168.10.12`）。     |
-        | **Whitelist IP**        | 接受检测到的 IP，或输入网段（例如 `192.168.10.0/24`）以允许访问内部 API。 |
-        | **DNS 解析器**          | 选择 **否** 以保留默认值，或指定自定义解析器。                            |
-        | **内部 API 启用 HTTPS** | **推荐：** 选择 **是** 自动生成证书，保护 Manager-Worker 通信。           |
-        | **Web UI 服务**         | 选择 **是** 启用界面（强烈推荐）。                                        |
-        | **API 服务**            | 除非需要公共 REST API，否则选择 **否**。                                  |
+        | 提示                    | 操作                                                                                                                          |
+        | :---------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
+        | **BunkerWeb 实例**      | 可选：输入 Worker 节点 IP，空格分隔（例如 `192.168.10.11 192.168.10.12`），或留空并稍后添加工作节点。                         |
+        | **Whitelist IP**        | 接受检测到的 IP，或输入单个本地 IPv4 地址（例如 `192.168.10.5`），以允许访问内部 API。                                        |
+        | **DNS 解析器**          | 在列表中选择提供商：**DNS4EU** 和 **Cloudflare** 默认选中，**Quad9**、**Google** 和 **Custom** 可选。保存到 `DNS_RESOLVERS`。 |
+        | **内部 API 启用 HTTPS** | **推荐：** 选择 **是** 自动生成证书，保护 Manager-Worker 通信。                                                               |
+        | **Web UI 服务**         | 选择 **是** 启用界面（强烈推荐）。                                                                                            |
+        | **Web UI 管理员用户**   | 在向导被禁用时创建初始管理员用户。Manager 模式会禁用向导，因此建议创建，除非您通过其他方式配置凭据。                          |
+        | **Web UI HTTPS**        | 可选：为 Manager UI 监听器生成自签名证书。                                                                                    |
+        | **API 服务**            | 除非需要公共 REST API，否则选择 **否**。                                                                                      |
 
         !!! note "提示交互界面"
             安装器使用 [gum](https://github.com/charmbracelet/gum) TUI。首次交互运行时，会从 GitHub 发布页下载官方 `gum` 二进制（SHA256 已固定），从临时目录运行，并在脚本退出时删除该临时目录 —— 不会安装任何系统包。使用方向键 + 回车作答。若希望使用纯文本提示，请传入 `--no-tui`。
 
     #### 保护并暴露 UI
 
-    如果启用了 Web UI，需要妥善保护。可以部署在 Manager 上或单独的机器上。
+    如果启用了 Web UI，请仅允许管理员访问。安装器可以创建初始管理员用户，并在运行结束时打印生成的密码。Manager UI 默认监听 `127.0.0.1:7000`；请通过反向代理或 SSH 隧道暴露它，或有意修改 `LISTEN_ADDR`。
 
     === "部署在 Manager 上"
 
-        1. 编辑 `/etc/bunkerweb/ui.env`，设置强密码：
+        1. 如果安装期间跳过了管理员创建，请编辑 `/etc/bunkerweb/ui.env` 设置强凭据。仅在有意直接暴露 UI 时才设置 `LISTEN_ADDR=0.0.0.0`：
 
         ```ini
         # OVERRIDE_ADMIN_CREDS=no
@@ -533,8 +535,8 @@ Manager 是集群的大脑，运行 Scheduler、数据库以及可选的 Web 界
         # ENABLE_HEALTHCHECK=no
         ```
 
-        !!! warning "修改默认凭据"
-            在生产环境启动 UI 前，将 `admin` 和 `changeme` 替换为强凭据。
+        !!! warning "使用真实凭据"
+            在生产环境启动 UI 服务前，请替换示例用户名和密码。
 
         2. 重启 UI：
 
@@ -588,7 +590,7 @@ Manager 是集群的大脑，运行 Scheduler、数据库以及可选的 Web 界
 
     services:
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+        image: bunkerity/bunkerweb-scheduler:1.6.21-rc1
         environment:
           <<: *bw-ui-env
           BUNKERWEB_INSTANCES: "192.168.1.11 192.168.1.12" # 替换为 Worker IP
@@ -607,7 +609,7 @@ Manager 是集群的大脑，运行 Scheduler、数据库以及可选的 Web 界
           - bw-redis
 
       bw-ui:
-        image: bunkerity/bunkerweb-ui:1.6.19-rc2
+        image: bunkerity/bunkerweb-ui:1.6.21-rc1
         ports:
           - "7000:7000" # 暴露 UI 端口
         environment:
@@ -693,7 +695,7 @@ Worker 负责处理进入的流量。
     ```yaml title="docker-compose.yml"
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.19-rc2
+        image: bunkerity/bunkerweb:1.6.21-rc1
         ports:
           - "80:8080/tcp"
           - "443:8443/tcp"
@@ -1108,20 +1110,20 @@ systemctl status systemd-resolved
     # 为 DNS 通信创建一个自定义网络
     docker network create bw-dns
 
-    # 使用 dockurr/dnsmasq 运行 dnsmasq 容器，并使用 Quad9 DNS
-    # Quad9 提供专注于安全的 DNS 解析，并带有恶意软件拦截功能
+    # 运行 dnsmasq，并以 Docker 内置解析器（127.0.0.11）作为上游，使容器名称仍可解析
+    # 清空 DNS2，因为该镜像默认设置了一个公共解析器
     docker run -d \
         --name dnsmasq \
         --network bw-dns \
-        -e DNS1="9.9.9.9" \
-        -e DNS2="149.112.112.112" \
-        -p 53:53/udp \
-        -p 53:53/tcp \
+        -e DNS1="127.0.0.11" \
+        -e DNS2="" \
+        -e CACHE_SIZE="10000" \
         --cap-add=NET_ADMIN \
         --restart=always \
         dockurr/dnsmasq
 
     # 运行 BunkerWeb All-in-one 并使用 dnsmasq DNS 解析器
+    # 您的应用容器也必须加入 bw-dns
     docker run -d \
         --name bunkerweb-aio \
         --network bw-dns \
@@ -1130,7 +1132,7 @@ systemctl status systemd-resolved
         -p 80:8080/tcp \
         -p 443:8443/tcp \
         -p 443:8443/udp \
-        bunkerity/bunkerweb-all-in-one:1.6.19-rc2
+        bunkerity/bunkerweb-all-in-one:1.6.21-rc1
     ```
 
 === "Docker"
@@ -1143,22 +1145,20 @@ systemctl status systemd-resolved
         image: dockurr/dnsmasq
         container_name: dnsmasq
         environment:
-          # 使用 Quad9 DNS 服务器以增强安全性和隐私
-          # 主服务器：9.9.9.9 (Quad9，带恶意软件拦截)
-          # 备用服务器：149.112.112.112 (Quad9 备用服务器)
-          DNS1: "9.9.9.9"
-          DNS2: "149.112.112.112"
-        ports:
-          - 53:53/udp
-          - 53:53/tcp
+          # 以 Docker 内置解析器作为上游，使容器名称仍可解析
+          DNS1: "127.0.0.11"
+          # 清空，因为该镜像默认设置了一个公共解析器
+          DNS2: ""
+          CACHE_SIZE: "10000"
         cap_add:
           - NET_ADMIN
         restart: always
         networks:
           - bw-dns
+          - bw-services # 解析您的应用名称所必需
 
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.19-rc2
+        image: bunkerity/bunkerweb:1.6.21-rc1
         ...
         environment:
           DNS_RESOLVERS: "dnsmasq"
@@ -1169,7 +1169,7 @@ systemctl status systemd-resolved
           - bw-dns
 
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+        image: bunkerity/bunkerweb-scheduler:1.6.21-rc1
         ...
         environment:
           DNS_RESOLVERS: "dnsmasq"
@@ -1183,6 +1183,111 @@ systemctl status systemd-resolved
       bw-dns:
         name: bw-dns
     ```
+
+!!! warning "不要发布 53 端口"
+    BunkerWeb 通过 Docker 网络访问 dnsmasq。在公网主机上发布 53 端口会形成开放解析器。
+
+## 反向 DNS 与 DNS 性能 {#reverse-dns-performance}
+
+某些访问规则通过客户端地址背后的主机名来识别客户端。查找该名称是一次 DNS 查询（反向查询，即 PTR 查询），它在客户端请求等待期间执行。因此，缓慢或无法访问的解析器会表现为首次请求缓慢。
+
+### BunkerWeb 何时执行反向查询
+
+| 功能    | 设置                  | 默认值                  | 仅公网地址                      |
+| ------- | --------------------- | ----------------------- | ------------------------------- |
+| 白名单  | `WHITELIST_RDNS`      | 搜索引擎和服务的列表    | `WHITELIST_RDNS_GLOBAL` (`yes`) |
+| 黑名单  | `BLACKLIST_RDNS`      | `.shodan.io .censys.io` | `BLACKLIST_RDNS_GLOBAL` (`yes`) |
+| 灰名单  | `GREYLIST_RDNS`       | 空                      | `GREYLIST_RDNS_GLOBAL` (`yes`)  |
+| Antibot | `ANTIBOT_IGNORE_RDNS` | 空                      | `ANTIBOT_RDNS_GLOBAL` (`yes`)   |
+
+在默认设置下，BunkerWeb 会查询每个新的公网客户端地址的名称，因为白名单和黑名单的列表不为空。
+
+- 当地址匹配插件自身的 IP 列表（`WHITELIST_IP`、`BLACKLIST_IP`、`GREYLIST_IP`、`ANTIBOT_IGNORE_IP`，前三者还包括对应的 `*_IP_URLS`）时，该插件不发送查询。`BLACKLIST_IGNORE_IP` 不会阻止查询。
+- 一个应答在一小时内供该实例的所有插件和服务使用，与记录的 TTL 无关。每个服务还会将其对某个地址的判定保留最多 24 小时。
+- 重载会清空这些缓存。启用 `USE_REDIS=yes` 时，DNS 应答保留在 Redis 中，重载后仍然存在。
+- 当名称以您的某个后缀结尾时，BunkerWeb 还会解析该名称，以确认它指回该客户端，从而防止伪造的 PTR 记录。黑名单的拒绝列表仅按名称匹配。
+
+### 开销
+
+BunkerWeb 每个查询只发送一次，并等待一秒。失败的查询（超时、`SERVFAIL`、`REFUSED`）会被记住 `DNS_FAILURE_CACHE_TIME` 秒（默认 `60`，范围 `1` 到 `3600`）：时间越长，故障期间请求受到的保护越好，但恢复也越慢。来自同一地址的多个并发首次请求可能各自发送查询。没有 PTR 记录的地址属于正常应答，与名称一样缓存一小时。
+
+默认启用的 DNSBL 插件除反向查询外，还会针对每个新的公网地址，对 `DNSBL_LIST` 中的每个列表发送一次查询。
+
+### 在日志中查找查询
+
+失败信息在默认的 `LOG_LEVEL=notice` 下即可看到，并指明解析器：
+
+```text
+error while doing reverse DNS query for 203.0.113.10 : failed to receive reply from UDP server 192.0.2.53:53: timeout
+```
+
+根据名称做出的决定也会记录：
+
+```text
+denied access from blacklist : IP is blacklisted (info : rDNS .shodan.io)
+whitelist returned status 0 : IP is whitelisted (info : rDNS .googlebot.com)
+```
+
+使用 `LOG_LEVEL=info` 时，还能看到 `rdns_<address>` 的缓存读取。要查看每个查询及其应答时间，请在解析器上开启查询日志。
+
+### 选择解析器
+
+`DNS_RESOLVERS`（默认 `127.0.0.11`）供 NGINX 和安全插件使用。
+
+- **第二个地址并不是备用。** 安全插件的每次查询从列表中挑选一个解析器，得不到应答时不会尝试另一个。如果两个解析器中有一个失效，预计约一半的查询会超时。
+- **所有条目必须给出相同的应答。** 不要将认识您内部名称的解析器与公共解析器混用。
+- **同时放行 53 端口的 TCP。** 较大的应答会改用 TCP 重试。
+- **注意隐私。** 反向查询和 DNSBL 查询会把访问者的地址发送给解析器。Linux 安装时配置的解析器是公共解析器。
+- **注意 DNSBL 提供方。** Spamhaus 拒绝来自多个公共解析器的查询，而默认的 `DNSBL_LIST` 包含两个 Spamhaus 区域。BunkerWeb 不会将拒绝视为命中列表，也不记录任何日志，因此这些列表此时什么也拦不住。请用 `dig +short 2.0.0.127.zen.spamhaus.org @<resolver>` 测试：可用的解析器会返回以 `127.0.0.` 开头的地址。参见 [Spamhaus 返回码](https://www.spamhaus.org/resource-hub/dnsbl/using-our-public-mirrors-check-your-return-codes-now/?utm_source=external-docs&utm_medium=cta&utm_campaign=bunkerweb-docs)。
+
+### 在 BunkerWeb 旁运行缓存解析器
+
+缓存解析器不会加快某个地址的首次查询。它在同一问题再次出现时有帮助：重载之后、BunkerWeb 自身缓存的一小时过后，或来自第二个实例时。
+
+- **Docker 和 All-in-one：** 按照[使用 dnsmasq](#dnsmasq) 操作。其中的示例保留 Docker 内置解析器作为上游。
+- **Linux：** 按照[使用 dnsmasq](#dnsmasq) 操作，然后在 `/etc/dnsmasq.conf` 中添加 `cache-size=10000`（默认 150 条）并重启 dnsmasq。
+- **Kubernetes：** 让 `DNS_RESOLVERS` 保持指向集群 DNS Service。[NodeLocal DNSCache](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/?utm_source=external-docs&utm_medium=cta&utm_campaign=bunkerweb-docs) 在每个节点上增加一个缓存，其文档说明了何时客户端必须改用节点本地地址。其默认清单最多将反向应答保留 30 秒。
+
+### 用 IP 列表代替名称
+
+多家爬虫运营方以 JSON 形式公布其地址段。Scheduler 通过 `*_IP_URLS` 设置下载这些文件，匹配地址无需 DNS 查询。
+
+| 运营方      | 公布的地址段                                                                                                                                                                                                                                                                                                                                                                      | 替代的后缀                           |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| Google 爬虫 | [common-crawlers.json](https://developers.google.com/static/crawling/ipranges/common-crawlers.json), [special-crawlers.json](https://developers.google.com/static/crawling/ipranges/special-crawlers.json) ([验证方法](https://developers.google.com/crawling/docs/crawlers-fetchers/verify-google-requests?utm_source=external-docs&utm_medium=cta&utm_campaign=bunkerweb-docs)) | `.googlebot.com`, 部分 `.google.com` |
+| Bing        | [bingbot.json](https://www.bing.com/toolbox/bingbot.json) (IPv4)                                                                                                                                                                                                                                                                                                                  | `.search.msn.com`                    |
+| Yahoo       | [common-crawlers.json](https://s.yimg.com/bo/crawling/ipranges/common-crawlers.json) (IPv4)                                                                                                                                                                                                                                                                                       | `.crawl.yahoo.net`                   |
+| OpenAI      | [gptbot.json](https://openai.com/gptbot.json), [searchbot.json](https://openai.com/searchbot.json), [chatgpt-user.json](https://openai.com/chatgpt-user.json) (IPv4)                                                                                                                                                                                                              | 无                                   |
+| Anthropic   | [bots.json](https://claude.com/crawling/bots.json) (IPv4)                                                                                                                                                                                                                                                                                                                         | 无                                   |
+| Perplexity  | [perplexitybot.json](https://www.perplexity.ai/perplexitybot.json), [perplexity-user.json](https://www.perplexity.ai/perplexity-user.json) (IPv4)                                                                                                                                                                                                                                 | 无                                   |
+
+`#ipv4Prefix&ipv6Prefix` 片段只保留这两个键下的值：
+
+```conf
+WHITELIST_IP_URLS=https://developers.google.com/static/crawling/ipranges/common-crawlers.json#ipv4Prefix&ipv6Prefix https://developers.google.com/static/crawling/ipranges/special-crawlers.json#ipv4Prefix&ipv6Prefix https://www.bing.com/toolbox/bingbot.json#ipv4Prefix&ipv6Prefix https://s.yimg.com/bo/crawling/ipranges/common-crawlers.json#ipv4Prefix&ipv6Prefix
+WHITELIST_URLS_REFRESH_INTERVAL=24h
+```
+
+!!! warning "白名单中的地址会跳过安全检查"
+    只添加您愿意不经任何检查直接放行的客户端地址段。不要添加 Google 的 `goog.json` 或用户触发抓取器的文件：它们覆盖的范围远超爬虫。
+
+对于 Censys，可以用其[公布的自治系统](https://docs.censys.com/docs/opt-out-of-data-collection?utm_source=external-docs&utm_medium=cta&utm_campaign=bunkerweb-docs)代替名称，无需 DNS 查询：`BLACKLIST_ASN=398324 398705 398722`。对于 Shodan，这里没有可提供的地址段，因此拦截它依赖 `.shodan.io`。
+
+仅靠 IP 列表并不能停止查询：只要插件的反向 DNS 列表不为空，不在任何列表中的地址仍会被查询。
+
+### 关闭反向 DNS
+
+如果查询的开销超过这些规则带来的价值，请在每个服务上清空列表：只要有一个列表非空，就会发送查询。
+
+```conf
+WHITELIST_RDNS=
+BLACKLIST_RDNS=
+```
+
+同时让 `GREYLIST_RDNS`、`ANTIBOT_IGNORE_RDNS` 和 `*_RDNS_URLS` 设置保持为空。您将失去：
+
+- 默认搜索引擎和服务的自动白名单。它们不会被拦截，但会像任何客户端一样经过您的安全检查。Google、Bing 和 Yahoo 可以用上面的 IP 列表恢复，`WHITELIST_ASN` 保留其默认条目；
+- 按名称对 Shodan 的拦截，以及对 Censys 的拦截（除非您设置了 `BLACKLIST_ASN`）。
 
 ## 自定义配置 {#custom-configurations}
 
@@ -1214,6 +1319,13 @@ systemctl status systemd-resolved
     - 扫描失败或无法读取文件夹的某一部分时，不会改动任何内容：文件和数据库记录保持原样。
 
     当 `USE_MODSECURITY_GLOBAL_CRS=yes` 时，服务子文件夹中的 `modsec-crs`、`crs-plugins-before` 和 `crs-plugins-after` 文件不会被加载。Scheduler 会将它们保留在磁盘和数据库中（处于未激活状态），并在您关闭全局 CRS 后重新加载。
+
+!!! info "您的异常阈值优先于安全级别模板"
+    `low`、`medium` 和 `high` 模板只替换 Core Rule Set 的默认值。您在 `modsec-crs`、`modsec` 或 `crs-plugins-*` 自定义配置中，或通过 CRS 插件设置的异常分数阈值（对于 `high`，还包括检测偏执级别）优先生效。入站阈值和出站阈值相互独立：您未设置的那一个保留模板的值。
+
+    有一种情况无法与“未设置”区分：在模板自身配置之前加载的 `modsec` 配置（全局配置，或名称排序在 `anomaly_score` 之前的服务配置），或在未启用全局 CRS 时的 `crs-plugins-after` 配置，且它设置的正好是 CRS 默认值，即入站阈值 5、出站阈值 4 或检测偏执级别 1。模板仍会替换它。请在 `modsec-crs` 配置中设置此类值，或在名为 `anomaly_score` 的服务 `modsec` 配置中设置，它会替换模板自带的文件。
+
+    `low`、`medium` 和 `high` 模板的规则 ID 已更改：900110 和 900001 变为 9803000 到 9803003（`low`：9803000 和 9803001，`high`：9803002 和 9803003，`medium` 不再有任何规则）。现有的 `SecRuleRemoveById` 必须指向新的 ID。
 
 === "Web UI"
 
@@ -1332,7 +1444,7 @@ systemctl status systemd-resolved
           }" \
         -p 80:8080/tcp \
         -p 443:8443/tcp \
-        bunkerity/bunkerweb-all-in-one:1.6.19-rc2
+        bunkerity/bunkerweb-all-in-one:1.6.21-rc1
     ```
 
     请注意，如果您的容器已经创建，您需要删除并重新创建它，以便应用新的环境变量。
@@ -1372,7 +1484,7 @@ systemctl status systemd-resolved
         -p 80:8080/tcp \
         -p 443:8443/tcp \
         -p 443:8443/udp \
-        bunkerity/bunkerweb-all-in-one:1.6.19-rc2
+        bunkerity/bunkerweb-all-in-one:1.6.21-rc1
     ```
 
 === "Docker"
@@ -1395,7 +1507,7 @@ systemctl status systemd-resolved
     ```yaml
     ...
     bw-scheduler:
-      image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+      image: bunkerity/bunkerweb-scheduler:1.6.21-rc1
       environment:
         - |
           CUSTOM_CONF_SERVER_HTTP_hello-world=
@@ -1438,7 +1550,7 @@ systemctl status systemd-resolved
 
     ```yaml
     bw-scheduler:
-      image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+      image: bunkerity/bunkerweb-scheduler:1.6.21-rc1
       volumes:
         - ./bw-data:/data
       ...
@@ -1508,7 +1620,7 @@ systemctl status systemd-resolved
 
     ```yaml
     bw-scheduler:
-      image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+      image: bunkerity/bunkerweb-scheduler:1.6.21-rc1
       volumes:
         - ./bw-data:/data
       ...
@@ -1608,7 +1720,7 @@ systemctl status systemd-resolved
 
 ### ModSecurity 规则 ID {#modsecurity-rule-ids}
 
-每条 ModSecurity 规则都有一个数字 ID，ModSecurity 不会加载两条 ID 相同的规则：重新加载会以 `Rule id: N is duplicated` 中止。BunkerWeb、OWASP 核心规则集（CRS）、CRS 插件和您自己的规则共用同一个 ID 空间，因此每个所有者都有一个保留范围。
+每条 ModSecurity 规则都有一个数字 ID，ModSecurity 不会加载两条 ID 相同的 `SecRule`：重新加载会以 `Rule id: N is duplicated` 中止。它不检查 `SecAction` 的 ID。BunkerWeb、OWASP 核心规则集（CRS）、CRS 插件和您自己的规则共用同一个 ID 空间，因此每个所有者都有一个保留范围。
 
 **其他方保留的范围**
 
@@ -1641,7 +1753,7 @@ BunkerWeb 在 CRS 插件范围的 9,800,000-9,899,999 部分发布自己的规�
 | 9,800,000       | `modsecurity`                | OSS 核心 |
 | 9,801,000       | `antibot`                    | OSS 核心 |
 | 9,802,000       | `ui`                         | OSS 核心 |
-| 9,803,000       | `templates`（API 模板）      | OSS 核心 |
+| 9,803,000       | `templates`（内置模板）      | OSS 核心 |
 | 9,810,000       | `custom_pages`               | PRO 插件 |
 | 9,811,000       | `saml`                       | PRO 插件 |
 | 9,840,000       | `coraza`                     | 外部插件 |
@@ -1654,7 +1766,7 @@ BunkerWeb 在 CRS 插件范围的 9,800,000-9,899,999 部分发布自己的规�
 - 为您自己的规则使用 1 到 99,999 之间的 ID，且不与您其他自定义配置中的 ID 重复。BunkerWeb 在此范围内不发布任何规则。
 - 将运行时排除项（`ctl:ruleRemoveById`、`ctl:ruleRemoveByTag`、`ctl:ruleRemoveTargetById` 等）写入 `modsec-crs` 类型的自定义配置（在 CRS 之前加载），并使用 `phase:1,pass,t:none,nolog`。运行时排除项必须不晚于它所针对的规则执行。
 - 将启动时排除项（`SecRuleRemoveById`、`SecRuleRemoveByTag`、`SecRuleUpdateTargetById` 和 `SecRuleUpdateTargetByTag`）写入 `modsec` 类型的自定义配置（在 CRS 之后加载）。
-- 不要重新定义 BunkerWeb 已经设置的 CRS 设置规则：`900200`（允许的方法，来自 `ALLOWED_METHODS` 设置）和 `900230`（允许的 HTTP 版本，在 CRS 版本 3 上启用 HTTP/3 时设置）。使用相同 ID 的第二条规则会使重新加载以 `Rule id: N is duplicated` 中止。
+- 不要重复设置 BunkerWeb 已经设置的内容：允许的方法（规则 `9800400`，请使用 `ALLOWED_METHODS`），以及在 CRS 版本 3 上启用 HTTP/3 时允许的 HTTP 版本（规则 `900230`）。两者都是 `SecAction`，因此使用相同 ID 的第二条规则不会报错，并且 BunkerWeb 的值优先于您在 `modsec-crs` 中设置的值。
 
 **1.6.18 中更改的 ID**
 
@@ -1821,7 +1933,7 @@ BunkerWeb 能够作为**通用的 UDP/TCP 反向代理**，让您可以保护任
         -p 443:8443/udp \
         -p 10000:10000/tcp \
         -p 20000:20000/tcp \
-        bunkerity/bunkerweb-all-in-one:1.6.19-rc2
+        bunkerity/bunkerweb-all-in-one:1.6.21-rc1
     ```
 
     请注意，如果您的容器已经创建，您需要删除并重新创建它，以便应用新的环境变量。
@@ -1844,7 +1956,7 @@ BunkerWeb 能够作为**通用的 UDP/TCP 反向代理**，让您可以保护任
 
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.19-rc2
+        image: bunkerity/bunkerweb:1.6.21-rc1
         ports:
           - "80:8080" # 如果您想在使用 http 挑战类型时使用 Let's Encrypt 自动化，请保留此项
           - "10000:10000" # app1
@@ -1859,7 +1971,7 @@ BunkerWeb 能够作为**通用的 UDP/TCP 反向代理**，让您可以保护任
           - bw-services
 
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+        image: bunkerity/bunkerweb-scheduler:1.6.21-rc1
         environment:
           <<: *bw-api-env
           BUNKERWEB_INSTANCES: "bunkerweb" # 此设置是指定 BunkerWeb 实例所必需的
@@ -1910,7 +2022,7 @@ BunkerWeb 能够作为**通用的 UDP/TCP 反向代理**，让您可以保护任
     ```yaml
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.19-rc2
+        image: bunkerity/bunkerweb:1.6.21-rc1
         ports:
           - "80:8080" # 如果您想在使用 http 挑战类型时使用 Let's Encrypt 自动化，请保留此项
           - "10000:10000" # app1
@@ -2140,7 +2252,7 @@ BunkerWeb 能够作为**通用的 UDP/TCP 反向代理**，让您可以保护任
     ```yaml
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.19-rc2
+        image: bunkerity/bunkerweb:1.6.21-rc1
         ports:
           # 如果您想在使用 http 挑战类型时使用 Let's Encrypt 自动化，请保留此项
           - published: 80
@@ -2270,7 +2382,7 @@ BunkerWeb 支持使用外部或远程的 [PHP-FPM](https://www.php.net/manual/en
         -p 80:8080/tcp \
         -p 443:8443/tcp \
         -p 443:8443/udp \
-        bunkerity/bunkerweb-all-in-one:1.6.19-rc2
+        bunkerity/bunkerweb-all-in-one:1.6.21-rc1
     ```
 
     请注意，如果您的容器已经创建，您需要删除并重新创建它，以便应用新的环境变量。
@@ -2314,7 +2426,7 @@ BunkerWeb 支持使用外部或远程的 [PHP-FPM](https://www.php.net/manual/en
 
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.19-rc2
+        image: bunkerity/bunkerweb:1.6.21-rc1
         ports:
           - "80:8080/tcp"
           - "443:8443/tcp"
@@ -2329,7 +2441,7 @@ BunkerWeb 支持使用外部或远程的 [PHP-FPM](https://www.php.net/manual/en
           - bw-services
 
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+        image: bunkerity/bunkerweb-scheduler:1.6.21-rc1
         environment:
           <<: *bw-api-env
           BUNKERWEB_INSTANCES: "bunkerweb" # 此设置是指定 BunkerWeb 实例所必需的
@@ -2423,7 +2535,7 @@ BunkerWeb 支持使用外部或远程的 [PHP-FPM](https://www.php.net/manual/en
 
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.19-rc2
+        image: bunkerity/bunkerweb:1.6.21-rc1
         labels:
           - "bunkerweb.INSTANCE=yes"
         environment:
@@ -2436,7 +2548,7 @@ BunkerWeb 支持使用外部或远程的 [PHP-FPM](https://www.php.net/manual/en
           - bw-services
 
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+        image: bunkerity/bunkerweb-scheduler:1.6.21-rc1
         environment:
           <<: *bw-api-env
           BUNKERWEB_INSTANCES: "" # 我们不需要在这里指定 BunkerWeb 实例，因为它们由 autoconf 服务自动检测
@@ -2451,7 +2563,7 @@ BunkerWeb 支持使用外部或远程的 [PHP-FPM](https://www.php.net/manual/en
           - bw-db
 
       bw-autoconf:
-        image: bunkerity/bunkerweb-autoconf:1.6.19-rc2
+        image: bunkerity/bunkerweb-autoconf:1.6.21-rc1
         depends_on:
           - bunkerweb
           - bw-docker
@@ -2613,7 +2725,7 @@ BunkerWeb 支持使用外部或远程的 [PHP-FPM](https://www.php.net/manual/en
     ```conf
     HTTP_PORT=80
     HTTPS_PORT=443
-    DNS_RESOLVERS=9.9.9.9 8.8.8.8 8.8.4.4
+    DNS_RESOLVERS=86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1
     API_LISTEN_IP=127.0.0.1
     MULTISITE=yes
     SERVER_NAME=app1.example.com app2.example.com app3.example.com
@@ -2691,7 +2803,7 @@ BunkerWeb 支持使用外部或远程的 [PHP-FPM](https://www.php.net/manual/en
     ```yaml
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.19-rc2
+        image: bunkerity/bunkerweb:1.6.21-rc1
         volumes:
           - /shared/www:/var/www/html
     ...
@@ -2779,7 +2891,7 @@ BunkerWeb 支持使用外部或远程的 [PHP-FPM](https://www.php.net/manual/en
     ```yaml
     services:
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+        image: bunkerity/bunkerweb-scheduler:1.6.21-rc1
         environment:
           USE_IPV6: "yes"
 
@@ -2865,7 +2977,7 @@ x-bw-ipv6-env: &bw-ipv6-env
 
 services:
   bunkerweb:
-    image: bunkerity/bunkerweb:1.6.19-rc2
+    image: bunkerity/bunkerweb:1.6.21-rc1
     dns:
       - 2001:db8:1::20
     environment:
@@ -2875,7 +2987,7 @@ services:
         ipv6_address: 2001:db8:1::10
 
   bw-scheduler:
-    image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+    image: bunkerity/bunkerweb-scheduler:1.6.21-rc1
     dns:
       - 2001:db8:1::20
     environment:
@@ -2942,7 +3054,7 @@ BunkerWeb 提供灵活的日志配置，允许您同时将日志发送到多个�
 - `LOG_SYSLOG_ADDRESS`：syslog 服务器地址（例如 `udp://bw-syslog:514` 或 `/dev/log`）。
 - `LOG_SYSLOG_TAG`：用于区分服务条目的唯一标签（例如 `bw-scheduler`）。
 
-### 访问与错误日志
+### 访问与错误日志 {#access-and-error-logs}
 
 这些是标准的 NGINX 日志，仅通过 **`bunkerweb` 服务** 配置。它们支持通过在设置名称后添加编号后缀来配置多个目标（例如 `ACCESS_LOG`、`ACCESS_LOG_1` 与匹配的 `LOG_FORMAT` / `LOG_FORMAT_1`，或 `ERROR_LOG`、`ERROR_LOG_1` 与对应的 `LOG_LEVEL` / `LOG_LEVEL_1`）。
 
@@ -2952,12 +3064,20 @@ BunkerWeb 提供灵活的日志配置，允许您同时将日志发送到多个�
 
 这些设置接受标准的 NGINX 值，包括文件路径、`stderr`、`syslog:server=...`（参见 [NGINX syslog 文档](https://nginx.org/en/docs/syslog.html)）或共享内存缓冲。它们支持通过编号后缀配置多个目标（参见 [多设置约定](features.md#multiple-settings)）。其他服务（Scheduler、UI、Autoconf 等）仅依赖 `LOG_TYPES` / `LOG_FILE_PATH` / `LOG_SYSLOG_*`。
 
+**默认访问日志的用户字段：** 默认 `LOG_FORMAT` 的第五个字段（`$bw_log_user`，位于原来 `$remote_user` 的位置）显示发出请求的用户。按以下顺序取值：
+
+1. 登录插件在登录成功后设置的名称：基本认证插件，以及 LDAP、OpenID Connect 或 SAML 等 PRO 登录插件；
+2. 没有插件设置名称时，为 `Authorization: Basic` 请求头中发送的名称，**即使密码错误或该服务没有认证**；
+3. 没有名称、名称包含字母、数字和 `. @ + _ % -` 以外的字符，或长度超过 256 个字符时，为 `-`。
+
+日志行的字段数量保持不变，因此 CrowdSec 的 `bunkerity/bunkerweb` 集合等日志解析器可继续使用。该字段不能证明请求已通过认证：基本认证登录失败时，显示的是被尝试的名称。该名称属于个人数据。现在每次 PRO 登录的名称都会进入访问日志、syslog 目标和 SIEM 管道，请对它们应用常规的保留和隐私规则。自定义的 `LOG_FORMAT` 会按您的写法渲染：在其中使用 `$bw_log_user` 即可输出相同的值（在 Docker Compose 文件中写作 `$$bw_log_user`）。NGINX 自带的 `$remote_user` 仍然是客户端发送的原始文本。
+
 **仅针对 bunkerweb（编号后缀示例，配置多个访问/错误日志）：**
 
 ```conf
 ACCESS_LOG=/var/log/bunkerweb/access.log
 ACCESS_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb
-LOG_FORMAT=$host $remote_addr - $request_id $remote_user [$time_local] "$request" $status $body_bytes_sent "$http_referer" "$http_user_agent"
+LOG_FORMAT=$host $remote_addr - $request_id $bw_log_user [$time_local] "$request" $status $body_bytes_sent "$http_referer" "$http_user_agent"
 LOG_FORMAT_1=$remote_addr - $remote_user [$time_local] "$request" $status $body_bytes_sent
 ERROR_LOG=/var/log/bunkerweb/error.log
 ERROR_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb
@@ -2992,17 +3112,17 @@ LOG_LEVEL_1=error
     **示例**：保留本地文件（供 Web UI 使用），同时镜像到系统 syslog。
 
     ```conf
-      # 服务日志（在 /etc/bunkerweb/variables.env 或 特定服务的环境变量文件中设置）
-      LOG_TYPES="file syslog"
-      LOG_SYSLOG_ADDRESS=/dev/log
-      SCHEDULER_LOG_FILE_PATH=/var/log/bunkerweb/scheduler.log
-      UI_LOG_FILE_PATH=/var/log/bunkerweb/ui.log
-      # ...
-      # LOG_SYSLOG_TAG 将为每个服务自动设置（如需覆盖，可在每个服务中单独设置）
+    # 服务日志（在 /etc/bunkerweb/variables.env 或 特定服务的环境变量文件中设置）
+    LOG_TYPES="file syslog"
+    LOG_SYSLOG_ADDRESS=/dev/log
+    SCHEDULER_LOG_FILE_PATH=/var/log/bunkerweb/scheduler.log
+    UI_LOG_FILE_PATH=/var/log/bunkerweb/ui.log
+    # ...
+    # LOG_SYSLOG_TAG 将为每个服务自动设置（如需覆盖，可在每个服务中单独设置）
 
-      # NGINX 日志（仅 bunkerweb 服务；在 /etc/bunkerweb/variables.env 中设置）
-      ACCESS_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb_access
-      ERROR_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb
+    # NGINX 日志（仅 bunkerweb 服务；在 /etc/bunkerweb/variables.env 中设置）
+    ACCESS_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb_access
+    ERROR_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb
     ```
 
 === "Docker / Autoconf / Swarm"
@@ -3030,7 +3150,7 @@ LOG_LEVEL_1=error
     services:
       bunkerweb:
         # 这将是用于在调度程序中识别实例的名称
-        image: bunkerity/bunkerweb:1.6.19-rc2
+        image: bunkerity/bunkerweb:1.6.21-rc1
         ports:
           - "80:8080/tcp"
           - "443:8443/tcp"
@@ -3043,7 +3163,7 @@ LOG_LEVEL_1=error
           - bw-services
 
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+        image: bunkerity/bunkerweb-scheduler:1.6.21-rc1
         environment:
           <<: *bw-env
           BUNKERWEB_INSTANCES: "bunkerweb" # 确保设置正确的实例名称
@@ -3060,7 +3180,7 @@ LOG_LEVEL_1=error
           - bw-db
 
       bw-ui:
-        image: bunkerity/bunkerweb-ui:1.6.19-rc2
+        image: bunkerity/bunkerweb-ui:1.6.21-rc1
         environment:
           <<: *bw-env
         volumes:
@@ -3127,10 +3247,10 @@ LOG_LEVEL_1=error
     networks:
       bw-universe:
         name: bw-universe
-      ipam:
-        driver: default
-        config:
-          - subnet: 10.20.30.0/24 # 确保设置正确的 IP 范围，以便调度程序可以将配置发送到实例
+        ipam:
+          driver: default
+          config:
+            - subnet: 10.20.30.0/24 # 确保设置正确的 IP 范围，以便调度程序可以将配置发送到实例
       bw-services:
         name: bw-services
       bw-db:
@@ -3221,7 +3341,9 @@ log {
 
 ### 将日志发送到 Splunk {#send-logs-to-splunk}
 
-BunkerWeb 不需要任何 Splunk 插件。Splunk Universal Forwarder 读取日志文件，三项设置让 BunkerWeb 以 Splunk 能够解析的格式写入日志：一个 `key=value` 格式的第二访问日志、现有的错误日志，以及 JSON 格式的 ModSecurity 审计日志。
+BunkerWeb 不需要任何 Splunk 插件：BunkerWeb 上不安装任何东西。Splunk 一侧使用官方的 [BunkerWeb Add-on for Splunk](https://splunkbase.splunk.com/app/10342)（`TA-bunkerweb`，[GitHub 源码](https://github.com/bunkerity/bunkerweb-splunk-addon)）。它定义了 `bunkerweb:access`、`bunkerweb:error` 和 `bunkerweb:modsec_audit` 三个 sourcetype，并提供时间戳、断行、搜索时字段提取，以及面向 Web 和 Intrusion Detection 数据模型的 CIM 映射。
+
+Splunk Universal Forwarder 读取日志文件，三项设置让 BunkerWeb 以该 add-on 能够解析的格式写入日志：一个 `key=value` 格式的第二访问日志、现有的错误日志，以及 JSON 格式的 ModSecurity 审计日志。
 
 **1. 添加供 Splunk 使用的访问日志。** 每个 `ACCESS_LOG_N` 与后缀相同的 `LOG_FORMAT_N` 配对，因此 `access.log` 保持默认格式（Web 界面会读取它），新文件使用自己的格式。将以下内容添加到 `/etc/bunkerweb/variables.env`；如果 `_1` 已被占用，请改用其他后缀：
 
@@ -3261,7 +3383,11 @@ sudo tail -n 1 /var/log/bunkerweb/access-splunk.log
 sudo tail -n 1 /var/log/bunkerweb/modsec_audit.log | jq .transaction.unique_id
 ```
 
-**6. 配置 forwarder。** BunkerWeb 的日志文件属于 `nginx:nginx`，软件包将访问权限限制为该用户和该组，因此请把运行 forwarder 的用户加入 `nginx` 组。然后在 `inputs.conf` 中监控这三个文件，每个文件使用一个 sourcetype：
+**6. 在 Splunk 中安装 add-on。** 在搜索头上安装 [BunkerWeb Add-on for Splunk](https://splunkbase.splunk.com/app/10342)，同时也在索引器（或负责解析数据的重型 forwarder）上安装。Universal Forwarder 不需要 `props.conf`，该 add-on 也无需配置。它为 `bunkerweb:modsec_audit` 设置 `KV_MODE = json`，并把该 sourcetype 和 `bunkerweb:error` 的 `TRUNCATE` 提高到 `100000`，因此您无需自己编写 `props.conf`。审计记录很长：一次 XSS 探测写入了 7.3 KB，一个包含多种攻击载荷的请求写入了 20 KB，而默认的 `TRUNCATE` 会在 10,000 字节处截断事件。
+
+该 add-on 用一个模式提取访问日志，该模式要求字段顺序与上面的 `LOG_FORMAT_1` 一致。请保持该格式不变。
+
+**7. 配置 forwarder。** BunkerWeb 的日志文件属于 `nginx:nginx`，软件包将访问权限限制为该用户和该组，因此请把运行 forwarder 的用户加入 `nginx` 组。然后在 `inputs.conf` 中监控这三个文件，每个文件使用一个 sourcetype：
 
 ```conf
 [monitor:///var/log/bunkerweb/access-splunk.log]
@@ -3274,33 +3400,27 @@ sourcetype = bunkerweb:error
 sourcetype = bunkerweb:modsec_audit
 ```
 
-在 `props.conf` 中，让搜索头把审计记录按 JSON 解析，并在索引器（或重型 forwarder）上调高 `TRUNCATE`。记录很长：一次 XSS 探测写入了 7.3 KB，一个包含多种攻击载荷的请求写入了 20 KB，而默认的 `TRUNCATE` 会在 10,000 字节处截断事件。
-
-```conf
-[bunkerweb:modsec_audit]
-KV_MODE = json
-TRUNCATE = 100000
-```
-
 `access-splunk.log` 符合[日志文件保留策略](#log-file-retention)中的 `/var/log/bunkerweb/*.log` 模式，因此 `logrotate` 会像处理其他文件一样处理它。
 
 **访问日志字段**
 
-| 字段           | 内容                                                                                              |
-| :------------- | :------------------------------------------------------------------------------------------------ |
-| `time`         | `$time_iso8601`                                                                                   |
-| `host`         | `$host`                                                                                           |
-| `client`       | `$remote_addr`                                                                                    |
-| `request_id`   | `$request_id`，与默认 `access.log` 行的第四个字段相同                                             |
-| `method`       | `$request_method`                                                                                 |
-| `uri`          | `$request_uri`，包含查询字符串                                                                    |
-| `status`       | `$status`                                                                                         |
-| `bytes`        | `$body_bytes_sent`                                                                                |
-| `ua`           | `$http_user_agent`                                                                                |
-| `reason`       | 插件拒绝请求时为插件 ID（`blacklist`、`limit` 等）。其他情况为空，**包括 ModSecurity 拒绝的请求** |
+该 add-on 在 Splunk 中把虚拟主机保存在 `site` 和 `dest` 中，因为 `host` 是发送事件的机器的名称。它还把 `client` 映射到 `src`。
+
+| 字段           | 内容                                                                                                            |
+| :------------- | :-------------------------------------------------------------------------------------------------------------- |
+| `time`         | `$time_iso8601`                                                                                                 |
+| `host`         | `$host`                                                                                                         |
+| `client`       | `$remote_addr`                                                                                                  |
+| `request_id`   | `$request_id`，与默认 `access.log` 行的第四个字段相同                                                           |
+| `method`       | `$request_method`                                                                                               |
+| `uri`          | `$request_uri`，包含查询字符串                                                                                  |
+| `status`       | `$status`                                                                                                       |
+| `bytes`        | `$body_bytes_sent`                                                                                              |
+| `ua`           | `$http_user_agent`                                                                                              |
+| `reason`       | 插件拒绝请求时为插件 ID（`blacklist`、`limit` 等）。其他情况为空，**包括 ModSecurity 拒绝的请求**               |
 | `modsec_rules` | BunkerWeb 的 CRS 集成提供的规则 ID，以空格分隔并以空格开头（ID 可重复）。未设置时为 `-`；并非所有命中的完整记录 |
-| `modsec_score` | BunkerWeb 的 CRS 集成提供的异常分数，未设置时为 `-` |
-| `modsec_id` | BunkerWeb 的 CRS 集成提供的 ID，未设置时为 `-`。设置后等于对应审计记录的 `transaction.unique_id` |
+| `modsec_score` | BunkerWeb 的 CRS 集成提供的异常分数，未设置时为 `-`                                                             |
+| `modsec_id`    | BunkerWeb 的 CRS 集成提供的 ID，未设置时为 `-`。设置后等于对应审计记录的 `transaction.unique_id`                |
 
 三个请求在 `access-splunk.log` 中的样子：一个被放行，一个被 `blacklist` 插件拒绝，一个被 ModSecurity 拒绝（`ua` 已缩短）。
 
@@ -3363,12 +3483,12 @@ sourcetype = bunkerweb:modsec_audit
     ```yaml
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.19-rc2
+        image: bunkerity/bunkerweb:1.6.21-rc1
         volumes:
           - bw-splunk-logs:/var/log/bunkerweb
 
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+        image: bunkerity/bunkerweb-scheduler:1.6.21-rc1
         environment:
           ACCESS_LOG_1: "/var/log/bunkerweb/access-splunk.log"
           LOG_FORMAT_1: 'time=$$time_iso8601 host=$$host client=$$remote_addr request_id=$$request_id method=$$request_method uri="$$request_uri" status=$$status bytes=$$body_bytes_sent ua="$$http_user_agent" reason=$$reason modsec_rules="$$modsecurity_rules" modsec_score=$$modsecurity_anomaly_score modsec_id=$$modsecurity_unique_id'
@@ -3458,7 +3578,7 @@ sourcetype = bunkerweb:modsec_audit
     ```yaml
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.19-rc2
+        image: bunkerity/bunkerweb:1.6.21-rc1
         logging:
           driver: splunk
           options:
@@ -3481,7 +3601,7 @@ sourcetype = bunkerweb:modsec_audit
 ```yaml
 services:
   bunkerweb:
-    image: bunkerity/bunkerweb:1.6.19-rc2
+    image: bunkerity/bunkerweb:1.6.21-rc1
     logging:
       driver: "json-file"
       options:
@@ -3590,7 +3710,7 @@ BunkerWeb 提供了许多安全功能，您可以通过[功能](features.md)进�
         -p 80:8080/tcp \
         -p 443:8443/tcp \
         -p 443:8443/udp \
-        bunkerity/bunkerweb-all-in-one:1.6.19-rc2
+        bunkerity/bunkerweb-all-in-one:1.6.21-rc1
     ```
 
     如果容器已存在，请重新创建以应用新的环境变量。
@@ -3601,7 +3721,7 @@ BunkerWeb 提供了许多安全功能，您可以通过[功能](features.md)进�
 
     ```yaml
     bw-scheduler:
-      image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+      image: bunkerity/bunkerweb-scheduler:1.6.21-rc1
       ...
       environment:
         HTTP_PROXY: "http://proxy.example.local:3128"
@@ -3620,7 +3740,7 @@ BunkerWeb 提供了许多安全功能，您可以通过[功能](features.md)进�
 
     ```yaml
     bw-scheduler:
-      image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+      image: bunkerity/bunkerweb-scheduler:1.6.21-rc1
       ...
       environment:
         HTTP_PROXY: "http://proxy.example.local:3128"
@@ -3663,7 +3783,7 @@ BunkerWeb 提供了许多安全功能，您可以通过[功能](features.md)进�
 
     ```yaml
     bw-scheduler:
-      image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+      image: bunkerity/bunkerweb-scheduler:1.6.21-rc1
       ...
       environment:
         HTTP_PROXY: "http://proxy.example.local:3128"
@@ -3934,12 +4054,12 @@ S3 备份工具可以无缝地自动化数据保护，类似于社区备份插�
 
 ### Docker Compose 示例
 
-完整示例可在 [`examples/mcp-stack/`](https://github.com/bunkerity/bunkerweb/tree/v1.6.19-rc2/examples/mcp-stack) 中找到：
+完整示例可在 [`examples/mcp-stack/`](https://github.com/bunkerity/bunkerweb/tree/v1.6.21-rc1/examples/mcp-stack) 中找到：
 
 ```yaml
 services:
   bw-api:
-    image: bunkerity/bunkerweb-api:1.6.19-rc2
+    image: bunkerity/bunkerweb-api:1.6.21-rc1
     environment:
       API_TOKEN: "my-bearer-token-for-mcp"
       DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db"
@@ -4730,11 +4850,11 @@ BunkerWeb 模板使用 [lua-resty-template](https://github.com/bungle/lua-resty-
         ```yaml
         services:
           bunkerweb:
-            image: bunkerity/bunkerweb:1.6.19-rc2
+            image: bunkerity/bunkerweb:1.6.21-rc1
             # ... 其他设置（自定义页面无需在此处设置环境变量）
 
           bw-scheduler:
-            image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+            image: bunkerity/bunkerweb-scheduler:1.6.21-rc1
             volumes:
               - ./templates:/custom_templates:ro
             environment:
@@ -4817,7 +4937,7 @@ BunkerWeb 模板使用 [lua-resty-template](https://github.com/bungle/lua-resty-
             spec:
               containers:
                 - name: bunkerweb-scheduler
-                  image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+                  image: bunkerity/bunkerweb-scheduler:1.6.21-rc1
                   env:
                     - name: CUSTOM_ERROR_PAGE
                       value: "/custom_templates/error.html"
@@ -4848,6 +4968,10 @@ BunkerWeb 模板使用 [lua-resty-template](https://github.com/bungle/lua-resty-
 - **测试模板**：您可以在部署到 BunkerWeb 之前使用 Lua 模板引擎在本地渲染测试您的模板。
 
 ## 维护 <img src='../../assets/img/pro-icon.svg' alt='crown pro icon' height='24px' width='24px' style="transform : translateY(3px);"> (PRO) {#maintenance-pro}
+
+<p align="center">
+  <iframe style="display: block;" width="560" height="315" data-src="https://www.youtube-nocookie.com/embed/CdBKM77po_c" title="维护" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+</p>
 
 当应用程序不可用时，维护功能会将标准反向代理位置的响应替换为维护页面。它按服务选择启用，返回 `503 Service Unavailable`，并且永远不会到达上游。多站点设置的默认值为 `no`。
 

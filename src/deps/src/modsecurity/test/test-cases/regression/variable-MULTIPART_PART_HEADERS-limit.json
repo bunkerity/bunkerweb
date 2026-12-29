@@ -1,0 +1,1242 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart: MULTIPART_PART_HEADERS bytes count against SecRequestBodyNoFilesLimit",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "408",
+        "Content-Type": "multipart/form-data; boundary=bnd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--bnd\r\n",
+        "Content-Disposition: form-data; name=\"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn0\"\r\n",
+        "X-00: a\r\n",
+        "X-01: a\r\n",
+        "X-02: a\r\n",
+        "X-03: a\r\n",
+        "X-04: a\r\n",
+        "\r\n",
+        "v\r\n",
+        "--bnd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "MULTIPART_PART_HEADERS reached SecRequestBodyNoFilesLimit"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRequestBodyNoFilesLimit 1000",
+      "SecRule REQBODY_ERROR_MSG \"!@contains Request body excluding files is bigger than the maximum expected\" \"id:500391,phase:2,deny,status:402\"",
+      "SecRule REQBODY_ERROR \"@eq 1\" \"id:500390,phase:2,deny,status:400\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart: MULTIPART_PART_HEADERS over SecRequestBodyNoFilesLimit, final boundary at the end of the body",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "406",
+        "Content-Type": "multipart/form-data; boundary=bnd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--bnd\r\n",
+        "Content-Disposition: form-data; name=\"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn0\"\r\n",
+        "X-00: a\r\n",
+        "X-01: a\r\n",
+        "X-02: a\r\n",
+        "X-03: a\r\n",
+        "X-04: a\r\n",
+        "\r\n",
+        "v\r\n",
+        "--bnd--"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRequestBodyNoFilesLimit 1000",
+      "SecRule REQBODY_ERROR_MSG \"!@contains Request body excluding files is bigger than the maximum expected\" \"id:500391,phase:2,deny,status:402\"",
+      "SecRule REQBODY_ERROR \"@eq 1\" \"id:500390,phase:2,deny,status:400\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart: MULTIPART_PART_HEADERS under SecRequestBodyNoFilesLimit is stored in full",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "408",
+        "Content-Type": "multipart/form-data; boundary=bnd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--bnd\r\n",
+        "Content-Disposition: form-data; name=\"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn0\"\r\n",
+        "X-00: a\r\n",
+        "X-01: a\r\n",
+        "X-02: a\r\n",
+        "X-03: a\r\n",
+        "X-04: a\r\n",
+        "\r\n",
+        "v\r\n",
+        "--bnd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRequestBodyNoFilesLimit 10000",
+      "SecRule REQBODY_ERROR \"@eq 1\" \"id:500390,phase:2,deny,status:400\"",
+      "SecRule &MULTIPART_PART_HEADERS \"@eq 6\" \"id:500392,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart: MULTIPART_PART_HEADERS lines over SecRequestBodyNoFilesLimit are not stored",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "408",
+        "Content-Type": "multipart/form-data; boundary=bnd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--bnd\r\n",
+        "Content-Disposition: form-data; name=\"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn0\"\r\n",
+        "X-00: a\r\n",
+        "X-01: a\r\n",
+        "X-02: a\r\n",
+        "X-03: a\r\n",
+        "X-04: a\r\n",
+        "\r\n",
+        "v\r\n",
+        "--bnd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRequestBodyNoFilesLimit 1100",
+      "SecRule &MULTIPART_PART_HEADERS \"@eq 2\" \"id:500393,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart: MULTIPART_PART_HEADERS exactly at SecRequestBodyNoFilesLimit is stored in full",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "408",
+        "Content-Type": "multipart/form-data; boundary=bnd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--bnd\r\n",
+        "Content-Disposition: form-data; name=\"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn0\"\r\n",
+        "X-00: a\r\n",
+        "X-01: a\r\n",
+        "X-02: a\r\n",
+        "X-03: a\r\n",
+        "X-04: a\r\n",
+        "\r\n",
+        "v\r\n",
+        "--bnd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRequestBodyNoFilesLimit 2196",
+      "SecRule REQBODY_ERROR \"@eq 1\" \"id:500390,phase:2,deny,status:400\"",
+      "SecRule &MULTIPART_PART_HEADERS \"@eq 6\" \"id:500395,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart: MULTIPART_PART_HEADERS one byte over SecRequestBodyNoFilesLimit",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "408",
+        "Content-Type": "multipart/form-data; boundary=bnd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--bnd\r\n",
+        "Content-Disposition: form-data; name=\"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn0\"\r\n",
+        "X-00: a\r\n",
+        "X-01: a\r\n",
+        "X-02: a\r\n",
+        "X-03: a\r\n",
+        "X-04: a\r\n",
+        "\r\n",
+        "v\r\n",
+        "--bnd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRequestBodyNoFilesLimit 2195",
+      "SecRule &MULTIPART_PART_HEADERS \"@eq 5\" \"id:500396,phase:2,pass,setvar:tx.five=1\"",
+      "SecRule TX:five \"@eq 1\" \"id:500397,phase:2,chain,deny,status:400\"",
+      "SecRule REQBODY_ERROR \"@eq 1\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart: MULTIPART_PART_HEADERS bytes of several parts add up",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "1098",
+        "Content-Type": "multipart/form-data; boundary=bnd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--bnd\r\n",
+        "Content-Disposition: form-data; name=\"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn0\"\r\n",
+        "X-00: a\r\n",
+        "\r\n",
+        "v\r\n",
+        "--bnd\r\n",
+        "Content-Disposition: form-data; name=\"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn1\"\r\n",
+        "X-00: a\r\n",
+        "\r\n",
+        "v\r\n",
+        "--bnd\r\n",
+        "Content-Disposition: form-data; name=\"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn2\"\r\n",
+        "X-00: a\r\n",
+        "\r\n",
+        "v\r\n",
+        "--bnd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRequestBodyNoFilesLimit 1500",
+      "SecRule REQBODY_ERROR \"@eq 1\" \"id:500390,phase:2,deny,status:400\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart: MULTIPART_PART_HEADERS without SecRequestBodyNoFilesLimit",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "408",
+        "Content-Type": "multipart/form-data; boundary=bnd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--bnd\r\n",
+        "Content-Disposition: form-data; name=\"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn0\"\r\n",
+        "X-00: a\r\n",
+        "X-01: a\r\n",
+        "X-02: a\r\n",
+        "X-03: a\r\n",
+        "X-04: a\r\n",
+        "\r\n",
+        "v\r\n",
+        "--bnd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule REQBODY_ERROR \"@eq 1\" \"id:500390,phase:2,deny,status:400\"",
+      "SecRule &MULTIPART_PART_HEADERS \"@eq 6\" \"id:500394,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart: MULTIPART_PART_HEADERS of a file part count against SecRequestBodyNoFilesLimit",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "426",
+        "Content-Type": "multipart/form-data; boundary=bnd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--bnd\r\n",
+        "Content-Disposition: form-data; name=\"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn0\"; filename=\"a.txt\"\r\n",
+        "X-00: a\r\n",
+        "X-01: a\r\n",
+        "X-02: a\r\n",
+        "X-03: a\r\n",
+        "X-04: a\r\n",
+        "\r\n",
+        "v\r\n",
+        "--bnd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRequestBodyNoFilesLimit 1000",
+      "SecRule REQBODY_ERROR_MSG \"!@contains Request body excluding files is bigger than the maximum expected\" \"id:500391,phase:2,deny,status:402\"",
+      "SecRule REQBODY_ERROR \"@eq 1\" \"id:500390,phase:2,deny,status:400\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart: MULTIPART_PART_HEADERS over SecRequestBodyNoFilesLimit in DetectionOnly",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "408",
+        "Content-Type": "multipart/form-data; boundary=bnd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--bnd\r\n",
+        "Content-Disposition: form-data; name=\"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn0\"\r\n",
+        "X-00: a\r\n",
+        "X-01: a\r\n",
+        "X-02: a\r\n",
+        "X-03: a\r\n",
+        "X-04: a\r\n",
+        "\r\n",
+        "v\r\n",
+        "--bnd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "debug_log": "MULTIPART_PART_HEADERS reached SecRequestBodyNoFilesLimit"
+    },
+    "rules": [
+      "SecRuleEngine DetectionOnly",
+      "SecRequestBodyAccess On",
+      "SecRequestBodyNoFilesLimit 1000",
+      "SecRule REQBODY_ERROR_MSG \"!@contains Request body excluding files is bigger than the maximum expected\" \"id:500391,phase:2,deny,status:402\"",
+      "SecRule REQBODY_ERROR \"@eq 1\" \"id:500390,phase:2,deny,status:400\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart: MULTIPART_PART_HEADERS over the default SecRequestBodyNoFilesLimit (1 MiB)",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "6762",
+        "Content-Type": "multipart/form-data; boundary=bnd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--bnd\r\n",
+        "Content-Disposition: form-data; name=\"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn0\"\r\n",
+        "X000: a\r\n",
+        "X001: a\r\n",
+        "X002: a\r\n",
+        "X003: a\r\n",
+        "X004: a\r\n",
+        "X005: a\r\n",
+        "X006: a\r\n",
+        "X007: a\r\n",
+        "X008: a\r\n",
+        "X009: a\r\n",
+        "X010: a\r\n",
+        "X011: a\r\n",
+        "X012: a\r\n",
+        "X013: a\r\n",
+        "X014: a\r\n",
+        "X015: a\r\n",
+        "X016: a\r\n",
+        "X017: a\r\n",
+        "X018: a\r\n",
+        "X019: a\r\n",
+        "X020: a\r\n",
+        "X021: a\r\n",
+        "X022: a\r\n",
+        "X023: a\r\n",
+        "X024: a\r\n",
+        "X025: a\r\n",
+        "X026: a\r\n",
+        "X027: a\r\n",
+        "X028: a\r\n",
+        "X029: a\r\n",
+        "X030: a\r\n",
+        "X031: a\r\n",
+        "X032: a\r\n",
+        "X033: a\r\n",
+        "X034: a\r\n",
+        "X035: a\r\n",
+        "X036: a\r\n",
+        "X037: a\r\n",
+        "X038: a\r\n",
+        "X039: a\r\n",
+        "X040: a\r\n",
+        "X041: a\r\n",
+        "X042: a\r\n",
+        "X043: a\r\n",
+        "X044: a\r\n",
+        "X045: a\r\n",
+        "X046: a\r\n",
+        "X047: a\r\n",
+        "X048: a\r\n",
+        "X049: a\r\n",
+        "X050: a\r\n",
+        "X051: a\r\n",
+        "X052: a\r\n",
+        "X053: a\r\n",
+        "X054: a\r\n",
+        "X055: a\r\n",
+        "X056: a\r\n",
+        "X057: a\r\n",
+        "X058: a\r\n",
+        "X059: a\r\n",
+        "X060: a\r\n",
+        "X061: a\r\n",
+        "X062: a\r\n",
+        "X063: a\r\n",
+        "X064: a\r\n",
+        "X065: a\r\n",
+        "X066: a\r\n",
+        "X067: a\r\n",
+        "X068: a\r\n",
+        "X069: a\r\n",
+        "X070: a\r\n",
+        "X071: a\r\n",
+        "X072: a\r\n",
+        "X073: a\r\n",
+        "X074: a\r\n",
+        "X075: a\r\n",
+        "X076: a\r\n",
+        "X077: a\r\n",
+        "X078: a\r\n",
+        "X079: a\r\n",
+        "X080: a\r\n",
+        "X081: a\r\n",
+        "X082: a\r\n",
+        "X083: a\r\n",
+        "X084: a\r\n",
+        "X085: a\r\n",
+        "X086: a\r\n",
+        "X087: a\r\n",
+        "X088: a\r\n",
+        "X089: a\r\n",
+        "X090: a\r\n",
+        "X091: a\r\n",
+        "X092: a\r\n",
+        "X093: a\r\n",
+        "X094: a\r\n",
+        "X095: a\r\n",
+        "X096: a\r\n",
+        "X097: a\r\n",
+        "X098: a\r\n",
+        "X099: a\r\n",
+        "X100: a\r\n",
+        "X101: a\r\n",
+        "X102: a\r\n",
+        "X103: a\r\n",
+        "X104: a\r\n",
+        "X105: a\r\n",
+        "X106: a\r\n",
+        "X107: a\r\n",
+        "X108: a\r\n",
+        "X109: a\r\n",
+        "X110: a\r\n",
+        "X111: a\r\n",
+        "X112: a\r\n",
+        "X113: a\r\n",
+        "X114: a\r\n",
+        "X115: a\r\n",
+        "X116: a\r\n",
+        "X117: a\r\n",
+        "X118: a\r\n",
+        "X119: a\r\n",
+        "X120: a\r\n",
+        "X121: a\r\n",
+        "X122: a\r\n",
+        "X123: a\r\n",
+        "X124: a\r\n",
+        "X125: a\r\n",
+        "X126: a\r\n",
+        "X127: a\r\n",
+        "X128: a\r\n",
+        "X129: a\r\n",
+        "X130: a\r\n",
+        "X131: a\r\n",
+        "X132: a\r\n",
+        "X133: a\r\n",
+        "X134: a\r\n",
+        "X135: a\r\n",
+        "X136: a\r\n",
+        "X137: a\r\n",
+        "X138: a\r\n",
+        "X139: a\r\n",
+        "X140: a\r\n",
+        "X141: a\r\n",
+        "X142: a\r\n",
+        "X143: a\r\n",
+        "X144: a\r\n",
+        "X145: a\r\n",
+        "X146: a\r\n",
+        "X147: a\r\n",
+        "X148: a\r\n",
+        "X149: a\r\n",
+        "X150: a\r\n",
+        "X151: a\r\n",
+        "X152: a\r\n",
+        "X153: a\r\n",
+        "X154: a\r\n",
+        "X155: a\r\n",
+        "X156: a\r\n",
+        "X157: a\r\n",
+        "X158: a\r\n",
+        "X159: a\r\n",
+        "X160: a\r\n",
+        "X161: a\r\n",
+        "X162: a\r\n",
+        "X163: a\r\n",
+        "X164: a\r\n",
+        "X165: a\r\n",
+        "X166: a\r\n",
+        "X167: a\r\n",
+        "X168: a\r\n",
+        "X169: a\r\n",
+        "X170: a\r\n",
+        "X171: a\r\n",
+        "X172: a\r\n",
+        "X173: a\r\n",
+        "X174: a\r\n",
+        "X175: a\r\n",
+        "X176: a\r\n",
+        "X177: a\r\n",
+        "X178: a\r\n",
+        "X179: a\r\n",
+        "X180: a\r\n",
+        "X181: a\r\n",
+        "X182: a\r\n",
+        "X183: a\r\n",
+        "X184: a\r\n",
+        "X185: a\r\n",
+        "X186: a\r\n",
+        "X187: a\r\n",
+        "X188: a\r\n",
+        "X189: a\r\n",
+        "X190: a\r\n",
+        "X191: a\r\n",
+        "X192: a\r\n",
+        "X193: a\r\n",
+        "X194: a\r\n",
+        "X195: a\r\n",
+        "X196: a\r\n",
+        "X197: a\r\n",
+        "X198: a\r\n",
+        "X199: a\r\n",
+        "X200: a\r\n",
+        "X201: a\r\n",
+        "X202: a\r\n",
+        "X203: a\r\n",
+        "X204: a\r\n",
+        "X205: a\r\n",
+        "X206: a\r\n",
+        "X207: a\r\n",
+        "X208: a\r\n",
+        "X209: a\r\n",
+        "X210: a\r\n",
+        "X211: a\r\n",
+        "X212: a\r\n",
+        "X213: a\r\n",
+        "X214: a\r\n",
+        "X215: a\r\n",
+        "X216: a\r\n",
+        "X217: a\r\n",
+        "X218: a\r\n",
+        "X219: a\r\n",
+        "X220: a\r\n",
+        "X221: a\r\n",
+        "X222: a\r\n",
+        "X223: a\r\n",
+        "X224: a\r\n",
+        "X225: a\r\n",
+        "X226: a\r\n",
+        "X227: a\r\n",
+        "X228: a\r\n",
+        "X229: a\r\n",
+        "X230: a\r\n",
+        "X231: a\r\n",
+        "X232: a\r\n",
+        "X233: a\r\n",
+        "X234: a\r\n",
+        "X235: a\r\n",
+        "X236: a\r\n",
+        "X237: a\r\n",
+        "X238: a\r\n",
+        "X239: a\r\n",
+        "X240: a\r\n",
+        "X241: a\r\n",
+        "X242: a\r\n",
+        "X243: a\r\n",
+        "X244: a\r\n",
+        "X245: a\r\n",
+        "X246: a\r\n",
+        "X247: a\r\n",
+        "X248: a\r\n",
+        "X249: a\r\n",
+        "X250: a\r\n",
+        "X251: a\r\n",
+        "X252: a\r\n",
+        "X253: a\r\n",
+        "X254: a\r\n",
+        "X255: a\r\n",
+        "X256: a\r\n",
+        "X257: a\r\n",
+        "X258: a\r\n",
+        "X259: a\r\n",
+        "X260: a\r\n",
+        "X261: a\r\n",
+        "X262: a\r\n",
+        "X263: a\r\n",
+        "X264: a\r\n",
+        "X265: a\r\n",
+        "X266: a\r\n",
+        "X267: a\r\n",
+        "X268: a\r\n",
+        "X269: a\r\n",
+        "X270: a\r\n",
+        "X271: a\r\n",
+        "X272: a\r\n",
+        "X273: a\r\n",
+        "X274: a\r\n",
+        "X275: a\r\n",
+        "X276: a\r\n",
+        "X277: a\r\n",
+        "X278: a\r\n",
+        "X279: a\r\n",
+        "X280: a\r\n",
+        "X281: a\r\n",
+        "X282: a\r\n",
+        "X283: a\r\n",
+        "X284: a\r\n",
+        "X285: a\r\n",
+        "X286: a\r\n",
+        "X287: a\r\n",
+        "X288: a\r\n",
+        "X289: a\r\n",
+        "X290: a\r\n",
+        "X291: a\r\n",
+        "X292: a\r\n",
+        "X293: a\r\n",
+        "X294: a\r\n",
+        "X295: a\r\n",
+        "X296: a\r\n",
+        "X297: a\r\n",
+        "X298: a\r\n",
+        "X299: a\r\n",
+        "\r\n",
+        "v\r\n",
+        "--bnd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400,
+      "debug_log": "MULTIPART_PART_HEADERS reached the default SecRequestBodyNoFilesLimit \\(1048576\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule REQBODY_ERROR_MSG \"!@contains Request body excluding files is bigger than the maximum expected\" \"id:500398,phase:2,deny,status:402\"",
+      "SecRule REQBODY_ERROR \"@eq 1\" \"id:500390,phase:2,deny,status:400\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "multipart: MULTIPART_PART_HEADERS under the default SecRequestBodyNoFilesLimit counts only the name copies",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "6411",
+        "Content-Type": "multipart/form-data; boundary=bnd"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--bnd\r\n",
+        "Content-Disposition: form-data; name=\"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn0\"\r\n",
+        "X000: a\r\n",
+        "X001: a\r\n",
+        "X002: a\r\n",
+        "X003: a\r\n",
+        "X004: a\r\n",
+        "X005: a\r\n",
+        "X006: a\r\n",
+        "X007: a\r\n",
+        "X008: a\r\n",
+        "X009: a\r\n",
+        "X010: a\r\n",
+        "X011: a\r\n",
+        "X012: a\r\n",
+        "X013: a\r\n",
+        "X014: a\r\n",
+        "X015: a\r\n",
+        "X016: a\r\n",
+        "X017: a\r\n",
+        "X018: a\r\n",
+        "X019: a\r\n",
+        "X020: a\r\n",
+        "X021: a\r\n",
+        "X022: a\r\n",
+        "X023: a\r\n",
+        "X024: a\r\n",
+        "X025: a\r\n",
+        "X026: a\r\n",
+        "X027: a\r\n",
+        "X028: a\r\n",
+        "X029: a\r\n",
+        "X030: a\r\n",
+        "X031: a\r\n",
+        "X032: a\r\n",
+        "X033: a\r\n",
+        "X034: a\r\n",
+        "X035: a\r\n",
+        "X036: a\r\n",
+        "X037: a\r\n",
+        "X038: a\r\n",
+        "X039: a\r\n",
+        "X040: a\r\n",
+        "X041: a\r\n",
+        "X042: a\r\n",
+        "X043: a\r\n",
+        "X044: a\r\n",
+        "X045: a\r\n",
+        "X046: a\r\n",
+        "X047: a\r\n",
+        "X048: a\r\n",
+        "X049: a\r\n",
+        "X050: a\r\n",
+        "X051: a\r\n",
+        "X052: a\r\n",
+        "X053: a\r\n",
+        "X054: a\r\n",
+        "X055: a\r\n",
+        "X056: a\r\n",
+        "X057: a\r\n",
+        "X058: a\r\n",
+        "X059: a\r\n",
+        "X060: a\r\n",
+        "X061: a\r\n",
+        "X062: a\r\n",
+        "X063: a\r\n",
+        "X064: a\r\n",
+        "X065: a\r\n",
+        "X066: a\r\n",
+        "X067: a\r\n",
+        "X068: a\r\n",
+        "X069: a\r\n",
+        "X070: a\r\n",
+        "X071: a\r\n",
+        "X072: a\r\n",
+        "X073: a\r\n",
+        "X074: a\r\n",
+        "X075: a\r\n",
+        "X076: a\r\n",
+        "X077: a\r\n",
+        "X078: a\r\n",
+        "X079: a\r\n",
+        "X080: a\r\n",
+        "X081: a\r\n",
+        "X082: a\r\n",
+        "X083: a\r\n",
+        "X084: a\r\n",
+        "X085: a\r\n",
+        "X086: a\r\n",
+        "X087: a\r\n",
+        "X088: a\r\n",
+        "X089: a\r\n",
+        "X090: a\r\n",
+        "X091: a\r\n",
+        "X092: a\r\n",
+        "X093: a\r\n",
+        "X094: a\r\n",
+        "X095: a\r\n",
+        "X096: a\r\n",
+        "X097: a\r\n",
+        "X098: a\r\n",
+        "X099: a\r\n",
+        "X100: a\r\n",
+        "X101: a\r\n",
+        "X102: a\r\n",
+        "X103: a\r\n",
+        "X104: a\r\n",
+        "X105: a\r\n",
+        "X106: a\r\n",
+        "X107: a\r\n",
+        "X108: a\r\n",
+        "X109: a\r\n",
+        "X110: a\r\n",
+        "X111: a\r\n",
+        "X112: a\r\n",
+        "X113: a\r\n",
+        "X114: a\r\n",
+        "X115: a\r\n",
+        "X116: a\r\n",
+        "X117: a\r\n",
+        "X118: a\r\n",
+        "X119: a\r\n",
+        "X120: a\r\n",
+        "X121: a\r\n",
+        "X122: a\r\n",
+        "X123: a\r\n",
+        "X124: a\r\n",
+        "X125: a\r\n",
+        "X126: a\r\n",
+        "X127: a\r\n",
+        "X128: a\r\n",
+        "X129: a\r\n",
+        "X130: a\r\n",
+        "X131: a\r\n",
+        "X132: a\r\n",
+        "X133: a\r\n",
+        "X134: a\r\n",
+        "X135: a\r\n",
+        "X136: a\r\n",
+        "X137: a\r\n",
+        "X138: a\r\n",
+        "X139: a\r\n",
+        "X140: a\r\n",
+        "X141: a\r\n",
+        "X142: a\r\n",
+        "X143: a\r\n",
+        "X144: a\r\n",
+        "X145: a\r\n",
+        "X146: a\r\n",
+        "X147: a\r\n",
+        "X148: a\r\n",
+        "X149: a\r\n",
+        "X150: a\r\n",
+        "X151: a\r\n",
+        "X152: a\r\n",
+        "X153: a\r\n",
+        "X154: a\r\n",
+        "X155: a\r\n",
+        "X156: a\r\n",
+        "X157: a\r\n",
+        "X158: a\r\n",
+        "X159: a\r\n",
+        "X160: a\r\n",
+        "X161: a\r\n",
+        "X162: a\r\n",
+        "X163: a\r\n",
+        "X164: a\r\n",
+        "X165: a\r\n",
+        "X166: a\r\n",
+        "X167: a\r\n",
+        "X168: a\r\n",
+        "X169: a\r\n",
+        "X170: a\r\n",
+        "X171: a\r\n",
+        "X172: a\r\n",
+        "X173: a\r\n",
+        "X174: a\r\n",
+        "X175: a\r\n",
+        "X176: a\r\n",
+        "X177: a\r\n",
+        "X178: a\r\n",
+        "X179: a\r\n",
+        "X180: a\r\n",
+        "X181: a\r\n",
+        "X182: a\r\n",
+        "X183: a\r\n",
+        "X184: a\r\n",
+        "X185: a\r\n",
+        "X186: a\r\n",
+        "X187: a\r\n",
+        "X188: a\r\n",
+        "X189: a\r\n",
+        "X190: a\r\n",
+        "X191: a\r\n",
+        "X192: a\r\n",
+        "X193: a\r\n",
+        "X194: a\r\n",
+        "X195: a\r\n",
+        "X196: a\r\n",
+        "X197: a\r\n",
+        "X198: a\r\n",
+        "X199: a\r\n",
+        "X200: a\r\n",
+        "X201: a\r\n",
+        "X202: a\r\n",
+        "X203: a\r\n",
+        "X204: a\r\n",
+        "X205: a\r\n",
+        "X206: a\r\n",
+        "X207: a\r\n",
+        "X208: a\r\n",
+        "X209: a\r\n",
+        "X210: a\r\n",
+        "X211: a\r\n",
+        "X212: a\r\n",
+        "X213: a\r\n",
+        "X214: a\r\n",
+        "X215: a\r\n",
+        "X216: a\r\n",
+        "X217: a\r\n",
+        "X218: a\r\n",
+        "X219: a\r\n",
+        "X220: a\r\n",
+        "X221: a\r\n",
+        "X222: a\r\n",
+        "X223: a\r\n",
+        "X224: a\r\n",
+        "X225: a\r\n",
+        "X226: a\r\n",
+        "X227: a\r\n",
+        "X228: a\r\n",
+        "X229: a\r\n",
+        "X230: a\r\n",
+        "X231: a\r\n",
+        "X232: a\r\n",
+        "X233: a\r\n",
+        "X234: a\r\n",
+        "X235: a\r\n",
+        "X236: a\r\n",
+        "X237: a\r\n",
+        "X238: a\r\n",
+        "X239: a\r\n",
+        "X240: a\r\n",
+        "X241: a\r\n",
+        "X242: a\r\n",
+        "X243: a\r\n",
+        "X244: a\r\n",
+        "X245: a\r\n",
+        "X246: a\r\n",
+        "X247: a\r\n",
+        "X248: a\r\n",
+        "X249: a\r\n",
+        "X250: a\r\n",
+        "X251: a\r\n",
+        "X252: a\r\n",
+        "X253: a\r\n",
+        "X254: a\r\n",
+        "X255: a\r\n",
+        "X256: a\r\n",
+        "X257: a\r\n",
+        "X258: a\r\n",
+        "X259: a\r\n",
+        "X260: a\r\n",
+        "\r\n",
+        "v\r\n",
+        "--bnd--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule REQBODY_ERROR \"@eq 1\" \"id:500391,phase:2,deny,status:400\"",
+      "SecRule &MULTIPART_PART_HEADERS \"@eq 262\" \"id:500392,phase:2,deny,status:403\""
+    ]
+  }
+]

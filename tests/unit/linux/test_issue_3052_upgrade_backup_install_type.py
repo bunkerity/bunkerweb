@@ -10,9 +10,9 @@ Refs #3052.
 """
 
 import pytest
-from _t7_helpers import bash, function, source
+from _t7_helpers import bash, function, installer_text
 
-TEXT = source("misc/install-bunkerweb.sh")
+TEXT = installer_text()
 FUNCTIONS = "\n".join(function(TEXT, name) for name in ("_skip_backup_for_type", "should_skip_upgrade_backup", "perform_upgrade_backup"))
 
 HARNESS = """

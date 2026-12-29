@@ -2,7 +2,7 @@ Le plugin Backup fournit une solution de sauvegarde automatisée pour protéger 
 
 **Comment ça marche :**
 
-1. Votre base de données est sauvegardée automatiquement selon la planification définie (quotidienne, hebdomadaire ou mensuelle).
+1. La tâche quotidienne vérifie le temps écoulé depuis la dernière sauvegarde. Avec `weekly`, le délai est de 7 jours, et avec `monthly`, de 28 jours. La sauvegarde automatique est ignorée au premier démarrage du planificateur. Pour créer immédiatement une archive, exécutez `bwcli plugin backup save`.
 2. Les sauvegardes sont stockées dans un répertoire précis de votre système.
 3. Les anciennes sauvegardes sont automatiquement supprimées selon vos paramètres de rétention.
 4. Vous pouvez créer des sauvegardes, lister les sauvegardes existantes ou restaurer une sauvegarde manuellement à tout moment.

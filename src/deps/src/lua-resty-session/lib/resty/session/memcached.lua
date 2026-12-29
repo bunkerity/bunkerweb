@@ -1,5 +1,5 @@
 ---
--- Memcached backend for session library
+-- Memcached backend for the session library.
 --
 -- @module resty.session.memcached
 
@@ -20,6 +20,7 @@ local random = math.random
 local error = error
 local pairs = pairs
 local null = ngx.null
+local time = ngx.time
 local log = ngx.log
 local max = math.max
 
@@ -28,7 +29,18 @@ local WARN = ngx.WARN
 
 
 local CLEANUP_PROBABILITY = 0.1 -- 1 / 10
+-- memcached handles expiration times over 30 days as unix timestamps
+local MAX_RELATIVE_TTL = 2592000
 local SESSIONS_BUFFER = buffer.new(128)
+
+
+local function get_exptime(ttl, current_time)
+  if ttl > MAX_RELATIVE_TTL then
+    return (current_time or time()) + ttl
+  end
+
+  return ttl
+end
 
 
 local function cleanup(memc, meta_key, current_time)
@@ -70,19 +82,25 @@ end
 -- TODO possible improvement: when available in the lib, use pipelines
 local function SET(self, memc, name, key, value, ttl, current_time, old_key, stale_ttl, metadata)
   local inferred_key = get_name(self, name, key)
+  local exptime = get_exptime(ttl, current_time)
 
   if not metadata and not old_key then
-    return memc:set(inferred_key, value, ttl)
+    return memc:set(inferred_key, value, exptime)
   end
 
-  local ok, err = memc:set(inferred_key, value, ttl)
+  local ok, err = memc:set(inferred_key, value, exptime)
   if not ok then
     return nil, err
   end
 
-  local old_name = old_key and get_name(self, name, old_key)
-  if old_name then
-    memc:touch(old_name, stale_ttl)
+  if old_key then
+    -- memcached cannot tell the remaining ttl of the old session, so it is touched
+    -- only once, so that saving the old session again does not extend it
+    local stale_exptime = get_exptime(stale_ttl, current_time)
+    local added = memc:add(get_name(self, name, old_key, "stale"), "1", stale_exptime)
+    if added then
+      memc:touch(get_name(self, name, old_key), stale_exptime)
+    end
   end
 
   if not metadata then
@@ -112,7 +130,7 @@ local function SET(self, memc, name, key, value, ttl, current_time, old_key, sta
       end
     end
 
-    -- no need to clean up every time we write
+    -- no need to clean up every time we write;
     -- it is just beneficial when a key is used a lot
     if random() < CLEANUP_PROBABILITY then
       cleanup(memc, meta_key, current_time)
@@ -120,6 +138,34 @@ local function SET(self, memc, name, key, value, ttl, current_time, old_key, sta
   end
 
   return true
+end
+
+
+local function ADD(self, memc, name, key, value, ttl, current_time)
+  local ok, err = memc:add(get_name(self, name, key), value, get_exptime(ttl, current_time))
+  if ok then
+    return true
+  end
+
+  if err == "NOT_STORED" then
+    return false
+  end
+
+  return nil, err
+end
+
+
+local function REPLACE(self, memc, name, key, value, ttl, current_time)
+  local ok, err = memc:replace(get_name(self, name, key), value, get_exptime(ttl, current_time))
+  if ok then
+    return true
+  end
+
+  if err == "NOT_STORED" then
+    return false
+  end
+
+  return nil, err
 end
 
 
@@ -235,13 +281,45 @@ end
 -- @tparam string value session value
 -- @tparam number ttl session ttl
 -- @tparam number current_time current time
--- @tparam[opt] string old_key old session id
--- @tparam string stale_ttl stale ttl
+-- @tparam[opt] string old_key storage key of the old session
+-- @tparam number stale_ttl stale ttl
 -- @tparam[opt] table metadata table of metadata
--- @treturn true|nil ok
+-- @treturn number|true|nil truthy value on success
 -- @treturn string error message
 function metatable:set(...)
   return exec(self, SET, ...)
+end
+
+
+---
+-- Store session data only if the key does not exist.
+--
+-- @function instance:add
+-- @tparam string name cookie name
+-- @tparam string key session key
+-- @tparam string value session value
+-- @tparam number ttl session ttl
+-- @tparam number current_time current time
+-- @treturn true|false|nil `true` when added, `false` when the key already exists
+-- @treturn string error message
+function metatable:add(...)
+  return exec(self, ADD, ...)
+end
+
+
+---
+-- Store session data only if the key exists.
+--
+-- @function instance:replace
+-- @tparam string name cookie name
+-- @tparam string key session key
+-- @tparam string value session value
+-- @tparam number ttl session ttl
+-- @tparam number current_time current time
+-- @treturn true|false|nil `true` when replaced, `false` when the key does not exist
+-- @treturn string error message
+function metatable:replace(...)
+  return exec(self, REPLACE, ...)
 end
 
 
@@ -251,6 +329,7 @@ end
 -- @function instance:get
 -- @tparam string name cookie name
 -- @tparam string key session key
+-- @tparam number current_time current time
 -- @treturn string|nil session data
 -- @treturn string error message
 function metatable:get(...)
@@ -264,8 +343,9 @@ end
 -- @function instance:delete
 -- @tparam string name cookie name
 -- @tparam string key session key
--- @tparam[opt] table metadata session meta data
--- @treturn boolean|nil session data
+-- @tparam number current_time current time
+-- @tparam[opt] table metadata session metadata
+-- @treturn number|nil `1` on success
 -- @treturn string error message
 function metatable:delete(...)
   return exec(self, DELETE, ...)
@@ -277,10 +357,10 @@ end
 --
 -- @function instance:read_metadata
 -- @tparam string name cookie name
--- @tparam string audience session key
--- @tparam string subject session key
+-- @tparam string audience session audience
+-- @tparam string subject session subject
 -- @tparam number current_time current time
--- @treturn table|nil session metadata
+-- @treturn table|nil session storage keys mapped to their expiry times
 -- @treturn string error message
 function metatable:read_metadata(...)
   return exec(self, read_metadata, ...)
@@ -296,21 +376,21 @@ local storage = {}
 
 
 ---
--- Distributed shared memory storage backend configuration
--- @field prefix Prefix for the keys stored in memcached.
--- @field suffix Suffix for the keys stored in memcached.
--- @field host The host to connect (defaults to `"127.0.0.1"`).
--- @field port The port to connect (defaults to `11211`).
+-- Memcached storage backend configuration.
+-- @field prefix The prefix for the keys stored in memcached.
+-- @field suffix The suffix for the keys stored in memcached.
+-- @field host The host to connect to (defaults to `"127.0.0.1"`).
+-- @field port The port to connect to (defaults to `11211`).
 -- @field socket The socket file to connect to (defaults to `nil`).
--- @field connect_timeout Controls the default timeout value used in TCP/unix-domain socket object's `connect` method.
--- @field send_timeout Controls the default timeout value used in TCP/unix-domain socket object's `send` method.
--- @field read_timeout Controls the default timeout value used in TCP/unix-domain socket object's `receive` method.
+-- @field connect_timeout Controls the default timeout value used in the TCP/unix-domain socket object's `connect` method.
+-- @field send_timeout Controls the default timeout value used in the TCP/unix-domain socket object's `send` method.
+-- @field read_timeout Controls the default timeout value used in the TCP/unix-domain socket object's `receive` method.
 -- @field keepalive_timeout Controls the default maximal idle time of the connections in the connection pool.
 -- @field pool A custom name for the connection pool being used.
 -- @field pool_size The size of the connection pool.
--- @field backlog A queue size to use when the connection pool is full (configured with @pool_size).
+-- @field backlog The queue size to use when the connection pool is full (configured with @pool_size).
 -- @field ssl Enable SSL (defaults to `false`).
--- @field ssl_verify Verify server certificate (defaults to `nil`).
+-- @field ssl_verify Verify the server certificate (defaults to `nil`).
 -- @field server_name The server name for the new TLS extension Server Name Indication (SNI).
 -- @table configuration
 

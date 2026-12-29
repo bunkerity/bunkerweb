@@ -44,7 +44,7 @@ def restore(tmp_path, monkeypatch):
         return "db", Path(backup_dir) / "dump.zip"
 
     module.backup_database = backup_database
-    module.restore_database = lambda file, db: seen.setdefault("restored", file)
+    module.restore_database = lambda file, db, *, rollback_file: seen.setdefault("restored", file)
     monkeypatch.setitem(sys.modules, "backup", module)
     monkeypatch.setattr(sys, "path", sys.path.copy())
     monkeypatch.setattr(sys, "argv", ["restore.py", str(archive)])

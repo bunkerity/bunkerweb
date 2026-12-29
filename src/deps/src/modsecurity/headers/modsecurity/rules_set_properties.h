@@ -31,6 +31,7 @@
 #include <set>
 #include <cstring>
 #include <limits>
+#include <algorithm>
 #include <cstdint>
 #endif
 
@@ -60,6 +61,23 @@
 #define merge_bodylimitaction_value(to, from, default)                       \
     if (to == PropertyNotSetBodyLimitAction) {                               \
         to = (from == PropertyNotSetBodyLimitAction) ? default : from;       \
+    }
+
+#define override_value(to, from, notset)                                     \
+    if (from != notset) {                                                    \
+        to = from;                                                           \
+    }
+
+#define warn_changed_value(to, from, notset, name)                           \
+    if (to != notset && from != notset && to != from) {                      \
+        *err << "Warning: " << name << " loaded earlier is replaced by a " \
+            << "later value." << std::endl;                                  \
+    }
+
+#define warn_changed_config(to, from, name)                                  \
+    if (to.m_set && from.m_set && to.m_value != from.m_value) {              \
+        *err << "Warning: " << name << " loaded earlier is replaced by a " \
+            << "later value." << std::endl;                                  \
     }
 
 #define merge_xmlargparse_value(to, from, default)                               \
@@ -95,8 +113,17 @@ public:
         m_value = from->m_value;
     }
 
+    // a later configuration load replaces a value set by an earlier one
+    void override(const ConfigValue<T>* from) {
+        if (!from->m_set) {
+            return;
+        }
+        m_set = true;
+        m_value = from->m_value;
+    }
+
     // default parser
-    bool parse(const std::string& a, std::string* errmsg = nullptr) {
+    virtual bool parse(const std::string& a, std::string* errmsg = nullptr) {
 
         // use an alias type because the template can convert both signed and unsigned int
         using LimitSigned = std::conditional_t<std::is_signed_v<T>, std::int64_t, std::uint64_t>;
@@ -191,6 +218,33 @@ protected:
     }
 };
 
+/**
+ * Octal variant for file modes (SecUploadFileMode): "0640" is 0640, not 640.
+ */
+class ConfigOctalInt : public ConfigUnsignedInt {
+ public:
+    bool parse(const std::string& a, std::string* errmsg = nullptr) override {
+        if (a.empty() || a.find_first_not_of("01234567") != std::string::npos) {
+            if (errmsg) {
+                *errmsg = "Invalid octal number";
+            }
+            return false;
+        }
+        // Leading zeroes are not significant ("000640" is still 0640).
+        const std::string digits = a.substr(
+            std::min(a.find_first_not_of('0'), a.size() - 1));
+        // 11 octal digits always fit in uint64_t, so stoull cannot throw;
+        // the base class then checks the value against uint32_t.
+        if (digits.size() > 11) {
+            if (errmsg) {
+                *errmsg = "Value is too big.";
+            }
+            return false;
+        }
+        return ConfigUnsignedInt::parse(std::to_string(std::stoull(digits, nullptr, 8)), errmsg);
+    }
+};
+
 class ConfigUnsignedLong : public ConfigValue<uint64_t> {
 protected:
     uint64_t maxValue() const override {
@@ -212,6 +266,15 @@ class ConfigString {
         m_set = true;
         m_value = from->m_value;
         return;
+    }
+
+    // a later configuration load replaces a value set by an earlier one
+    void override(const ConfigString *from) {
+        if (from->m_set == false) {
+            return;
+        }
+        m_set = true;
+        m_value = from->m_value;
     }
 };
 
@@ -468,8 +531,90 @@ class RulesSetProperties {
         }
     }
 
+    /**
+     * Whether a SecDefaultAction list blocks a request. block runs every
+     * disruptive action of the list in order: deny, drop and redirect set
+     * an intervention, pass clears it, and allow leaves it as it is.
+     */
+    static bool defaultBlocks(
+        const std::vector<std::shared_ptr<actions::Action> > &list) {
+        bool blocks = false;
+        for (const auto &action : list) {
+            if (!action->isDisruptive() || action->m_name == nullptr
+                || *action->m_name == "allow") {
+                continue;
+            }
+            blocks = *action->m_name != "pass";
+        }
+        return blocks;
+    }
+
+
+    /*
+     * fromWins is false for msc_rules_merge(), where the destination (the
+     * inner context) keeps what it set and inherits the rest. It is true
+     * when another piece of configuration is loaded into the same set
+     * (msc_rules_add*()): then a later piece replaces what an earlier one
+     * set, as a later directive does inside one file.
+     */
     static int mergeProperties(RulesSetProperties *from,
-        RulesSetProperties *to, std::ostringstream *err) {
+        RulesSetProperties *to, std::ostringstream *err,
+        bool fromWins = false) {
+
+        if (fromWins) {
+            /* Settings that users used to place before the main file, when
+             * the first load won: say when a later piece changes them. */
+            warn_changed_value(to->m_secRuleEngine, from->m_secRuleEngine,
+                PropertyNotSetRuleEngine, "SecRuleEngine");
+            warn_changed_value(to->m_requestBodyLimitAction,
+                from->m_requestBodyLimitAction, PropertyNotSetBodyLimitAction,
+                "SecRequestBodyLimitAction");
+            warn_changed_value(to->m_responseBodyLimitAction,
+                from->m_responseBodyLimitAction, PropertyNotSetBodyLimitAction,
+                "SecResponseBodyLimitAction");
+            warn_changed_config(to->m_requestBodyLimit,
+                from->m_requestBodyLimit, "SecRequestBodyLimit");
+            warn_changed_config(to->m_requestBodyNoFilesLimit,
+                from->m_requestBodyNoFilesLimit, "SecRequestBodyNoFilesLimit");
+            warn_changed_config(to->m_responseBodyLimit,
+                from->m_responseBodyLimit, "SecResponseBodyLimit");
+
+            override_value(to->m_secRuleEngine, from->m_secRuleEngine,
+                PropertyNotSetRuleEngine);
+            override_value(to->m_secRequestBodyAccess,
+                from->m_secRequestBodyAccess, PropertyNotSetConfigBoolean);
+            override_value(to->m_secResponseBodyAccess,
+                from->m_secResponseBodyAccess, PropertyNotSetConfigBoolean);
+            override_value(to->m_secXMLExternalEntity,
+                from->m_secXMLExternalEntity, PropertyNotSetConfigBoolean);
+            override_value(to->m_secXMLParseXmlIntoArgs,
+                from->m_secXMLParseXmlIntoArgs,
+                PropertyNotSetConfigXMLParseXmlIntoArgs);
+            override_value(to->m_uploadKeepFiles, from->m_uploadKeepFiles,
+                PropertyNotSetConfigBoolean);
+            override_value(to->m_tmpSaveUploadedFiles,
+                from->m_tmpSaveUploadedFiles, PropertyNotSetConfigBoolean);
+            override_value(to->m_requestBodyLimitAction,
+                from->m_requestBodyLimitAction, PropertyNotSetBodyLimitAction);
+            override_value(to->m_responseBodyLimitAction,
+                from->m_responseBodyLimitAction, PropertyNotSetBodyLimitAction);
+
+            to->m_argumentsLimit.override(&from->m_argumentsLimit);
+            to->m_requestBodyJsonDepthLimit.override(
+                &from->m_requestBodyJsonDepthLimit);
+            to->m_requestBodyLimit.override(&from->m_requestBodyLimit);
+            to->m_requestBodyNoFilesLimit.override(
+                &from->m_requestBodyNoFilesLimit);
+            to->m_responseBodyLimit.override(&from->m_responseBodyLimit);
+            to->m_pcreMatchLimit.override(&from->m_pcreMatchLimit);
+            to->m_uploadFileLimit.override(&from->m_uploadFileLimit);
+            to->m_uploadFileMode.override(&from->m_uploadFileMode);
+            to->m_uploadDirectory.override(&from->m_uploadDirectory);
+            to->m_uploadTmpDirectory.override(&from->m_uploadTmpDirectory);
+            to->m_secArgumentSeparator.override(&from->m_secArgumentSeparator);
+            to->m_secWebAppId.override(&from->m_secWebAppId);
+            to->m_httpblKey.override(&from->m_httpblKey);
+        }
 
         merge_ruleengine_value(to->m_secRuleEngine, from->m_secRuleEngine,
                                PropertyNotSetRuleEngine);
@@ -546,14 +691,44 @@ class RulesSetProperties {
             to->m_responseBodyTypeToBeInspected.m_set = true;
         }
 
+        /*
+         * A phase has one SecDefaultAction. The destination's own keeps it
+         * when contexts are merged (msc_rules_merge()), except that an inner
+         * default that does not block is still followed by an outer one
+         * that blocks, so a merge never weakens what the outer context
+         * blocks; a later load
+         * replaces an earlier one, with a warning, instead of the two being
+         * concatenated (block would then run the disruptive actions of
+         * both, and pass would undo deny).
+         */
         for (int i = 0; i < modsecurity::Phases::NUMBER_OF_PHASES; i++) {
-            std::vector<std::shared_ptr<actions::Action> > *actions_from = \
+            const std::vector<std::shared_ptr<actions::Action> > *actions_from = \
                 &from->m_defaultActions[i];
             std::vector<std::shared_ptr<actions::Action> > *actions_to = \
                 &to->m_defaultActions[i];
-            for (size_t j = 0; j < actions_from->size(); j++) {
-                actions_to->push_back(actions_from->at(j));
+            if (actions_from->empty()) {
+                continue;
             }
+            if (!fromWins) {
+                if (actions_to->empty()) {
+                    *actions_to = *actions_from;
+                    continue;
+                }
+                if (!defaultBlocks(*actions_to)
+                    && defaultBlocks(*actions_from)) {
+                    actions_to->insert(actions_to->end(),
+                        actions_from->begin(), actions_from->end());
+                }
+                continue;
+            }
+            if (!actions_to->empty()) {
+                // i is a Phases index; SecRule phase N is index N + 1
+                *err << "Warning: SecDefaultAction for phase " \
+                    << std::to_string(i > 1 ? i - 1 : i) \
+                    << " replaces the one loaded " \
+                    << "earlier." << std::endl;
+            }
+            *actions_to = *actions_from;
         }
 
         if (to->m_auditLog) {
@@ -607,7 +782,7 @@ class RulesSetProperties {
     ConfigUnsignedLong m_responseBodyLimit;
     ConfigUnsignedInt m_pcreMatchLimit;
     ConfigUnsignedInt m_uploadFileLimit;
-    ConfigUnsignedInt m_uploadFileMode;
+    ConfigOctalInt m_uploadFileMode;
     DebugLog *m_debugLog;
     OnFailedRemoteRulesAction m_remoteRulesActionOnFailed;
     RuleEngine m_secRuleEngine;

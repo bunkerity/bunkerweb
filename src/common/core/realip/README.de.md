@@ -7,7 +7,7 @@ So funktioniert's:
 3.  Die Client-IP wird aus dem Header `REAL_IP_HEADER` extrahiert und für die Sicherheitsbewertung und Protokollierung verwendet.
 4.  Bei IP-Ketten kann eine rekursive Suche die ursprüngliche IP ermitteln.
 5.  Die Unterstützung für das [PROXY-Protokoll](https://netnut.io/what-is-proxy-protocol-and-how-does-it-work/) kann aktiviert werden, um die Client-IP direkt von kompatiblen Proxys (z.B. [HAProxy](https://www.haproxy.org/)) zu empfangen.
-6.  Listen mit vertrauenswürdigen Proxy-IPs können automatisch über URLs heruntergeladen werden.
+6.  Der Scheduler prüft die URLs der vertrauenswürdigen Proxys stündlich. Schlägt ein Download fehl oder enthält er keine gültigen Adressen, bleiben die zuletzt für diese URL gespeicherten Adressen vertrauenswürdig. Ändern oder entfernen Sie die konfigurierte Quelle, um das Vertrauen zu entziehen.
 
 ### Verwendung
 

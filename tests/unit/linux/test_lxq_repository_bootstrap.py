@@ -3,7 +3,7 @@
 import re
 
 import pytest
-from _t7_helpers import bash, function, retarget, source
+from _t7_helpers import bash, function, installer_text, retarget
 
 
 @pytest.mark.parametrize("kind", ["debian", "rpm"])
@@ -13,7 +13,7 @@ def test_repository_bootstrap_is_private_and_cleaned_on_every_exit(tmp_path, kin
     shared.mkdir()
     sentinel = shared / "bunkerweb-repo.sh"
     sentinel.write_text("unrelated existing file")
-    text = source("misc/install-bunkerweb.sh")
+    text = installer_text()
     # Include the shared helper if present, while still exercising the old call sites for red proof.
     names = ["run_cmd", f"install_bunkerweb_{kind}"]
     helper = re.search(r"^install_bunkerweb_repository\(\) \(\n.*?^\)\n", text, re.M | re.S)

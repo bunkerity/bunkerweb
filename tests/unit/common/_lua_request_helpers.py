@@ -19,6 +19,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[3]
 CORE = ROOT / "src" / "common" / "core"
 ACME = ROOT / "src" / "bw" / "lua" / "bunkerweb" / "acme.lua"
+SEGMENT_PATH = ROOT / "src" / "bw" / "lua" / "bunkerweb" / "segment_path.lua"
 
 LUA = shutil.which("lua") or shutil.which("lua5.4") or shutil.which("luajit")
 requires_lua = pytest.mark.skipif(LUA is None, reason="no lua interpreter on PATH")
@@ -176,14 +177,24 @@ package.loaded["bunkerweb.utils"] = {
 }
 
 package.loaded["bunkerweb.rediskeys"] = { cluster_mode = function() return false end, escape = function(k) return k end }
+package.loaded["resty.lrucache"] = { new = function()
+    local entries = {}
+    return {
+        get = function(_, k) return entries[k] end,
+        set = function(_, k, v) entries[k] = v end,
+    }
+end }
 
+JSON_ENCODES, JSON_DECODES = 0, 0
 package.loaded["cjson"] = {
     encode = function(t)
+        JSON_ENCODES = JSON_ENCODES + 1
         local parts = {}
         for _, v in ipairs(t) do parts[#parts + 1] = tostring(v) end
         return "[" .. table.concat(parts, ",") .. "]"
     end,
     decode = function(s)
+        JSON_DECODES = JSON_DECODES + 1
         local t = {}
         for n in s:gmatch("%d+") do t[#t + 1] = tonumber(n) end
         return t
@@ -203,6 +214,7 @@ package.loaded["ngx.ssl.clienthello"] = { get_client_hello_server_name = functio
 
 -- The real prefix check of bunkerweb.acme; whether a local solver owns a token (a file read) is the scenario's call.
 ACME_LOCAL = false
+package.loaded["bunkerweb.segment_path"] = dofile("__SEGMENT__")
 package.loaded["bunkerweb.acme"] = dofile("__ACME__")
 package.loaded["bunkerweb.acme"].is_http_challenge = function() return ACME_LOCAL end
 
@@ -225,9 +237,8 @@ end
 def run(plugin: str, body: str, *, subsystem: str = "http") -> dict[str, str]:
     assert LUA is not None
     base = Path(os.environ.get("BW_UNIT_LUA_CORE_DIR") or CORE)
-    script = (
-        HARNESS.replace("__MODULE__", str(base / plugin / f"{plugin}.lua")).replace("__ACME__", str(ACME)).replace("__SUBSYSTEM__", subsystem) + "\n" + body
-    )
+    script = HARNESS.replace("__MODULE__", str(base / plugin / f"{plugin}.lua")).replace("__SUBSYSTEM__", subsystem)
+    script = script.replace("__ACME__", str(ACME)).replace("__SEGMENT__", str(SEGMENT_PATH)) + "\n" + body
     result = subprocess.run([LUA, "-"], input=script, capture_output=True, text=True, check=False)
     assert result.returncode == 0, result.stdout + result.stderr
     out = {}

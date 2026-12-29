@@ -106,12 +106,16 @@ end}
 REDIS_CALLS = {}
 package.loaded["bunkerweb.clusterstore"] = {new = function()
     return {config_error = CONFIG_ERROR,
-        connect = function() return not CONNECT_ERROR, "connection failed" end,
+        connect = function()
+            assert(next(locks) == nil, "ban lock held during Redis I/O")
+            return not CONNECT_ERROR, "connection failed"
+        end,
         close = function() CLOSED = true end,
         call = function(_, command, ...)
             REDIS_CALLS[#REDIS_CALLS+1] = {command, ...}
             if REDIS_ERROR then return nil, "redis failed" end
             if command == "eval" then return REDIS_RESULT end
+            if command == "set" then return "OK" end
             return true
         end}
 end}
@@ -535,24 +539,105 @@ emit({ok = ok, reason = reason, ttl = ttl, cache_ttl = cache_ttl, absent = absen
     assert out == {"ok": True, "reason": "redis", "ttl": max(ttl, 0), "cache_ttl": 30 if ttl < 0 else ttl, "absent": False}
 
 
+@pytest.mark.parametrize("redis, primary_fails, mirror_fails", [("yes", True, False), ("yes", False, True), ("yes", True, True), ("no", True, False)])
+@pytest.mark.parametrize("ttl", [0, 120])
+def test_add_ban_publishes_despite_local_write_failure(redis, primary_fails, mirror_fails, ttl):
+    out = run(
+        r"""
+VARIABLES.global.USE_REDIS = REDIS
+local key = 'bans_service_app.example_ip_192.0.2.1'
+local payload
+function ds:set_with_retries(k, value, ttl)
+    assert(locks['ban_lock_192.0.2.1'] and k == key)
+    payload = value
+    if self.data == DATA and PRIMARY_FAILS then return false, 'no memory' end
+    if self.data == OTHER and MIRROR_FAILS then return false, 'mirror failed' end
+    return self:set(k, value, ttl)
+end
+local ok, msg, published = utils.add_ban('::ffff:192.0.2.1', 'bad behavior', TTL, 'app.example', 'FR', 'service', {ban_id = 'hit', counter = 2})
+assert(next(locks) == nil)
+emit({ok = ok, msg = msg, published = published, logs = LOGS, calls = REDIS_CALLS, closed = CLOSED, primary = DATA[key], mirror = OTHER[key],
+    payload = payload, record = json.decode(payload)})
+""",
+        REDIS=redis,
+        PRIMARY_FAILS=primary_fails,
+        MIRROR_FAILS=mirror_fails,
+        TTL=ttl,
+    )
+    assert out["ok"] is (not primary_fails)
+    if redis == "no":
+        assert "published" not in out
+        assert "no memory" in out["msg"] and not out["calls"] and "mirror" not in out
+        return
+    assert out["published"] is True
+    expected = ["set", "bans_service_app.example_ip_192.0.2.1", out["payload"]]
+    if ttl:
+        expected.extend(["EX", ttl])
+    assert out["calls"] == [expected] and out["closed"]
+    assert out.get("primary") == (None if primary_fails else out["payload"])
+    assert out.get("mirror") == (None if mirror_fails else out["payload"])
+    assert out["record"]["permanent"] is (ttl == 0)
+    assert out["record"]["reason"] == "bad behavior" and out["record"]["ban_id"] == "hit"
+    assert out["record"]["reason_data"] == {"ban_id": "hit", "counter": 2}
+    assert ("no memory" if primary_fails else "mirror failed") in out["msg"]
+    assert "published to Redis" in out["msg"]
+    assert any("no memory" in msg for _, msg in out["logs"]) is primary_fails
+    assert any("mirror failed" in msg for _, msg in out["logs"]) is mirror_fails
+
+
 @pytest.mark.parametrize(
-    "setup, expected",
-    [("SET_ERROR = true", False), ("CONNECT_ERROR = true", False), ("REDIS_ERROR = true", False), ("CONNECT_ERROR = true; CONFIG_ERROR = true", True)],
+    "setup, expected, published",
+    [
+        ("", True, True),
+        ("SET_ERROR = true", False, True),
+        ("CONNECT_ERROR = true", False, None),
+        ("REDIS_ERROR = true", False, False),
+        ("CONNECT_ERROR = true; CONFIG_ERROR = true", True, None),
+        ("SET_ERROR = true; CONNECT_ERROR = true; CONFIG_ERROR = true", False, None),
+        ("SET_ERROR = true; CONNECT_ERROR = true", False, None),
+        ("SET_ERROR = true; REDIS_ERROR = true", False, False),
+        ("VARIABLES.global.USE_REDIS = 'no'", True, None),
+        ("VARIABLES.global.USE_REDIS = nil", None, None),
+        ("SET_ERROR = true; VARIABLES.global.USE_REDIS = nil", False, None),
+    ],
 )
-def test_add_ban_failures_keep_local_enforcement_when_written(setup, expected):
+def test_add_ban_keeps_local_enforcement_and_reports_redis_publication(setup, expected, published):
     out = run("VARIABLES.global.USE_REDIS = 'yes'\n" + setup + r"""
-local ok, err = utils.add_ban('192.0.2.1', 'manual', 10)
-emit({ok = ok, err = err, local_ban = DATA['bans_ip_192.0.2.1'] ~= nil})
+local ok, err, published = utils.add_ban('192.0.2.1', 'manual', 10)
+assert(next(locks) == nil)
+emit({ok = ok, err = err, published = published, local_ban = DATA['bans_ip_192.0.2.1'] ~= nil})
 """)
-    assert out["ok"] is expected
+    assert out.get("ok") is expected
+    assert out.get("published") is published
     assert out["local_ban"] == ("SET_ERROR" not in setup)
+    if "SET_ERROR" in setup:
+        assert "write failed" in out["err"]
+    if "CONNECT_ERROR" in setup and "CONFIG_ERROR" not in setup:
+        assert "connection failed" in out["err"]
+    if "REDIS_ERROR" in setup:
+        assert "redis failed" in out["err"]
+
+
+def test_add_ban_without_a_lock_or_with_if_absent_has_no_publication_status():
+    out = run(r"""
+VARIABLES.global.USE_REDIS = 'yes'
+ngx.shared.datastore.safe_add = function() return false, 'no memory' end
+local ok, err, published = utils.add_ban('192.0.2.1', 'manual', 10)
+assert(not ok and err == 'ban lock unavailable' and published == nil)
+DATA['bans_ip_192.0.2.1'] = 'occupied'
+local status, _, inserted = utils.add_ban('192.0.2.1', 'manual', 10, nil, nil, nil, nil, {if_absent = true})
+assert(status == 'exists' and inserted == nil)
+emit({calls = #REDIS_CALLS})
+""")
+    assert out["calls"] == 0
 
 
 @pytest.mark.parametrize("address", ["bad", "fe80::1%eth0", "[2001:db8::1]"])
 def test_ban_mutations_reject_invalid_addresses(address):
     out = run(
         r"""
-local added, add_err = utils.add_ban(ADDRESS, 'manual', 1)
+local added, add_err, published = utils.add_ban(ADDRESS, 'manual', 1)
+assert(published == nil)
 local removed, remove_err = utils.remove_ban(ADDRESS)
 emit({added = added, removed = removed, add_err = add_err, remove_err = remove_err, data = DATA})
 """,

@@ -21,7 +21,6 @@ local is_ipv6 = utils.is_ipv6
 local ip_is_global = utils.ip_is_global
 local has_variable = utils.has_variable
 local is_whitelisted = utils.is_whitelisted
-local is_ip_in_networks = utils.is_ip_in_networks
 local get_reason = utils.get_reason
 local get_variable = utils.get_variable
 local tostring = tostring
@@ -225,32 +224,30 @@ function bunkernet:init()
 	if not ok then
 		return self:ret(false, "can't save instance ID to the internalstore : " .. err)
 	end
-	-- Load databases
-	local ret = true
-	local i = 0
-	local db = {
-		ip = {},
-	}
 	local f, err = open("/var/cache/bunkerweb/bunkernet/ip.list", "r")
 	if not f then
-		ret = false
-	else
-		for line in f:lines() do
-			if (is_ipv4(line) or is_ipv6(line)) and ip_is_global(line) then
-				table.insert(db.ip, line)
-				i = i + 1
-			end
-		end
-	end
-	if not ret then
 		return self:ret(false, "error while reading database : " .. err)
 	end
+	local ips = {}
+	for line in f:lines() do
+		if (is_ipv4(line) or is_ipv6(line)) and ip_is_global(line) then
+			table_insert(ips, line)
+		end
+	end
 	f:close()
-	local ok, err = self.internalstore:set("plugin_bunkernet_db", db, nil, true)
+	-- The feed changes only on reload. Keep its matcher in the worker store instead of rebuilding it per request.
+	local db = {}
+	if #ips > 0 then
+		db.matcher, err = require("resty.ipmatcher").new(ips)
+		if not db.matcher then
+			return self:ret(false, "can't instantiate ipmatcher : " .. err)
+		end
+	end
+	ok, err = self.internalstore:set("plugin_bunkernet_db", db, nil, true)
 	if not ok then
 		return self:ret(false, "can't store bunkernet database into internalstore : " .. err)
 	end
-	return self:ret(true, "successfully loaded " .. tostring(i) .. " bad IPs using instance ID " .. id)
+	return self:ret(true, "successfully loaded " .. tostring(#ips) .. " bad IPs using instance ID " .. id)
 end
 
 function bunkernet:access()
@@ -271,24 +268,48 @@ function bunkernet:access()
 		self.logger:log(WARN, "missing instance ID")
 		return self:ret(true, "missing instance ID")
 	end
-	-- Extract DB
 	local db, err = self.internalstore:get("plugin_bunkernet_db", true)
-	if db then
-		-- Check if is IP is present
-		if #db.ip > 0 then
-			-- luacheck: ignore 421
-			local present, err = is_ip_in_networks(self.ctx.bw.remote_addr, db.ip)
-			if present == nil then
-				return self:ret(false, "can't check if ip is in db : " .. err)
-			end
-			if present then
-				return self:ret(true, "ip is in db", get_deny_status())
-			end
-		end
-	else
+	if not db then
 		return self:ret(false, "can't get bunkernet db " .. err)
 	end
+	if db.matcher then
+		local present, match_err = db.matcher:match(self.ctx.bw.remote_addr)
+		if match_err then
+			return self:ret(false, "can't check if ip is in db : can't check ip : " .. match_err)
+		end
+		if present then
+			return self:ret(true, "ip is in db", get_deny_status())
+		end
+	end
 	return self:ret(true, "not in db")
+end
+
+-- One sender batch of at most 32 KiB per report uses at most 3.125 MiB of payload in the ban zone.
+local REPORT_LIMIT = 100
+local REPORT_BYTES = 32 * 1024
+local REPORT_QUEUE = "plugin_bunkernet_reports"
+local REPORT_LOCK = "plugin_bunkernet_report_lock"
+
+local function enqueue_report(dict, payload)
+	if #payload > REPORT_BYTES then
+		return false, "report too large"
+	end
+	-- Serialize admission across workers without waiting in log phase. Expiry covers worker exit.
+	local locked, err = dict:safe_add(REPORT_LOCK, true, 1)
+	if not locked then
+		if err == "exists" then
+			return false, "report queue busy"
+		end
+		return nil, err
+	end
+	local length, queue_err = dict:llen(REPORT_QUEUE)
+	if length and length >= REPORT_LIMIT then
+		length, queue_err = false, "report queue full"
+	elseif length then
+		length, queue_err = dict:rpush(REPORT_QUEUE, payload)
+	end
+	dict:delete(REPORT_LOCK)
+	return length, queue_err
 end
 
 function bunkernet:log(bypass_checks)
@@ -341,8 +362,10 @@ function bunkernet:log(bypass_checks)
 			["server_name"] = self.ctx.bw.server_name,
 			["date"] = os.date("!%Y-%m-%dT%H:%M:%SZ", ngx.time()),
 		}
-		ret, err = self.datastore.dict:rpush("plugin_bunkernet_reports", encode(report))
-		if not ret then
+		ret, err = enqueue_report(self.datastore.dict, encode(report))
+		if ret == false then
+			return self:ret(true, err)
+		elseif not ret then
 			return self:ret(false, "can't set IP report into datastore : " .. err)
 		end
 		-- Store in recent reports
@@ -525,7 +548,7 @@ function bunkernet:api()
 		)
 	elseif match(self.ctx.bw.uri, "^/bunkernet/reports$") then
 		-- Get reports list length
-		local len, _ = self.datastore:llen("plugin_bunkernet_reports")
+		local len, _ = self.datastore:llen(REPORT_QUEUE)
 		if len == nil then
 			return self:ret(true, {}, HTTP_OK)
 		end
@@ -533,7 +556,7 @@ function bunkernet:api()
 		local reports = {}
 		for _ = 1, len do
 			-- Pop the report and decode it
-			local report, report_err = self.datastore:lpop("plugin_bunkernet_reports")
+			local report, report_err = self.datastore:lpop(REPORT_QUEUE)
 			if not report then
 				self.logger:log(ERR, "can't lpop report : " .. report_err)
 			else

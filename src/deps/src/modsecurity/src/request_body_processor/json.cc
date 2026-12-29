@@ -89,18 +89,14 @@ bool JSON::init() {
 
 
 bool JSON::processChunk(const char *buf, unsigned int size, std::string *err) {
+    m_argument_budget.addBodyBytes(size);
+
     /* Feed our parser and catch any errors */
     m_status = yajl_parse(m_handle,
         (const unsigned char *)buf, size);
     if (m_status != yajl_status_ok) {
-        unsigned char *e = yajl_get_error(m_handle, 0,
-            (const unsigned char *)buf, size);
-        /* We need to free the yajl error message later, how to do this? */
-        err->assign((const char *)e);
-        if (m_depth_limit_exceeded) {
-            err->append(json_depth_limit_exceeded_msg);
-	}
-        yajl_free_error(m_handle, e);
+        setError(err, yajl_get_error(m_handle, 0,
+            (const unsigned char *)buf, size));
         return false;
     }
 
@@ -111,18 +107,39 @@ bool JSON::processChunk(const char *buf, unsigned int size, std::string *err) {
 bool JSON::complete(std::string *err) {
     /* Wrap up the parsing process */
     m_status = yajl_complete_parse(m_handle);
+    if (m_status == yajl_status_ok) {
+        /* yajl_complete_parse() ends the input with a space. A string that
+         * follows the complete top-level value and is never closed, e.g.
+         * {}"abc, takes the space in, so yajl still waits for the rest of
+         * that token and reports success. A newline is whitespace between
+         * tokens but is not allowed inside a string: feeding one reports
+         * such a tail as trailing garbage. With yajl_allow_partial_values
+         * off, success here means the top-level value is complete, so a
+         * well-formed document parses as before.
+         */
+        m_status = yajl_parse(m_handle,
+            reinterpret_cast<const unsigned char *>("\n"), 1);
+    }
     if (m_status  != yajl_status_ok) {
-        unsigned char *e = yajl_get_error(m_handle, 0, NULL, 0);
-        /* We need to free the yajl error message later, how to do this? */
-        err->assign((const char *)e);
-        if (m_depth_limit_exceeded) {
-            err->append(json_depth_limit_exceeded_msg);
-	}
-        yajl_free_error(m_handle, e);
+        setError(err, yajl_get_error(m_handle, 0, NULL, 0));
         return false;
     }
 
     return true;
+}
+
+
+void JSON::setError(std::string *err, unsigned char *yajlError) {
+    if (m_argument_budget.exceeded()) {
+        /* yajl only reports that a callback stopped the parse */
+        err->assign(m_argument_budget.exceededMessage());
+    } else {
+        err->assign((const char *)yajlError);
+        if (m_depth_limit_exceeded) {
+            err->append(json_depth_limit_exceeded_msg);
+        }
+    }
+    yajl_free_error(m_handle, yajlError);
 }
 
 
@@ -133,11 +150,12 @@ int JSON::addArgument(const std::string& value) {
     for (size_t i =  0; i < m_containers.size(); i++) {
         const JSONContainerArray *a = dynamic_cast<JSONContainerArray *>(
             m_containers[i]);
-        path = path + m_containers[i]->m_name;
+        path.append(m_containers[i]->m_name);
         if (a != NULL) {
-            path = path + ".array_" + std::to_string(a->m_elementCounter);
+            path.append(".array_");
+            path.append(std::to_string(a->m_elementCounter));
         } else {
-            path = path + ".";
+            path.append(".");
         }
     }
 
@@ -152,9 +170,20 @@ int JSON::addArgument(const std::string& value) {
     } else {
         data = getCurrentKey();
     }
+    path.append(data);
 
+    /*
+     * Every argument name repeats the keys of all its parents; see
+     * ArgumentBudget. Going over the budget stops the parse and is
+     * reported as a body processor error.
+     */
+    if (!m_argument_budget.charge(path.size(), value.size())) {
+        ms_dbg_a(m_transaction, 4, "JSON: "
+            + m_argument_budget.exceededMessage());
+        return 0;
+    }
 
-    if (!m_transaction->addArgument("JSON", path + data, value, 0)) {
+    if (!m_transaction->addArgument("JSON", path, value, 0)) {
         // cancel parsing by returning false
         return 0;
     }

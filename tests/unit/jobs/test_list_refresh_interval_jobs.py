@@ -116,8 +116,8 @@ def test_failed_refresh_keeps_last_valid_entries(plugin, status, body, url_serve
     timestamp = (cache.job_path / name).stat().st_mtime
     env = {f"{plugin.upper()}_IP_URLS": url, f"{plugin.upper()}_URLS_REFRESH_INTERVAL": "24h"}
 
-    # the first publish of the kept entries is a change: blacklist reports it together with the failure
-    assert run_list_job(plugin, cache, tmp_path, monkeypatch, env) == (3 if plugin == "blacklist" else 2)
+    # the first publish of the kept entries is a change: the list jobs report it together with the failure
+    assert run_list_job(plugin, cache, tmp_path, monkeypatch, env) == (3 if plugin in ("blacklist", "greylist", "whitelist") else 2)
     assert url_server.hits == ["/list"]
     assert cache.data["lists.example", "IP.list"] == OLD
     assert cache.data["", name].endswith(OLD)

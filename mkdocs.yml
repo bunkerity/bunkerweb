@@ -4,9 +4,11 @@ repo_url: https://github.com/bunkerity/bunkerweb
 site_description: Documentation of BunkerWeb, the open source and next generation WAF.
 copyright: Copyright &copy; <script>document.write(new Date().getFullYear())</script> Bunkerity
 
+# assets/videos is unreferenced by any page and was 58 MB per mike version.
 exclude_docs: |
   node_modules/**
   superpowers/**
+  assets/videos/**
 
 nav: # language-agnostic structure (same file names in each locale folder)
   - Introduction: "index.md"

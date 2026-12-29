@@ -145,7 +145,7 @@ def test_whitelist_does_not_cache_a_negative_verdict_after_a_failed_forward_look
     out = run(
         WHITELIST,
         WL_SETUP + f"""
-local KEY = "plugin_whitelist_{SERVER}ip1.2.3.4"
+local KEY = "plugin_whitelist:{SERVER}/ip/1.2.3.4"
 FWD_DOWN = true
 local first = new_plugin(PLUGIN):access()
 local after_outage = CACHE[KEY]
@@ -172,7 +172,7 @@ def test_whitelist_still_caches_a_mismatch_when_the_forward_lookup_completed():
         WL_SETUP + f"""
 FWD[1] = "9.9.9.9"
 local first = new_plugin(PLUGIN):access()
-emit({{ first = summary(first), cached = CACHE["plugin_whitelist_{SERVER}ip1.2.3.4"] }})
+emit({{ first = summary(first), cached = CACHE["plugin_whitelist:{SERVER}/ip/1.2.3.4"] }})
 """,
     )
     assert out["first"] == {"ret": True, "msg": "not whitelisted"}

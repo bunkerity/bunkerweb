@@ -1,0 +1,149 @@
+[
+  {
+    "type": "tfn",
+    "name": "base64DecodeExt",
+    "input": "",
+    "output": "",
+    "ret": 0
+  },
+  {
+    "type": "tfn",
+    "name": "base64DecodeExt",
+    "input": "VGVzdENhc2U=",
+    "output": "TestCase",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64DecodeExt",
+    "input": "VGVzdENhc2Ux",
+    "output": "TestCase1",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64DecodeExt",
+    "input": "VGVzdENhc2UxMg==",
+    "output": "TestCase12",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64DecodeExt",
+    "input": "P.HNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==",
+    "output": "<script>alert(1)</script>",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64DecodeExt",
+    "input": "VGVzdABDYXNl",
+    "output": "Test\\u0000Case",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64DecodeExt",
+    "input": "dzBzV==YWxlcnQoMSk=",
+    "output": "w0sU\\x85\\xb1\\x95\\xc9\\xd0\\xa0\\xc4\\xa4",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64DecodeExt",
+    "input": "P=HNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==",
+    "output": "<script>alert(1)</script>",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64DecodeExt",
+    "input": "PHNjc=mlwdD4=",
+    "output": "<script>",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64DecodeExt",
+    "input": "PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pnh4Q=",
+    "output": "<script>alert(1)</script>xx",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64DecodeExt",
+    "input": "PHNjcmlwdD4=YWxlcnQoMSk8L3NjcmlwdD4=",
+    "output": "<script>\\x18[\\x19\\x5c\\x9d\\x0a\\x0cJO\\x0b\\xdc\\xd8\\xdc\\x9a\\x5c\\x1d\\x0f",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64DecodeExt",
+    "input": "QUJDQ",
+    "output": "ABC",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64DecodeExt",
+    "input": "VGVzdENhc2Ux9",
+    "output": "TestCase1",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64DecodeExt",
+    "input": "PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pnh49",
+    "output": "<script>alert(1)</script>xx",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64DecodeExt",
+    "input": "VGVz\\u0000dA==",
+    "output": "Test",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64DecodeExt",
+    "input": "\\u0000VGVzdA==",
+    "output": "Test",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64DecodeExt",
+    "input": "eyJwIjoieHh-IiwiYWxnIjoibm9uZSJ9",
+    "output": "{\"p\":\"xx~\",\"alg\":\"none\"}",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64DecodeExt",
+    "input": "Pj4-Pz8_",
+    "output": ">>>???",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64DecodeExt",
+    "input": "Pj4+Pz8/",
+    "output": ">>>???",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64DecodeExt",
+    "input": "=-_.",
+    "output": "\\xfb",
+    "ret": 1
+  },
+  {
+    "type": "tfn",
+    "name": "base64DecodeExt",
+    "input": "=. \u0000",
+    "output": "",
+    "ret": 1
+  }
+]

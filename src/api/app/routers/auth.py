@@ -14,7 +14,7 @@ from ..utils import LOGGER
 from ..utils import BISCUIT_PRIVATE_KEY_FILE, check_password, get_api_db
 from ..config import api_config
 from ..auth.common import get_auth_header
-from ..auth.guard import DUMMY_PASSWORD_HASH
+from ..auth.guard import DUMMY_PASSWORD_HASH, token_matches
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 security = HTTPBasic(auto_error=False)
@@ -59,7 +59,7 @@ async def login(request: Request, credentials: HTTPBasicCredentials | None = Dep
     is_admin_override = False
     if not creds and authz.lower().startswith("bearer ") and api_config.API_TOKEN:
         token_val = authz.split(" ", 1)[1].strip()
-        if token_val and token_val == api_config.API_TOKEN:
+        if token_val and token_matches(token_val, api_config.API_TOKEN):
             is_admin_override = True
 
     if not creds and not is_admin_override:
@@ -147,12 +147,9 @@ async def login(request: Request, credentials: HTTPBasicCredentials | None = Dep
 
     # API has no role logic; encode read/write under a fixed role name.
     role_name = "api_user"
-    if "read" in perms and "write" in perms:
-        builder.add_code('role({role}, ["read", "write"]);', {"role": role_name})
-    elif "read" in perms:
-        builder.add_code('role({role}, ["read"]);', {"role": role_name})
-    else:
+    if not perms:
         raise HTTPException(status_code=403, detail="No permissions assigned to user")
+    builder.add_fact(Fact("role({role}, {perms})", {"role": role_name, "perms": sorted(perms)}))
 
     # Embed fine-grained permissions as facts (DB-sourced values, bound as parameters)
     if is_admin:

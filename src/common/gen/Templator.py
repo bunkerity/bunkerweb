@@ -353,6 +353,8 @@ def create_custom_undefined_class(default_config: Dict[str, Any]):
 class Templator:
     """A class to render configuration files using Jinja2 templates."""
 
+    _worker: "Templator"
+
     def __init__(
         self,
         templates: str,
@@ -407,58 +409,27 @@ class Templator:
 
         if config.get("MULTISITE", "no") == "yes":
             server_names = config.get("SERVER_NAME", "www.example.com").strip().split()
-            self._server_prefixes = frozenset(f"{s}_" for s in server_names)
-            self._server_names_set = frozenset(server_names)
 
-            def is_global_key(key: str) -> bool:
-                """Check if a key is a global setting (not prefixed by any server name)."""
-                idx = 0
-                while True:
-                    underscore_pos = key.find("_", idx)
-                    if underscore_pos == -1:
-                        return True
-                    potential_server = key[:underscore_pos]
-                    if potential_server in self._server_names_set:
-                        return False
-                    idx = underscore_pos + 1
+            def split_config(settings: Dict[str, Any]) -> tuple[Dict[str, Any], Dict[str, Dict[str, Any]]]:
+                global_settings = {}
+                by_server: Dict[str, Dict[str, Any]] = {server: {} for server in server_names}
+                for key, value in settings.items():
+                    # Service names can contain underscores. Keep the first matching prefix.
+                    pos = key.find("_")
+                    while pos != -1:
+                        server = key[:pos]
+                        if server in by_server:
+                            by_server[server][key[pos + 1 :]] = value  # noqa: E203
+                            break
+                        pos = key.find("_", pos + 1)
+                    else:
+                        global_settings[key] = value
+                return global_settings, by_server
 
-            self._global_only_config = {k: v for k, v in config.items() if is_global_key(k)}
-            self._global_only_full_config = {k: v for k, v in full_config.items() if is_global_key(k)}
-            self._global_only_default_config = {k: v for k, v in default_config.items() if is_global_key(k)}
-
-            self._server_specific_config: Dict[str, Dict[str, Any]] = {s: {} for s in server_names}
-            self._server_specific_full_config: Dict[str, Dict[str, Any]] = {s: {} for s in server_names}
-            self._server_specific_default_config: Dict[str, Dict[str, Any]] = {s: {} for s in server_names}
-
-            def extract_server_and_key(key: str) -> tuple:
-                """Efficiently extract server name and stripped key from a prefixed config key."""
-                idx = 0
-                while True:
-                    underscore_pos = key.find("_", idx)
-                    if underscore_pos == -1:
-                        return None, None
-                    potential_server = key[:underscore_pos]
-                    if potential_server in self._server_names_set:
-                        return potential_server, key[underscore_pos + 1 :]  # noqa: E203
-                    idx = underscore_pos + 1
-
-            for key, value in config.items():
-                server, stripped_key = extract_server_and_key(key)
-                if server:
-                    self._server_specific_config[server][stripped_key] = value
-
-            for key, value in full_config.items():
-                server, stripped_key = extract_server_and_key(key)
-                if server:
-                    self._server_specific_full_config[server][stripped_key] = value
-
-            for key, value in default_config.items():
-                server, stripped_key = extract_server_and_key(key)
-                if server:
-                    self._server_specific_default_config[server][stripped_key] = value
+            self._global_only_config, self._server_specific_config = split_config(config)
+            self._global_only_full_config, self._server_specific_full_config = split_config(full_config)
+            self._global_only_default_config, self._server_specific_default_config = split_config(default_config)
         else:
-            self._server_prefixes = frozenset()
-            self._server_names_set = frozenset()
             self._global_only_config = config
             self._global_only_full_config = full_config
             self._global_only_default_config = default_config
@@ -517,7 +488,7 @@ class Templator:
 
         failures = self._render_global()
         server_start = perf_counter()
-        with ProcessPoolExecutor(max_workers=max_workers, mp_context=mp.get_context("fork")) as executor:
+        with ProcessPoolExecutor(max_workers=max_workers, mp_context=mp.get_context("fork"), initializer=self._init_worker) as executor:
             future_to_batch = {}
             for i in range(0, len(servers), batch_size):
                 batch = servers[i : i + batch_size]  # noqa: E203
@@ -536,29 +507,9 @@ class Templator:
 
         return failures + self._render_deferred_global()
 
-    def __getstate__(self) -> Dict[str, Any]:
-        state = self.__dict__.copy()
-        state.pop("_jinja_env", None)
-        state.pop("_custom_undefined", None)
-        return state
-
-    def __setstate__(self, state: Dict[str, Any]) -> None:
-        self.__dict__.update(state)
-        self._custom_undefined = create_custom_undefined_class(self._default_config)
-        if not hasattr(self, "_jinja_env") or self._jinja_env is None:
-            self._jinja_env = self._load_jinja_env()
-            self.__all_templates = frozenset(self._jinja_env.list_templates())
-            self._template_path_cache = {}
-            if not hasattr(self, "_categorized_templates"):
-                self._categorized_templates = self._categorize_templates()
-            if not hasattr(self, "_server_env_cache"):
-                self._server_env_cache = {}
-
-            self._template_basename_map = {}
-            for template in self.__all_templates:
-                base = basename(template)
-                if base in self._global_templates:
-                    self._template_basename_map[template] = base
+    def _init_worker(self) -> None:
+        # Fork inherits the renderer. Submitting a bound method would pickle the entire fleet for each batch.
+        Templator._worker = self
 
     @staticmethod
     def _is_auto_ssl_ecdh_curve(value: Any) -> bool:
@@ -742,6 +693,12 @@ class Templator:
                 claimed.update(tokens)
         return owners
 
+    @staticmethod
+    def _resolved_names(config: Dict[str, Any], default_config: Dict[str, Any], full_config: Dict[str, Any]) -> Dict[str, Any]:
+        """The bare names a template would otherwise read differently from ``all``."""
+        # A stored global row must not shadow the value resolved for a service, such as its template's.
+        return {key: value for key, value in full_config.items() if config.get(key, default_config.get(key)) != value}
+
     def _render_global(self) -> List[str]:
         """Write variables.env and render the global templates the server phase may read. Returns what failed."""
         failures = [] if self._write_config() else ["variables.env"]
@@ -762,12 +719,15 @@ class Templator:
         template_vars = self._base_template_vars.copy()
         template_vars["all"] = self._full_config
         template_vars.update(self._config)
+        template_vars.update(self._resolved_names(self._global_only_config, self._global_only_default_config, self._global_only_full_config))
+        template_vars["global_config"] = self._global_only_full_config
 
         failures = [template for template in templates if not self._render_template(template, template_vars)]
         logger.debug(f"Global rendering ({'deferred' if deferred else 'main'}) completed in {perf_counter() - global_start:.3f}s")
         return failures
 
-    def _render_server_batch(self, servers: List[str]) -> List[str]:
+    @staticmethod
+    def _render_server_batch(servers: List[str]) -> List[str]:
         """Render templates for a batch of servers. Returns what failed.
 
         Args:
@@ -775,7 +735,7 @@ class Templator:
         """
         failures = []
         for server in servers:
-            failures.extend(self._render_server(server))
+            failures.extend(Templator._worker._render_server(server))
         return failures
 
     def _render_server(self, server: str) -> List[str]:
@@ -795,15 +755,16 @@ class Templator:
             ]
         )
 
-        subpath = None
-        config = self._config.copy()
-        full_config = self._full_config.copy()
-        default_config = self._default_config.copy()
         if self._config.get("MULTISITE", "no") == "yes":
             subpath = server
             config = self._get_server_config(server, self._global_only_config, self._server_specific_config.get(server, {}))
             full_config = self._get_server_config(server, self._global_only_full_config, self._server_specific_full_config.get(server, {}))
             default_config = self._get_server_config(server, self._global_only_default_config, self._server_specific_default_config.get(server, {}))
+        else:
+            subpath = None
+            config = self._config.copy()
+            full_config = self._full_config.copy()
+            default_config = self._default_config.copy()
 
         if full_config.get("SERVER_TYPE", "http") == "http" and full_config.get("USE_REVERSE_PROXY") == full_config.get("USE_PROXY_CACHE") == "yes":
             for key, host in full_config.items():
@@ -824,6 +785,7 @@ class Templator:
         template_vars = self._base_template_vars.copy()
         template_vars["all"] = full_config
         template_vars.update(config)
+        template_vars.update(self._resolved_names(config, default_config, full_config))
         # Derived values cannot be shadowed by a setting.
         template_vars["global_config"] = self._global_only_full_config
         template_vars["STREAM_REUSEPORT_PORTS"] = self._stream_reuseport_ports.get(server, set())

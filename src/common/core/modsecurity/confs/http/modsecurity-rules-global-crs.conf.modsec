@@ -48,14 +48,22 @@ SecRule MULTIPART_STRICT_ERROR "!@eq 0" \
 SecRule MULTIPART_UNMATCHED_BOUNDARY "@eq 1" \
   "id:'9800202',phase:2,t:none,log,deny,setvar:'tx.bunkerweb_reason=modsecurity-body-9800202',msg:'Multipart parser detected a possible unmatched boundary.'"
 
-# Reject the RFC 2231 filename* parameter in multipart parts. ModSecurity reads
-# filename= only, while RFC 7578 parsers (Werkzeug, Starlette, busboy, Go, Spring)
-# prefer filename*, so a part can show the WAF a benign name and the application a
+# Reject the RFC 2231 filename* parameter in multipart parts. RFC 7578 parsers (Werkzeug,
+# Starlette, busboy, Go, Spring) prefer it over filename=, the only one ModSecurity read
+# before 3.0.19, so a part could show the WAF a benign name and the application a
 # malicious one. RFC 7578 section 4.2 forbids RFC 2231 encoding here, so refusing it
 # costs nothing for a compliant client.
 SecRule MULTIPART_PART_HEADERS "@rx ^content-disposition\s*:.*;\s*filename\s*\*\s*=" \
   "id:'9800204',phase:2,t:none,t:lowercase,log,deny,status:400,setvar:'tx.bunkerweb_reason=modsecurity-body-9800204', \
   msg:'Multipart Content-Disposition uses the RFC 2231 filename* parameter',logdata:'%{MATCHED_VAR}'"
+
+# Reject a filename= or filename*= parameter written inside a quoted part name (upstream
+# rule 200016). ModSecurity reads the whole quoted value as a field name, while a backend
+# that searches the header for "filename=" reads the part as a file, which then skips the
+# rules on FILES.
+SecRule MULTIPART_PART_HEADERS "@rx (?i)\bname\s*=\s*\x22(?:[^\x22\x5c]|\x5c.)*?\x5c?\bfilename\*?\s*=" \
+  "id:'9800205',phase:2,t:none,log,deny,setvar:'tx.bunkerweb_reason=modsecurity-body-9800205',status:400, \
+  msg:'Multipart: filename parameter inside a quoted part name'"
 
 # Enable response body checks
 SecResponseBodyAccess On
@@ -74,35 +82,6 @@ SecAuditLogType {{ MODSECURITY_SEC_AUDIT_LOG_TYPE }}
 SecAuditLogStorageDir {{ MODSECURITY_SEC_AUDIT_LOG_STORAGE_DIR }}
   {% endif %}
 SecAuditLog {{ MODSECURITY_SEC_AUDIT_LOG }}
-
-# Auto update allowed methods (Generated from ALLOWED_METHODS)
-  {% if MULTISITE == "no" %}
-SecAction \
- "id:900200,\
-  phase:1,\
-  nolog,\
-  pass,\
-  t:none,\
-  setvar:'tx.allowed_methods={{ ALLOWED_METHODS.replace("|", " ") }}'"
-  {% else %}
-    {%- set allowed_methods_list = [] -%}
-    {%- for server_name in SERVER_NAME.split() -%}
-      {%- set server_allowed_methods = all[server_name + "_ALLOWED_METHODS"].split("|") -%}
-      {%- for method in server_allowed_methods -%}
-        {%- if method not in allowed_methods_list -%}
-          {%- set tmp = allowed_methods_list.append(method) -%}
-        {%- endif -%}
-      {%- endfor -%}
-    {%- endfor -%}
-# Auto update allowed methods (Generated from all server-specific ALLOWED_METHODS)
-SecAction \
- "id:900200,\
-  phase:1,\
-  nolog,\
-  pass,\
-  t:none,\
-  setvar:'tx.allowed_methods={{ (allowed_methods_list | join(" ")) or ALLOWED_METHODS.replace("|", " ") }}'"
-  {% endif %}
 
   {% if USE_MODSECURITY_CRS == "yes" -%}
 # include OWASP CRS configurations
@@ -159,12 +138,53 @@ include /etc/bunkerweb/configs/modsec-crs/*.conf
 include /etc/nginx/modsec-crs/*.conf
     {% endif %}
 include /etc/nginx/http/*.modsec-crs
+  {% endif %}
 
+# Auto update allowed methods (Generated from ALLOWED_METHODS)
+# CRS 4.31+ compares whole |METHOD| entries, CRS 3 a space-separated list
+# Own ID instead of the CRS setup ID 900200: a user's SecRuleRemoveById 900200 must not remove BunkerWeb's list
+# Set after the modsec-crs and crs-plugins-before files, so BunkerWeb's method list wins over a tx.allowed_methods
+# set there: a list in the wrong CRS format makes 911100 (turned into allow below) skip the whole CRS.
+  {% if MULTISITE == "no" %}
+SecAction \
+ "id:9800400,\
+  phase:1,\
+  nolog,\
+  pass,\
+  t:none,\
+  setvar:'tx.allowed_methods={{ ALLOWED_METHODS.replace("|", " ") if effective_crs_version == "3" else "|" ~ ALLOWED_METHODS.replace("|", "| |") ~ "|" }}'"
+  {% else %}
+    {%- set allowed_methods_list = [] -%}
+    {%- for server_name in SERVER_NAME.split() -%}
+      {%- set server_allowed_methods = all[server_name + "_ALLOWED_METHODS"].split("|") -%}
+      {%- for method in server_allowed_methods -%}
+        {%- if method not in allowed_methods_list -%}
+          {%- set tmp = allowed_methods_list.append(method) -%}
+        {%- endif -%}
+      {%- endfor -%}
+    {%- endfor -%}
+    {%- set union_methods = (allowed_methods_list | join("|")) or ALLOWED_METHODS %}
+# Auto update allowed methods (Generated from all server-specific ALLOWED_METHODS)
+SecAction \
+ "id:9800400,\
+  phase:1,\
+  nolog,\
+  pass,\
+  t:none,\
+  setvar:'tx.allowed_methods={{ union_methods.replace("|", " ") if effective_crs_version == "3" else "|" ~ union_methods.replace("|", "| |") ~ "|" }}'"
+  {% endif %}
+
+  {% if USE_MODSECURITY_CRS == "yes" -%}
 # Check if client is whitelisted: ctl:ruleEngine=Off disables phases 2 to 5 and skipAfter jumps over
 # the rest of phase 1 to BW_WHITELIST_END, in block and detect mode alike. allow cannot do both:
 # libModSecurity runs ctl before the disruptive action and then drops allow because the engine is
 # off, and in DetectionOnly it never runs a disruptive action at all.
 SecRule ENV:is_whitelisted "yes" "id:9800000,phase:1,pass,nolog,ctl:ruleEngine=Off,skipAfter:BW_WHITELIST_END"
+
+# The server rules run before these: the high template has set the detection paranoia level to 2 before the CRS loads.
+# Under a blocking level of 3 or 4 set here, rule 901500 would then deny every request.
+SecRule TX:detection_paranoia_level "@eq 2" "id:9800023,phase:1,pass,t:none,nolog,chain"
+  SecRule TX:blocking_paranoia_level|TX:paranoia_level "@gt 2" "setvar:tx.detection_paranoia_level=%{MATCHED_VAR}"
 
 # include OWASP CRS rules
     {% if effective_crs_version == "3" %}

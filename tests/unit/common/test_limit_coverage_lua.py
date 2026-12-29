@@ -95,6 +95,46 @@ emit("ret", r.ret) emit("msg", r.msg) emit("status", r.status)
     assert out == {"ret": "false", "msg": f"{function} failed : broken", "status": "nil"}
 
 
+def test_busy_window_reuses_json_until_expiry_or_another_writer_changes_it():
+    out = run(
+        "limit",
+        SETUP + r"""
+NOW = 1000100
+local key = p:counter_key()
+local initial = "[" .. string.rep("1000100,", 150) .. "1000090]"
+DS[key] = initial
+p.rules["/"] = "153r/m"
+local function check(i)
+    local r = p:access()
+    emit(i, (r.status or "ok") .. ":" .. (r.data and r.data.current_rate or "-"))
+end
+check(1)
+NOW = NOW + 50  -- The oldest entry is last in the seed, and still counts at exactly 60s.
+check(2)
+check(3)
+local denied = DS[key]
+check(4)
+emit("stored", DS[key] == initial:sub(1, -2) .. ",1000100,1000150,1000150]" and DS[key] == denied)
+emit("work", JSON_DECODES .. "/" .. JSON_ENCODES)
+NOW = NOW + 1
+check(5)
+emit("pruned", DS[key] == "[" .. string.rep("1000100,", 151) .. "1000150,1000150,1000151]")
+local replacement = "[" .. string.rep("1000151,", 153) .. "1000090]"
+assert(#replacement == #DS[key])
+DS[key] = replacement
+check(6)
+emit("replaced", DS[key] == "[" .. string.rep("1000151,", 153) .. "1000151]")
+DS[key] = nil
+check(7)
+emit("fresh", DS[key])
+""",
+    )
+    assert [out[str(i)] for i in range(1, 8)] == ["ok:-", "ok:-", "429:154", "429:154", "429:154", "429:154", "ok:-"]
+    assert out["stored"] == out["pruned"] == out["replaced"] == "true"
+    assert out["fresh"] == "[1000151]"
+    assert out["work"] == "1/1"
+
+
 def test_global_detect_mode_records_scope_and_metric():
     out = run(
         "limit",

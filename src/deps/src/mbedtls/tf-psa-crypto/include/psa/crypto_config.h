@@ -1527,12 +1527,23 @@
  * Uncomment this macro to use precomputed AES tables stored in ROM.
  * Comment this macro to generate AES tables in RAM at runtime.
  *
- * Tradeoff: Using precomputed ROM tables reduces RAM usage by ~8kb
- * (or ~2kb if \c MBEDTLS_AES_FEWER_TABLES is used) and reduces the
- * initialization time before the first AES operation can be performed.
- * It comes at the cost of additional ~8kb ROM use (resp. ~2kb if \c
- * MBEDTLS_AES_FEWER_TABLES below is used), and potentially degraded
- * performance if ROM access is slower than RAM access.
+ * Size tradeoff: Using precomputed ROM tables reduces RAM usage by ~8kb
+ * (or ~2kb if \c MBEDTLS_AES_FEWER_TABLES is used). It comes at the cost
+ * of additional ~8kb ROM use (resp. ~2kb if \c MBEDTLS_AES_FEWER_TABLES
+ * below is used).
+ *
+ * Performance tradeoff: Using precomputed ROM tables reduces the
+ * initialization time before the first AES operation can be performed,
+ * but has potentially degraded performance if ROM access is slower than
+ * RAM access.
+ *
+ * \warning Security tradeoff: note that the timing of table lookups can
+ *          leak key material. On many microcontrollers, code is executed
+ *          from flash memory and the timing of flash reads is more strongly
+ *          correlated to the sequence of indices than RAM reads. As a
+ *          consequence, when this option is enabled on a device that
+ *          executes from flash, an external observer may be able to
+ *          reconstruct long-term keys from timing measurements.
  *
  * This option is independent of \c MBEDTLS_AES_FEWER_TABLES.
  */
@@ -2016,10 +2027,26 @@
  * This is an integration of https://github.com/pq-code-package/mldsa-native
  * in TF-PSA-Crypto.
  *
+ * This option enables the following components:
+ * - mldsa-native is included in the build. Its interface is only declared
+ *   in private headers.
+ * - A PSA driver for ML-DSA is included in the build. Its interface is
+ *   only declared in private headers.
+ * - The PSA driver dispatch layer supports ML-DSA with transparent keys
+ *   (key generation, export public key, one-shot sign and verify,
+ *   multipart sign and verify).
+ *
+ * For now, only pureML-DSA-87 (without prehashing) is supported.
+ *
+ * \note You must enable at least one parameter set.
+ *       The following parameter set is supported:
+ *       #TF_PSA_CRYPTO_PQCP_MLDSA_87_ENABLED.
+ *
  * \warning This option is experimental. It may change or be removed without
  *          notice.
  *
  * Module:  drivers/pqcp/src/wrap_mldsa_native.c
+ *          drivers/pqcp/src/psa_crypto_mldsa.c
  *
  * Uncomment to include mldsa-native in libtfpsacrypto.
  */
@@ -2064,6 +2091,63 @@
  * Uncomment to have mldsa-native use its own SHAKE.
  */
 //#define TF_PSA_CRYPTO_PQCP_OWN_SHAKE
+
+/**
+ * \def TF_PSA_CRYPTO_PQCP_BUFFER_ALLOC
+ *
+ * If this option is enabled, the MLDSA implementation from mldsa-native
+ * (#TF_PSA_CRYPTO_PQCP_MLDSA_ENABLED) will allocate large objects from
+ * a global, statically allocated buffer, rather than placing them on
+ * the stack.
+ *
+ * \warning This option is experimental. It may change or be removed without
+ *          notice.
+ *
+ * Module:  drivers/pqcp/src/pqcp_buffer_alloc.c
+ *
+ * Requires: TF_PSA_CRYPTO_PQCP_MLDSA_ENABLED
+ *
+ * Uncomment to have mldsa-native allocate large objects from a global buffer
+ */
+//#define TF_PSA_CRYPTO_PQCP_BUFFER_ALLOC
+
+/**
+ * \def TF_PSA_CRYPTO_PQCP_ALLOC_BUFFER_SIZE
+ *
+ * The size of the global buffer used by mldsa-native for large allocations
+ * when #TF_PSA_CRYPTO_PQCP_BUFFER_ALLOC is enabled.
+ * This has no effect when #TF_PSA_CRYPTO_PQCP_BUFFER_ALLOC is disabled.
+ * The default value is generally suitable for most applications, but it can
+ * be overridden to reduce RAM usage if your application does not use all of
+ * the supported MLDSA operations (sign, verify, export_public_key).
+ *
+ * The MLD_TOTAL_ALLOC_* macros representing the minimum buffer size needed
+ * for each operation are defined in
+ * drivers/pqcp/mldsa-native/mldsa/mldsa_native.h
+ *
+ * \warning This option is experimental. It may change or be removed without
+ *          notice.
+ *
+ * Module:  drivers/pqcp/src/pqcp_buffer_alloc.c
+ *
+ * Requires: TF_PSA_CRYPTO_PQCP_BUFFER_ALLOC
+ *
+ * Uncomment to override the default buffer size used by TF_PSA_CRYPTO_PQCP_BUFFER_ALLOC
+ */
+//#define TF_PSA_CRYPTO_PQCP_ALLOC_BUFFER_SIZE MLD_TOTAL_ALLOC_87
+
+/**
+ * \def MBEDTLS_PK_DECRYPT_MAX_ITERATIONS
+ *
+ * Maximum number of iterations for the PBKDF2 algorithm used when decrypting
+ * PKCS#8 private keys.
+ *
+ * As suggested in NIST SP 800-132 this value should be a compromise between
+ * security (the higher iterations the lower the probabilty an attacker can
+ * guess the key from the password) and computation time (the higher the
+ * iterations the longer it will take to compute the key).
+ */
+#define MBEDTLS_PK_DECRYPT_MAX_ITERATIONS     10000000
 
 /** \} name SECTION: Builtin drivers */
 

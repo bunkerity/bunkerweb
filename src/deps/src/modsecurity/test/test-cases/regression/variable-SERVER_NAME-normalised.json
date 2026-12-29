@@ -1,0 +1,371 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "SERVER_NAME from the Host header :: lower-case host unchanged",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "admin.example.com",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "Target value: \"admin\\.example\\.com\" \\(Variable: SERVER_NAME\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule SERVER_NAME \"@streq admin.example.com\" \"id:1,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "SERVER_NAME from the Host header :: upper-case host",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "ADMIN.EXAMPLE.COM",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "Target value: \"admin\\.example\\.com\" \\(Variable: SERVER_NAME\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule SERVER_NAME \"@streq admin.example.com\" \"id:1,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "SERVER_NAME from the Host header :: mixed case with a port",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "Admin.Example.com:443",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "Target value: \"admin\\.example\\.com\" \\(Variable: SERVER_NAME\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule SERVER_NAME \"@streq admin.example.com\" \"id:1,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "SERVER_NAME from the Host header :: trailing dot",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "admin.example.com.",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "Target value: \"admin\\.example\\.com\" \\(Variable: SERVER_NAME\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule SERVER_NAME \"@streq admin.example.com\" \"id:1,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "SERVER_NAME from the Host header :: trailing dot and a port",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "admin.example.com.:8080",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "Target value: \"admin\\.example\\.com\" \\(Variable: SERVER_NAME\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule SERVER_NAME \"@streq admin.example.com\" \"id:1,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "SERVER_NAME from the Host header :: IPv4 with a port",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "192.0.2.10:8080",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "Target value: \"192\\.0\\.2\\.10\" \\(Variable: SERVER_NAME\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule SERVER_NAME \"@streq 192.0.2.10\" \"id:1,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "SERVER_NAME from the Host header :: IPv6 literal with a port keeps its brackets",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "[2001:DB8::1]:8080",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "Target value: \"\\[2001:db8::1\\]\" \\(Variable: SERVER_NAME\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule SERVER_NAME \"@streq [2001:db8::1]\" \"id:1,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "SERVER_NAME from the Host header :: IPv6 literal without a port",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "[2001:db8::1]",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "Target value: \"\\[2001:db8::1\\]\" \\(Variable: SERVER_NAME\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule SERVER_NAME \"@streq [2001:db8::1]\" \"id:1,phase:1,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "SERVER_NAME from the Host header :: empty Host value gives an empty SERVER_NAME",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.11",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403,
+      "debug_log": "Target value: \"\" \\(Variable: SERVER_NAME\\)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule SERVER_NAME \"@rx ^$\" \"id:1,phase:1,deny,status:403\""
+    ]
+  }
+]

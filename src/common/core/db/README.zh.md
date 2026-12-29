@@ -1,6 +1,6 @@
 数据库插件通过启用配置数据、日志和其他基本信息的集中存储和管理，为 BunkerWeb 提供了强大的数据库集成。
 
-这个核心组件支持多种数据库引擎，包括 SQLite、PostgreSQL、MySQL/MariaDB 和 Oracle，让您可以选择最适合您的环境和需求的数据库解决方案。
+可使用 SQLite、PostgreSQL、MariaDB 或 MySQL。主连接和只读连接均不支持 Oracle。
 
 **工作原理：**
 
@@ -14,7 +14,7 @@
 
 请按照以下步骤配置和使用数据库功能：
 
-1.  **选择一个数据库引擎：** 根据您的需求，从 SQLite（默认）、PostgreSQL、MySQL/MariaDB 或 Oracle 中选择。
+1.  **选择一个数据库引擎：** 根据您的需求，从 SQLite（默认）、PostgreSQL、MariaDB 或 MySQL 中选择。
 2.  **配置数据库 URI：** 使用 SQLAlchemy 格式设置 `DATABASE_URI` 以连接到您的主数据库。
 3.  **可选的只读数据库：** 对于高可用性设置，配置一个 `DATABASE_URI_READONLY` 作为后备或用于读取操作。
 
@@ -43,7 +43,6 @@
     - **SQLite**（默认）：由于其简单和基于文件的特性，非常适合单节点部署或测试环境。
     - **PostgreSQL**：由于其健壮性和并发支持，推荐用于具有多个 BunkerWeb 实例的生产环境。
     - **MySQL/MariaDB**：是 PostgreSQL 的一个很好的替代品，具有类似的生产级功能。
-    - **Oracle**：适用于 Oracle 已经是标准数据库平台的企业环境。
 
 !!! info "SQLAlchemy URI 格式"
     数据库 URI 遵循 SQLAlchemy 格式：
@@ -51,7 +50,6 @@
     -   SQLite: `sqlite:////path/to/database.sqlite3`
     -   PostgreSQL: `postgresql://username:password@hostname:port/database`
     -   MySQL/MariaDB: `mysql://username:password@hostname:port/database` 或 `mariadb://username:password@hostname:port/database`
-    -   Oracle: `oracle://username:password@hostname:port/database`
 
 !!! warning "数据库维护"
     该插件会自动运行每日维护作业：

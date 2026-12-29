@@ -1,3 +1,4 @@
+local segment_path = require("bunkerweb.segment_path")
 local get_variable = require("bunkerweb.utils").get_variable
 local open = io.open
 local match = string.match
@@ -11,7 +12,8 @@ function acme.is_challenge_uri(ctx)
 	local uri = ctx and ctx.bw and ctx.bw.uri
 	-- Both access hooks call this on every request; string.match is a LuaJIT NYI, so the cheap
 	-- prefix comparison has to reject the general path before any pattern runs.
-	return type(uri) == "string" and sub(uri, 1, #PREFIX) == PREFIX
+	-- A challenge URL has no "%2F" : a path with a second reading is not exempt from anything
+	return type(uri) == "string" and sub(uri, 1, #PREFIX) == PREFIX and segment_path(ctx.bw) == nil
 end
 
 function acme.is_http_challenge(ctx)

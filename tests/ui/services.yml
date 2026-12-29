@@ -20,6 +20,12 @@ actions:
         username: "admin"
         password: "P@ssw0rd"
 
+      # The wizard's service is listed
+      assert_services_rows:
+        type: access
+        page: "services"
+        expect_rows: "services"
+        sleep: 1.0
       create_service:
         type: create
         item: "service"

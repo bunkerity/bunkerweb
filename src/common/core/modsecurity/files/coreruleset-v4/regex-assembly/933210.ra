@@ -3,11 +3,17 @@
 
 ##! Helpers
 ##!> define single_or_double_quotes ['"]
-##!> define string_in_round_brackets \(.+\)
+##!> define string_in_round_brackets \(.+?\)
 
 ##!$ ;
 
 ##!> assemble
+  ##! Keep this alternative first: it shares the leading `(` with the
+  ##! `(X)(Y);` alternatives below, and when the value contains a cast call
+  ##! followed by junk, trying those first costs O(n^2) before this one runs.
+  ##! example payload: (string)system("ls")
+  \([^\)]*string[^\)]*\)[a-zA-Z-_0-9\"'.{}\[\]\s]+\([^\)]*\)
+
   ##! example payload: (system)(ls);
   {{string_in_round_brackets}}{{string_in_round_brackets}}
 
@@ -26,6 +32,4 @@
   ##! example payload: "system"("ls")
   {{single_or_double_quotes}}[a-zA-Z0-9-_\x5c]+{{single_or_double_quotes}}{{string_in_round_brackets}}
 
-  ##! example payload: (string)system("ls")
-  \([^\)]*string[^\)]*\)[a-zA-Z-_0-9\"'.{}\[\]\s]+\([^\)]*\)
 ##!<

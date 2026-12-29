@@ -94,6 +94,29 @@ actions:
     config:
       USE_AUTH_BASIC: "no"
 
+  # The user slot of the default access log. Two logs run next to each other (see config): ACCESS_LOG_1 prints the
+  # raw $auth_user, $bw_auth_user and $remote_user, ACCESS_LOG_2 inherits the default format. After good credentials
+  # the server-owned identity is the validated name and the default slot shows it; after bad credentials it is empty
+  # and the slot shows the attempted name when it fits [A-Za-z0-9.@+_%-]{1,256}, else `-`; with no header the slot is `-`.
+  user_slot_in_the_access_log:
+    type: script
+    integrations:
+      - Docker
+    script:
+      - "python3"
+      - "tests/core/logformat/check.py"
+      - "authbasic"
+    result: "LOGFORMAT_AUTHBASIC_OK"
+    timeout: 120
+    # Configuration of this step alone, which exists on Docker only: Linux writes variables.env verbatim and
+    # Kubernetes encodes it into a Secret, where the `$$` escape would stay literal, and the other steps keep
+    # their configuration. The rate limit is off because the step sends a dozen requests in a few seconds.
+    config:
+      ACCESS_LOG_1: "/var/log/bunkerweb/logformat_raw.log"
+      LOG_FORMAT_1: "$$host $$remote_addr $$request_id au=[$$auth_user] bau=[$$bw_auth_user] ru=[$$remote_user] ua=[$$http_user_agent]"
+      ACCESS_LOG_2: "/var/log/bunkerweb/logformat_default.log"
+      USE_LIMIT_REQ: "no"
+
 config:
   USE_AUTH_BASIC: "yes"
   AUTH_BASIC_LOCATION: "sitewide"

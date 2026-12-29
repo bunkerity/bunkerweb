@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from _lua_state_helpers import BASE_LUA, LUA, last_json, run_lua, to_lua  # type: ignore
 
-MODULE = Path(__file__).resolve().parents[3] / "src/common/core/crowdsec/lib/url.lua"
+MODULE = Path(__file__).resolve().parents[3] / "src/common/core/crowdsec/lib/plugins/crowdsec/url.lua"
 pytestmark = pytest.mark.skipif(LUA is None, reason="no lua interpreter on PATH")
 
 

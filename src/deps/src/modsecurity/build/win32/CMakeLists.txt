@@ -36,7 +36,7 @@ add_library(libinjection STATIC ${LIBINJECTION_DIR}/src/libinjection_sqli.c ${LI
 
 # get libinjection version with git describe
 execute_process(
-    COMMAND git describe
+    COMMAND git describe --tags --match "v[0-9]*"
     WORKING_DIRECTORY ${LIBINJECTION_DIR}
     OUTPUT_VARIABLE LIBINJECTION_VERSION
     OUTPUT_STRIP_TRAILING_WHITESPACE
@@ -94,7 +94,7 @@ message("-- Detecting Mbed TLS version - ${MBEDTLS_VERSION}")
 
 project(libModSecurity
     VERSION
-        3.0.14
+        3.0.19
     LANGUAGES
         CXX
 )
@@ -161,6 +161,14 @@ add_library(libModSecurity SHARED ${libModSecuritySources})
 target_compile_definitions(libModSecurity PRIVATE WITH_PCRE2)
 target_include_directories(libModSecurity PRIVATE ${BASE_DIR} ${BASE_DIR}/headers ${BASE_DIR}/others ${MBEDTLS_DIR}/include ${TF_PSA_CRYPTO_DIR}/include ${TF_PSA_CRYPTO_DIR}/drivers/builtin/include)
 target_link_libraries(libModSecurity PRIVATE pcre2::pcre2 libinjection mbedcrypto Poco::Poco Iphlpapi.lib)
+
+# generate a PDB for Release too, so crash dumps of the released DLL can be symbolized;
+# /DEBUG turns off /OPT:REF and /OPT:ICF, so turn them back on
+target_compile_options(libModSecurity PRIVATE $<$<CONFIG:Release>:/Zi>)
+target_link_options(libModSecurity PRIVATE
+  $<$<CONFIG:Release>:/DEBUG>
+  $<$<CONFIG:Release>:/OPT:REF>
+  $<$<CONFIG:Release>:/OPT:ICF>)
 
 macro(add_package_dependency project compile_definition link_library flag)
   if(${flag})
@@ -233,6 +241,13 @@ foreach(TEST_FILE ${TEST_FILES})
 
     # test name
     get_filename_component(TEST_NAME ${TEST_FILE} NAME_WE)
+    # a regression file and a unit file can share a base name: prefix the
+    # second one with its directory (unit-..., regression-...)
+    if(TEST ${TEST_NAME})
+      get_filename_component(TEST_DIR ${TEST_FILE} DIRECTORY)
+      get_filename_component(TEST_DIR ${TEST_DIR} NAME)
+      set(TEST_NAME "${TEST_DIR}-${TEST_NAME}")
+    endif()
 
     # determine test runner based on test path prefix
     string(FIND ${TEST_FILE} "test-cases/regression/" is_regression_test)
@@ -292,3 +307,26 @@ setExampleTargetProperties(multithread)
 add_executable(rules_check ${BASE_DIR}/tools/rules-check/rules-check.cc)
 target_include_directories(rules_check PRIVATE ${BASE_DIR} ${BASE_DIR}/headers)
 target_link_libraries(rules_check PRIVATE libModSecurity)
+
+# install
+#
+# Layout used by the Windows release packages (see .github/workflows/release-windows.yml):
+#   bin/      libModSecurity.dll, libModSecurity.pdb, rules_check.exe
+#   lib/      libModSecurity.lib (import library)
+#   include/  public headers
+#
+
+install(TARGETS libModSecurity
+    RUNTIME DESTINATION bin
+    ARCHIVE DESTINATION lib
+)
+install(FILES $<TARGET_PDB_FILE:libModSecurity> DESTINATION bin CONFIGURATIONS Debug Release RelWithDebInfo OPTIONAL)
+install(TARGETS rules_check RUNTIME DESTINATION bin)
+install(DIRECTORY ${BASE_DIR}/headers/modsecurity DESTINATION include FILES_MATCHING PATTERN "*.h")
+install(FILES
+    ${BASE_DIR}/LICENSE
+    ${BASE_DIR}/README.md
+    ${BASE_DIR}/modsecurity.conf-recommended
+    ${BASE_DIR}/unicode.mapping
+    DESTINATION .
+)

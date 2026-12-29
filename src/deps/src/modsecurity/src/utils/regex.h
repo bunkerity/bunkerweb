@@ -71,7 +71,8 @@ struct SMatchCapture {
 
 class Regex {
  public:
-    explicit Regex(const std::string& pattern_, bool ignoreCase = false);
+    explicit Regex(const std::string& pattern_, bool ignoreCase = false,
+        bool multiLine = true);
     ~Regex();
 
     // m_pc and m_pce can't be easily copied
@@ -82,7 +83,7 @@ class Regex {
         return (m_pc == nullptr);
     }
     std::list<SMatch> searchAll(const std::string& s) const;
-    RegexResult searchOneMatch(const std::string& s, std::vector<SMatchCapture>& captures, unsigned long match_limit = 0) const;
+    RegexResult searchOneMatch(const std::string& s, std::vector<SMatchCapture>& captures, unsigned long match_limit = 0, size_t start_offset = 0) const;
     RegexResult searchGlobal(const std::string& s, std::vector<SMatchCapture>& captures, unsigned long match_limit = 0) const;
     int search(const std::string &s, SMatch *match) const;
     int search(const std::string &s) const;
@@ -100,6 +101,45 @@ class Regex {
 #endif
 };
 
+
+/* The verify operators resume a search after the start of a rejected
+ * candidate and stop at the first search without a match. Both assume
+ * that a search tries every start position in turn. \K (the reported
+ * start lies after the attempt position), \G (it anchors at the start
+ * of each search, which used to be every byte) and the backtracking
+ * control verbs (*COMMIT), (*SKIP), (*PRUNE) and (*THEN) (a search can
+ * end early or pass over positions where a later search would match)
+ * break the first assumption, so after a rejected candidate such
+ * patterns resume one byte after the previous start, as before. A
+ * false positive (for example an escaped backslash followed by K) only
+ * costs speed. */
+static inline bool patternNeedsByteStepping(const std::string& pattern) {
+    static const char *const needles[] = {
+        "\\K", "\\G", "(*COMMIT", "(*SKIP", "(*PRUNE", "(*THEN"
+    };
+    for (const char *needle : needles) {
+        if (pattern.find(needle) != std::string::npos) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* A search without a match proves that no later start position matches
+ * either, unless the pattern uses \G or a backtracking control verb (see
+ * above). \K only moves the reported start, so a pattern with \K alone
+ * can still stop at the first search without a match. */
+static inline bool patternNeedsSearchAfterNoMatch(const std::string& pattern) {
+    static const char *const needles[] = {
+        "\\G", "(*COMMIT", "(*SKIP", "(*PRUNE", "(*THEN"
+    };
+    for (const char *needle : needles) {
+        if (pattern.find(needle) != std::string::npos) {
+            return true;
+        }
+    }
+    return false;
+}
 
 static inline int regex_search(const std::string& s, SMatch *match, const Regex& regex) {
     return regex.search(s, match);

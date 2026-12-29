@@ -36,7 +36,7 @@ Comment ça marche :
     Le périmètre des fonctionnalités peut évoluer. Le plugin Pro gère automatiquement l’installation et la configuration des capacités disponibles.
 
 !!! warning "Accès réseau"
-    Le plugin Pro requiert un accès Internet sortant pour contacter l’API BunkerWeb (vérification de licence) et télécharger les plugins premium. Autorisez les connexions HTTPS vers `api.bunkerweb.io:443`.
+    Le plugin Pro requiert un accès Internet sortant pour contacter l’API BunkerWeb (vérification de licence) et télécharger les plugins premium. Autorisez les connexions HTTPS vers `api.bunkerweb.io:443`. Pour les plugins en préversion, le planificateur doit aussi pouvoir joindre `assets.bunkerity.com` en HTTPS pour télécharger l’archive de la version concernée.
 
 ### FAQ
 

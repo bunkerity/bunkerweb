@@ -156,7 +156,7 @@
     | 设置          | 默认值                        | 上下文    | 多选 | 描述                                                                         |
     | ------------- | ----------------------------- | --------- | ---- | ---------------------------------------------------------------------------- |
     | `SERVE_FILES` | `yes`                         | multisite | no   | **提供文件：** 当设置为 `yes` 时，BunkerWeb 将从配置的根文件夹提供静态文件。 |
-    | `ROOT_FOLDER` | `/var/www/html/{server_name}` | multisite | no   | **根文件夹：** 提供静态文件的目录。为空表示使用默认位置。                    |
+    | `ROOT_FOLDER` |                               | multisite | no   | 静态文件目录。留空时，单站点模式使用 `/var/www/html/`，多站点模式使用 `/var/www/html/<first-server-name>`，其中目录名取自 `SERVER_NAME` 的第一个名称。 |
 
     !!! tip "静态文件服务最佳实践"
         - **直接服务：** 当 BunkerWeb 负责直接提供静态文件时，启用文件服务 (`SERVE_FILES=yes`)。

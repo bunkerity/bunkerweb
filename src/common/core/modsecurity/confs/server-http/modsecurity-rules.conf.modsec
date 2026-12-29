@@ -110,14 +110,22 @@ SecRule MULTIPART_STRICT_ERROR "!@eq 0" \
 SecRule MULTIPART_UNMATCHED_BOUNDARY "@eq 1" \
   "id:'9800202',phase:2,t:none,log,deny,setvar:'tx.bunkerweb_reason=modsecurity-body-9800202',msg:'Multipart parser detected a possible unmatched boundary.'"
 
-# Reject the RFC 2231 filename* parameter in multipart parts. ModSecurity reads
-# filename= only, while RFC 7578 parsers (Werkzeug, Starlette, busboy, Go, Spring)
-# prefer filename*, so a part can show the WAF a benign name and the application a
+# Reject the RFC 2231 filename* parameter in multipart parts. RFC 7578 parsers (Werkzeug,
+# Starlette, busboy, Go, Spring) prefer it over filename=, the only one ModSecurity read
+# before 3.0.19, so a part could show the WAF a benign name and the application a
 # malicious one. RFC 7578 section 4.2 forbids RFC 2231 encoding here, so refusing it
 # costs nothing for a compliant client.
 SecRule MULTIPART_PART_HEADERS "@rx ^content-disposition\s*:.*;\s*filename\s*\*\s*=" \
   "id:'9800204',phase:2,t:none,t:lowercase,log,deny,status:400,setvar:'tx.bunkerweb_reason=modsecurity-body-9800204', \
   msg:'Multipart Content-Disposition uses the RFC 2231 filename* parameter',logdata:'%{MATCHED_VAR}'"
+
+# Reject a filename= or filename*= parameter written inside a quoted part name (upstream
+# rule 200016). ModSecurity reads the whole quoted value as a field name, while a backend
+# that searches the header for "filename=" reads the part as a file, which then skips the
+# rules on FILES.
+SecRule MULTIPART_PART_HEADERS "@rx (?i)\bname\s*=\s*\x22(?:[^\x22\x5c]|\x5c.)*?\x5c?\bfilename\*?\s*=" \
+  "id:'9800205',phase:2,t:none,log,deny,setvar:'tx.bunkerweb_reason=modsecurity-body-9800205',status:400, \
+  msg:'Multipart: filename parameter inside a quoted part name'"
 
 # Enable response body checks
 SecResponseBodyAccess On
@@ -201,13 +209,15 @@ include /etc/nginx/{{ service_id }}/modsec-crs/*.conf
     {% endif %}
 
 # Auto update allowed methods (Generated from ALLOWED_METHODS)
+# CRS 4.31+ compares whole |METHOD| entries, CRS 3 a space-separated list
+# Own ID instead of the CRS setup ID 900200: a user's SecRuleRemoveById 900200 must not remove BunkerWeb's list
 SecAction \
- "id:900200,\
+ "id:9800400,\
   phase:1,\
   nolog,\
   pass,\
   t:none,\
-  setvar:'tx.allowed_methods={{ ALLOWED_METHODS.replace("|", " ") }}'"
+  setvar:'tx.allowed_methods={{ ALLOWED_METHODS.replace("|", " ") if effective_crs_version == "3" else "|" ~ ALLOWED_METHODS.replace("|", "| |") ~ "|" }}'"
 
     {% if USE_WHITELIST == "yes" -%}
 # Check if client is whitelisted: ctl:ruleEngine=Off disables phases 2 to 5 and skipAfter jumps over
@@ -216,6 +226,11 @@ SecAction \
 # off, and in DetectionOnly it never runs a disruptive action at all.
 SecRule ENV:is_whitelisted "yes" "id:9800000,phase:1,pass,nolog,ctl:ruleEngine=Off,skipAfter:BW_WHITELIST_END"
     {% endif -%}
+
+# Note which CRS values a configuration already set: a level template only replaces the others
+SecRule &TX:inbound_anomaly_score_threshold "!@eq 0" "id:9800020,phase:1,pass,t:none,nolog,setvar:tx.bw_set_inbound_threshold=1"
+SecRule &TX:outbound_anomaly_score_threshold "!@eq 0" "id:9800021,phase:1,pass,t:none,nolog,setvar:tx.bw_set_outbound_threshold=1"
+SecRule &TX:detection_paranoia_level "!@eq 0" "id:9800022,phase:1,pass,t:none,nolog,setvar:tx.bw_set_detection_paranoia_level=1"
 
 # include OWASP CRS rules
     {% if effective_crs_version == "3" %}

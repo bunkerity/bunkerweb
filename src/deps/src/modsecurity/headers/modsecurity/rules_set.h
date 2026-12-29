@@ -101,6 +101,13 @@ void msc_rules_dump(const RulesSet *rules);
 int msc_rules_merge(RulesSet *rules_dst, RulesSet *rules_from, const char **error);
 int msc_rules_add_remote(RulesSet *rules, const char *key, const char *uri,
     const char **error);
+/*
+ * msc_rules_add(), msc_rules_add_file() and msc_rules_add_remote() return the
+ * number of rules loaded, or -1 on error with the message in error. error may
+ * also be set when the return value is 0 or more: it then holds warnings about
+ * the load (for example a SecDefaultAction or SecRuleEngine that replaces one
+ * loaded earlier). In both cases release it with msc_rules_error_cleanup().
+ */
 int msc_rules_add_file(RulesSet *rules, const char *file, const char **error);
 int msc_rules_add(RulesSet *rules, const char *plain_rules, const char **error);
 void msc_rules_error_cleanup(const char *error);

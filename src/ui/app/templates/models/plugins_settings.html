@@ -248,7 +248,8 @@
                             </div>
                         {% endif %}
                         <div class="card-body row g-2 gx-6 pb-0">
-                            {% for setting, setting_data in filtered_settings.items() if not setting_data.get('multiple', false) and setting not in blacklisted_settings and (not service_endpoint or setting_data['context'] == "multisite") %}
+                            {# The template of a service is chosen with the selector above the modes, not with a field of this pane. #}
+                            {% for setting, setting_data in filtered_settings.items() if not setting_data.get('multiple', false) and setting not in blacklisted_settings and (not service_endpoint or setting_data['context'] == "multisite") and (setting != "USE_TEMPLATE" or current_endpoint == "global-config" or current_endpoint == "global-settings") %}
                                 {% set setting_id_prefix = "setting-" + plugin + "-" %}
                                 {% set setting_config = config.get(setting, {}) %}
                                 {% set setting_default = setting_data.get("default", "") %}
@@ -295,10 +296,12 @@
                                                 </a>
                                             {% endif %}
                                             {% if setting_template %}
-                                                <span class="badge badge-center rounded-pill bg-secondary d-flex align-items-center justify-content-center p-1 me-1"
+                                                <span class="badge badge-center template-origin-badge rounded-pill bg-secondary d-flex align-items-center justify-content-center p-1 me-1"
                                                       data-bs-toggle="tooltip"
                                                       data-bs-placement="top"
-                                                      data-bs-original-title="From template: {{ setting_template }}">
+                                                      data-bs-original-title="From template: {{ setting_template }}"
+                                                      role="img"
+                                                      aria-label="From template: {{ setting_template }}">
                                                     <span class="bx bx-spreadsheet bx-xs"></span>
                                                 </span>
                                             {% endif %}
@@ -452,10 +455,12 @@
                                                                             </a>
                                                                         {% endif %}
                                                                         {% if setting_template %}
-                                                                            <span class="badge badge-center rounded-pill bg-secondary d-flex align-items-center justify-content-center p-1 me-1"
+                                                                            <span class="badge badge-center template-origin-badge rounded-pill bg-secondary d-flex align-items-center justify-content-center p-1 me-1"
                                                                                   data-bs-toggle="tooltip"
                                                                                   data-bs-placement="top"
-                                                                                  data-bs-original-title="From template: {{ setting_template }}">
+                                                                                  data-bs-original-title="From template: {{ setting_template }}"
+                                                                                  role="img"
+                                                                                  aria-label="From template: {{ setting_template }}">
                                                                                 <span class="bx bx-spreadsheet bx-xs"></span>
                                                                             </span>
                                                                         {% endif %}

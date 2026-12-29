@@ -30,6 +30,9 @@ Siga estos pasos para configurar y utilizar la función de País:
 !!! warning "Una regla de cabecera es un secreto compartido"
     Cualquier cliente puede enviar una cabecera, así que una regla de cabecera es un token portador, no un control de red. Sírvala solo por HTTPS, ancle la expresión regular con `^` y `$` (la búsqueda no está anclada por defecto, así que `abc` también coincide con `xabcx`) y rote el valor. Si BunkerWeb está detrás de un proxy, ese proxy debe sobrescribir cualquier copia de la cabecera enviada por el cliente. Estas reglas son solo para HTTP: un servicio de stream no lleva cabeceras de petición, así que allí no coincide nada.
 
+!!! warning "Ancle los patrones de exclusión al inicio de la ruta"
+    `COUNTRY_IGNORE_URI` se evalúa dos veces: contra la ruta normalizada y luego contra esa ruta unida a `?` y la query string enviada por el cliente. Un patrón sin ancla al inicio, como `\.css$` o `/static/`, puede coincidir dentro de una query manipulada (`/login?a=x.css`, `/login?next=/static/`) y eludir la comprobación de país. Empiece el patrón con `^` e impida que pase del final de la ruta con `[^?]*`: `^/static/` o `^[^?]*\.css$`.
+
 ### Grupos de países compatibles
 
 Puede usar tokens de grupo con prefijo `@`. Se expanden del lado del servidor a sus países miembros:

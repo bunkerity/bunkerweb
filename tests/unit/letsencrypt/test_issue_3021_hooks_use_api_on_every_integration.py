@@ -33,7 +33,7 @@ def _run_hook(name, monkeypatch, integration):
     for mod_name, attr, value in (
         ("Database", "Database", MagicMock(return_value=MagicMock(get_instances=MagicMock(return_value=INSTANCES)))),
         ("logger", "getLogger", MagicMock(return_value=MagicMock())),
-        ("API", "API", MagicMock(from_instance=from_instance)),
+        ("API", "API", MagicMock(from_instance=from_instance, try_from_instance=lambda instance, **kwargs: from_instance(instance))),
     ):
         stub = ModuleType(mod_name)
         setattr(stub, attr, value)

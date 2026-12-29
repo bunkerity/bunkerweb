@@ -43,15 +43,24 @@ static inline bool inplace(std::string &value) {
     bool changed = false;
 
     while (data < end) {
-        if (data + 3 < end
+        if (data + 2 < end
             && *data == '0'
             && mytolower(*(data + 1)) == 'x'
-            && VALID_HEX(*(data + 2)) && VALID_HEX(*(data + 3))) {
+            && VALID_HEX(*(data + 2))) {
             data += 2;  // skip '0x'
-            do {
+            const unsigned char *digits_end = data;
+            while (digits_end < end && VALID_HEX(*digits_end)) {
+                digits_end++;
+            }
+            // An odd number of digits has an implied leading 0 (0x93c is
+            // 0x093c, 0x9 is 0x09), so the first digit is a byte of its own.
+            if ((digits_end - data) % 2 != 0) {
+                *d++ = utils::string::xsingle2c(data++);
+            }
+            while (data < digits_end) {
                 *d++ = utils::string::x2c(data);
                 data += 2;
-            } while ((data + 1 < end) && VALID_HEX(*data) && VALID_HEX(*(data + 1)));
+            }
             changed = true;
         }
         else {

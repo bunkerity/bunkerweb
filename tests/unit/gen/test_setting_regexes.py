@@ -136,8 +136,8 @@ REWRITES: dict[str, tuple[str, str | tuple[str, ...], str | None]] = {
     rf"^(?! )( *{_IP} *)*$": (rf"^(?:{_token(_IP_IPV6_NEW)}(?: +|$))*$", ("glued", "ipv6-zone", "ipv6-mixed-unpadded"), _IP),
     # Same, and the duplicate check's backreference follows the IP group from \2 to \1.
     rf"^(?! )( *{_IP}(?!.*\D\2([^\d\/]|$)) *)*$": (
-        rf"^(?:{_token(_IP_IPV6_NEW)}(?!.*\D\1([^\d\/]|$))(?: +|$))*$",
-        ("glued", "ipv6-zone", "ipv6-mixed-unique"),
+        rf"^(?:{_token(_IP_IPV6_NEW)}(?!.* \1(?![^ ]))(?: +|$))*$",
+        ("glued", "ipv6-zone", "ipv6-mixed-unique", "ipv6-hex-boundary"),
         _IP,
     ),
     rf"^( *({_PORT}) *)+$": (_plus_list(_token(_PORT)), "glued", _PORT),
@@ -175,9 +175,9 @@ REWRITES: dict[str, tuple[str, str | tuple[str, ...], str | None]] = {
         _COOKIE_FLAG,
     ),
     _COOKIE_FLAGS_OLD: (_COOKIE_FLAGS_NEW, ("cookie-attribute", "cookie-no-flag", "cookie-no-name", "cookie-name-chars"), None),
-    # The token must be whole (`(?![^ ])`) so it is not re-split; \2 captured its leading spaces
-    # and \1 still does.
-    r"^(?! )(( *[^ ]+)(?!.*\2))*$": (r"^(?! )(?:( *[^ ]+)(?![^ ])(?!.*\1))*$", "same", None),
+    # DNS_RESOLVERS: the token must be whole (`(?![^ ])`) so it is not re-split, and the duplicate
+    # check looks for the same whole entry after a space instead of the entry as a substring.
+    r"^(?! )(( *[^ ]+)(?!.*\2))*$": (r"^(?! )(?:( *)([^ ]+)(?![^ ])(?!.* \2(?![^ ])))*$", "exact-duplicate", None),
     # `A+B*` with A a subset of B: quadratic on a near miss.
     rf"^(https?:\/\/{_URL_OLD})?$": (rf"^(https?:\/\/{_URL_NEW})?$", "same", None),
     rf"^https?:\/\/{_URL_OLD}$": (rf"^https?:\/\/{_URL_NEW}$", "same", None),
@@ -297,7 +297,15 @@ _EXPLAINED = {
     ),
     "ipv6-mixed-unique": (
         "API whitelist: mixed IPv6 is accepted while retaining the leading-space and duplicate restrictions",
-        lambda old, new, value, item: new and not old and _ipv6_mixed_change(value, item, rf"^(?:{_token(_IP)}(?!.*\D\1([^\d\/]|$))(?: +|$))*$"),
+        lambda old, new, value, item: new and not old and _ipv6_mixed_change(value, item, rf"^(?:{_token(_IP)}(?!.* \1(?![^ ]))(?: +|$))*$"),
+    ),
+    "ipv6-hex-boundary": (
+        "API whitelist: the duplicate check ended an entry at a hex letter, so '::1 abc::1' and '::1 ::1f' were refused as repeats; only an entry repeated whole is one",
+        lambda old, new, value, item: new and not old and len(entries := value.split()) == len(set(entries)),
+    ),
+    "exact-duplicate": (
+        "DNS_RESOLVERS: only an entry repeated whole is a duplicate, not one that contains an earlier entry ('10.0.0.1 10.0.0.10')",
+        lambda old, new, value, item: new == (len(entries := [e for e in value.split(" ") if e]) == len(set(entries))),
     ),
     "glued": (
         "two list items with no space between them ('404500', 'FRDE') were one field the list consumers never split",
@@ -537,6 +545,9 @@ _FIXED += [
     "::FFFF:192.0.2.1",
     "0:0:0:0:0:ffff:192.0.2.1",
     "2001:db8::ffff:192.0.2.1/128",
+    "::1 abc::1",
+    "::1 ::1f",
+    "::1 ::1",
 ]
 
 

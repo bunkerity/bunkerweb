@@ -2,7 +2,7 @@ Das Backup-Plugin bietet eine automatisierte Backup-Lösung zum Schutz Ihrer Bun
 
 **So funktioniert es:**
 
-1.  Ihre Datenbank wird automatisch gemäß dem von Ihnen festgelegten Zeitplan (täglich, wöchentlich oder monatlich) gesichert.
+1.  Der tägliche Job prüft die Zeit seit der letzten Sicherung. `weekly` bedeutet 7 Tage, `monthly` 28 Tage. Beim ersten Start des Schedulers entfällt die automatische Sicherung. Mit `bwcli plugin backup save` erstellen Sie sofort ein Archiv.
 2.  Backups werden in einem angegebenen Verzeichnis auf Ihrem System gespeichert.
 3.  Alte Backups werden automatisch basierend auf Ihren Aufbewahrungseinstellungen rotiert.
 4.  Sie können jederzeit manuell Backups erstellen, vorhandene Backups auflisten oder eine Wiederherstellung aus einem Backup durchführen.

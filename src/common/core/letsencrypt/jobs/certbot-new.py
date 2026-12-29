@@ -911,15 +911,6 @@ def certbot_new(
     if config["staging"]:
         command.append("--staging")
 
-    if config["force_renew"]:
-        renewal_file = DATA_PATH.joinpath("renewal", f"{service}.conf")
-        if renewal_file.is_file():
-            ret = certbot_delete(service, cmd_env)
-            if ret != 0:
-                LOGGER.error(f"Failed to delete certificate for {service}")
-        else:
-            LOGGER.info(f"No existing certificate found for {service}, skipping removal.")
-
     warn_profile_name_limit(service, config)
     process = Popen(command, stdin=DEVNULL, stderr=PIPE, universal_newlines=True, env=cmd_env)
 
@@ -962,7 +953,9 @@ def generate_certificate(
 
     if concurrent_requests is None:
         concurrent_requests = getenv("LETS_ENCRYPT_CONCURRENT_REQUESTS", "no").lower() == "yes"
-    paths, temp_root = prepare_certbot_paths(service, concurrent_requests, CACHE_PATH, DATA_PATH, WORK_DIR, LOGS_DIR)
+    # A forced renewal orders into a scratch dir like a concurrent run does: the current lineage is
+    # replaced only once the order succeeded, instead of being deleted first and lost to a failed order.
+    paths, temp_root = prepare_certbot_paths(service, concurrent_requests or config["force_renew"], CACHE_PATH, DATA_PATH, WORK_DIR, LOGS_DIR)
     success = False
 
     try:
@@ -984,11 +977,19 @@ def generate_certificate(
                     RUNNING_CERTBOT -= 1
 
             if ret == 0:
-                LOGGER.info(f"Certificate(s) for {service} generated successfully.")
                 success = True
-                return True
+                break
     finally:
-        finalize_certbot_run(paths, temp_root, success, MERGE_LOCK, DATA_PATH, WORK_DIR, LOGS_DIR, LOGGER)
+        published = finalize_certbot_run(
+            paths, temp_root, success, MERGE_LOCK, DATA_PATH, WORK_DIR, LOGS_DIR, LOGGER, replaced_lineage=service if config["force_renew"] else None
+        )
+
+    if success and published:
+        LOGGER.info(f"Certificate(s) for {service} generated successfully.")
+        return True
+    if success:
+        LOGGER.error(f"Certificate(s) for {service} were ordered but could not be published, the previous ones are kept.")
+        return False
 
     LOGGER.error(f"Failed to generate certificate(s) for {service} after {config['retries'] + 1} attempts.")
     return False
@@ -1109,6 +1110,7 @@ try:
                 "challenge": "",
                 "authenticator": "",
                 "credentials_hash": "",
+                "credentials_file": "",
                 "staging": False,
                 "profile": "",
                 "acme_server_url": "",
@@ -1138,10 +1140,12 @@ try:
 
                 match_credentials = search(rf"^dns_{authenticator}_credentials\s*=\s*(\S+)$", renewal_content, MULTILINE)
                 credentials_hash = ""
+                credentials_file = ""
                 if match_credentials and match_credentials.group(1):
                     credentials_path = Path(match_credentials.group(1))
                     if credentials_path.is_file():
                         credentials_hash = file_hash(credentials_path, algorithm="sha256")
+                        credentials_file = credentials_path.name
 
                 match_server = search(r"^server\s*=\s*(\S+)$", renewal_content, MULTILINE)
                 server = match_server.group(1) if match_server else ""
@@ -1151,6 +1155,7 @@ try:
                         "challenge": challenge,
                         "authenticator": authenticator,
                         "credentials_hash": credentials_hash,
+                        "credentials_file": credentials_file,
                         "staging": "acme-staging" in server,
                         "profile": profile,
                         "acme_server_url": normalize_server_url(server),
@@ -1295,11 +1300,14 @@ try:
     if CACHE_PATH.is_dir():
         # * Clean up unused credential files
         used_credential_files = set()
-        for config in services.values():
+        for service_name, config in services.items():
             if config.get("exists") and config.get("challenge") == "dns" and config.get("provider"):
                 used_credential_files.add(
                     f"credentials_{bytes_hash(config['provider'].get_formatted_credentials(), algorithm='sha256')[:12]}.{config['provider'].get_file_type()}"
                 )
+            elif existing_certificates.get(service_name, {}).get("active") and existing_certificates[service_name].get("credentials_file"):
+                # A failed (re)issuance keeps the current lineage, whose renewal conf still names this file.
+                used_credential_files.add(existing_certificates[service_name]["credentials_file"])
 
         for ext in ("*.ini", "*.env", "*.json"):
             for file in CACHE_PATH.glob(ext):

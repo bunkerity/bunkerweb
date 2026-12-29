@@ -8,7 +8,13 @@
 ##!   - \xBC ... (\xBE or >)  — malformed open bracket, normal or malformed close
 ##!   - < ... \xBE             — normal open bracket, malformed close
 
+##! Each run is scanned once, not once per start position, or a long run of `<`
+##! or `\xBC` takes quadratic time (GHSA-gcqw-prm8-pp9m). A run therefore stops
+##! at the next opening bracket of its own kind (`\xBC` for a `\xBC` run, `<` for
+##! a `<` run); that later start matches whenever the earlier one did, so the
+##! regex matches the same inputs as without the stop.
+
 ##!> assemble
-  \xbc[^\xbe>]*[\xbe>]
-  <[^\xbe]*\xbe
+  \xbc[^\xbe>\xbc]*[\xbe>]
+  <[^\xbe<]*\xbe
 ##!<

@@ -26,7 +26,7 @@ try_require_modules()
 
 
 local _M = {
-  _VERSION = '1.10.0',
+  _VERSION = '1.10.1',
 }
 
 function _M.load_modules()

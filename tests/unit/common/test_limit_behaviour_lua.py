@@ -105,6 +105,26 @@ emit("msg", r.msg) emit("status", r.status)
         assert out["msg"] == "limit request not enabled"
         assert out["status"] == "nil"
 
+    @pytest.mark.parametrize(("global_rate", "last_status", "last_scope"), [("100r/s", "nil", "nil"), ("1r/s", "429", "global")])
+    def test_use_limit_req_no_ignores_the_url_rules_even_with_the_global_cap_on(self, global_rate, last_status, last_scope):
+        """The service opts out of the per-URL rules (which come from the global defaults); the aggregate cap stays its own switch."""
+        out = run(
+            "limit",
+            f"""
+VARIABLES = {{ USE_LIMIT_REQ = "no", USE_LIMIT_REQ_GLOBAL = "yes" }}
+STORE["plugin_limit_rules"] = {{ global = {{ ["/"] = "1r/s" }} }}
+STORE["plugin_limit_global_rules"] = {{ global = "{global_rate}" }}
+for i = 1, 3 do
+    local r = PLUGIN:new(ctx()):access()
+    emit("status" .. i, r.status) emit("scope" .. i, r.data and r.data.scope) emit("msg" .. i, r.msg)
+end
+""",
+        )
+        assert out["status3"] == last_status
+        assert out["scope3"] == last_scope
+        if last_status == "nil":
+            assert out["msg3"] == "no rule for /"
+
     def test_a_datastore_failure_is_an_error_not_a_pass(self):
         out = requests('{ ["/"] = "1r/s" }', ["/"], pre='DS_ERR = "boom"')
         assert out["ret1"] == "false"
@@ -218,3 +238,86 @@ end
         else:
             # The favicon's redirect also fetches the page. Both GET buckets and the proof POST stay bounded.
             assert [out[f"status{i}"] for i in range(5, 10)] == ["nil", "429", "nil", "429", "429"]
+
+
+# Lua pattern and PCRE agree on it: the sign-in page with an optional format suffix.
+SIGN_IN = "^/users/sign_in[^/]*$"
+
+# One Redis script run per counter key, keeping the timestamps the plugin would get back.
+REDIS = r"""
+REDIS_DS = {}
+local base_init = PLUGIN.initialize
+PLUGIN.initialize = function(self, c)
+    base_init(self, c)
+    self.use_redis = true
+    self.clusterstore = {
+        connect = function() return true end,
+        close = function() end,
+        call = function(_, _, _, _, key, _, _, now)
+            REDIS_DS[key] = REDIS_DS[key] or {}
+            table.insert(REDIS_DS[key], now)
+            local copy = {}
+            for i, v in ipairs(REDIS_DS[key]) do copy[i] = v end
+            return copy
+        end,
+    }
+end
+"""
+
+
+def paths(rules, pairs, *, redis=False):
+    """Send one request per ``(request_uri, uri)`` pair; also emit the counter keys that were written."""
+    requests_lua = ", ".join(f'{{ "{raw}", "{uri}" }}' for raw, uri in pairs)
+    return run(
+        "limit",
+        f"""
+RULES = {rules}
+GLOBAL_RATE = nil
+{SETUP}
+{REDIS if redis else ""}
+for i, request in ipairs({{ {requests_lua} }}) do
+    local r = PLUGIN:new(ctx({{ request_uri = request[1], uri = request[2] }})):access()
+    emit("status" .. i, r.status) emit("msg" .. i, r.msg)
+end
+local keys = {{}}
+for key in pairs({"REDIS_DS" if redis else "DS"}) do keys[#keys + 1] = key end
+table.sort(keys)
+emit("keys", table.concat(keys, " "))
+emit("metrics", metric_keys())
+""",
+    )
+
+
+@pytest.mark.parametrize("redis", [False, True], ids=["local", "redis"])
+class TestEncodedSlash:
+    RULES = f'{{ ["/"] = "100r/s", ["{SIGN_IN}"] = "1r/s" }}'
+    CLIENT = "www.example.com1.2.3.4"
+
+    def test_two_spellings_share_the_counter_of_the_rule(self, redis):
+        out = paths(self.RULES, [("/users/sign_in.a%2Fx", "/users/sign_in.a/x"), ("/users/sign_in.b%2Fy", "/users/sign_in.b/y")], redis=redis)
+        assert out["status1"] == "nil"
+        assert out["status2"] == "429"
+        assert out["msg2"] == "client IP 1.2.3.4 is limited for URL /users/sign_in.b/y (current rate = 2r/s and max rate = 1r/s)"
+        assert out["metrics"] == f"counters:limited_uri_{SIGN_IN}"
+        assert f"plugin_limit_rule_{self.CLIENT}{SIGN_IN}" in out["keys"]
+
+    def test_the_counter_of_the_path_is_unchanged(self, redis):
+        out = paths(self.RULES, [("/users/sign_in.a%2Fx", "/users/sign_in.a/x")], redis=redis)
+        assert out["keys"] == f"plugin_limit_rule_{self.CLIENT}{SIGN_IN} plugin_limit_{self.CLIENT}/users/sign_in.a/x"
+
+    def test_the_canonical_path_is_not_counted_on_the_rule_key(self, redis):
+        out = paths(self.RULES, [("/users/sign_in", "/users/sign_in"), ("/users/sign_in", "/users/sign_in")], redis=redis)
+        assert out["status2"] == "429"
+        assert out["keys"] == f"plugin_limit_{self.CLIENT}/users/sign_in"
+
+    def test_a_rule_matching_both_readings_adds_no_counter(self, redis):
+        pairs = [(f"/@scope%2Fname-{i}", f"/@scope/name-{i}") for i in range(1, 4)]
+        out = paths('{ ["/"] = "1r/s", ["^/@scope"] = "1r/s" }', pairs, redis=redis)
+        assert {out["status1"], out["status2"], out["status3"]} == {"nil"}
+        assert out["keys"] == " ".join(f"plugin_limit_{self.CLIENT}/@scope/name-{i}" for i in range(1, 4))
+
+    def test_the_rule_applies_without_any_rule_for_the_decoded_path(self, redis):
+        out = paths(f'{{ ["{SIGN_IN}"] = "1r/s" }}', [("/users/sign_in.a%2Fx", "/users/sign_in.a/x")] * 2, redis=redis)
+        assert out["msg1"] == "no rule for /users/sign_in.a/x"
+        assert out["status2"] == "429"
+        assert out["keys"] == f"plugin_limit_rule_{self.CLIENT}{SIGN_IN}"

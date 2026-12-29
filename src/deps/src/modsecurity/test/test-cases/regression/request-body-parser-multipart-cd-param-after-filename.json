@@ -1,0 +1,508 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart :: Content-Disposition parameter after filename :: ';' without a blank before filename*",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "multipart/form-data; boundary=XyZb"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--XyZb\r\n",
+        "Content-Disposition: form-data; name=\"id\"; filename=\"a.txt\";filename*=UTF-8''a.txt\r\n",
+        "\r\n",
+        "payload-123\r\n",
+        "--XyZb--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_INVALID_QUOTING \"!@eq 0\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart :: Content-Disposition parameter after filename :: ';' without a blank before name",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "multipart/form-data; boundary=XyZb"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--XyZb\r\n",
+        "Content-Disposition: form-data; filename=\"a.txt\";name=id\r\n",
+        "\r\n",
+        "payload-123\r\n",
+        "--XyZb--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_INVALID_QUOTING \"!@eq 0\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart :: Content-Disposition parameter after filename :: ';' without a blank after an unquoted filename",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "multipart/form-data; boundary=XyZb"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--XyZb\r\n",
+        "Content-Disposition: form-data; filename=a.txt;name=id\r\n",
+        "\r\n",
+        "payload-123\r\n",
+        "--XyZb--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_INVALID_QUOTING \"!@eq 0\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart :: Content-Disposition parameter after filename :: blank before ';'",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "multipart/form-data; boundary=XyZb"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--XyZb\r\n",
+        "Content-Disposition: form-data; name=\"id\"; filename=\"a.txt\" ; filename*=UTF-8''a.txt\r\n",
+        "\r\n",
+        "payload-123\r\n",
+        "--XyZb--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_INVALID_QUOTING \"!@eq 0\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart :: Content-Disposition parameter after filename :: '; ' is accepted",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "multipart/form-data; boundary=XyZb"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--XyZb\r\n",
+        "Content-Disposition: form-data; filename=\"a.txt\"; name=\"id\"\r\n",
+        "\r\n",
+        "payload-123\r\n",
+        "--XyZb--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_INVALID_QUOTING \"!@eq 0\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart :: Content-Disposition parameter after filename :: ';' + tab is a strict error",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "multipart/form-data; boundary=XyZb"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--XyZb\r\n",
+        "Content-Disposition: form-data; filename=\"a.txt\";\tname=\"id\"\r\n",
+        "\r\n",
+        "payload-123\r\n",
+        "--XyZb--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_INVALID_QUOTING \"!@eq 0\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart :: Content-Disposition parameter after filename :: ';' + tab after an unquoted filename is a strict error",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "multipart/form-data; boundary=XyZb"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--XyZb\r\n",
+        "Content-Disposition: form-data; filename=a.txt;\tname=id\r\n",
+        "\r\n",
+        "payload-123\r\n",
+        "--XyZb--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_INVALID_QUOTING \"!@eq 0\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart :: Content-Disposition parameter after filename :: ';' + tab after the name value is accepted",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "multipart/form-data; boundary=XyZb"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--XyZb\r\n",
+        "Content-Disposition: form-data; name=\"id\";\tfilename=\"a.txt\"\r\n",
+        "\r\n",
+        "payload-123\r\n",
+        "--XyZb--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_INVALID_QUOTING \"!@eq 0\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart :: Content-Disposition parameter after filename :: blank and ';' at the end of the header set only MULTIPART_INVALID_QUOTING",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "multipart/form-data; boundary=XyZb"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--XyZb\r\n",
+        "Content-Disposition: form-data; name=\"id\"; filename=\"a.txt\" ;\r\n",
+        "\r\n",
+        "payload-123\r\n",
+        "--XyZb--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_INVALID_QUOTING \"!@eq 0\" \"id:1,phase:2,deny,status:409,chain\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"t:none\"",
+      "SecRule MULTIPART_INVALID_QUOTING \"!@eq 0\" \"id:2,phase:2,deny,status:403\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:3,phase:2,deny,status:401\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Multipart :: Content-Disposition parameter after filename :: '; ' at the end of the header sets MULTIPART_INVALID_QUOTING and REQBODY_ERROR",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0",
+        "Content-Type": "multipart/form-data; boundary=XyZb"
+      },
+      "uri": "/",
+      "method": "POST",
+      "body": [
+        "--XyZb\r\n",
+        "Content-Disposition: form-data; name=\"id\"; filename=\"a.txt\"; \r\n",
+        "\r\n",
+        "payload-123\r\n",
+        "--XyZb--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Last-Modified": "Sun, 26 Oct 2014 22:33:37 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 409
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecRule MULTIPART_INVALID_QUOTING \"!@eq 0\" \"id:1,phase:2,deny,status:409,chain\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"t:none\"",
+      "SecRule MULTIPART_INVALID_QUOTING \"!@eq 0\" \"id:2,phase:2,deny,status:403\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:3,phase:2,deny,status:401\""
+    ]
+  }
+]

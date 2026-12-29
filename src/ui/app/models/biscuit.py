@@ -225,6 +225,8 @@ class BiscuitMiddleware:
             authorizer.add_policy(Policy('allow if resource($resource_path), $resource_path.starts_with("/profile")'))
             authorizer.add_policy(Policy('allow if resource($resource_path), $resource_path == "/set_theme"'))
             authorizer.add_policy(Policy('allow if resource($resource_path), $resource_path == "/set_language"'))
+            # The second-factor prompt is a POST (write) that every role must reach to finish logging in.
+            authorizer.add_policy(Policy('allow if resource($resource_path), $resource_path == "/totp"'))
             authorizer.add_policy(Policy('allow if resource($resource_path), $resource_path == "/set_columns_preferences"'))
             authorizer.add_policy(Policy('allow if resource($resource_path), $resource_path == "/clear_notifications"'))
             authorizer.add_policy(Policy("allow if role($role_name, $permissions), operation($operation_name), $permissions.contains($operation_name)"))

@@ -18,6 +18,7 @@ from urllib.parse import quote, unquote
 
 from API import API  # type: ignore
 from ApiCaller import ApiCaller, MIN_RELOAD_TIMEOUT  # type: ignore
+from reload_outcome import PSEUDO_HOSTS, normalize_host, parse_failover_message  # type: ignore
 from reload_utils import RELOAD_CONFIRM_HTTP_WAIT, wait_for_reload  # type: ignore
 
 from app.utils import LOGGER, RESERVED_SERVICE_NAMES
@@ -115,26 +116,51 @@ def _parse_count(value: Any, default: int = 0) -> int:
     return int(match.group(1)) * {"": 1, "k": 1000, "m": 1000000}[match.group(2)]
 
 
+class UnusableInstanceAPI:
+    """Stands in for the client of an instance row whose port nothing can be reached on (1.6.18 stored `5000x` and `70000`).
+
+    An `ApiCaller` with no client reports success, so the row gets a client that fails every request with the reason:
+    ping, reload, stop and the bans answer "Can't ..." instead of "done".
+    """
+
+    def __init__(self, hostname: str, port: Any, https_port: Any) -> None:
+        self.endpoint = f"{hostname}/"
+        self.reason = f"the port stored for this instance is not usable (port: {port!r}, https port: {https_port!r}), correct it in the instance settings"
+
+    def request(self, method: str, url: str, **kwargs: Any) -> Tuple[bool, str, None, None]:
+        return False, self.reason, None, None
+
+
+def _api_caller(instance: dict) -> Tuple[ApiCaller, bool]:
+    """The `ApiCaller` of an instance row, and whether the row is usable. An unusable row is logged and answers every request with a failure."""
+    api = API.try_from_instance(instance, logger=LOGGER)
+    if api is None:
+        return ApiCaller([UnusableInstanceAPI(instance["hostname"], instance.get("port"), instance.get("https_port"))]), False  # type: ignore[list-item]
+    return ApiCaller([api]), True
+
+
 class Instance:
     hostname: str
     name: str
     method: Literal["ui", "scheduler", "autoconf", "manual"]
-    status: Literal["loading", "up", "down"]
+    status: Literal["loading", "up", "down", "failover"]
     type: Literal["static", "container", "pod"]
     creation_date: datetime
     last_seen: datetime
     apiCaller: ApiCaller
+    last_reload_error: Optional[str]
 
     def __init__(
         self,
         hostname: str,
         name: str,
         method: Literal["ui", "scheduler", "autoconf", "manual"],
-        status: Literal["loading", "up", "down"],
+        status: Literal["loading", "up", "down", "failover"],
         type: Literal["static", "container", "pod"],
         creation_date: datetime,
         last_seen: datetime,
         apiCaller: ApiCaller,
+        last_reload_error: Optional[str] = None,
     ) -> None:
         self.hostname = hostname
         self.name = name
@@ -144,6 +170,7 @@ class Instance:
         self.creation_date = creation_date
         self.last_seen = last_seen
         self.apiCaller = apiCaller or ApiCaller()
+        self.last_reload_error = last_reload_error
 
     @staticmethod
     def from_hostname(hostname: str, db) -> Optional["Instance"]:
@@ -151,15 +178,16 @@ class Instance:
         if not instance:
             return None
 
+        api_caller, usable = _api_caller(instance)
         return Instance(
             instance["hostname"],
             instance["server_name"],
             instance["method"],
-            instance["status"],
+            instance["status"] if usable else "down",
             instance["type"],
             instance["creation_date"],
             instance["last_seen"],
-            ApiCaller([API.from_instance(instance)]),
+            api_caller,
         )
 
     @property
@@ -600,21 +628,43 @@ class InstancesUtils:
             return capped_total, reports
         return None
 
-    def get_instances(self, status: Optional[Literal["loading", "up", "down"]] = None) -> List[Instance]:
-        return [
-            Instance(
-                instance["hostname"],
-                instance["name"],
-                instance["method"],
-                instance["status"],
-                instance["type"],
-                instance["creation_date"],
-                instance["last_seen"],
-                ApiCaller([API.from_instance(instance)]),
+    def _last_reload_errors(self) -> dict[str, str]:
+        """The scheduler's last refusal of each instance, by normalized hostname (empty when none or unreadable)."""
+        try:
+            metadata = self.__db.get_metadata()
+            if not isinstance(metadata, dict) or not metadata.get("failover"):
+                return {}
+            entries = parse_failover_message(metadata.get("failover_message") or "")
+        except Exception as e:
+            LOGGER.debug(f"Couldn't read the last reload errors: {e}")
+            return {}
+        # `(earlier)` and `(scheduler)` are not instances: they only show in the banner.
+        return {host: message for host, message in (entries or {}).items() if host not in PSEUDO_HOSTS}
+
+    def get_instances(self, status: Optional[Literal["loading", "up", "down", "failover"]] = None, *, with_reload_errors: bool = False) -> List[Instance]:
+        instances = []
+        # Opt-in: the reload, ban and ping paths also list instances and do not need the extra query.
+        reload_errors = self._last_reload_errors() if with_reload_errors else {}
+        for instance in self.__db.get_instances():
+            # A row with an unusable port is listed as down, so the page that corrects it still renders.
+            api_caller, usable = _api_caller(instance)
+            instance_status = instance["status"] if usable else "down"
+            if status and instance_status != status:
+                continue
+            instances.append(
+                Instance(
+                    instance["hostname"],
+                    instance["name"],
+                    instance["method"],
+                    instance_status,
+                    instance["type"],
+                    instance["creation_date"],
+                    instance["last_seen"],
+                    api_caller,
+                    reload_errors.get(normalize_host(instance["hostname"])),
+                )
             )
-            for instance in self.__db.get_instances()
-            if not status or instance["status"] == status
-        ]
+        return instances
 
     def reload_instances(self, *, instances: Optional[List[Instance]] = None) -> Union[list[str], str]:
         return [
@@ -1104,7 +1154,14 @@ class InstancesUtils:
 
         if order_column == "date":
             return sorted(reports, key=lambda x: float(x.get("date", 0) or 0), reverse=reverse)
-        return sorted(reports, key=lambda x: x.get(order_column, ""), reverse=reverse)
+
+        def sort_key(report: dict):
+            # Numbers sort before text and anything else (the "data" dict, a missing field) sorts by its
+            # string form, so a mixed column never raises TypeError.
+            value = report.get(order_column, "")
+            return (0, value, "") if isinstance(value, (int, float)) else (1, 0, str(value))
+
+        return sorted(reports, key=sort_key, reverse=reverse)
 
     def _iter_redis_requests(self, redis_client, chunk_size: int = 2000, start_index: int = 0, pipeline_batch: int = 25, total: Optional[int] = None):
         """Lazily yield decoded request reports from the Redis "requests" list.

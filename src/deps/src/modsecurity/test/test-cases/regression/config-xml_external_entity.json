@@ -43,7 +43,7 @@
       ]
     },
     "expected": {
-      "debug_log": "Target value: \" jo smith\"",
+      "debug_log": "XML: DTD internal subset is not allowed\\.",
       "http_code": 200
     },
     "rules": [
@@ -74,18 +74,15 @@
         "Accept": "*/*",
         "Cookie": "PHPSESSID=rAAAAAAA2t5uvjq435r4q7ib3vtdjq120",
         "Content-Type": "text/xml",
-        "Content-Length": "166"
+        "Content-Length": "130"
       },
       "uri": "/?key=value&key=other_value",
       "method": "POST",
       "body": [
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-        "<!DOCTYPE author [",
-        "<!ELEMENT book ANY>",
-        "<!ENTITY js SYSTEM \"/etc/passwd\">",
-        "]>",
+        "<!DOCTYPE author SYSTEM \"/etc/passwd\">",
         "<bookstore>",
-        "<book category=\"WEB\"> &js;</book>",
+        "<book category=\"WEB\"> js</book>",
         "</bookstore>"
       ]
     },
@@ -130,18 +127,15 @@
         "Accept": "*/*",
         "Cookie": "PHPSESSID=rAAAAAAA2t5uvjq435r4q7ib3vtdjq120",
         "Content-Type": "text/xml",
-        "Content-Length": "166"
+        "Content-Length": "130"
       },
       "uri": "/?key=value&key=other_value",
       "method": "POST",
       "body": [
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-        "<!DOCTYPE author [",
-        "<!ELEMENT book ANY>",
-        "<!ENTITY js SYSTEM \"/etc/passwd\">",
-        "]>",
+        "<!DOCTYPE author SYSTEM \"/etc/passwd\">",
         "<bookstore>",
-        "<book category=\"WEB\"> &js;</book>",
+        "<book category=\"WEB\"> js</book>",
         "</bookstore>"
       ]
     },

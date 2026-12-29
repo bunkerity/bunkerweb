@@ -211,7 +211,10 @@ if __name__ == "__main__":
 
         changes = []
         changed_plugins = set()
-        err = db.save_config(settings, args.method, changed=False, explicit_keys=config.explicit_keys)
+        # A scheduler that replays its database snapshot names what the operator declared: the rest of the file is not.
+        declared = getenv("SAVE_CONFIG_DECLARED_KEYS")
+        explicit_keys = config.explicit_keys if declared is None else config.explicit_keys & set(declared.split())
+        err = db.save_config(settings, args.method, changed=False, explicit_keys=explicit_keys)
 
         if isinstance(err, str):
             LOGGER.error(f"Couldn't save config to database : {err}, config may not work as expected")

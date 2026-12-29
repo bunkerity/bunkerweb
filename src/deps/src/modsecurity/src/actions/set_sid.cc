@@ -32,6 +32,7 @@ bool SetSID::evaluate(RuleWithActions *rule, Transaction *t) {
         + colNameExpanded + "\'.");
 
     t->m_collections.m_session_collection_key = colNameExpanded;
+    t->m_variableSessionID.unset();
     t->m_variableSessionID.set(colNameExpanded, t->m_variableOffset);
 
     return true;

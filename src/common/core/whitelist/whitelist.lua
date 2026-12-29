@@ -2,6 +2,7 @@ local class = require "middleclass"
 local env = require "resty.env"
 local ipmatcher = require "resty.ipmatcher"
 local plugin = require "bunkerweb.plugin"
+local segment_path = require "bunkerweb.segment_path"
 local utils = require "bunkerweb.utils"
 
 local whitelist = class("whitelist", plugin)
@@ -26,6 +27,9 @@ local tostring = tostring
 local open = io.open
 local env_set = env.set
 
+-- Each reload creates new lists. Retire the matcher when the worker drops its list.
+local ip_matchers = setmetatable({}, { __mode = "k" })
+
 function whitelist:initialize(ctx)
 	-- Call parent initialize
 	plugin.initialize(self, "whitelist", ctx)
@@ -35,35 +39,24 @@ function whitelist:initialize(ctx)
 			self.internalstore:get("plugin_whitelist_lists_" .. self.ctx.bw.server_name, true)
 		if not internalstore_lists then
 			self.logger:log(ERR, err)
-			self.lists = {}
-		else
-			-- Create a deep copy to avoid modifying the shared internalstore reference
-			self.lists = {}
-			for kind, list in pairs(internalstore_lists) do
-				self.lists[kind] = {}
-				for _, item in ipairs(list) do
-					table.insert(self.lists[kind], item)
-				end
-			end
+			internalstore_lists = {}
 		end
-		local kinds = {
-			["IP"] = {},
-			["RDNS"] = {},
-			["ASN"] = {},
-			["USER_AGENT"] = {},
-			["URI"] = {},
-		}
-		for kind, _ in pairs(kinds) do
-			if not self.lists[kind] then
-				self.lists[kind] = {}
-			end
-			for data in (self.variables["WHITELIST_" .. kind] or ""):gmatch("%S+") do
-				if data ~= "" then
-					table.insert(self.lists[kind], data)
+		self.ip_matcher = ip_matchers[internalstore_lists]
+		-- Materialize a private list only for criteria a cache miss needs.
+		local variables = self.variables
+		self.lists = setmetatable({}, {
+			__index = function(lists, kind)
+				local entries = {}
+				for i, entry in ipairs(internalstore_lists[kind] or {}) do
+					entries[i] = entry
 				end
-			end
-			self.lists[kind] = deduplicate_list(self.lists[kind])
-		end
+				for entry in (variables["WHITELIST_" .. kind] or ""):gmatch("%S+") do
+					table.insert(entries, entry)
+				end
+				lists[kind] = deduplicate_list(entries)
+				return lists[kind]
+			end,
+		})
 		local header_rules = self.internalstore:get("plugin_whitelist_header_rules", true)
 		self.header_rules = pick_header_rules(header_rules, self.ctx.bw.server_name)
 	end
@@ -137,6 +130,8 @@ function whitelist:init()
 			end
 			whitelists[kind] = deduplicate_list(whitelists[kind])
 		end
+
+		ip_matchers[whitelists] = ipmatcher_new(whitelists.IP)
 
 		-- Load service specific ones into internalstore
 		local ok
@@ -287,24 +282,26 @@ end
 
 function whitelist:kind_to_ele(kind)
 	if kind == "IP" then
-		return "ip" .. self.ctx.bw.remote_addr
+		return "ip/" .. self.ctx.bw.remote_addr
 	elseif kind == "UA" then
-		return "ua" .. self.ctx.bw.http_user_agent
+		return "ua/" .. self.ctx.bw.http_user_agent
 	elseif kind == "URI" then
-		return "uri" .. self.ctx.bw.uri
+		-- The verdict covers both readings of the path. NGINX refuses a NUL in a path, so none can forge the separator.
+		local segment = segment_path(self.ctx.bw)
+		return "uri/" .. self.ctx.bw.uri .. (segment and "\0" .. segment or "")
 	end
 end
 
 function whitelist:check_cache()
 	-- Check the caches
 	local checks = {
-		["IP"] = "ip" .. self.ctx.bw.remote_addr,
+		["IP"] = "ip/" .. self.ctx.bw.remote_addr,
 	}
 	if self.ctx.bw.http_user_agent then
-		checks["UA"] = "ua" .. self.ctx.bw.http_user_agent
+		checks["UA"] = "ua/" .. self.ctx.bw.http_user_agent
 	end
 	if self.ctx.bw.uri then
-		checks["URI"] = "uri" .. self.ctx.bw.uri
+		checks["URI"] = self:kind_to_ele("URI")
 	end
 	local already_cached = {}
 	for k, _ in pairs(checks) do
@@ -330,7 +327,7 @@ function whitelist:check_cache()
 end
 
 function whitelist:is_in_cache(ele)
-	local ok, data = self.cachestore_local:get("plugin_whitelist_" .. self.ctx.bw.server_name .. ele)
+	local ok, data = self.cachestore_local:get("plugin_whitelist:" .. self.ctx.bw.server_name .. "/" .. ele)
 	if not ok then
 		return false, data
 	end
@@ -338,7 +335,8 @@ function whitelist:is_in_cache(ele)
 end
 
 function whitelist:add_to_cache(ele, value)
-	local ok, err = self.cachestore_local:set("plugin_whitelist_" .. self.ctx.bw.server_name .. ele, value, 86400)
+	local ok, err =
+		self.cachestore_local:set("plugin_whitelist:" .. self.ctx.bw.server_name .. "/" .. ele, value, 86400)
 	if not ok then
 		return false, err
 	end
@@ -358,9 +356,12 @@ end
 
 function whitelist:is_whitelisted_ip(skip_rdns)
 	-- Check if IP is in whitelist
-	local ipm, err = ipmatcher_new(self.lists["IP"])
+	local ipm, err = self.ip_matcher
 	if not ipm then
-		return nil, err
+		ipm, err = ipmatcher_new(self.lists["IP"])
+		if not ipm then
+			return nil, err
+		end
 	end
 	local match, err = ipm:match(self.ctx.bw.remote_addr)
 	if err then
@@ -414,11 +415,23 @@ function whitelist:is_whitelisted_ip(skip_rdns)
 	return false, "ok", rdns_failed
 end
 
-function whitelist:is_whitelisted_uri()
-	-- Check if URI is in whitelist
+-- The whitelist pattern that matches this reading of the path
+function whitelist:match_uri(path)
 	for _, uri in ipairs(self.lists["URI"]) do
-		if regex_match(self.ctx.bw.uri, uri, nil, "WHITELIST_URI(_URLS)") then
-			return true, "URI " .. uri
+		if regex_match(path, uri, nil, "WHITELIST_URI(_URLS)") then
+			return uri
+		end
+	end
+	return nil
+end
+
+function whitelist:is_whitelisted_uri()
+	-- An exemption : every reading of the path must be listed
+	local pattern = self:match_uri(self.ctx.bw.uri)
+	if pattern then
+		local segment = segment_path(self.ctx.bw)
+		if not segment or self:match_uri(segment) then
+			return true, "URI " .. pattern
 		end
 	end
 	-- URI is not whitelisted

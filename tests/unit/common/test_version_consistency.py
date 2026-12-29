@@ -11,7 +11,7 @@ VERSION = "1.99.0~rc5"
 FINAL = VERSION.split("~")[0]
 PINS = {
     "src/bw/Dockerfile": 'LABEL version="{version}"\n',
-    "misc/install-bunkerweb.sh": 'DEFAULT_BUNKERWEB_VERSION="{version}"\n',
+    "misc/installer/05-globals.sh": 'DEFAULT_BUNKERWEB_VERSION="{version}"\n',
     "publiccode.yml": "softwareVersion: {version}\n",
     "pyproject.toml": 'version = "{version}"\n',
     ".github/ISSUE_TEMPLATE/bug_report.yml": "      value: {version}\n",

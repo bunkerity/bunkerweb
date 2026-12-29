@@ -1,0 +1,135 @@
+[
+  {
+    "type": "tfn",
+    "name": "utf8toUnicode",
+    "input": "\\xc0\\xbcscript\\xc0\\xbe",
+    "ret": 1,
+    "output": "%u003cscript%u003e"
+  },
+  {
+    "type": "tfn",
+    "name": "utf8toUnicode",
+    "input": "\\xc0\\xae\\xc0\\xae\\xc0\\xaf",
+    "ret": 1,
+    "output": "%u002e%u002e%u002f"
+  },
+  {
+    "type": "tfn",
+    "name": "utf8toUnicode",
+    "input": "\\xc1\\x95",
+    "ret": 1,
+    "output": "%u0055"
+  },
+  {
+    "type": "tfn",
+    "name": "utf8toUnicode",
+    "input": "\\xe0\\x80\\xbc",
+    "ret": 1,
+    "output": "%u003c"
+  },
+  {
+    "type": "tfn",
+    "name": "utf8toUnicode",
+    "input": "\\xe0\\x9f\\xbf",
+    "ret": 1,
+    "output": "%u07ff"
+  },
+  {
+    "type": "tfn",
+    "name": "utf8toUnicode",
+    "input": "\\xf0\\x80\\x80\\xbc",
+    "ret": 1,
+    "output": "%u003c"
+  },
+  {
+    "type": "tfn",
+    "name": "utf8toUnicode",
+    "input": "\\xf0\\x8f\\xbf\\xbf",
+    "ret": 1,
+    "output": "%uffff"
+  },
+  {
+    "type": "tfn",
+    "name": "utf8toUnicode",
+    "input": "\\xed\\xa0\\x80",
+    "ret": 1,
+    "output": "%ud800"
+  },
+  {
+    "type": "tfn",
+    "name": "utf8toUnicode",
+    "input": "a\\xed\\xbf\\xbfb",
+    "ret": 1,
+    "output": "a%udfffb"
+  },
+  {
+    "type": "tfn",
+    "name": "utf8toUnicode",
+    "input": "\\xc2\\x80",
+    "ret": 1,
+    "output": "%u0080"
+  },
+  {
+    "type": "tfn",
+    "name": "utf8toUnicode",
+    "input": "\\xe0\\xa0\\x80",
+    "ret": 1,
+    "output": "%u0800"
+  },
+  {
+    "type": "tfn",
+    "name": "utf8toUnicode",
+    "input": "\\xf0\\x90\\x80\\x80",
+    "ret": 1,
+    "output": "%u10000"
+  },
+  {
+    "type": "tfn",
+    "name": "utf8toUnicode",
+    "input": "\\xf4\\x8f\\xbf\\xbf",
+    "ret": 1,
+    "output": "%u10ffff"
+  },
+  {
+    "type": "tfn",
+    "name": "utf8toUnicode",
+    "input": "\\xf4\\x90\\x80\\x80",
+    "ret": 0,
+    "output": "\\xf4\\x90\\x80\\x80"
+  },
+  {
+    "type": "tfn",
+    "name": "utf8toUnicode",
+    "input": "\\xf4\\xbf\\xbf\\xbf",
+    "ret": 0,
+    "output": "\\xf4\\xbf\\xbf\\xbf"
+  },
+  {
+    "type": "tfn",
+    "name": "utf8toUnicode",
+    "input": "a\\xf4\\x90\\x80\\x80\\xc3\\xa9",
+    "ret": 1,
+    "output": "a\\xf4\\x90\\x80\\x80%u00e9"
+  },
+  {
+    "type": "tfn",
+    "name": "utf8toUnicode",
+    "input": "\\xf5\\x80\\x80\\x80",
+    "ret": 0,
+    "output": "\\xf5\\x80\\x80\\x80"
+  },
+  {
+    "type": "tfn",
+    "name": "utf8toUnicode",
+    "input": "\\xf7\\xbf\\xbf\\xbfx",
+    "ret": 0,
+    "output": "\\xf7\\xbf\\xbf\\xbfx"
+  },
+  {
+    "type": "tfn",
+    "name": "utf8toUnicode",
+    "input": "a\\xc3\\xa9\\xe2\\x82\\xac\\xf0\\x9f\\x98\\x80b",
+    "ret": 1,
+    "output": "a%u00e9%u20ac%u1f600b"
+  }
+]

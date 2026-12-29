@@ -52,7 +52,7 @@
       ]
     },
     "expected": {
-      "debug_log": "Target value: \"688\" \\(Variable: FULL_REQUEST_LENGTH\\)",
+      "debug_log": "Target value: \"701\" \\(Variable: FULL_REQUEST_LENGTH\\)",
       "http_code": 200
     },
     "rules": [

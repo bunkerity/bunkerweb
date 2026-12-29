@@ -76,6 +76,19 @@ class TestIsChallengeUri:
     def test_a_context_without_a_string_uri_is_not_a_challenge(self, tmp_path, ctx):
         assert run(f"emit(acme.is_challenge_uri({ctx}))", tmp_path) is False
 
+    @pytest.mark.parametrize(
+        ("request_uri", "expected"),
+        [
+            (PREFIX + "token", True),
+            (PREFIX + "token?x=%2F", True),
+            ("/.well-known%2Facme-challenge/token", False),
+            ("/admin/x%2F..%2F..%2F.well-known/acme-challenge/token", False),
+        ],
+    )
+    def test_a_path_with_a_second_reading_is_not_exempt(self, tmp_path, request_uri, expected):
+        body = f'emit(acme.is_challenge_uri({{ bw = {{ uri = "{PREFIX}token", request_uri = "{request_uri}" }} }}))'
+        assert run(body, tmp_path) is expected
+
     def test_no_setting_is_read_for_the_prefix_check(self, tmp_path):
         out = run(f'acme.is_challenge_uri({{ bw = {{ uri = "{PREFIX}tok" }} }}) emit(#VAR_CALLS)', tmp_path)
         assert out == 0

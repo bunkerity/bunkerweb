@@ -4,8 +4,8 @@ Le plugin DNSBL (Domain Name System Blacklist) protège contre les IP malveillan
 
 1.  Lorsqu’un client se connecte à votre site, BunkerWeb interroge les serveurs DNSBL que vous avez choisis via le protocole DNS.
 2.  La vérification s’effectue en envoyant une requête DNS inversée à chaque serveur DNSBL avec l’IP du client.
-3.  Si un serveur DNSBL confirme que l’IP du client est listée comme malveillante, BunkerWeb bannit automatiquement ce client, empêchant les menaces potentielles d’atteindre votre application.
-4.  Les résultats sont mis en cache pour améliorer les performances pour les visites répétées depuis la même IP.
+3.  En mode blocage, une correspondance DNSBL entraîne le refus de la requête. Une correspondance en cache peut aussi entraîner le refus de requêtes ultérieures de la même IP. Bad Behavior peut bannir cette IP séparément si ses conditions sont réunies.
+4.  Les résultats sont mis en cache pour améliorer les performances pour les visites répétées depuis la même IP. Si un fournisseur ne trouve pas l’IP dans sa liste et qu’une autre requête échoue, le résultat négatif est conservé pendant la plus courte des deux durées, 60 secondes ou `DNS_FAILURE_CACHE_TIME`. Un échec déjà mémorisé ne prolonge pas ce délai. Si aucun fournisseur ne répond, aucun résultat négatif n’est mis en cache.
 5.  Les recherches sont asynchrones pour minimiser l’impact sur le temps de chargement.
 
 ### Comment l’utiliser

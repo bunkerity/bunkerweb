@@ -229,6 +229,8 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Show runner listeners on port 443 before startup
+        run: sudo -n ss -lntup 'sport = :443' || true
       - name: Compute Minikube resources
         # `cpus: max` / `memory: max` make minikube claim 100% of the runner's RAM,
         # leaving no headroom for the host. On small runners this can make
@@ -350,7 +352,7 @@ jobs:
         if: needs.setup.outputs.integration != 'Kubernetes'
         run: |
           sudo systemctl disable --now systemd-resolved
-          echo -e "nameserver 127.0.0.1\nnameserver 9.9.9.9\nnameserver 8.8.8.8\nnameserver 8.8.4.4" | sudo tee /etc/resolv.conf
+          echo -e "nameserver 127.0.0.1\nnameserver 1.1.1.1\nnameserver 86.54.11.100" | sudo tee /etc/resolv.conf
       - name: Add hosts to /etc/hosts file
         if: needs.setup.outputs.integration == 'Kubernetes'
         run: cat tests/misc/conf/dnsmasq.hosts | sudo tee -a /etc/hosts
@@ -375,7 +377,7 @@ jobs:
             docker exec -u 0 bunkerweb-linux apt install -y /opt/bunkerweb.deb
           fi
       - name: Install rpm file
-        if: needs.setup.outputs.integration == 'Linux' && (needs.setup.outputs.linux_name == 'fedora-43' || needs.setup.outputs.linux_name == 'fedora-44' || needs.setup.outputs.linux_name == 'fedora-45' || needs.setup.outputs.linux_name == 'rhel-8' || needs.setup.outputs.linux_name == 'rhel-9' || needs.setup.outputs.linux_name == 'rhel-10')
+        if: needs.setup.outputs.integration == 'Linux' && (needs.setup.outputs.linux_name == 'fedora-44' || needs.setup.outputs.linux_name == 'fedora-45' || needs.setup.outputs.linux_name == 'rhel-8' || needs.setup.outputs.linux_name == 'rhel-9' || needs.setup.outputs.linux_name == 'rhel-10')
         env:
           PACKAGE: ${{ needs.setup.outputs.package }}
           TYPE: ${{ inputs.TYPE }}

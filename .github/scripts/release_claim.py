@@ -124,8 +124,8 @@ if __name__ == "__main__":
     manifest = load_manifest("release-manifest.json", manifest_hash)
     files = [
         Path(f"BunkerWeb_documentation_v{manifest['version']}.pdf"),
-        Path("misc/install-bunkerweb.sh"),
-        Path("misc/install-bunkerweb.sh.sha256"),
+        Path("misc/installer/dist/install-bunkerweb.sh"),
+        Path("misc/installer/dist/install-bunkerweb.sh.sha256"),
         Path("release-manifest.json"),
         Path("release-manifest.json.sha256"),
     ]

@@ -11,9 +11,9 @@ Refs #3659.
 """
 
 import pytest
-from _t7_helpers import bash, function, retarget, source
+from _t7_helpers import bash, function, installer_text, retarget
 
-INSTALL_CROWDSEC = function(source("misc/install-bunkerweb.sh"), "install_crowdsec")
+INSTALL_CROWDSEC = function(installer_text(), "install_crowdsec")
 
 HARNESS = """
 print_step() {{ echo "STEP $*"; }}

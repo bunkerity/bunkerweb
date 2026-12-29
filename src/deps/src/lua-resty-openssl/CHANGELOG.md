@@ -1,6 +1,9 @@
 <a name="unreleased"></a>
 ## [Unreleased]
 
+### Bug Fixes
+- **aux/jwk,x509/csr:** fix JWK schema cache, OKP/private import, and CSR extension GC.
+
 
 <a name="1.10.0"></a>
 ## [1.10.0] - 2026-11-17
@@ -457,6 +460,7 @@
 - **pkcs12:** encode and decode for pkcs12 [1467579](https://github.com/fffonion/lua-resty-openssl/commit/1467579fbe253996570dd188f580b98b8eb1db98)
 - **pkey:** add is_private function to check if it's a private key [eb6cc1c](https://github.com/fffonion/lua-resty-openssl/commit/eb6cc1c2d5f7698c2641950d745a78da7baa6225)
 - **ssl:** add the ssl and ssl_ctx module [40f3999](https://github.com/fffonion/lua-resty-openssl/commit/40f39994446a4cb954fc516f7047194cbf1141f8)
+- **x509,csr:** add function to check private key matches cert or csr [a3d8530](https://github.com/fffonion/lua-resty-openssl/commit/a3d8530b577a913bc09e40f0d2b59ca309a0bb6d)
 
 
 <a name="0.6.9"></a>

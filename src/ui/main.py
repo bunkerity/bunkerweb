@@ -46,6 +46,7 @@ from jinja2 import ChoiceLoader, FileSystemLoader
 from werkzeug.routing.exceptions import BuildError
 
 from common_utils import get_version, is_newer_version_available  # type: ignore
+from reload_outcome import parse_failover_message  # type: ignore
 
 from app.html_pattern import v_safe_pattern
 from app.models.biscuit import BiscuitMiddleware, _internal_error_response
@@ -415,6 +416,23 @@ def register_plugin_blueprints(app, blueprint_registry):
     # Reset Jinja2 environment to apply template changes
     app.jinja_env.cache = {}
     app.jinja_env.loader = app.create_global_jinja_loader()
+
+
+def extra_page_menu_entries():
+    """Sidebar entries that plugin blueprints declare for their page.
+
+    A blueprint whose name differs from its plugin id sets `menu_entry = {"plugin": <plugin id>, "label": <text>, "i18n": <key>}`
+    (`i18n` optional). The sidebar then shows `label` with the plugin's icon, like the breadcrumb of that page.
+    """
+    entries = {}
+    for page in app.config["EXTRA_PAGES"]:
+        entry = getattr(app.blueprints.get(page), "menu_entry", None)
+        if not isinstance(entry, dict):
+            continue
+        plugin, label = entry.get("plugin"), entry.get("label")
+        if isinstance(plugin, str) and plugin and isinstance(label, str) and label and isinstance(entry.get("i18n", ""), str):
+            entries[page] = entry
+    return entries
 
 
 def deny_plugin_requests(module_name):
@@ -1269,6 +1287,26 @@ def _host_allowed(host: str, allowed: list) -> bool:
     return False
 
 
+def _failover_message_html(text: str) -> Markup:
+    """The stored failover state as banner HTML: one block per instance, one element per line, everything escaped.
+
+    Text that is not in the per-host format (written by an older scheduler) is shown as it is.
+    """
+    entries = parse_failover_message(text)
+    if not entries:
+        return Markup("<p class='p-0 m-0 fst-italic flash-failover-message'>{}</p>").format(text)
+    blocks = []
+    for host, message in entries.items():
+        first, *rest = message.split("\n")
+        lines = [f"{host} - {first}", *rest]
+        blocks.append(
+            Markup("<div class='mb-1'>{}</div>").format(
+                Markup("").join(Markup("<span class='d-block fst-italic'>{}</span>").format(line) for line in lines if line.strip())
+            )
+        )
+    return Markup("<div class='flash-failover-message'>{}</div>").format(Markup("").join(blocks))
+
+
 @app.before_request
 def before_request():
     # Skip the per-request lifecycle (UIData lock, CSP nonce, get_metadata) for static assets;
@@ -1419,8 +1457,8 @@ def before_request():
                 flash(
                     Markup("""<div class='d-flex flex-column'>
                         <h6 class='fw-bold mb-1'>Failover Message:</h6>
-                        <p class='p-0 m-0 fst-italic'>{}</p>
-                    </div>""").format(metadata["failover_message"]),
+                        {}
+                    </div>""").format(_failover_message_html(metadata["failover_message"] or "")),
                     "error",
                     save=False,
                 )
@@ -1480,6 +1518,7 @@ def before_request():
             supported_languages=SUPPORTED_LANGUAGES,
             columns_preferences_defaults=COLUMNS_PREFERENCES_DEFAULTS,
             extra_pages=app.config["EXTRA_PAGES"],
+            extra_page_menu=extra_page_menu_entries(),
             extra_scripts=DATA.get("EXTRA_SCRIPTS", []),
             extra_styles=DATA.get("EXTRA_STYLES", []),
             # Clear here on purpose: masked at render time (mask_secrets_for_readers), from the user a late authentication hook may have signed in
@@ -1556,7 +1595,7 @@ def set_security_headers(response):
     # * Permissions-Policy header to prevent unwanted behavior
     # Must stay byte-identical to the PERMISSIONS_POLICY default in src/common/core/headers/plugin.json.
     response.headers["Permissions-Policy"] = (
-        "accelerometer=(), ambient-light-sensor=(), aria-notify=(), attribution-reporting=(), autoplay=(), bluetooth=(), camera=(), captured-surface-control=(), ch-device-memory=(), ch-downlink=(), ch-dpr=(), ch-ect=(), ch-prefers-color-scheme=(), ch-prefers-reduced-motion=(), ch-prefers-reduced-transparency=(), ch-rtt=(), ch-save-data=(), ch-ua-arch=(), ch-ua-bitness=(), ch-ua-form-factors=(), ch-ua-full-version-list=(), ch-ua-full-version=(), ch-ua-high-entropy-values=(), ch-ua-mobile=(), ch-ua-model=(), ch-ua-platform-version=(), ch-ua-platform=(), ch-ua-wow64=(), ch-ua=(), ch-viewport-height=(), ch-viewport-width=(), ch-width=(), compute-pressure=(), cross-origin-isolated=(), deferred-fetch-minimal=(), deferred-fetch=(), device-attributes=(), digital-credentials-create=(), digital-credentials-get=(), display-capture=(), encrypted-media=(), execution-while-not-rendered=(), execution-while-out-of-viewport=(), focus-without-user-activation=(), fullscreen=(), gamepad=(), geolocation=(), gyroscope=(), haptics=(), hid=(), identity-credentials-get=(), idle-detection=(), interest-cohort=(), keyboard-map=(), language-detector=(), language-model=(), local-fonts=(), local-network-access=(), local-network=(), loopback-network=(), magnetometer=(), manual-text=(), media-playback-while-not-visible=(), microphone=(), midi=(), on-device-speech-recognition=(), otp-credentials=(), payment=(), picture-in-picture=(), private-state-token-issuance=(), private-state-token-redemption=(), proofreader=(), publickey-credentials-create=(), publickey-credentials-get=(), publickey-credentials-remote-client-data-json=(), rewriter=(), screen-wake-lock=(), semantic-embedder=(), serial=(), speaker-selection=(), storage-access=(), summarizer=(), tools=(), translator=(), unbounded-element=(), unload=(), usb=(), vertical-scroll=(), web-app-installation=(), web-share=(), webnn=(), window-management=(), writer=(), xr-spatial-tracking=()"
+        "accelerometer=(), ambient-light-sensor=(), aria-notify=(), attribution-reporting=(), autoplay=(), bluetooth=(), camera=(), captured-surface-control=(), ch-device-memory=(), ch-downlink=(), ch-dpr=(), ch-ect=(), ch-prefers-color-scheme=(), ch-prefers-reduced-motion=(), ch-prefers-reduced-transparency=(), ch-rtt=(), ch-save-data=(), ch-ua-arch=(), ch-ua-bitness=(), ch-ua-form-factors=(), ch-ua-full-version-list=(), ch-ua-full-version=(), ch-ua-high-entropy-values=(), ch-ua-mobile=(), ch-ua-model=(), ch-ua-platform-version=(), ch-ua-platform=(), ch-ua-wow64=(), ch-ua=(), ch-viewport-height=(), ch-viewport-width=(), ch-width=(), compute-pressure=(), cross-origin-isolated=(), cross-origin-storage=(), deferred-fetch-minimal=(), deferred-fetch=(), device-attributes=(), digital-credentials-create=(), digital-credentials-get=(), display-capture=(), encrypted-media=(), execution-while-not-rendered=(), execution-while-out-of-viewport=(), focus-without-user-activation=(), fullscreen=(), gamepad=(), geolocation=(), gyroscope=(), haptics=(), hid=(), identity-credentials-get=(), idle-detection=(), interest-cohort=(), keyboard-map=(), language-detector=(), language-model=(), local-fonts=(), local-network-access=(), local-network=(), loopback-network=(), magnetometer=(), manual-text=(), media-playback-while-not-visible=(), microphone=(), midi=(), monetization=(), on-device-speech-recognition=(), otp-credentials=(), payment=(), picture-in-picture=(), private-state-token-issuance=(), private-state-token-redemption=(), proofreader=(), publickey-credentials-create=(), publickey-credentials-get=(), publickey-credentials-remote-client-data-json=(), rewriter=(), screen-wake-lock=(), semantic-embedder=(), serial=(), speaker-selection=(), storage-access=(), summarizer=(), tool-composition=(), translator=(), unbounded-element=(), unload=(), usb=(), vertical-scroll=(), web-app-installation=(), web-share=(), webnn=(), window-management=(), writer=(), xr-spatial-tracking=()"
     )
 
     # * X-Robots-Tag header to stay out of search indexes: robots.txt stops crawling, not the

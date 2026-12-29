@@ -119,17 +119,46 @@ timeout -k 30 300 env BW_API_APP_LANE=1 .venv-unit/bin/python -m pytest tests/un
 
 ## Component coverage gate
 
-Run the SQLite/UI and API-app suites in separate interpreters, then combine their line and branch data.
-Coverage.py 7.17's subprocess patch includes Python scripts launched by the legacy wrapper;
-no manual startup hook is needed. Lua execution is outside this Python gate.
+Run three SQLite parts in parallel, then run the API-app lane separately and combine all four
+data files. Use Bash with the unit virtualenv active. Leave `BW_API_APP_LANE` and
+`BW_TEST_DB_ENGINES` unset for the SQLite parts. The last part walks `tests/unit` so new
+directories and scripts picked up by `legacy/` are included automatically. Coverage.py 7.17's
+subprocess patch includes Python scripts launched by that wrapper. Lua execution is outside
+this Python gate.
 
 ```bash
-mkdir -p .cache/unit-coverage
-COVERAGE_FILE=.cache/unit-coverage/sqlite timeout -k 30 1500 .venv-unit/bin/python -m pytest tests/unit --cov --cov-report=
+(
+set -e
+out=.cache/unit-coverage
+mkdir -p "$out"
+declare -A pids
+measure() {
+  local part=$1
+  shift
+  COVERAGE_FILE="$out/sqlite-$part" timeout -k 30 1500 python -m pytest "$@" \
+    -o "cache_dir=$out/cache-$part" --cov --cov-report= > "$out/$part.log" 2>&1 &
+  pids[$part]=$!
+}
+
+measure db tests/unit/db tests/unit/gen
+measure scheduler tests/unit/scheduler tests/unit/jobs tests/unit/ui
+measure rest tests/unit --ignore=tests/unit/db --ignore=tests/unit/gen \
+  --ignore=tests/unit/scheduler --ignore=tests/unit/jobs --ignore=tests/unit/ui
+
+status=0
+for part in "${!pids[@]}"; do
+  wait "${pids[$part]}" || status=$?
+  cat "$out/$part.log"
+done
+test "$status" -eq 0
+
 uv pip install -p .venv-unit/bin/python --require-hashes -r tests/unit/api_app/requirements.txt
-COVERAGE_FILE=.cache/unit-coverage/api BW_API_APP_LANE=1 timeout -k 30 300 .venv-unit/bin/python -m pytest tests/unit/api_app --cov --cov-report=
-COVERAGE_FILE=.cache/unit-coverage/combined .venv-unit/bin/python -m coverage combine --keep .cache/unit-coverage/sqlite .cache/unit-coverage/api
-.venv-unit/bin/python tests/unit/coverage_gate.py .cache/unit-coverage/combined --json .cache/unit-coverage/gate.json
+COVERAGE_FILE="$out/api" BW_API_APP_LANE=1 timeout -k 30 300 python -m pytest tests/unit/api_app --cov --cov-report=
+export COVERAGE_FILE="$out/combined"
+python -m coverage combine --keep "$out"/{sqlite-db,sqlite-scheduler,sqlite-rest,api}
+python -m coverage xml -i -o "$out/coverage.xml"
+python tests/unit/coverage_gate.py "$out/combined" --json "$out/gate.json"
+)
 ```
 
 The gate also accepts several input data files directly; it unions their executed lines
@@ -176,7 +205,7 @@ these local floors remain mandatory.
 
 The SQLite CI job installs checksum-pinned LuaCov 0.17.0-1 and measures the full suite under
 Lua 5.4, then merges a LuaJIT run into the same fresh stats directory. LuaJIT covers the real
-LRU, CrowdSec iputils/bitop and resty.ipmatcher tests; the step sets `BW_LUAJIT` and fails on
+LRU, CrowdSec iputils and resty.ipmatcher tests; the step sets `BW_LUAJIT` and fails on
 any skip. Python's separate API-app lane adds no Lua execution.
 
 With LuaCov installed as in `.github/workflows/unit-tests.yml`:

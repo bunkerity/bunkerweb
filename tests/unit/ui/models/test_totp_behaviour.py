@@ -192,6 +192,24 @@ class TestMatchTotp:
         messages = [record.getMessage() for record in caplog.records]
         assert messages and messages[0].startswith("Stored TOTP secret is unusable (") and "not-a-secret" not in messages[0]
 
+    def test_a_secret_under_a_key_tag_the_current_keys_lack_is_refused_and_logged(self, tmp_path, monkeypatch, caplog):
+        stored = _load(tmp_path, monkeypatch, keys={"key-5": "o" * 43}).totp.generate_totp_secret()
+        (tmp_path / "current").mkdir()
+        current = _load(tmp_path / "current", monkeypatch, keys={"key-1": "n" * 43})
+        with caplog.at_level(logging.ERROR, logger="UI"):
+            assert current.totp.match_totp("123456", stored) is None
+        assert any(record.getMessage().startswith("Stored TOTP secret is unusable (KeyError)") for record in caplog.records)
+
+    def test_a_recovery_code_still_logs_in_when_the_totp_secret_is_unreadable(self, tmp_path, monkeypatch):
+        stored = _load(tmp_path, monkeypatch, keys={"key-5": "o" * 43}).totp.generate_totp_secret()
+        (tmp_path / "current").mkdir()
+        current = _load(tmp_path / "current", monkeypatch, keys={"key-1": "n" * 43})
+        code = "aaaa-bbbb-cccc-dddd"
+        user = SimpleNamespace(totp_secret=stored, get_id=lambda: "alice", list_recovery_codes=[hashpw(code.encode(), gensalt(rounds=4)).decode()])
+        # the order the /totp route follows: the TOTP code first, the recovery code when it fails
+        assert current.totp.verify_totp("123456", user=user) is False
+        assert current.totp.verify_recovery_code(code, user) is not None
+
 
 class _FakeDb:
     def __init__(self, *, consumed=True, readonly=False, readonly_after=None):

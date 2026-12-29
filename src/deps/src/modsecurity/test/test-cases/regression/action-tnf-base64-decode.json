@@ -1,0 +1,207 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing transformations :: base64Decode, missing padding",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?data=PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "T \\(0\\) t:base64Decode: \"<script>alert\\(1\\)</script>\"",
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS:data \"@contains <script\" \"id:1,phase:2,deny,status:403,t:none,t:base64Decode\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing transformations :: base64Decode, surplus padding",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?data=PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg%3D%3D%3D",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "T \\(0\\) t:base64Decode: \"<script>alert\\(1\\)</script>\"",
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS:data \"@contains <script\" \"id:2,phase:2,deny,status:403,t:none,t:base64Decode\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing transformations :: base64Decode, a byte outside the alphabet",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?data=PHNj.cmlwdD5hbGVydCgxKTwvc2NyaXB0Pg%3D%3D",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "T \\(0\\) t:base64Decode: \"<script>alert\\(1\\)</script>\"",
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS:data \"@contains <script\" \"id:3,phase:2,deny,status:403,t:none,t:base64Decode\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing transformations :: base64Decode, a leading NUL byte",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?data=%00PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg%3D%3D",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "T \\(0\\) t:base64Decode: \"<script>alert\\(1\\)</script>\"",
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS:data \"@contains <script\" \"id:4,phase:2,deny,status:403,t:none,t:base64Decode\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing transformations :: base64Decode, a leading dash is not a digit of the standard alphabet",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 123
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/?data=-PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg%3D%3D",
+      "method": "GET",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "debug_log": "T \\(0\\) t:base64Decode: \"<script>alert\\(1\\)</script>\"",
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS:data \"@contains <script\" \"id:5,phase:2,deny,status:403,t:none,t:base64Decode\""
+    ]
+  }
+]

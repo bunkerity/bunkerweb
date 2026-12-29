@@ -1,6 +1,6 @@
 local banlease = require("bunkerweb.banlease")
 local cache_partition = require("crowdsec.cache_partition")
-local load_config = require("crowdsec.lib.config").loadConfig
+local load_config = require("crowdsec.lib.plugins.crowdsec.config").loadConfig
 local class = require("middleclass")
 local plugin = require("bunkerweb.plugin")
 local utils = require("bunkerweb.utils")
@@ -30,7 +30,7 @@ local json = require("cjson.safe")
 local USER_AGENT = "crowdsec-bunkerweb-bouncer/v1.8"
 local CACHE_PATH = "/var/cache/bunkerweb/crowdsec/"
 local CONF_NAME = "crowdsec.conf"
-local BOUNCER_MODULE = "crowdsec.lib.bouncer"
+local BOUNCER_MODULE = "crowdsec.lib.crowdsec"
 local GLOBAL_SCOPE = "global"
 
 -- The vendored bouncer keeps its whole configuration in a single module-level
@@ -177,7 +177,7 @@ function crowdsec:init()
 			local api_url = cache_partition.api_url(content)
 			insert(loaded, { scope = scope, file = conf_file, content = content, api_url = api_url })
 			insert(api_urls, api_url)
-			local conf = load_config(conf_file)
+			local conf = load_config(conf_file, true)
 			if conf then
 				insert(configs, conf)
 			else
@@ -230,18 +230,22 @@ function crowdsec:init()
 				insert(failed, entry.scope)
 				self.logger:log(ERR, "can't create bouncer for service " .. entry.scope .. " : " .. bouncer_err)
 			else
-				local ok, init_err = bouncer.init(
+				local called, ok, init_err = pcall(
+					bouncer.init,
 					entry.file,
 					USER_AGENT,
 					prefixes[entry.api_url],
 					fingerprints[cache_partition.normalize(entry.api_url)],
 					aliases[cache_partition.normalize(entry.api_url)]
 				)
-				if not ok then
+				if not called or not ok then
 					insert(failed, entry.scope)
 					self.logger:log(
 						ERR,
-						"error while initializing bouncer for service " .. entry.scope .. " : " .. tostring(init_err)
+						"error while initializing bouncer for service "
+							.. entry.scope
+							.. " : "
+							.. tostring(called and init_err or ok)
 					)
 				else
 					by_conf[entry.content] = bouncer
@@ -293,6 +297,14 @@ function crowdsec:init_workers()
 					insert(failed, tostring(err))
 				else
 					completed = completed + 1
+				end
+			end
+			-- Usage metrics: one timer per worker, the workers elect the one that sends (see SetupMetrics)
+			if bouncer.SetupMetrics then
+				local ok, _, err = bouncer.SetupMetrics()
+				if ok == true and err then
+					-- Not a reason to fail the worker: the decisions do not depend on the metrics
+					self.logger:log(ERR, "error while setting up CrowdSec usage metrics : " .. tostring(err))
 				end
 			end
 		end

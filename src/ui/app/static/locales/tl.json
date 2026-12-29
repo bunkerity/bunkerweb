@@ -110,6 +110,7 @@
     "delete_instance": "Burahin ang Mga Instance",
     "disable_totp": "I-disable ang TOTP",
     "download": "I-download",
+    "enable_and_save": "I-enable at i-save",
     "enable_totp": "I-enable ang TOTP",
     "entire_config": "Buong Config",
     "export": "I-export",
@@ -817,7 +818,8 @@
       "hostname_special_chars": "Ang `/` at `:` lamang ang pinapayagan para sa pagtukoy ng protocol/port.",
       "multivalue_separator": "Ang mga value ay pinaghihiwalay ng:",
       "permanent_ban": "Kung naka-check, ang ban ay hindi kailanman mag-e-expire hanggang sa mano-manong alisin",
-      "photo_extensions": "Pinapayagan ang JPG, GIF, o PNG. Max na laki: 800KB."
+      "photo_extensions": "Pinapayagan ang JPG, GIF, o PNG. Max na laki: 800KB.",
+      "service_template": "Ang template ay isang hanay ng mga default na halaga para sa serbisyong ito. Ang halagang itinakda sa serbisyo ay pumapalit sa template."
     },
     "label": {
       "2fa_code": "2FA Code",
@@ -885,7 +887,9 @@
       "zerossl_api_retry": "Mga Ulit ng ZeroSSL API",
       "zerossl_api_retry_delay": "Pagkaantala ng Ulit ng ZeroSSL API",
       "zerossl_api_connect_timeout": "Connect Timeout ng ZeroSSL API",
-      "zerossl_api_max_time": "Max na Oras ng ZeroSSL API"
+      "zerossl_api_max_time": "Max na Oras ng ZeroSSL API",
+      "service_template": "Template",
+      "no_template": "Walang template"
     },
     "placeholder": {
       "2fa_code": "Ipasok ang code",
@@ -994,6 +998,8 @@
       "delete_step_name_label": "Hakbang",
       "delete_template_global_usage": "Ginagamit ng mga pandaigdigang setting",
       "delete_template_services_list": "Ginagamit ng mga serbisyo: {{services}}",
+      "enable_proxy_protocol": "Kapag naka-enable ang PROXY protocol, tinatanggihan ng BunkerWeb ang bawat koneksyon na hindi nagsisimula sa header ng PROXY protocol. Kung walang load balancer o proxy sa harap ng BunkerWeb na nagpapadala ng header na iyon, hihinto sa pagsagot ang lahat ng iyong serbisyo, kasama ang web UI na ito kapag naaabot ito sa pamamagitan ng BunkerWeb.",
+      "enable_proxy_protocol_hint": "I-enable lamang ito kung ang bawat client ay umaabot sa BunkerWeb sa pamamagitan ng ganoong load balancer o proxy.",
       "fetch_global_settings_bold": "Kukunin nito ang mga pandaigdigang setting at ilalapat ang mga ito sa kasalukuyang template.",
       "fetch_global_settings_point_1": "Ang mga setting lamang na naroroon sa template na ito ang ia-update.",
       "fetch_global_settings_point_2": "Ang mga value na kapareho ng mga default ay hindi papansinin.",
@@ -1022,11 +1028,16 @@
       "crowdsec_unban_error": "Hindi ma-load ang mga desisyon ng CrowdSec para sa {{ip}}",
       "crowdsec_unban_management_missing": "Kulang ang mga kredensyal sa pamamahala ng CrowdSec sa: {{connections}}",
       "crowdsec_unban_unavailable": "Hindi ma-check ang mga koneksyong ito ng CrowdSec: {{connections}}",
-      "update_filtered_duration_alert": "Pumili ng bagong tagal para sa lahat ng {{count}} tumutugmang ban:"
+      "update_filtered_duration_alert": "Pumili ng bagong tagal para sa lahat ng {{count}} tumutugmang ban:",
+      "template_change": "Palitan ang template ng serbisyong ito mula sa \"{{previous}}\" patungong \"{{next}}\"? Ang mga setting na hindi itinatakda mismo ng serbisyo ay kukuha ng mga halaga ng \"{{next}}\".",
+      "template_change_none": "Alisin ang template na \"{{previous}}\" sa serbisyong ito? Ang mga setting na hindi itinatakda mismo ng serbisyo ay kukuha ng kanilang mga default na halaga.",
+      "template_change_discard": "Ire-reload ang pahina para sa template na ito. Mawawala ang mga halagang tinipa at hindi na-save.",
+      "template_reload": "Ire-reload ang pahina para ipakita ang napiling template sa mode na ito: {{next}}."
     },
     "button": {
       "fetch_global_settings_confirm": "Ilapat ang mga pandaigdigang setting",
-      "reset_template_confirm": "I-reset ang Configuration ng Template"
+      "reset_template_confirm": "I-reset ang Configuration ng Template",
+      "template_change_confirm": "Palitan ang template"
     },
     "section": {
       "ban_details": "Mga Detalye ng Ban",
@@ -1046,6 +1057,7 @@
       "delete_step": "Burahin ang hakbang",
       "delete_template": "Burahin ang template",
       "edit_template": "I-edit ang template: {{name}}",
+      "enable_proxy_protocol": "I-enable ang PROXY protocol?",
       "fetch_global_settings": "Ilapat ang Mga Pandaigdigang Setting?",
       "export_services": "I-export ang mga serbisyo",
       "from_plugin": "mula sa plugin",
@@ -1057,7 +1069,8 @@
       "recovery_codes": "Mga Recovery Code",
       "reset_template_config": "I-reset ang Configuration ng Template?",
       "server_name_not_unique": "Ang Pangalan ng Server ay Hindi Natatangi",
-      "update_duration": "I-update ang Tagal ng Ban"
+      "update_duration": "I-update ang Tagal ng Ban",
+      "template_change": "Papalitan ang template?"
     }
   },
   "mode": {
@@ -1439,7 +1452,8 @@
     "unique_server_name": "Natatanging Pangalan ng Server",
     "up": "Aktibo",
     "yes": "Oo",
-    "not_applicable": "Hindi Naaangkop"
+    "not_applicable": "Hindi Naaangkop",
+    "template_required": "Kailangan ng template ng Easy mode. Pumili ng isa sa template selector sa itaas, o i-edit ang serbisyong ito sa Advanced o Raw mode. Walang mase-save mula sa Easy hangga't walang napiling template."
   },
   "step": {
     "next": "Susunod",
@@ -1976,7 +1990,8 @@
     "zerossl_api_retry_delay": "Pagkaantala sa segundo sa pagitan ng mga ulit ng ZeroSSL API.",
     "zerossl_api_connect_timeout": "Connection timeout sa segundo para sa mga tawag ng ZeroSSL API.",
     "zerossl_api_max_time": "Maximum na kabuuang oras sa segundo para sa bawat kahilingan ng ZeroSSL API.",
-    "readonly_mode": "Hindi pinapayagan ang aksyong ito sa mode na \"read-only\"."
+    "readonly_mode": "Hindi pinapayagan ang aksyong ito sa mode na \"read-only\".",
+    "template_selector_locked": "Ang template ng serbisyong ito ay pinamamahalaan sa pamamagitan ng {{method}} at hindi mababago rito."
   },
   "totp": {
     "prompt": "Mangyaring ipasok ang iyong TOTP code."

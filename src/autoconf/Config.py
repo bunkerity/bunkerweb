@@ -50,7 +50,14 @@ def redact_secrets(value: Any, key: Any = "") -> Any:
     return value
 
 
+class SettingLookupError(Exception):
+    """The database failed while checking a setting: that is not a verdict on the value."""
+
+
 class Config:
+    # Reasons Database.is_valid_setting gives for a verdict on the setting or its value; any other reason is a database error.
+    _SETTING_VERDICTS = ("missing", "not multisite", "not multiple", "value contains a newline", "not matching regex", "invalid regex")
+
     def __init__(self, ctrl_type: Union[Literal["docker"], Literal["swarm"], Literal["kubernetes"]]):
         self._type = ctrl_type
         self.__logger = getLogger("CONFIG")
@@ -111,6 +118,22 @@ class Config:
 
     def __get_full_env(self, services: List[Dict[str, str]]) -> dict:
         config = {"SERVER_NAME": "", "MULTISITE": "yes"}
+        # The first token joins the global list and becomes a service id, a directory and an upstream name:
+        # one that fails the SERVER_NAME regex would break every service's nginx configuration.
+        valid_services = []
+        for service in services:
+            server_name = service["SERVER_NAME"].split(" ")[0]
+            if server_name:
+                success, err = self._db.is_valid_setting("SERVER_NAME", value=server_name, multisite=True)
+                if not success and not err.startswith(self._SETTING_VERDICTS):
+                    # The lookup itself failed (database error): no verdict on the name, so dropping the service
+                    # here would save a config without it and record it as applied.
+                    raise SettingLookupError(f"Can't validate the server name {server_name!r}: {err}")
+                if not success:
+                    self.__logger.warning(f"Ignoring the service {server_name!r}: its first server name is not valid ({err})")
+                    continue
+            valid_services.append(service)
+        services = valid_services
         for service in services:
             server_name = service["SERVER_NAME"].split(" ")[0]
             if not server_name:
@@ -283,7 +306,12 @@ class Config:
         # picked up, since __get_full_env() re-checks every label against the current DB settings.
         new_env = self.__config
         if "instances" in changes or "services" in changes or "extra_config" in changes or force:
-            new_env = self.__get_full_env(services) | extra_config
+            try:
+                new_env = self.__get_full_env(services) | extra_config
+            except SettingLookupError as e:
+                # Nothing is saved or marked applied: the pending flags and the unchanged inputs make the next event retry.
+                self.__logger.error(f"{e}, the configuration was not applied and will be retried")
+                return False
             if self.__config != new_env or first:
                 changes.append("config")
 

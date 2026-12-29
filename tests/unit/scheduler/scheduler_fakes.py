@@ -2,6 +2,8 @@
 
 from types import SimpleNamespace
 
+from reload_outcome import LEGACY_HOST, PSEUDO_HOSTS, normalize_host, parse_failover_message, render_failover_message
+
 
 class FakeDb:
     """The slice of ``Database`` that ``src/scheduler/main.py`` calls. Every call is recorded."""
@@ -36,6 +38,8 @@ class FakeDb:
         self.update_instance_result = ""
         self.checked_changes_result = ""
         self.set_metadata_result = ""
+        self.record_reload_outcome_result = ""
+        self.record_reload_outcome_raises = None
         self.update_external_plugins_result = ""
         self.compatibility_error = ""
 
@@ -104,6 +108,44 @@ class FakeDb:
     def set_metadata(self, data):
         self.calls.append(("set_metadata", data))
         return self.set_metadata_result
+
+    def record_reload_outcome(self, results, *, fleet=False):
+        """Same rule as ``Database.record_reload_outcome``, applied to ``self.metadata``.
+
+        Records ``("record_reload_outcome", results, fleet)`` and, when the state moved, a synthetic
+        ``("set_metadata", {"failover", "failover_message"})`` carrying the resulting state, so a test that reads
+        ``set_metadata_calls`` still reads "the failover state after this round".
+        """
+        self.calls.append(("record_reload_outcome", dict(results), fleet))
+        if self.record_reload_outcome_raises:
+            raise self.record_reload_outcome_raises
+        if self.record_reload_outcome_result:
+            return self.record_reload_outcome_result
+        if not results:
+            return ""
+        results = {normalize_host(host): message for host, message in results.items()}
+        stored = (self.metadata.get("failover_message") or "") if self.metadata.get("failover") else ""
+        entries = parse_failover_message(stored)
+        if entries is None:
+            entries = {LEGACY_HOST: stored}
+        before = dict(entries)
+        for host, message in results.items():
+            if message is None:
+                entries.pop(host, None)
+            else:
+                entries[host] = message
+        if fleet:
+            known = {normalize_host(i["hostname"]) for i in self.instances}
+            if known:
+                for host in [host for host in entries if host not in PSEUDO_HOSTS and host not in known]:
+                    del entries[host]
+                if known.issubset(host for host, message in results.items() if message is None):
+                    entries.pop(LEGACY_HOST, None)
+        rendered = stored if entries == before else render_failover_message(entries)
+        state = {"failover": bool(entries), "failover_message": rendered}
+        self.metadata.update(state)
+        self.calls.append(("set_metadata", state))
+        return ""
 
     def close(self):
         self.calls.append(("close",))

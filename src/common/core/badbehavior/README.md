@@ -6,7 +6,7 @@ Attackers often generate "suspicious" HTTP status codes when probing for or expl
 
 1. The plugin monitors HTTP responses from your site.
 2. When a visitor receives a "bad" HTTP status code (like 400, 401, 403, 404, etc.), the counter for that IP address is incremented.
-3. If an IP address exceeds the configured threshold of bad status codes within the specified time period, the IP is automatically banned.
+3. In blocking mode, the response that reaches the threshold triggers the ban. With `BAD_BEHAVIOR_THRESHOLD=10`, the tenth counted response from the same IP within the counting period triggers it.
 4. Banned IPs can be blocked either at the service level (just for the specific site) or globally (across all sites), depending on your configuration.
 5. Bans automatically expire after the configured ban duration, or remain permanent if configured with `0`.
 
@@ -37,9 +37,9 @@ Follow these steps to configure and use the Bad Behavior feature:
 | --------------------------- | ----------------------------- | --------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `USE_BAD_BEHAVIOR`          | `yes`                         | multisite | no       | **Enable Bad Behavior:** Set to `yes` to enable the bad behavior detection and banning feature.                                                                                       |
 | `BAD_BEHAVIOR_STATUS_CODES` | `400 401 403 404 405 429 444` | multisite | no       | **Bad Status Codes:** List of HTTP status codes that will be counted as "bad" behavior when returned to a client.                                                                     |
-| `BAD_BEHAVIOR_THRESHOLD`    | `10`                          | multisite | no       | **Threshold:** The number of "bad" status codes an IP can generate within the counting period before being banned.                                                                    |
+| `BAD_BEHAVIOR_THRESHOLD`    | `10`                          | multisite | no       | Number of counted responses from one IP within the counting period that triggers a ban.                                                                                               |
 | `BAD_BEHAVIOR_COUNT_TIME`   | `1m`                          | multisite | no       | **Count Period:** The time window (in seconds) during which bad status codes are counted toward the threshold. Accepts a time suffix (ms, s, m, h, d, w, M, y); a bare number is seconds. |
-| `BAD_BEHAVIOR_BAN_TIME`     | `1d`                          | multisite | no       | **Ban Duration:** How long (in seconds) an IP will remain banned after exceeding the threshold. Default is 24 hours (86400 seconds). Set to `0` for permanent bans that never expire. Accepts a time suffix (ms, s, m, h, d, w, M, y); a bare number is seconds. |
+| `BAD_BEHAVIOR_BAN_TIME`     | `1d`                          | multisite | no       | **Ban Duration:** How long (in seconds) an IP will remain banned upon reaching the threshold. Default is 24 hours (86400 seconds). Set to `0` for permanent bans that never expire. Accepts a time suffix (ms, s, m, h, d, w, M, y); a bare number is seconds.   |
 | `BAD_BEHAVIOR_BAN_SCOPE`    | `service`                     | global    | no       | **Ban Scope:** Determines whether bans apply only to the current service (`service`) or to all services (`global`). Bans triggered on the default server (`_`) are always global.     |
 | `BAD_BEHAVIOR_REPORT_MAX_EVENTS` | `100` | multisite | no | Maximum recent events kept as ban evidence in reports, also limited by `BAD_BEHAVIOR_THRESHOLD`. Range: `1` to `10000`. |
 | `BAD_BEHAVIOR_REPORT_MAX_STRING_SIZE` | `512` | multisite | no | Maximum bytes per URL or method in report evidence, including the `...` marker. Range: `4` to `65536`. |

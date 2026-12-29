@@ -12,11 +12,15 @@ The closure cannot be imported, so the tests run its input builder (`build_save_
 
 import json
 import logging
+import runpy
+import sys
 from pathlib import Path
 
 import pytest
 
+import common_utils  # type: ignore
 from Configurator import Configurator  # type: ignore
+from env_file import format_env_lines  # type: ignore
 from fixtures.engines import build_sqlite_uri, reset_schema
 from fixtures.seed import session
 from model import Global_values, Plugins, Services_settings
@@ -403,3 +407,218 @@ def test_a_global_set_while_the_files_were_absent_is_inherited_by_the_services_w
     own = {service: value for service, value, _ in rows_before}
     assert _effective(db, "PROPLUG_MS") == {service: own.get(service, "g-new") for service in ("app1", "app2", "app3")}
     assert "app2" not in own and "app3" in own
+
+
+_TEMPLATED_ENV = {
+    "PATH": "/usr/bin",
+    "MULTISITE": "yes",
+    "SERVER_NAME": "app1.test app2.test",
+    "USE_TEMPLATE": "tpl",
+    "app1.test_MAX_CLIENT_SIZE": "100m",  # equal to the template's value
+    "PROPLUG_GLOBAL": "g",  # ignored until the plugin files are restored
+    "app1.test_PROPLUG_MS": "def",
+}
+
+
+@pytest.fixture
+def run_saver(db, plugin_dirs, tmp_path, monkeypatch):
+    """The real `gen/save_config.py`, on a variables file and with the environment the scheduler gives it."""
+    monkeypatch.setattr(common_utils, "get_version", lambda: "1.6.20")
+    monkeypatch.setattr(common_utils, "get_integration", lambda: "Docker")
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    monkeypatch.setenv("DATABASE_URI", db.database_uri)
+
+    def run(variables, declared=None):
+        path = tmp_path / "variables.env"
+        path.write_text(format_env_lines(variables))
+        if declared is None:
+            monkeypatch.delenv("SAVE_CONFIG_DECLARED_KEYS", raising=False)
+        else:
+            monkeypatch.setenv("SAVE_CONFIG_DECLARED_KEYS", " ".join(declared))
+        dirs = ["--core", str(_ROOT / "core"), "--plugins", str(plugin_dirs[0]), "--pro-plugins", str(plugin_dirs[1])]
+        monkeypatch.setattr(sys, "argv", ["save_config.py", "--settings", str(_ROOT / "settings.json"), *dirs, "--variables", str(path)])
+        runpy.run_path(str(_ROOT / "gen" / "save_config.py"), run_name="__main__")
+
+    return run
+
+
+def _snapshot(db):
+    """What `run_config_saver` reads back: `get_config()`, with the scheduler's own database URI."""
+    return db.get_config() | {"DATABASE_URI": db.database_uri}
+
+
+def _service_rows(db):
+    with session(db) as s:
+        return sorted((r.service_id, r.setting_id, r.value) for r in s.query(Services_settings) if r.setting_id != "SERVER_NAME")
+
+
+def test_the_replayed_snapshot_declares_only_what_the_environment_holds(db, plugin_dirs, run_saver, sched_main):
+    _set_plugin_files(plugin_dirs[0], present=True)
+    run_saver({k: v for k, v in _TEMPLATED_ENV.items() if "PROPLUG" not in k})  # the plugin reaches the database
+    with session(db) as s:
+        s.query(Plugins).filter_by(id="proplug").update({Plugins.method: "ui", Plugins.type: "ui"})
+    _set_plugin_files(plugin_dirs[0], present=False)
+    run_saver(_TEMPLATED_ENV)  # a new pod: the plugin files are not restored yet, its variables are ignored
+    assert db.create_template("tpl", name="tpl", settings={"MAX_CLIENT_SIZE": "100m"}, steps=[{"title": "S", "settings": ["MAX_CLIENT_SIZE"]}]) == ""
+    run_saver(_TEMPLATED_ENV)
+    declared = [("app1.test", "MAX_CLIENT_SIZE", "100m")]
+    assert _service_rows(db) == declared
+
+    snapshot = _snapshot(db)
+    _set_plugin_files(plugin_dirs[0], present=True)
+    replay = sched_main.build_save_variables(snapshot, _TEMPLATED_ENV, db.get_plugins())
+    run_saver(replay, declared=_TEMPLATED_ENV)
+
+    # no inherited value and no template selection is pinned on a service; the plugin's variables are picked up
+    assert _service_rows(db) == declared + [("app1.test", "PROPLUG_MS", "def")]
+    assert _globals(db, "PROPLUG_GLOBAL") == [(0, "g", "scheduler")]
+
+
+@pytest.mark.parametrize("replayed", [True, False], ids=["next-replay", "next-normal-save"])
+def test_the_next_save_removes_the_template_rows_an_earlier_replay_stored(db, plugin_dirs, run_saver, sched_main, replayed):
+    run_saver(_TEMPLATED_ENV)
+    assert db.create_template("tpl", name="tpl", settings={"MAX_CLIENT_SIZE": "100m"}, steps=[{"title": "S", "settings": ["MAX_CLIENT_SIZE"]}]) == ""
+    run_saver(_TEMPLATED_ENV)
+    with session(db) as s:
+        for service in ("app1.test", "app2.test"):
+            s.add(Services_settings(service_id=service, setting_id="USE_TEMPLATE", value="tpl", suffix=0, method="scheduler"))
+
+    if replayed:
+        run_saver(sched_main.build_save_variables(_snapshot(db), _TEMPLATED_ENV, db.get_plugins()), declared=_TEMPLATED_ENV)
+    else:
+        run_saver(_TEMPLATED_ENV)
+
+    assert _service_rows(db) == [("app1.test", "MAX_CLIENT_SIZE", "100m")]
+
+
+_HOST = "app1.test_REVERSE_PROXY_HOST"
+
+
+def _replay(db, run_saver, build_save_variables, env):
+    run_saver(build_save_variables(_snapshot(db), env, db.get_plugins()), declared=env)
+
+
+def _host_rows(db):
+    with session(db) as s:
+        service = sorted((r.service_id, r.suffix, r.value) for r in s.query(Services_settings).filter_by(setting_id="REVERSE_PROXY_HOST"))
+    return service, _globals(db, "REVERSE_PROXY_HOST")
+
+
+def _install_templated(db, run_saver, env):
+    """The template exists and selects globally, so every service is under its contract."""
+    run_saver(env)
+    assert db.create_template("tpl", name="tpl", settings={"MAX_CLIENT_SIZE": "100m"}, steps=[{"title": "S", "settings": ["MAX_CLIENT_SIZE"]}]) == ""
+    run_saver(env)
+
+
+@pytest.mark.parametrize("templated", [True, False], ids=["template", "no-template"])
+@pytest.mark.parametrize(
+    "declared, stored",
+    [
+        ({_HOST + "_0": "http://zero"}, ([("app1.test", 0, "http://zero")], [])),
+        ({_HOST: "http://base", _HOST + "_0": "http://zero"}, ([("app1.test", 0, "http://zero")], [])),
+        ({_HOST + "_0": "http://zero", _HOST: "http://base"}, ([("app1.test", 0, "http://zero")], [])),
+        ({_HOST + "_1": "http://one"}, ([("app1.test", 1, "http://one")], [])),
+        ({"REVERSE_PROXY_HOST_0": "http://zero"}, ([], [(0, "http://zero", "scheduler")])),
+        ({"REVERSE_PROXY_HOST": "http://base", "REVERSE_PROXY_HOST_0": "http://zero"}, ([], [(0, "http://zero", "scheduler")])),
+        ({_HOST: "http://zero", _HOST + "_0": "http://zero"}, ([("app1.test", 0, "http://zero")], [])),
+        (
+            {"REVERSE_PROXY_HOST": "http://base", "REVERSE_PROXY_HOST_0": "http://zero", _HOST: "http://base"},
+            ([("app1.test", 0, "http://base")], [(0, "http://zero", "scheduler")]),
+        ),
+    ],
+    ids=["zero-alone", "base-then-zero", "zero-then-base", "suffix-one", "global-zero", "global-both", "equal", "service-equals-the-replaced-global"],
+)
+def test_a_value_declared_with_a_suffix_survives_the_replay_until_it_is_removed(db, run_saver, sched_main, templated, declared, stored):
+    base = {k: v for k, v in _TEMPLATED_ENV.items() if "PROPLUG" not in k and (templated or k != "USE_TEMPLATE")}
+    env = base | declared
+    if templated:
+        _install_templated(db, run_saver, env)
+    else:
+        run_saver(env)
+    assert _host_rows(db) == stored  # what the normal save stores
+
+    _replay(db, run_saver, sched_main.build_save_variables, env)
+    assert _host_rows(db) == stored
+
+    # the operator removes it: a new pod's normal save drops it, and the replay that follows does not bring it back
+    run_saver(base)
+    assert _host_rows(db) == ([], [])
+    _replay(db, run_saver, sched_main.build_save_variables, base)
+    assert _host_rows(db) == ([], [])
+
+
+@pytest.mark.parametrize("key", [_HOST, "REVERSE_PROXY_HOST"], ids=["service", "global"])
+def test_the_replay_alone_prunes_a_suffixed_value_no_longer_declared(db, run_saver, sched_main, key):
+    base = {k: v for k, v in _TEMPLATED_ENV.items() if "PROPLUG" not in k}
+    _install_templated(db, run_saver, base | {key + "_0": "http://zero"})
+
+    _replay(db, run_saver, sched_main.build_save_variables, base)
+
+    # a global value stays until the normal save of the next pod, like one declared without suffix: the snapshot holds it
+    assert _host_rows(db) == ([], [] if key == _HOST else [(0, "http://zero", "scheduler")])
+
+
+@pytest.mark.parametrize("prefix", ["app1.test_", ""], ids=["service", "global"])
+def test_the_base_form_takes_over_when_the_zero_form_is_removed(db, run_saver, sched_main, prefix):
+    base = {k: v for k, v in _TEMPLATED_ENV.items() if "PROPLUG" not in k and k != "USE_TEMPLATE"}
+    plain = base | {prefix + "REVERSE_PROXY_HOST": "http://base"}
+    run_saver(plain | {prefix + "REVERSE_PROXY_HOST_0": "http://zero"})
+    expected = ([("app1.test", 0, "http://base")], []) if prefix else ([], [(0, "http://base", "scheduler")])
+
+    run_saver(plain)
+    assert _host_rows(db) == expected
+    _replay(db, run_saver, sched_main.build_save_variables, plain)
+    assert _host_rows(db) == expected
+
+
+_TIMEOUT = "REVERSE_PROXY_CONNECT_TIMEOUT"
+
+
+@pytest.mark.parametrize("templated", [True, False], ids=["template", "no-template"])
+@pytest.mark.parametrize("prefix", ["app1.test_", ""], ids=["service", "global"])
+def test_an_invalid_zero_form_leaves_the_valid_base_value(db, run_saver, sched_main, templated, prefix):
+    env = {k: v for k, v in _TEMPLATED_ENV.items() if "PROPLUG" not in k and (templated or k != "USE_TEMPLATE")}
+    env |= {prefix + _TIMEOUT: "30s", prefix + _TIMEOUT + "_0": "junk"}
+    if templated:
+        _install_templated(db, run_saver, env)
+    else:
+        run_saver(env)
+    expected = ([("app1.test", "30s", "scheduler")], []) if prefix else ([], [(0, "30s", "scheduler")])
+    assert (_services(db, _TIMEOUT), _globals(db, _TIMEOUT)) == expected
+
+    _replay(db, run_saver, sched_main.build_save_variables, env)
+    assert (_services(db, _TIMEOUT), _globals(db, _TIMEOUT)) == expected
+
+
+def test_a_partial_save_of_the_zero_form_replaces_the_stored_value(db, run_saver):
+    run_saver({"MULTISITE": "yes", "SERVER_NAME": "app1.test"})
+    assert db.save_config({"REVERSE_PROXY_HOST": "http://base"}, "api", partial=True, skip_service_management=True) == {"reverseproxy"}
+
+    saved = db.save_config({"REVERSE_PROXY_HOST_0": "http://zero"}, "api", partial=True, skip_service_management=True)
+
+    assert saved == {"reverseproxy"}
+    assert _globals(db, "REVERSE_PROXY_HOST") == [(0, "http://zero", "api")]
+
+
+@pytest.mark.parametrize("method", ["scheduler", "autoconf"])
+@pytest.mark.parametrize("multisite", ["yes", "no"])
+def test_both_forms_of_a_declaration_save_as_the_zero_form(db, run_saver, multisite, method):
+    run_saver({"MULTISITE": multisite, "SERVER_NAME": "app1.test"})
+    prefix = "app1.test_" if multisite == "yes" else ""
+    both = {"MULTISITE": multisite, "SERVER_NAME": "app1.test", prefix + "REVERSE_PROXY_HOST": "http://base", prefix + "REVERSE_PROXY_HOST_0": "http://zero"}
+
+    for _ in range(2):  # insert, then update of the stored row
+        saved = db.save_config(both, method, changed=False, explicit_keys=set(both))
+        assert not isinstance(saved, str), saved
+        service, globals_ = _host_rows(db)
+        assert [row[-1] if multisite == "yes" else row[1] for row in service or globals_] == ["http://zero"]
+
+
+def test_a_zero_suffixed_environment_variable_of_a_plain_setting_replaces_nothing(sched_main):
+    snapshot = _SERVICE | {"PRO_PLAIN": "p", "app.example_PRO_PLAIN": "p"}
+    environ = _SERVICE | {"MULTISITE_0": "no", "app.example_SERVER_NAME_0": "x", "PRO_PLAIN_0": "junk"}
+
+    built = sched_main.build_save_variables(snapshot, environ, _PLUGINS)
+
+    assert (built["MULTISITE"], built.get("SERVER_NAME"), "MULTISITE_0" in built) == ("yes", "app.example", False)

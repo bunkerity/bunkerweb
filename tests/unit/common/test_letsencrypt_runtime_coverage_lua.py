@@ -12,6 +12,7 @@ PREFIX = "/.well-known/acme-challenge/"
 
 STUBS = r"""
 ngx.HTTP_OK, ngx.HTTP_BAD_REQUEST, ngx.HTTP_NOT_FOUND, ngx.HTTP_INTERNAL_SERVER_ERROR = 200, 400, 404, 500
+ngx.var.request_uri = URI
 ngx.var.host = "requested.example.com"
 ngx.req = { read_body = function() end, get_body_data = function() return BODY end }
 local class = require "middleclass"
@@ -218,6 +219,19 @@ def test_set_whitelists_passthrough_and_keeps_requested_host(tmp_path, custom_ho
     out = run(tmp_path, "local r=self:set() emit({r=r,bw=self.ctx.bw,vars=ngx.var,env=ENV})", URI=PREFIX + "abc-123_", VARS=vars_)
     assert out["bw"]["is_whitelisted"] == out["vars"]["is_whitelisted"] == out["env"]["is_whitelisted"] == "yes"
     assert out["vars"].get("bw_reverse_proxy_host") == ("requested.example.com" if custom_host == "backend.example.com" else None)
+
+
+@pytest.mark.parametrize("target", [PREFIX + "second", PREFIX + "first?"])
+def test_passthrough_requires_the_original_request_target(tmp_path, target):
+    out = run(
+        tmp_path,
+        "ngx.var.request_uri=TARGET; self:set(); emit({env=ENV,access=self:access()})",
+        URI=PREFIX + "first",
+        TARGET=target,
+        VARS={"AUTO_LETS_ENCRYPT": "no", "LETS_ENCRYPT_PASSTHROUGH": "yes"},
+    )
+    assert "is_whitelisted" not in out["env"]
+    assert "data" not in out["access"]
 
 
 def test_set_enables_https_without_whitelisting_regular_request(tmp_path):

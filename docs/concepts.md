@@ -105,7 +105,7 @@ Please note that multisite mode is implicit when using the web User Interface. Y
 
 !!! info "Going further"
 
-    You will find concrete examples of multisite mode in the [advanced usages](advanced.md) of the documentation and the [examples](https://github.com/bunkerity/bunkerweb/tree/v1.6.19-rc2/examples) directory of the repository.
+    You will find concrete examples of multisite mode in the [advanced usages](advanced.md) of the documentation and the [examples](https://github.com/bunkerity/bunkerweb/tree/v1.6.21-rc1/examples) directory of the repository.
 
 ## Custom configurations {#custom-configurations}
 
@@ -126,7 +126,7 @@ Managing custom configurations from the web User Interface is done through the *
 
 !!! info "Going further"
 
-    You will find concrete examples of custom configurations in the [advanced usages](advanced.md#custom-configurations) of the documentation and the [examples](https://github.com/bunkerity/bunkerweb/tree/v1.6.19-rc2/examples) directory of the repository.
+    You will find concrete examples of custom configurations in the [advanced usages](advanced.md#custom-configurations) of the documentation and the [examples](https://github.com/bunkerity/bunkerweb/tree/v1.6.21-rc1/examples) directory of the repository.
 
 ## Database
 
@@ -224,7 +224,7 @@ The health check interval is set by the `HEALTHCHECK_INTERVAL` environment varia
 
 BunkerWeb leverages the power of templates to simplify the configuration process and enhance flexibility. Templates provide a structured and standardized approach to defining settings and custom configurations, ensuring consistency and ease of use.
 
-- **Predefined templates**: The community version offers three predefined templates that encapsulate common custom configurations and settings. These templates serve as a starting point for configuring BunkerWeb, enabling quick setup and deployment. The predefined templates are the following:
+- **Predefined templates**: BunkerWeb ships two service-specific templates, `api` for the BunkerWeb API and `ui` for the web UI, alongside three general security presets:
     - **low**: A basic template that provides essential settings for web application protection.
     - **medium**: A balanced template that offers a mix of security features and performance optimizations.
     - **high**: An advanced template that focuses on robust security measures and comprehensive protection.
@@ -266,6 +266,14 @@ Creating a custom template is a straightforward process that involves defining t
     * selected on the service (`www.example.com_USE_TEMPLATE=medium`), the template's value wins over the value you set in the global settings;
     * selected globally (`USE_TEMPLATE=medium`), the value you set in the global settings wins over the template's;
     * a value set on the service itself always wins over both.
+
+    A global value counts wherever you set it: environment variables, API or web UI.
+
+    A template never adds a second location for a URL you already serve: if you declare a reverse proxy slot under another number (for example `REVERSE_PROXY_URL_1=/`), or a gRPC location with the same URL, the template's own reverse proxy slot for that URL is ignored, and the same goes for a template's gRPC slot. A template slot with a different URL is kept.
+
+    On a service that a template applies to, a value you declare in the environment or as an autoconf label or annotation is kept even when it equals the one the service would inherit, so it stays in force when a template or a global value changes later. Naming a template on a service in the environment, a label or the API selects it there, even when it is also the global one. The web UI does so only when you switch a service to the global template from another choice made on that service.
+
+    A value set through the API or the web UI that equals the one the service already gets from a template is not stored, so it follows a later change of that template or of the global value. To pin it, declare it in the environment or as a label.
 
     This matters because the `low`, `medium` and `api` templates set `CONTENT_SECURITY_POLICY` to an empty value, and `low` does the same for `PERMISSIONS_POLICY`: a service that selects one of them sends no such header even when your global settings carry a policy. Set the value on the service, `www.example.com_CONTENT_SECURITY_POLICY=...`, to keep it.
 

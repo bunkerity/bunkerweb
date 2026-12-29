@@ -1,0 +1,528 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "RuleMessage text log preserves normal field delimiters",
+    "github_issue": 3601,
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 12345
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 80,
+      "hostname": "normal.example"
+    },
+    "request": {
+      "headers": {
+        "Host": "normal.example",
+        "X-Log": "ordinary",
+        "Content-Length": "0"
+      },
+      "uri": "/normal",
+      "method": "GET",
+      "http_version": 1.1,
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "error_log": "\\Q[msg \"request=ordinary\"] [data \"\"] [severity \"0\"] [ver \"\"] [maturity \"0\"] [accuracy \"0\"] [hostname \"normal.example\"] [uri \"/normal\"]\\E",
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_URI \"@contains /normal\" \"id:3601001,phase:1,pass,log,msg:'request=%{REQUEST_HEADERS:X-Log}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "RuleMessage text log escapes request-derived field delimiters",
+    "github_issue": 3601,
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 12345
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 80,
+      "hostname": "host.example\" ] [uri \"forged\\literal\\x22\r\nend"
+    },
+    "request": {
+      "headers": {
+        "Host": "request.example",
+        "X-Log": "message\" ] [hostname \"forged\\literal\\x22\r\nend",
+        "Content-Length": "0"
+      },
+      "uri": "/safe\" ] [unique_id \"forged\\literal\\x22\r\nend",
+      "method": "GET",
+      "http_version": 1.1,
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "error_log": "(?=.*\\Q(Value: `/safe\\x22 ] [unique_id \\x22forged\\literal\\x22\\x0d\\x0aend' )\\E)(?=.*\\Q[msg \"request=message\\x22 ] [hostname \\x22forged\\literal\\x22\\x0d\\x0aend\"] [data \"\"] [severity \"0\"] [ver \"\"] [maturity \"0\"] [accuracy \"0\"] [hostname \"host.example\\x22 ] [uri \\x22forged\\literal\\x22\\x0d\\x0aend\"] [uri \"/safe\\x22 ] [unique_id \\x22forged\\literal\\x22\\x0d\\x0aend\"]\\E)",
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_URI \"@contains /safe\" \"id:3601002,phase:1,pass,log,msg:'request=%{REQUEST_HEADERS:X-Log}'\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "RuleMessage text log escapes only quotes in a macro-expanded message",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 2313
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Length": "0"
+      },
+      "uri": "/test",
+      "method": "GET",
+      "http_version": 1.1,
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "error_log": "\\Q[msg \"prefixGET\\\\x22suffix\"]\\E",
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_METHOD \"@unconditionalMatch\" \"phase:1,id:3601003,log,pass,msg:prefix%{REQUEST_METHOD}\\\"suffix\""
+    ],
+    "github_issue": 3601
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Text and JSON match escapes dynamic quotes with fixed parameter",
+    "github_issue": 3601,
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 12345
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 80,
+      "hostname": "normal.example"
+    },
+    "request": {
+      "headers": {
+        "Host": "normal.example",
+        "X-Log": "alpha\"beta\\literal\\x22\r\nend",
+        "Content-Length": "0"
+      },
+      "uri": "/normal",
+      "method": "GET",
+      "http_version": 1.1,
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "audit_log": "\\Q\"match\":\"Matched \\\"Operator `Contains' with parameter `alpha' against variable `REQUEST_HEADERS:X-Log' (Value: `alpha\\\\x22beta\\\\literal\\\\x22\\\\x0d\\\\x0aend' )\",\\E",
+      "http_code": 200,
+      "error_log": "\\QModSecurity: Warning. Matched \"Operator `Contains' with parameter `alpha' against variable `REQUEST_HEADERS:X-Log' (Value: `alpha\\x22beta\\literal\\x22\\x0d\\x0aend' ) [file \"\\E"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_HEADERS:X-Log \"@contains alpha\" \"id:3601100,phase:1,pass,log,auditlog,msg:'JSON match compatibility'\"",
+      "SecAuditEngine On",
+      "SecAuditLogFormat JSON",
+      "SecAuditLogType Serial",
+      "SecAuditLogParts ABHZ",
+      "SecAuditLog /tmp/issue-3601-match.log"
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Text and JSON match escapes dynamic quotes with macro-expanded parameter",
+    "github_issue": 3601,
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 12345
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 80,
+      "hostname": "normal.example"
+    },
+    "request": {
+      "headers": {
+        "Host": "normal.example",
+        "X-Log": "alpha\"beta\\literal\\x22\r\nend",
+        "Content-Length": "0"
+      },
+      "uri": "/normal",
+      "method": "GET",
+      "http_version": 1.1,
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "audit_log": "\\Q\"match\":\"Matched \\\"Operator `EndsWith' with parameter `alpha\\\\x22beta\\\\literal\\\\x22\\r\\nend' against variable `REQUEST_HEADERS:X-Log' (Value: `alpha\\\\x22beta\\\\literal\\\\x22\\\\x0d\\\\x0aend' )\",\\E",
+      "http_code": 200,
+      "error_log": "\\QModSecurity: Warning. Matched \"Operator `EndsWith' with parameter `alpha\\x22beta\\literal\\x22\\x0d\\x0aend' against variable `REQUEST_HEADERS:X-Log' (Value: `alpha\\x22beta\\literal\\x22\\x0d\\x0aend' ) [file \"\\E"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_HEADERS:X-Log \"@endsWith %{REQUEST_HEADERS:X-Log}\" \"id:3601101,phase:1,pass,log,auditlog,msg:'JSON match compatibility'\"",
+      "SecAuditEngine On",
+      "SecAuditLogFormat JSON",
+      "SecAuditLogType Serial",
+      "SecAuditLogParts ABHZ",
+      "SecAuditLog /tmp/issue-3601-match.log"
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Text and JSON match escapes dynamic quotes with value truncation boundary",
+    "github_issue": 3601,
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 12345
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 80,
+      "hostname": "normal.example"
+    },
+    "request": {
+      "headers": {
+        "Host": "normal.example",
+        "X-Log": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\\tail",
+        "Content-Length": "0"
+      },
+      "uri": "/normal",
+      "method": "GET",
+      "http_version": 1.1,
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "audit_log": "\\Q\"match\":\"Matched \\\"Operator `Contains' with parameter `aaa' against variable `REQUEST_HEADERS:X-Log' (Value: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\\\x22\\\\ (4 characters omitted)' )\",\\E",
+      "http_code": 200,
+      "error_log": "\\QModSecurity: Warning. Matched \"Operator `Contains' with parameter `aaa' against variable `REQUEST_HEADERS:X-Log' (Value: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\x22\\ (4 characters omitted)' ) [file \"\\E"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_HEADERS:X-Log \"@contains aaa\" \"id:3601102,phase:1,pass,log,auditlog,msg:'JSON match compatibility'\"",
+      "SecAuditEngine On",
+      "SecAuditLogFormat JSON",
+      "SecAuditLogType Serial",
+      "SecAuditLogParts ABHZ",
+      "SecAuditLog /tmp/issue-3601-match.log"
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Text and JSON match escapes dynamic quotes with fixed backslash parameter",
+    "github_issue": 3601,
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 12345
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 80,
+      "hostname": "normal.example"
+    },
+    "request": {
+      "headers": {
+        "Host": "normal.example",
+        "X-Log": "alpha\"beta\\literal\\x22\r\nend",
+        "Content-Length": "0"
+      },
+      "uri": "/normal",
+      "method": "GET",
+      "http_version": 1.1,
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "audit_log": "\\Q\"match\":\"Matched \\\"Operator `Contains' with parameter `\\\\x22' against variable `REQUEST_HEADERS:X-Log' (Value: `alpha\\\\x22beta\\\\literal\\\\x22\\\\x0d\\\\x0aend' )\",\\E",
+      "http_code": 200,
+      "error_log": "\\QModSecurity: Warning. Matched \"Operator `Contains' with parameter `\\x22' against variable `REQUEST_HEADERS:X-Log' (Value: `alpha\\x22beta\\literal\\x22\\x0d\\x0aend' ) [file \"\\E"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_HEADERS:X-Log \"@contains \\x22\" \"id:3601103,phase:1,pass,log,auditlog,msg:'JSON match compatibility'\"",
+      "SecAuditEngine On",
+      "SecAuditLogFormat JSON",
+      "SecAuditLogType Serial",
+      "SecAuditLogParts ABHZ",
+      "SecAuditLog /tmp/issue-3601-match.log"
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Text and JSON match escape quotes in ARGS_NAMES key and value",
+    "github_issue": 3601,
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 12345
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 80,
+      "hostname": "normal.example"
+    },
+    "request": {
+      "headers": {
+        "Host": "normal.example",
+        "X-Log": "alpha\"beta\\literal\\x22\r\nend",
+        "Content-Length": "0"
+      },
+      "uri": "/normal?arg%22name=value",
+      "method": "GET",
+      "http_version": 1.1,
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "audit_log": "\\Q\"match\":\"Matched \\\"Operator `Contains' with parameter `arg' against variable `ARGS_NAMES:arg\\\\x22name' (Value: `arg\\\\x22name' )\",\\E",
+      "http_code": 200,
+      "error_log": "\\QModSecurity: Warning. Matched \"Operator `Contains' with parameter `arg' against variable `ARGS_NAMES:arg\\x22name' (Value: `arg\\x22name' ) [file \"\\E"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule ARGS_NAMES \"@contains arg\" \"id:3601104,phase:1,pass,log,auditlog,msg:'argument name'\"",
+      "SecAuditEngine On",
+      "SecAuditLogFormat JSON",
+      "SecAuditLogType Serial",
+      "SecAuditLogParts ABHZ",
+      "SecAuditLog /tmp/issue-3601-match.log"
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Text and JSON match preserve CR and literal backslashes without quotes",
+    "github_issue": 3601,
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 12345
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 80,
+      "hostname": "host\\literal\rend"
+    },
+    "request": {
+      "headers": {
+        "Host": "normal.example",
+        "X-Log": "alpha\\literal\\x22\rend",
+        "Content-Length": "0"
+      },
+      "uri": "/normal\\literal%0dend",
+      "method": "GET",
+      "http_version": 1.1,
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "audit_log": "\\Q\"match\":\"Matched \\\"Operator `EndsWith' with parameter `alpha\\\\literal\\\\x22\\rend' against variable `REQUEST_HEADERS:X-Log' (Value: `alpha\\\\literal\\\\x22\\\\x0dend' )\",\\E",
+      "http_code": 200,
+      "error_log": "\\QModSecurity: Warning. Matched \"Operator `EndsWith' with parameter `alpha\\literal\\x22\\x0dend' against variable `REQUEST_HEADERS:X-Log' (Value: `alpha\\literal\\x22\\x0dend' ) [file \"\\E(?=.*\\Q[msg \"request=alpha\\literal\\x22\\x0dend\"]\\E)(?=.*\\Q[hostname \"host\\literal\\x0dend\"] [uri \"/normal\\literal\\x0dend\"]\\E)"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_HEADERS:X-Log \"@endsWith %{REQUEST_HEADERS:X-Log}\" \"id:3601105,phase:1,pass,log,auditlog,msg:'request=%{REQUEST_HEADERS:X-Log}'\"",
+      "SecAuditEngine On",
+      "SecAuditLogFormat JSON",
+      "SecAuditLogType Serial",
+      "SecAuditLogParts ABHZ",
+      "SecAuditLog /tmp/issue-3601-match.log"
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Expanded parameter limit precedes quote escaping",
+    "github_issue": 3601,
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 12345
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 80,
+      "hostname": "normal.example"
+    },
+    "request": {
+      "headers": {
+        "Host": "normal.example",
+        "X-Log": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"tail",
+        "Content-Length": "0"
+      },
+      "uri": "/normal",
+      "method": "GET",
+      "http_version": 1.1,
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "audit_log": "\\Q\"match\":\"Matched \\\"Operator `EndsWith' with parameter `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\\\x22 (4 characters omitted)' against variable `REQUEST_HEADERS:X-Log' (Value: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa (104 characters omitted)' )\",\\E",
+      "http_code": 200,
+      "error_log": "\\QModSecurity: Warning. Matched \"Operator `EndsWith' with parameter `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\x22 (4 characters omitted)' against variable `REQUEST_HEADERS:X-Log' (Value: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa (104 characters omitted)' ) [file \"\\E"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_HEADERS:X-Log \"@endsWith %{REQUEST_HEADERS:X-Log}\" \"id:3601106,phase:1,pass,log,auditlog,msg:'parameter truncation'\"",
+      "SecAuditEngine On",
+      "SecAuditLogFormat JSON",
+      "SecAuditLogType Serial",
+      "SecAuditLogParts ABHZ",
+      "SecAuditLog /tmp/issue-3601-match.log"
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "URI limit preserves the complete escape for the last retained quote",
+    "github_issue": 3601,
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 12345
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 80,
+      "hostname": "normal.example"
+    },
+    "request": {
+      "headers": {
+        "Host": "normal.example",
+        "X-Log": "ordinary",
+        "Content-Length": "0"
+      },
+      "uri": "/normalaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"tail",
+      "method": "GET",
+      "http_version": 1.1,
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Length": "0"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "error_log": "\\Q[uri \"/normalaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\x22 (4 characters omitted)\"]\\E",
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule REQUEST_URI \"@contains /normal\" \"id:3601107,phase:1,pass,log,msg:'request=%{REQUEST_HEADERS:X-Log}'\""
+    ]
+  }
+]

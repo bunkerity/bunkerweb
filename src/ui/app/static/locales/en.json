@@ -111,6 +111,7 @@
     "delete_instance": "Delete Instances",
     "disable_totp": "Disable TOTP",
     "download": "Download",
+    "enable_and_save": "Enable and save",
     "enable_totp": "Enable TOTP",
     "entire_config": "Entire Config",
     "export": "Export",
@@ -817,7 +818,8 @@
       "hostname_special_chars": "Only `/` and `:` are allowed for protocol/port specification.",
       "multivalue_separator": "Values are separated by:",
       "permanent_ban": "If checked, the ban will never expire until manually removed",
-      "photo_extensions": "Allowed JPG, GIF, or PNG. Max size: 800KB."
+      "photo_extensions": "Allowed JPG, GIF, or PNG. Max size: 800KB.",
+      "service_template": "A template is a set of default values for this service. A value set on the service overrides the template."
     },
     "label": {
       "2fa_code": "2FA Code",
@@ -885,7 +887,9 @@
       "zerossl_api_retry": "ZeroSSL API Retries",
       "zerossl_api_retry_delay": "ZeroSSL API Retry Delay",
       "zerossl_api_connect_timeout": "ZeroSSL API Connect Timeout",
-      "zerossl_api_max_time": "ZeroSSL API Max Time"
+      "zerossl_api_max_time": "ZeroSSL API Max Time",
+      "service_template": "Template",
+      "no_template": "No template"
     },
     "placeholder": {
       "2fa_code": "Enter code",
@@ -994,6 +998,8 @@
       "delete_step_name_label": "Step",
       "delete_template_global_usage": "Used by the global settings",
       "delete_template_services_list": "Used by services: {{services}}",
+      "enable_proxy_protocol": "With PROXY protocol enabled, BunkerWeb refuses every connection that does not start with a PROXY protocol header. If no load balancer or proxy in front of BunkerWeb sends that header, all your services stop answering, including this web UI when it is reached through BunkerWeb.",
+      "enable_proxy_protocol_hint": "Only enable it if every client reaches BunkerWeb through such a load balancer or proxy.",
       "fetch_global_settings_bold": "This will fetch the global settings and apply them to the current template.",
       "fetch_global_settings_point_1": "Only settings present in this template are updated.",
       "fetch_global_settings_point_2": "Values identical to defaults are ignored.",
@@ -1022,11 +1028,16 @@
       "crowdsec_unban_management_missing": "CrowdSec management credentials are missing on: {{connections}}",
       "crowdsec_unban_unavailable": "Could not check these CrowdSec connections: {{connections}}",
       "update_duration_alert": "Select a new duration for the selected bans:",
-      "update_filtered_duration_alert": "Select a new duration for all {{count}} matching bans:"
+      "update_filtered_duration_alert": "Select a new duration for all {{count}} matching bans:",
+      "template_change": "Change the template of this service from \"{{previous}}\" to \"{{next}}\"? Settings the service does not set itself will take the values of \"{{next}}\".",
+      "template_change_none": "Remove the template \"{{previous}}\" from this service? Settings the service does not set itself will take their default values.",
+      "template_change_discard": "The page is loaded again for this template. Values you typed and did not save are lost.",
+      "template_reload": "The page is loaded again to show the selected template in this mode: {{next}}."
     },
     "button": {
       "fetch_global_settings_confirm": "Apply global settings",
-      "reset_template_confirm": "Reset Template Configuration"
+      "reset_template_confirm": "Reset Template Configuration",
+      "template_change_confirm": "Change the template"
     },
     "section": {
       "ban_details": "Ban Details",
@@ -1046,6 +1057,7 @@
       "delete_step": "Delete step",
       "delete_template": "Delete template",
       "edit_template": "Edit template: {{name}}",
+      "enable_proxy_protocol": "Enable PROXY protocol?",
       "fetch_global_settings": "Apply Global Settings?",
       "export_services": "Export services",
       "from_plugin": "from plugin",
@@ -1057,7 +1069,8 @@
       "recovery_codes": "Recovery Codes",
       "reset_template_config": "Reset Template Configuration?",
       "server_name_not_unique": "Server Name Is Not Unique",
-      "update_duration": "Update Ban Duration"
+      "update_duration": "Update Ban Duration",
+      "template_change": "Change the template?"
     }
   },
   "mode": {
@@ -1395,6 +1408,7 @@
     "error_loading_template": "Unable to load template data.",
     "error_saving_template": "An error occurred while saving the template.",
     "failed": "Failed",
+    "failover": "Failover",
     "invalid_json_payload": "Invalid JSON payload.",
     "loading": "Loading...",
     "loading_bans": "Loading bans...",
@@ -1439,7 +1453,8 @@
     "unique_server_name": "Unique Server Name",
     "up": "Up",
     "yes": "Yes",
-    "not_applicable": "N/A"
+    "not_applicable": "N/A",
+    "template_required": "Easy mode needs a template. Pick one in the Template selector above, or edit this service in Advanced or Raw mode. Nothing is saved from Easy until a template is picked."
   },
   "step": {
     "next": "Next",
@@ -1491,6 +1506,7 @@
       "interval": "Interval",
       "ip_address": "IP Address",
       "job_name": "Job Name",
+      "last_reload_error": "Last reload error",
       "last_run": "Last Run",
       "last_seen": "Last Seen",
       "last_update": "Last Update",
@@ -1884,6 +1900,7 @@
         "details": "Show Instance details",
         "health": "Health status of the Instance (Up, Down, Loading)",
         "hostname": "Hostname or URL of the Instance",
+        "last_reload_error": "Last error the Instance gave when the scheduler asked it to reload",
         "last_seen": "Date and time when the Instance was last seen",
         "method": "Creation method of the Instance (e.g., ui, autoconf)",
         "name": "User-defined or auto-generated name of the Instance",
@@ -1976,7 +1993,8 @@
     "zerossl_api_retry_delay": "Delay in seconds between ZeroSSL API retries.",
     "zerossl_api_connect_timeout": "Connection timeout in seconds for ZeroSSL API calls.",
     "zerossl_api_max_time": "Maximum total time in seconds for each ZeroSSL API request.",
-    "readonly_mode": "This action is not allowed in read-only mode."
+    "readonly_mode": "This action is not allowed in read-only mode.",
+    "template_selector_locked": "The template of this service is managed by {{method}} and cannot be changed here."
   },
   "totp": {
     "prompt": "Please enter your TOTP code."

@@ -319,7 +319,9 @@ function letsencrypt:is_passthrough_challenge()
 	if method ~= "GET" and method ~= "HEAD" then
 		return false
 	end
-	return match(self.ctx.bw.uri, "^/%.well%-known/acme%-challenge/[A-Za-z0-9_%-]+$") ~= nil
+	-- The upstream receives the original request target, including any query.
+	local uri = self.ctx.bw.uri
+	return ngx.var.request_uri == uri and match(uri, "^/%.well%-known/acme%-challenge/[A-Za-z0-9_%-]+$") ~= nil
 end
 
 function letsencrypt:set()

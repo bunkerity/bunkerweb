@@ -60,10 +60,8 @@
 <div id="content">
 
 <h1>Module <code>resty.session.utils</code></h1>
-<p>Common utilities for session library and storage backends</p>
-<p>
-
-</p>
+<p>Common utilities for the session library and the storage backends.</p>
+<p></p>
 
 
 <h2><a href="#Functions">Functions</a></h2>
@@ -79,47 +77,47 @@
 	</tr>
 	<tr>
 	<td class="name" nowrap><a href="#is_fips_mode">is_fips_mode ()</a></td>
-	<td class="summary">Returns whether OpenSSL is in FIPS-mode.</td>
+	<td class="summary">Returns whether OpenSSL is in FIPS mode.</td>
 	</tr>
 	<tr>
 	<td class="name" nowrap><a href="#bpack">bpack (size, value)</a></td>
-	<td class="summary">Binary pack unsigned integer.</td>
+	<td class="summary">Binary pack an unsigned integer.</td>
 	</tr>
 	<tr>
 	<td class="name" nowrap><a href="#bunpack">bunpack (size, value)</a></td>
-	<td class="summary">Binary unpack unsigned integer.</td>
+	<td class="summary">Binary unpack an unsigned integer.</td>
 	</tr>
 	<tr>
 	<td class="name" nowrap><a href="#trim">trim (value)</a></td>
-	<td class="summary">Trim whitespace from the start and from the end of string.</td>
+	<td class="summary">Trim whitespace from the start and from the end of a string.</td>
 	</tr>
 	<tr>
 	<td class="name" nowrap><a href="#encode_json">encode_json (value)</a></td>
-	<td class="summary">JSON encode value.</td>
+	<td class="summary">JSON encode a value.</td>
 	</tr>
 	<tr>
 	<td class="name" nowrap><a href="#decode_json">decode_json (value)</a></td>
-	<td class="summary">JSON decode value.</td>
+	<td class="summary">JSON decode a value.</td>
 	</tr>
 	<tr>
 	<td class="name" nowrap><a href="#encode_base64url">encode_base64url (value)</a></td>
-	<td class="summary">Base64 URL encode value.</td>
+	<td class="summary">Base64 URL encode a value.</td>
 	</tr>
 	<tr>
 	<td class="name" nowrap><a href="#decode_base64url">decode_base64url (value)</a></td>
-	<td class="summary">Base64 URL decode value</td>
+	<td class="summary">Base64 URL decode a value.</td>
 	</tr>
 	<tr>
 	<td class="name" nowrap><a href="#base64_size">base64_size (size)</a></td>
-	<td class="summary">Base64 size from original size (without padding).</td>
+	<td class="summary">The Base64 size from the original size (without padding).</td>
 	</tr>
 	<tr>
 	<td class="name" nowrap><a href="#deflate">deflate (data)</a></td>
-	<td class="summary">Compress the data with deflate algorithm.</td>
+	<td class="summary">Compress the data with the deflate algorithm.</td>
 	</tr>
 	<tr>
 	<td class="name" nowrap><a href="#inflate">inflate (data)</a></td>
-	<td class="summary">Decompress the data compressed with deflate algorithm.</td>
+	<td class="summary">Decompress the data compressed with the deflate algorithm.</td>
 	</tr>
 	<tr>
 	<td class="name" nowrap><a href="#rand_bytes">rand_bytes (length)</a></td>
@@ -127,14 +125,14 @@
 	</tr>
 	<tr>
 	<td class="name" nowrap><a href="#sha256">sha256 (value)</a></td>
-	<td class="summary">Calculates SHA-256 hash of the value.</td>
+	<td class="summary">Calculates the SHA-256 hash of the value.</td>
 	</tr>
 	<tr>
-	<td class="name" nowrap><a href="#derive_hkdf_sha256">derive_hkdf_sha256 (ikm, nonce, usage, size)</a></td>
+	<td class="name" nowrap><a href="#derive_hkdf_sha256">derive_hkdf_sha256 (ikm, nonce, usage[, size=44])</a></td>
 	<td class="summary">Derive a new key using HKDF with SHA-256.</td>
 	</tr>
 	<tr>
-	<td class="name" nowrap><a href="#derive_pbkdf2_hmac_sha256">derive_pbkdf2_hmac_sha256 (pass, salt, usage, size, iterations)</a></td>
+	<td class="name" nowrap><a href="#derive_pbkdf2_hmac_sha256">derive_pbkdf2_hmac_sha256 (pass, salt, usage[, size=44[, iterations=10000]])</a></td>
 	<td class="summary">Derive a new key using PBKDF2 with SHA-256.</td>
 	</tr>
 	<tr>
@@ -143,8 +141,8 @@
 	</tr>
 	<tr>
 	<td class="name" nowrap><a href="#derive_hmac_sha256_key">derive_hmac_sha256_key (ikm, nonce)</a></td>
-	<td class="summary">Derive HMAC SHA-256 key for message authentication using HDKF with SHA-256,
- except on FIPS-mode it uses PBKDF2 with SHA-256 (single iteration).</td>
+	<td class="summary">Derive an HMAC SHA-256 key for message authentication using HKDF with SHA-256,
+ except that in FIPS mode it uses PBKDF2 with SHA-256 (a single iteration).</td>
 	</tr>
 	<tr>
 	<td class="name" nowrap><a href="#encrypt_aes_256_gcm">encrypt_aes_256_gcm (key, iv, plaintext, aad)</a></td>
@@ -156,18 +154,18 @@
 	</tr>
 	<tr>
 	<td class="name" nowrap><a href="#hmac_sha256">hmac_sha256 (key, value)</a></td>
-	<td class="summary">Calculate message authentication code with HMAC with SHA-256.</td>
+	<td class="summary">Calculate a message authentication code with HMAC with SHA-256.</td>
 	</tr>
 	<tr>
 	<td class="name" nowrap><a href="#load_storage">load_storage (storage[, configuration])</a></td>
-	<td class="summary">Loads session storage and creates a new instance using session configuration.</td>
+	<td class="summary">Loads a session storage and creates a new instance using the session configuration.</td>
 	</tr>
 	<tr>
 	<td class="name" nowrap><a href="#errmsg">errmsg ([err], msg, ...)</a></td>
 	<td class="summary">Helper to format error messages.</td>
 	</tr>
 	<tr>
-	<td class="name" nowrap><a href="#get_name">get_name (storage, name, key, subject)</a></td>
+	<td class="name" nowrap><a href="#get_name">get_name (storage, name, key[, subject])</a></td>
 	<td class="summary">Helper to create a delimited key.</td>
 	</tr>
 	<tr>
@@ -180,22 +178,21 @@
 	</tr>
 	<tr>
 	<td class="name" nowrap><a href="#has_flag">has_flag (flags, flag)</a></td>
-	<td class="summary">Helper to check if flag is enabled.</td>
+	<td class="summary">Helper to check if a flag is enabled.</td>
 	</tr>
 	<tr>
-	<td class="name" nowrap><a href="#meta_get_value">meta_get_value (key, exp)</a></td>
-	<td class="summary">Helper to get the value used to store metadata for a certain aud and sub
- Empty exp means the session id has been invalidated</td>
+	<td class="name" nowrap><a href="#meta_get_value">meta_get_value (key[, exp])</a></td>
+	<td class="summary">Helper to get the value used to store metadata for a certain aud and sub.</td>
 	</tr>
 	<tr>
 	<td class="name" nowrap><a href="#meta_get_next">meta_get_next (val, index)</a></td>
 	<td class="summary">Function to extract the next key and exp from a serialized
- metadata list, starting from index</td>
+ metadata list, starting from the index.</td>
 	</tr>
 	<tr>
-	<td class="name" nowrap><a href="#meta_get_latest">meta_get_latest (sessions)</a></td>
+	<td class="name" nowrap><a href="#meta_get_latest">meta_get_latest (sessions, current_time)</a></td>
 	<td class="summary">Function to filter out the latest valid key:exp from a
- serialized list, used to store session metadata</td>
+ serialized list, used to store session metadata.</td>
 	</tr>
 </table>
 
@@ -244,7 +241,7 @@
     <ol>
 
            <span class="types"><span class="type">boolean</span></span>
-        <code>true</code> if table is empty, otherwise <code>false</code>
+        <code>true</code> if the table is empty, otherwise <code>false</code>
     </ol>
 
 
@@ -260,7 +257,7 @@
     <strong>is_fips_mode ()</strong>
     </dt>
     <dd>
-    Returns whether OpenSSL is in FIPS-mode.
+    Returns whether OpenSSL is in FIPS mode.
 
 
 
@@ -268,7 +265,7 @@
     <ol>
 
            <span class="types"><span class="type">boolean</span></span>
-        <code>true</code> if OpenSSL is in FIPS-mode, otherwise <code>false</code>
+        <code>true</code> if OpenSSL is in FIPS mode, otherwise <code>false</code>
     </ol>
 
 
@@ -284,24 +281,22 @@
     <strong>bpack (size, value)</strong>
     </dt>
     <dd>
+    <p>Binary pack an unsigned integer.</p>
 
-<p>Binary pack unsigned integer. </p>
+<p> Returns a binary packed version of an integer in the little endian unsigned format.</p>
 
-<p> Returns binary packed version of an integer in little endian unsigned format.</p>
-
-<p> Size can be:</p>
+<p> The size can be:</p>
 
 <ul>
-    <li><code>1</code>, pack input as a little endian unsigned char (<code>&lt;C</code>)</li>
-    <li><code>2</code>, pack input as a little endian unsigned short (<code>&lt;S</code>)</li>
-    <li><code>3</code>, pack input as a little endian unsigned integer (truncated) (<code>&lt;I</code>)</li>
-    <li><code>4</code>, pack input as a little endian unsigned integer (<code>&lt;I</code>)</li>
-    <li><code>5</code>, pack input as a little endian unsigned long (truncated) (<code>&lt;L</code>)</li>
-    <li><code>6</code>, pack input as a little endian unsigned long (truncated) (<code>&lt;L</code>)</li>
-    <li><code>7</code>, pack input as a little endian unsigned long (truncated) (<code>&lt;L</code>)</li>
-    <li><code>8</code>, pack input as a little endian unsigned long (<code>&lt;L</code>)</li>
+<li><code>1</code>, pack the input as a little endian unsigned char (<code>&lt;C</code>)</li>
+<li><code>2</code>, pack the input as a little endian unsigned short (<code>&lt;S</code>)</li>
+<li><code>3</code>, pack the input as a little endian unsigned integer (truncated) (<code>&lt;I</code>)</li>
+<li><code>4</code>, pack the input as a little endian unsigned integer (<code>&lt;I</code>)</li>
+<li><code>5</code>, pack the input as a little endian unsigned long (truncated) (<code>&lt;L</code>)</li>
+<li><code>6</code>, pack the input as a little endian unsigned long (truncated) (<code>&lt;L</code>)</li>
+<li><code>7</code>, pack the input as a little endian unsigned long (truncated) (<code>&lt;L</code>)</li>
+<li><code>8</code>, pack the input as a little endian unsigned long (<code>&lt;L</code>)</li>
 </ul>
-
 
 
 
@@ -338,24 +333,22 @@
     <strong>bunpack (size, value)</strong>
     </dt>
     <dd>
+    <p>Binary unpack an unsigned integer.</p>
 
-<p>Binary unpack unsigned integer. </p>
+<p> Returns a number from a little endian unsigned binary packed format.</p>
 
-<p> Returns number from a little endian unsigned binary packed format.</p>
-
-<p> Size can be:</p>
+<p> The size can be:</p>
 
 <ul>
-    <li><code>1</code>, unpack input from little endian unsigned char (<code>&lt;C</code>)</li>
-    <li><code>2</code>, unpack input from little endian unsigned short (<code>&lt;S</code>)</li>
-    <li><code>3</code>, unpack input from little endian unsigned integer (truncated) (<code>&lt;I</code>)</li>
-    <li><code>4</code>, unpack input from little endian unsigned integer (<code>&lt;I</code>)</li>
-    <li><code>5</code>, unpack input from little endian unsigned integer (truncated) (<code>&lt;L</code>)</li>
-    <li><code>6</code>, unpack input from little endian unsigned integer (truncated) (<code>&lt;L</code>)</li>
-    <li><code>7</code>, unpack input from little endian unsigned integer (truncated) (<code>&lt;L</code>)</li>
-    <li><code>8</code>, unpack input from little endian unsigned long (<code>&lt;L</code>)</li>
+<li><code>1</code>, unpack the input from a little endian unsigned char (<code>&lt;C</code>)</li>
+<li><code>2</code>, unpack the input from a little endian unsigned short (<code>&lt;S</code>)</li>
+<li><code>3</code>, unpack the input from a little endian unsigned integer (truncated) (<code>&lt;I</code>)</li>
+<li><code>4</code>, unpack the input from a little endian unsigned integer (<code>&lt;I</code>)</li>
+<li><code>5</code>, unpack the input from a little endian unsigned long (truncated) (<code>&lt;L</code>)</li>
+<li><code>6</code>, unpack the input from a little endian unsigned long (truncated) (<code>&lt;L</code>)</li>
+<li><code>7</code>, unpack the input from a little endian unsigned long (truncated) (<code>&lt;L</code>)</li>
+<li><code>8</code>, unpack the input from a little endian unsigned long (<code>&lt;L</code>)</li>
 </ul>
-
 
 
 
@@ -363,11 +356,11 @@
     <ul>
         <li><span class="parameter">size</span>
             <span class="types"><span class="type">number</span></span>
-         size of binary packed output
+         size of binary packed input
         </li>
         <li><span class="parameter">value</span>
-            <span class="types"><span class="type">number</span></span>
-         value to binary pack
+            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
+         value to binary unpack
         </li>
     </ul>
 
@@ -395,20 +388,18 @@
     <strong>trim (value)</strong>
     </dt>
     <dd>
-
-<p>Trim whitespace from the start and from the end of string. </p>
+    <p>Trim whitespace from the start and from the end of a string.</p>
 
 <p> Characters that are trimmed:</p>
 
 <ul>
-    <li>space <code>&quot; &quot;</code></li>
-    <li>tab <code>&quot;\t&quot;</code></li>
-    <li>carriage return <code>&quot;\r&quot;</code></li>
-    <li>line feed <code>&quot;\n&quot;</code></li>
-    <li>vertical tab <code>&quot;\v&quot;</code></li>
-    <li>form feed <code>&quot;\f&quot;</code></li>
+<li>space <code>&quot; &quot;</code></li>
+<li>tab <code>&quot;\t&quot;</code></li>
+<li>carriage return <code>&quot;\r&quot;</code></li>
+<li>line feed <code>&quot;\n&quot;</code></li>
+<li>vertical tab <code>&quot;\v&quot;</code></li>
+<li>form feed <code>&quot;\f&quot;</code></li>
 </ul>
-
 
 
 
@@ -440,7 +431,7 @@
     <strong>encode_json (value)</strong>
     </dt>
     <dd>
-    JSON encode value.
+    JSON encode a value.
 
 
     <h3>Parameters:</h3>
@@ -453,9 +444,12 @@
 
     <h3>Returns:</h3>
     <ol>
-
-           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
-        json encoded value
+        <li>
+           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a> or <span class="type">nil</span></span>
+        json encoded value</li>
+        <li>
+           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a> or <span class="type">nil</span></span>
+        error message</li>
     </ol>
 
 
@@ -471,7 +465,7 @@
     <strong>decode_json (value)</strong>
     </dt>
     <dd>
-    JSON decode value.
+    JSON decode a value.
 
 
     <h3>Parameters:</h3>
@@ -484,9 +478,12 @@
 
     <h3>Returns:</h3>
     <ol>
-
+        <li>
            <span class="types"><span class="type">any</span></span>
-        json decoded value
+        json decoded value</li>
+        <li>
+           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a> or <span class="type">nil</span></span>
+        error message</li>
     </ol>
 
 
@@ -502,7 +499,7 @@
     <strong>encode_base64url (value)</strong>
     </dt>
     <dd>
-    Base64 URL encode value.
+    Base64 URL encode a value.
 
 
     <h3>Parameters:</h3>
@@ -533,7 +530,7 @@
     <strong>decode_base64url (value)</strong>
     </dt>
     <dd>
-    Base64 URL decode value
+    Base64 URL decode a value.
 
 
     <h3>Parameters:</h3>
@@ -546,9 +543,12 @@
 
     <h3>Returns:</h3>
     <ol>
-
-           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
-        base64 url decoded value
+        <li>
+           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a> or <span class="type">nil</span></span>
+        base64 url decoded value</li>
+        <li>
+           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a> or <span class="type">nil</span></span>
+        error message</li>
     </ol>
 
 
@@ -566,7 +566,7 @@
     <strong>base64_size (size)</strong>
     </dt>
     <dd>
-    Base64 size from original size (without padding).
+    The Base64 size from the original size (without padding).
 
 
     <h3>Parameters:</h3>
@@ -598,7 +598,7 @@
     <strong>deflate (data)</strong>
     </dt>
     <dd>
-    Compress the data with deflate algorithm.
+    Compress the data with the deflate algorithm.
 
 
     <h3>Parameters:</h3>
@@ -611,9 +611,12 @@
 
     <h3>Returns:</h3>
     <ol>
-
-           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
-        deflated data
+        <li>
+           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a> or <span class="type">nil</span></span>
+        deflated data</li>
+        <li>
+           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a> or <span class="type">nil</span></span>
+        error message</li>
     </ol>
 
 
@@ -630,7 +633,7 @@
     <strong>inflate (data)</strong>
     </dt>
     <dd>
-    Decompress the data compressed with deflate algorithm.
+    Decompress the data compressed with the deflate algorithm.
 
 
     <h3>Parameters:</h3>
@@ -643,9 +646,12 @@
 
     <h3>Returns:</h3>
     <ol>
-
-           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
-        inflated data
+        <li>
+           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a> or <span class="type">nil</span></span>
+        inflated data</li>
+        <li>
+           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a> or <span class="type">nil</span></span>
+        error message</li>
     </ol>
 
 
@@ -697,7 +703,7 @@
     <strong>sha256 (value)</strong>
     </dt>
     <dd>
-    Calculates SHA-256 hash of the value.
+    Calculates the SHA-256 hash of the value.
 
 
     <h3>Parameters:</h3>
@@ -728,7 +734,7 @@
 </dd>
     <dt>
     <a name = "derive_hkdf_sha256"></a>
-    <strong>derive_hkdf_sha256 (ikm, nonce, usage, size)</strong>
+    <strong>derive_hkdf_sha256 (ikm, nonce, usage[, size=44])</strong>
     </dt>
     <dd>
     Derive a new key using HKDF with SHA-256.
@@ -751,6 +757,7 @@
         <li><span class="parameter">size</span>
             <span class="types"><span class="type">number</span></span>
          how many bytes to return
+         (<em>default</em> 44)
         </li>
     </ul>
 
@@ -777,7 +784,7 @@
 </dd>
     <dt>
     <a name = "derive_pbkdf2_hmac_sha256"></a>
-    <strong>derive_pbkdf2_hmac_sha256 (pass, salt, usage, size, iterations)</strong>
+    <strong>derive_pbkdf2_hmac_sha256 (pass, salt, usage[, size=44[, iterations=10000]])</strong>
     </dt>
     <dd>
     Derive a new key using PBKDF2 with SHA-256.
@@ -800,10 +807,12 @@
         <li><span class="parameter">size</span>
             <span class="types"><span class="type">number</span></span>
          how many bytes to return
+         (<em>default</em> 44)
         </li>
         <li><span class="parameter">iterations</span>
             <span class="types"><span class="type">number</span></span>
-         how many iterations to run, e.g. <code>10000</code>
+         how many iterations to run
+         (<em>default</em> 10000)
         </li>
     </ul>
 
@@ -833,14 +842,14 @@
     <strong>derive_aes_gcm_256_key_and_iv (ikm, nonce[, safety])</strong>
     </dt>
     <dd>
-    Derive a new AES-256 GCM-mode key and initialization vector. </p>
+    Derive a new AES-256 GCM-mode key and initialization vector.</p>
 
-<p> Safety can be:
- * <code>nil</code> or <code>&quot;None&quot;</code>: key and iv will be derived using HKDF with SHA-256, except on FIPS-mode uses PBKDF2 with SHA-256 (single iteration)
- * <code>Low</code>: key and iv will be derived using PBKDF2 with SHA-256 (1.000 iterations)
- * <code>Medium</code>: key and iv will be derived using PBKDF2 with SHA-256 (10.000 iterations)
- * <code>High</code>: key and iv will be derived using PBKDF2 with SHA-256 (100.000 iterations)
- * <code>Very High</code>: key and iv will be derived using PBKDF2 with SHA-256 (1.000.000 iterations)
+<p> The safety can be:
+ * <code>nil</code> or <code>&quot;None&quot;</code>: the key and the iv will be derived using HKDF with SHA-256, except that in FIPS mode it uses PBKDF2 with SHA-256 (a single iteration).
+ * <code>Low</code>: the key and the iv will be derived using PBKDF2 with SHA-256 (1,000 iterations).
+ * <code>Medium</code>: the key and the iv will be derived using PBKDF2 with SHA-256 (10,000 iterations).
+ * <code>High</code>: the key and the iv will be derived using PBKDF2 with SHA-256 (100,000 iterations).
+ * <code>Very High</code>: the key and the iv will be derived using PBKDF2 with SHA-256 (1,000,000 iterations).
 
 
     <h3>Parameters:</h3>
@@ -889,8 +898,8 @@
     <strong>derive_hmac_sha256_key (ikm, nonce)</strong>
     </dt>
     <dd>
-    Derive HMAC SHA-256 key for message authentication using HDKF with SHA-256,
- except on FIPS-mode it uses PBKDF2 with SHA-256 (single iteration).
+    Derive an HMAC SHA-256 key for message authentication using HKDF with SHA-256,
+ except that in FIPS mode it uses PBKDF2 with SHA-256 (a single iteration).
 
 
     <h3>Parameters:</h3>
@@ -999,7 +1008,7 @@
         </li>
         <li><span class="parameter">ciphertext</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
-         plain text
+         ciphertext
         </li>
         <li><span class="parameter">aad</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
@@ -1030,7 +1039,7 @@
 <span class="keyword">local</span> nonce = utils.<span class="function-name">rand_bytes</span>(<span class="number">32</span>)
 <span class="keyword">local</span> key, err, iv = utils.<span class="function-name">derive_aes_gcm_256_key_and_iv</span>(ikm, nonce)
 <span class="keyword">local</span> enc, err, tag = utils.<span class="function-name">encrypt_aes_256_gcm</span>(key, iv, <span class="string">"hello"</span>, <span class="string">"john@doe.com"</span>)
-<span class="keyword">local</span> out, err = utils.<span class="function-name">decrypt_aes_256_gcm</span>(key, iv, ciphertext, <span class="string">"john@doe.com"</span>, tag)</pre>
+<span class="keyword">local</span> out, err = utils.<span class="function-name">decrypt_aes_256_gcm</span>(key, iv, enc, <span class="string">"john@doe.com"</span>, tag)</pre>
     </ul>
 
 </dd>
@@ -1039,7 +1048,7 @@
     <strong>hmac_sha256 (key, value)</strong>
     </dt>
     <dd>
-    Calculate message authentication code with HMAC with SHA-256.
+    Calculate a message authentication code with HMAC with SHA-256.
 
 
     <h3>Parameters:</h3>
@@ -1081,7 +1090,15 @@
     <strong>load_storage (storage[, configuration])</strong>
     </dt>
     <dd>
-    Loads session storage and creates a new instance using session configuration.
+    Loads a session storage and creates a new instance using the session configuration.</p>
+
+<p> The storage can be <code>&quot;dshm&quot;</code>, <code>&quot;file&quot;</code>, <code>&quot;memcached&quot;</code> (or <code>&quot;memcache&quot;</code>), <code>&quot;mysql&quot;</code>
+ (or <code>&quot;mariadb&quot;</code>), <code>&quot;postgres&quot;</code> (or <code>&quot;postgresql&quot;</code>), <code>&quot;redis&quot;</code>, <code>&quot;shm&quot;</code>, or the name
+ of a custom storage module. The <code>&quot;cookie&quot;</code> storage returns <code>nil</code>, as the session
+ data is then stored in the cookie. The <code>&quot;redis&quot;</code> storage loads the Redis Cluster or
+ the Redis Sentinel storage when its configuration has <code>nodes</code> or <code>sentinels</code>. The
+ configuration of the storage is read from the session configuration under the
+ storage name.
 
 
     <h3>Parameters:</h3>
@@ -1101,7 +1118,7 @@
     <ol>
         <li>
            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.5">table</a> or <span class="type">nil</span></span>
-        instance of session storage</li>
+        instance of session storage, or <code>nil</code> for the <code>&quot;cookie&quot;</code> storage</li>
         <li>
            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a> or <span class="type">nil</span></span>
         error message</li>
@@ -1131,7 +1148,7 @@
     <ul>
         <li><span class="parameter">err</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a> or <span class="type">nil</span></span>
-         a possible error coming from underlying library
+         a possible error coming from an underlying library
          (<em>optional</em>)
         </li>
         <li><span class="parameter">msg</span>
@@ -1159,14 +1176,14 @@
 <span class="keyword">local</span> test = <span class="string">"aaaa"</span>
 <span class="keyword">local</span> data, err = utils.<span class="function-name">deflate</span>(test)
 <span class="keyword">if</span> <span class="keyword">not</span> data <span class="keyword">then</span>
-  <span class="global">print</span>(utils.<span class="function-name">errmsg</span>(err, <span class="string">"unable to deflate data '%s'"</span>, test)
+  <span class="global">print</span>(utils.<span class="function-name">errmsg</span>(err, <span class="string">"unable to deflate data '%s'"</span>, test))
 <span class="keyword">end</span></pre>
     </ul>
 
 </dd>
     <dt>
     <a name = "get_name"></a>
-    <strong>get_name (storage, name, key, subject)</strong>
+    <strong>get_name (storage, name, key[, subject])</strong>
     </dt>
     <dd>
     Helper to create a delimited key.
@@ -1189,6 +1206,7 @@
         <li><span class="parameter">subject</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
          subject
+         (<em>optional</em>)
         </li>
     </ul>
 
@@ -1234,7 +1252,8 @@
 
     <h3>Usage:</h3>
     <ul>
-        <pre class="example"><span class="keyword">local</span> flags = <span class="number">0x0000</span>
+        <pre class="example"><span class="keyword">local</span> utils = <span class="global">require</span> <span class="string">"resty.session.utils"</span>
+<span class="keyword">local</span> flags = <span class="number">0x0000</span>
 <span class="keyword">local</span> FLAG_DOG = <span class="number">0x001</span>
 flags = utils.<span class="function-name">set_flag</span>(flags, FLAG_DOG)</pre>
     </ul>
@@ -1271,10 +1290,11 @@ flags = utils.<span class="function-name">set_flag</span>(flags, FLAG_DOG)</pre>
 
     <h3>Usage:</h3>
     <ul>
-        <pre class="example"><span class="keyword">local</span> options = <span class="number">0x0000</span>
+        <pre class="example"><span class="keyword">local</span> utils = <span class="global">require</span> <span class="string">"resty.session.utils"</span>
+<span class="keyword">local</span> flags = <span class="number">0x0000</span>
 <span class="keyword">local</span> FLAG_DOG = <span class="number">0x001</span>
-flags = utils.<span class="function-name">set_flag</span>(options, FLAG_DOG)
-flags = utils.<span class="function-name">unset_flag</span>(options, FLAG_DOG)</pre>
+flags = utils.<span class="function-name">set_flag</span>(flags, FLAG_DOG)
+flags = utils.<span class="function-name">unset_flag</span>(flags, FLAG_DOG)</pre>
     </ul>
 
 </dd>
@@ -1283,7 +1303,7 @@ flags = utils.<span class="function-name">unset_flag</span>(options, FLAG_DOG)</
     <strong>has_flag (flags, flag)</strong>
     </dt>
     <dd>
-    Helper to check if flag is enabled.
+    Helper to check if a flag is enabled.
 
 
     <h3>Parameters:</h3>
@@ -1302,29 +1322,30 @@ flags = utils.<span class="function-name">unset_flag</span>(options, FLAG_DOG)</
     <ol>
 
            <span class="types"><span class="type">boolean</span></span>
-        true if flag has is present, otherwise false
+        true if the flag is present, otherwise false
     </ol>
 
 
 
     <h3>Usage:</h3>
     <ul>
-        <pre class="example"><span class="keyword">local</span> flags = <span class="number">0x0000</span>
+        <pre class="example"><span class="keyword">local</span> utils = <span class="global">require</span> <span class="string">"resty.session.utils"</span>
+<span class="keyword">local</span> flags = <span class="number">0x0000</span>
 <span class="keyword">local</span> FLAG_DOG = <span class="number">0x001</span>
 <span class="keyword">local</span> FLAG_BONE = <span class="number">0x010</span>
 flags = utils.<span class="function-name">set_flag</span>(flags, FLAG_DOG)
 flags = utils.<span class="function-name">set_flag</span>(flags, FLAG_BONE)
-<span class="global">print</span>(utils.<span class="function-name">has_flag</span>(flags, FLAG_BONE)</pre>
+<span class="global">print</span>(utils.<span class="function-name">has_flag</span>(flags, FLAG_BONE))</pre>
     </ul>
 
 </dd>
     <dt>
     <a name = "meta_get_value"></a>
-    <strong>meta_get_value (key, exp)</strong>
+    <strong>meta_get_value (key[, exp])</strong>
     </dt>
     <dd>
-    Helper to get the value used to store metadata for a certain aud and sub
- Empty exp means the session id has been invalidated
+    Helper to get the value used to store metadata for a certain aud and sub.
+ An exp of <code>nil</code> or <code>0</code> means that the session has been invalidated.
 
 
     <h3>Parameters:</h3>
@@ -1334,8 +1355,9 @@ flags = utils.<span class="function-name">set_flag</span>(flags, FLAG_BONE)
          storage key
         </li>
         <li><span class="parameter">exp</span>
-            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
+            <span class="types"><span class="type">number</span></span>
          expiration
+         (<em>optional</em>)
         </li>
     </ul>
 
@@ -1356,7 +1378,9 @@ flags = utils.<span class="function-name">set_flag</span>(flags, FLAG_BONE)
     </dt>
     <dd>
     Function to extract the next key and exp from a serialized
- metadata list, starting from index
+ metadata list, starting from the index.</p>
+
+<p> On a decode error, it returns <code>nil</code> and the error message.
 
 
     <h3>Parameters:</h3>
@@ -1374,17 +1398,17 @@ flags = utils.<span class="function-name">set_flag</span>(flags, FLAG_BONE)
     <h3>Returns:</h3>
     <ol>
         <li>
-           <span class="types"><span class="type">key</span></span>
-        string session id</li>
+           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a> or <span class="type">nil</span></span>
+        key storage key</li>
         <li>
-           <span class="types"><span class="type">err</span></span>
-        string error</li>
+           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a> or <span class="type">nil</span></span>
+        err error message</li>
         <li>
-           <span class="types"><span class="type">exp</span></span>
-        number expiration</li>
+           <span class="types"><span class="type">number</span> or <span class="type">nil</span></span>
+        exp expiration, or <code>nil</code> when the session has been invalidated</li>
         <li>
-           <span class="types"><span class="type">index</span></span>
-        number|nil index of the cursor</li>
+           <span class="types"><span class="type">number</span> or <span class="type">nil</span></span>
+        index index of the cursor</li>
     </ol>
 
 
@@ -1393,11 +1417,14 @@ flags = utils.<span class="function-name">set_flag</span>(flags, FLAG_BONE)
 </dd>
     <dt>
     <a name = "meta_get_latest"></a>
-    <strong>meta_get_latest (sessions)</strong>
+    <strong>meta_get_latest (sessions, current_time)</strong>
     </dt>
     <dd>
     Function to filter out the latest valid key:exp from a
- serialized list, used to store session metadata
+ serialized list, used to store session metadata.</p>
+
+<p> It returns all the keys that are not invalidated and have not expired by the
+ current time.
 
 
     <h3>Parameters:</h3>
@@ -1406,13 +1433,20 @@ flags = utils.<span class="function-name">set_flag</span>(flags, FLAG_BONE)
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
          list of key:exp;
         </li>
+        <li><span class="parameter">current_time</span>
+            <span class="types"><span class="type">number</span></span>
+         current time
+        </li>
     </ul>
 
     <h3>Returns:</h3>
     <ol>
-
-           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.5">table</a></span>
-        valid sessions and their exp
+        <li>
+           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.5">table</a> or <span class="type">nil</span></span>
+        valid storage keys mapped to their expiry times</li>
+        <li>
+           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a> or <span class="type">nil</span></span>
+        error message</li>
     </ol>
 
 
@@ -1426,7 +1460,7 @@ flags = utils.<span class="function-name">set_flag</span>(flags, FLAG_BONE)
 </div> <!-- id="main" -->
 <div id="about">
 <i>generated by <a href="http://github.com/lunarmodules/LDoc">LDoc 1.5.0</a></i>
-<i style="float:right;">Last updated 2026-11-09 14:57:07 </i>
+<i style="float:right;">Last updated 2026-12-15 15:11:03 </i>
 </div> <!-- id="about" -->
 </div> <!-- id="container" -->
 </body>

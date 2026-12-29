@@ -116,3 +116,26 @@ emit("log", LOGS[1])
 """,
         )
         assert out["log"].startswith("WARN: scope global sets MTLS_URL but MTLS_VERIFY_CLIENT=on")
+
+
+@pytest.mark.parametrize(
+    ("scheme", "request_uri", "uri", "status"),
+    [
+        pytest.param("https", "/admin/x%2F..%2F..%2Fpublic", "/public", "403", id="https"),
+        pytest.param("http", "/admin/x%2F..%2F..%2Fpublic", "/public", "301", id="http-policy"),
+        pytest.param("https", "/admin%2Fx", "/admin/x", "403", id="decoded-reading"),
+        pytest.param("https", "/public/a%2Fb", "/public/a/b", "nil", id="outside-both"),
+    ],
+)
+def test_rules_cover_both_readings_of_an_encoded_slash(scheme, request_uri, uri, status):
+    out = run(
+        "mtls",
+        f"""
+VARIABLES = {{ USE_MTLS = "yes", MTLS_VERIFY_CLIENT = "optional" }}
+STORE["plugin_mtls_configs"] = {{ global = {{ "^/admin" }} }}
+ngx.var.ssl_client_verify = "NONE"
+local r = PLUGIN:new(ctx({{ uri = "{uri}", request_uri = "{request_uri}", scheme = "{scheme}", http_host = "www.example.com" }})):access()
+emit("status", r.status)
+""",
+    )
+    assert out["status"] == status

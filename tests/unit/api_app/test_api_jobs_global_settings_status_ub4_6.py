@@ -45,6 +45,8 @@ def test_list_jobs_returns_database_metadata(monkeypatch):
 def test_global_patch_maps_database_errors(monkeypatch, result, status):
     database = Mock()
     database.save_config.return_value = result
+    database.is_valid_setting.return_value = (True, "")
+    database.get_config.return_value = {}
     client = router_client(monkeypatch, global_settings, database)
     response = client.patch("/global_settings", json={"HTTP_PORT": 8080}, headers=ADMIN_HEADERS)
     assert response.status_code == status, response.text

@@ -221,10 +221,6 @@ echo "ℹ️ Installing resty-redis-cluster"
 export CHANGE_DIR="/tmp/bunkerweb/deps/src/resty-redis-cluster"
 do_and_check_cmd cp lib/resty/rediscluster.lua lib/resty/xmodem.lua /usr/share/bunkerweb/deps/lib/lua/resty/
 
-# Patch modsec module
-export CHANGE_DIR="/tmp/bunkerweb/deps/misc"
-do_and_check_cmd bash -c "mv ngx_http_modsecurity_access.c /tmp/bunkerweb/deps/src/modsecurity-nginx/src/"
-
 # Move brotli to ngx_brotli deps directory
 if [ ! -d "/tmp/bunkerweb/deps/src/ngx_brotli/deps" ] ; then
 	do_and_check_cmd mkdir /tmp/bunkerweb/deps/src/ngx_brotli/deps
@@ -251,11 +247,9 @@ fi
 # Set CFALGS
 export CFLAGS="$CFLAGS -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=1"
 
-# Fedora 43 stable updates still ship 1.30.6 and Fedora 44/45 ship 1.30.7, behind the source-built target (1.30.8).
 # Dynamic modules must be compiled against the matching nginx source tree or nginx refuses to load them.
+# A distribution whose repositories lag behind src/nginx gets its own vendored tree and a line here.
 case "$OS:$OS_VERSION" in
-	fedora:43) NGINX_SRC_DIR="/tmp/bunkerweb/deps/src/nginx-1.30.6" ;;
-	fedora:44 | fedora:45) NGINX_SRC_DIR="/tmp/bunkerweb/deps/src/nginx-1.30.7" ;;
 	*) NGINX_SRC_DIR="/tmp/bunkerweb/deps/src/nginx" ;;
 esac
 export CHANGE_DIR="$NGINX_SRC_DIR"

@@ -1,0 +1,156 @@
+[
+  {
+    "type": "tfn",
+    "name": "removeComments",
+    "input": "0 --\nUNION SELECT",
+    "ret": 1,
+    "output": "0 \nUNION SELECT"
+  },
+  {
+    "type": "tfn",
+    "name": "removeComments",
+    "input": "0 #\nUNION SELECT",
+    "ret": 1,
+    "output": "0 \nUNION SELECT"
+  },
+  {
+    "type": "tfn",
+    "name": "removeComments",
+    "input": "0 -- comment\nUNION SELECT",
+    "ret": 1,
+    "output": "0 \nUNION SELECT"
+  },
+  {
+    "type": "tfn",
+    "name": "removeComments",
+    "input": "0 # comment\r\nUNION SELECT",
+    "ret": 1,
+    "output": "0 \nUNION SELECT"
+  },
+  {
+    "type": "tfn",
+    "name": "removeComments",
+    "input": "a#x\nb--y\nc",
+    "ret": 1,
+    "output": "a\nb\nc"
+  },
+  {
+    "type": "tfn",
+    "name": "removeComments",
+    "input": "a -- x\nb/* y */c",
+    "ret": 1,
+    "output": "a \nbc"
+  },
+  {
+    "type": "tfn",
+    "name": "removeComments",
+    "input": "a/* -- */b\nc",
+    "ret": 1,
+    "output": "ab\nc"
+  },
+  {
+    "type": "tfn",
+    "name": "removeComments",
+    "input": "a -- /* x\nb */c",
+    "ret": 1,
+    "output": "a \nb */c"
+  },
+  {
+    "type": "tfn",
+    "name": "removeComments",
+    "input": "a--\n",
+    "ret": 1,
+    "output": "a\n"
+  },
+  {
+    "type": "tfn",
+    "name": "removeComments",
+    "input": "--\n\n#\n",
+    "ret": 1,
+    "output": "\n\n\n"
+  },
+  {
+    "type": "tfn",
+    "name": "removeComments",
+    "input": "Before -- After",
+    "ret": 1,
+    "output": "Before "
+  },
+  {
+    "type": "tfn",
+    "name": "removeComments",
+    "input": "Before # After",
+    "ret": 1,
+    "output": "Before "
+  },
+  {
+    "type": "tfn",
+    "name": "removeComments",
+    "input": "a-b",
+    "ret": 0,
+    "output": "a-b"
+  },
+  {
+    "type": "tfn",
+    "name": "removeComments",
+    "input": "a--x\n/*b",
+    "ret": 1,
+    "output": "a\n "
+  },
+  {
+    "type": "tfn",
+    "name": "removeComments",
+    "input": "a-->b\nc",
+    "ret": 1,
+    "output": "a\nc"
+  },
+  {
+    "type": "tfn",
+    "name": "removeComments",
+    "input": "0 --\rUNION SELECT",
+    "ret": 1,
+    "output": "0 "
+  },
+  {
+    "type": "tfn",
+    "name": "removeComments",
+    "input": "0 # comment\rUNION SELECT",
+    "ret": 1,
+    "output": "0 "
+  },
+  {
+    "type": "tfn",
+    "name": "removeComments",
+    "input": "0 --\r",
+    "ret": 1,
+    "output": "0 "
+  },
+  {
+    "type": "tfn",
+    "name": "removeComments",
+    "input": "0 UNION--\rx\nSELECT p",
+    "ret": 1,
+    "output": "0 UNION\nSELECT p"
+  },
+  {
+    "type": "tfn",
+    "name": "removeComments",
+    "input": "0 UNION#\rx\nSELECT p",
+    "ret": 1,
+    "output": "0 UNION\nSELECT p"
+  },
+  {
+    "type": "tfn",
+    "name": "removeComments",
+    "input": "a<!--x\ny-->z",
+    "ret": 1,
+    "output": "az"
+  },
+  {
+    "type": "tfn",
+    "name": "removeComments",
+    "input": "a-",
+    "ret": 0,
+    "output": "a-"
+  }
+]

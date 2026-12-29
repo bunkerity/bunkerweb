@@ -115,6 +115,7 @@ enum AllowType : int;
 namespace RequestBodyProcessor {
 class XML;
 class JSON;
+class Multipart;
 class MultipartPartTmpFile;
 }
 namespace operators {
@@ -432,8 +433,12 @@ class Transaction : public TransactionAnchoredVariables, public TransactionSecMa
      * @note There is space for performance improvement. This value don't
 	 *       need to be filled if there is no rule using the variable
 	 *       `duration'.
+     *
+     * @note Must be a floating point type: utils::cpu_seconds() returns a
+     *       double and storing it in an integer type (as the former clock_t
+     *       did) truncated the fractional seconds, making `duration' wrong.
      */
-    const clock_t m_creationTimeStamp;
+    const double m_creationTimeStamp;
 
     /**
      * Holds the client IP address.
@@ -652,9 +657,14 @@ class Transaction : public TransactionAnchoredVariables, public TransactionSecMa
     std::vector<std::shared_ptr<RequestBodyProcessor::MultipartPartTmpFile>> m_multipartPartTmpFiles;
 
  private:
+    friend class RequestBodyProcessor::Multipart;
 
     Transaction(ModSecurity *ms, RulesSet *rules, const char *id,
         void *logCbData, const time_t timestamp);
+
+    bool addArgumentWithOffsets(const std::string& orig,
+        const std::string& key, const std::string& value, size_t keyOffset,
+        size_t valueOffset);
 
     /**
      * Pointer to the callback function that will be called to fill

@@ -23,6 +23,7 @@
 #include "Poco/Glob.h"
 #include <algorithm>
 #else
+#include <glob.h>
 #include <wordexp.h>
 #endif
 #include <stdint.h>
@@ -149,6 +150,10 @@ std::string get_path(const std::string& file) {
 
 std::list<std::string> expandEnv(const std::string& var, int flags) {
     std::list<std::string> vars;
+    auto addIfReadable = [&vars](const char *path) {
+        if (std::ifstream(path, std::ios::in).is_open())
+            vars.emplace_back(path);
+    };
 #ifdef WIN32
     // NOTE: align scopes with if & if in other versions
     {
@@ -164,15 +169,28 @@ std::list<std::string> expandEnv(const std::string& var, int flags) {
         if (p.gl_pathc) {
             for (char** exp = p.gl_pathv; *exp; ++exp) {
 #else
+    // musl's wordexp forks a shell even for plain file names and Include globs.
+    if (flags == 0 && !var.empty() &&
+        var.find_first_of("$`\\\"'~ \t\n\r\v\f#|&;<>(){}") == std::string::npos) {
+        glob_t paths = {};
+        // Like wordexp, try the literal name if the pattern has no matches.
+        int rc = glob(var.c_str(), GLOB_NOCHECK, NULL, &paths);
+        if (rc == 0) {
+            for (size_t i = 0; i < paths.gl_pathc; ++i)
+                addIfReadable(paths.gl_pathv[i]);
+        }
+        globfree(&paths);
+        if (rc == 0)
+            return vars;
+    }
+
     wordexp_t p;
     flags = flags | WRDE_NOCMD;
     if (wordexp(var.c_str(), &p, flags) == false) {
         if (p.we_wordc) {
             for (char** exp = p.we_wordv; *exp; ++exp) {
 #endif
-                auto iss = std::ifstream(exp[0], std::ios::in);
-                if (iss.is_open())
-                    vars.push_back(exp[0]);
+                addIfReadable(exp[0]);
             }
         }
 #ifdef WIN32

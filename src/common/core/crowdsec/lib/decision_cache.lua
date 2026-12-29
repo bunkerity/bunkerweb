@@ -8,15 +8,18 @@ end
 
 function M.duration(value)
   if type(value) ~= "string" then return nil end
-  local ttl, offset, previous = 0, 1, 4
-  local units = {h = {3600, 3}, m = {60, 2}, s = {1, 1}}
-  for start, number, unit, finish in value:gmatch("()(%d+%.?%d*)([hms])()") do
+  -- Go durations, largest unit first. The Local API prints what is left of a decision, so the last second shows up
+  -- as "632.5ms" (upstream lua-cs-bouncer #127), "µs" and "ns" in principle.
+  local units = {h = {3600, 1}, m = {60, 2}, s = {1, 3}, ms = {0.001, 4}, us = {0.000001, 5}, ["\194\181s"] = {0.000001, 5}, ns = {0.000000001, 6}}
+  local ttl, offset, previous = 0, 1, 0
+  for start, number, unit, finish in value:gmatch("()(%d+%.?%d*)([^%d%.]+)()") do
     local spec = units[unit]
-    if start ~= offset or spec[2] >= previous then return nil end
+    if not spec or start ~= offset or spec[2] <= previous then return nil end
     ttl, offset, previous = ttl + tonumber(number) * spec[1], finish, spec[2]
   end
   if offset ~= #value + 1 or ttl <= 0 or ttl == math.huge then return nil end
-  return ttl
+  -- A shared dict rounds an expiry to the millisecond, and 0 means "never": keep a live decision from becoming one.
+  return math.max(ttl, 0.001)
 end
 
 function M.identity(decision)
@@ -127,6 +130,52 @@ function M.new(cache, metadata)
       end
     end
     return remediation, evidence
+  end
+  -- BunkerWeb local modification (PR #4286): drop previous-generation records and metadata from the inactive target
+  -- slot before writing a fresh startup snapshot, so rotated decision IDs cannot fill the shared dicts.
+  -- Timer only.
+  function store.clear_slot(slot)
+    if slot ~= "A" and slot ~= "B" then return end
+    local decisions_prefix = "v2_decisions_" .. slot .. "|"
+    local evidence_prefix = "v2_evidence_" .. slot .. "|"
+    for _, key in ipairs(cache:get_keys(0)) do
+      if key:sub(1, #decisions_prefix) == decisions_prefix then
+        cache:delete(key)
+      end
+    end
+    if metadata then
+      for _, key in ipairs(metadata:get_keys(0)) do
+        if key:sub(1, #evidence_prefix) == evidence_prefix then
+          metadata:delete(key)
+        end
+      end
+    end
+  end
+  -- Active decisions of the published generation by IP version and origin, for the usage metrics (upstream
+  -- stream:refresh_metrics). Read from the provenance records: they are optional, so a decision whose record was
+  -- evicted is not counted. Returns {ipv4 = {origin = count}, ipv6 = {...}}, nil without a provenance dict.
+  function store.active_counts()
+    if not metadata then return nil end
+    local generation = cache:get("v3_generation")
+    local counts = {}
+    if type(generation) ~= "string" then return counts end
+    local prefix = "v2_evidence_" .. generation:sub(-1) .. "|"
+    for _, key in ipairs(metadata:get_keys(0)) do
+      if key:sub(1, #prefix) == prefix then
+        local raw = metadata:get(key)
+        local ok, decision = false, nil
+        if raw then ok, decision = pcall(cjson.decode, raw) end
+        if ok and type(decision) == "table" and decision.generation == generation
+          and type(decision.value) == "string" and type(decision.expires_at) == "number" and decision.expires_at > ngx.time() then
+          local ip_type = decision.value:find(":", 1, true) and "ipv6" or "ipv4"
+          local origin = type(decision.origin) == "string" and decision.origin or "unknown"
+          if origin == "lists" and type(decision.scenario) == "string" then origin = "lists:" .. decision.scenario end
+          counts[ip_type] = counts[ip_type] or {}
+          counts[ip_type][origin] = (counts[ip_type][origin] or 0) + 1
+        end
+      end
+    end
+    return counts
   end
   local cleaned
   -- Timer only: reclaim obsolete numeric generations before allocating the first snapshot.

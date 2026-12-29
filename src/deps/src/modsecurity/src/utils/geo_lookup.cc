@@ -267,9 +267,14 @@ bool GeoLookup::lookup(const std::string& target, Transaction *trans,
                     std::string(gir->continent_code), 0);
             }
             if (gir->country_code && gir->region) {
-                trans->m_variableGeo.set("REGION",
-                    std::string(GeoIP_region_name_by_code(gir->country_code,
-                        gir->region)), 0);
+                const char *region = GeoIP_region_name_by_code(
+                    gir->country_code, gir->region);
+                if (region) {
+                    trans->m_variableGeo.set("REGION", std::string(region), 0);
+                } else {
+                    trans->m_variableGeo.set("REGION",
+                        std::string(gir->region), 0);
+                }
             }
             if (gir->city) {
                 trans->m_variableGeo.set("CITY", std::string(gir->city), 0);

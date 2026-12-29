@@ -105,7 +105,7 @@ Bitte beachten Sie, dass der Multisite-Modus bei Verwendung der Web-Benutzerober
 
 !!! info "Weiterführende Informationen"
 
-    Konkrete Beispiele für den Multisite-Modus finden Sie in den [fortgeschrittenen Nutzungen](advanced.md) der Dokumentation und im [Beispiele](https://github.com/bunkerity/bunkerweb/tree/v1.6.19-rc2/examples)-Verzeichnis des Repositorys.
+    Konkrete Beispiele für den Multisite-Modus finden Sie in den [fortgeschrittenen Nutzungen](advanced.md) der Dokumentation und im [Beispiele](https://github.com/bunkerity/bunkerweb/tree/v1.6.21-rc1/examples)-Verzeichnis des Repositorys.
 
 ## Benutzerdefinierte Konfigurationen {#custom-configurations}
 
@@ -126,7 +126,7 @@ Die Verwaltung benutzerdefinierter Konfigurationen über die Web-Benutzeroberfl�
 
 !!! info "Weiterführende Informationen"
 
-    Konkrete Beispiele für benutzerdefinierte Konfigurationen finden Sie in den [fortgeschrittenen Nutzungen](advanced.md#custom-configurations) der Dokumentation und im [Beispiele](https://github.com/bunkerity/bunkerweb/tree/v1.6.19-rc2/examples)-Verzeichnis des Repositorys.
+    Konkrete Beispiele für benutzerdefinierte Konfigurationen finden Sie in den [fortgeschrittenen Nutzungen](advanced.md#custom-configurations) der Dokumentation und im [Beispiele](https://github.com/bunkerity/bunkerweb/tree/v1.6.21-rc1/examples)-Verzeichnis des Repositorys.
 
 ## Datenbank
 
@@ -163,15 +163,17 @@ Durch Angabe des entsprechenden Datenbank-URI in der Konfiguration können Sie B
 
 ### Datenbank-Kompatibilitätsmatrix
 
-| Integration      | PostgreSQL         | MariaDB              | MySQL                | SQLite        |
-| :--------------- | :----------------- | :------------------- | :------------------- | :------------ |
-| **Docker**       | ✅ `v18` und früher | ✅ `v12` und früher   | ✅ `v9` und früher    | ✅ Unterstützt |
-| **Kubernetes**   | ✅ `v18` und früher | ✅ `v12` und früher   | ✅ `v9` und früher    | ✅ Unterstützt |
-| **Autoconf**     | ✅ `v18` und früher | ✅ `v12` und früher   | ✅ `v9` und früher    | ✅ Unterstützt |
+| Integration      | PostgreSQL           | MariaDB              | MySQL                | SQLite        |
+| :--------------- | :------------------- | :------------------- | :------------------- | :------------ |
+| **Docker**       | ✅ `v18` und früher   | ✅ `v13` und früher   | ✅ `v26` und früher   | ✅ Unterstützt |
+| **Kubernetes**   | ✅ `v18` und früher   | ✅ `v13` und früher   | ✅ `v26` und früher   | ✅ Unterstützt |
+| **Autoconf**     | ✅ `v18` und früher   | ✅ `v13` und früher   | ✅ `v26` und früher   | ✅ Unterstützt |
 | **Linux-Pakete** | Siehe Hinweise unten | Siehe Hinweise unten | Siehe Hinweise unten | ✅ Unterstützt |
 
 !!! info "Hinweise"
     - **PostgreSQL**: Alpine-basierte Images, einschließlich des all-in-one-Images, enthalten jetzt den `v18`-Client; daher werden `v18` und frühere Versionen standardmäßig unterstützt.
+    - **MariaDB**: Die Alpine-basierten Images enthalten den MariaDB-Client `v11.8`. Damit lassen sich auch MariaDB-Server der Version `v13` sichern und wiederherstellen.
+    - **MySQL**: Die Alpine-basierten Images verwenden den MariaDB-Client auch für MySQL. Die integrierte Sicherung und Wiederherstellung unterstützt MySQL `v9` (einschließlich `9.7` LTS) und die neuen, nach Jahr nummerierten Innovation-Releases `26.x`.
     - **Linux**: Die Unterstützung hängt von den Paketen Ihrer Distribution ab. Bei Bedarf können Sie Datenbank-Clients manuell aus den Hersteller-Repositorys installieren (dies ist bei RHEL normalerweise erforderlich). Ist die Hauptversion des PostgreSQL-Servers neuer als die des Linux-Clients `pg_dump`, schlagen Sicherungen mit `server version mismatch` fehl; installieren Sie einen passenden Client aus dem [PGDG-Repository](integrations.md#debian-ubuntu-postgresql-backups).
     - **SQLite**: Wird mit den Paketen ausgeliefert und ist sofort einsatzbereit.
 
@@ -222,7 +224,7 @@ Das Intervall für die Zustandsprüfung wird durch die Umgebungsvariable `HEALTH
 
 BunkerWeb nutzt die Leistungsfähigkeit von Vorlagen, um den Konfigurationsprozess zu vereinfachen und die Flexibilität zu erhöhen. Vorlagen bieten einen strukturierten und standardisierten Ansatz zur Definition von Einstellungen und benutzerdefinierten Konfigurationen, der Konsistenz und Benutzerfreundlichkeit gewährleistet.
 
--   **Vordefinierte Vorlagen**: Die Community-Version bietet drei vordefinierte Vorlagen, die gängige benutzerdefinierte Konfigurationen und Einstellungen zusammenfassen. Diese Vorlagen dienen als Ausgangspunkt für die Konfiguration von BunkerWeb und ermöglichen eine schnelle Einrichtung und Bereitstellung. Die vordefinierten Vorlagen sind die folgenden:
+-   **Vordefinierte Vorlagen**: BunkerWeb enthält zwei dienstspezifische Vorlagen, `api` für die BunkerWeb-API und `ui` für die Weboberfläche, sowie drei allgemeine Sicherheitsprofile:
     -   **low**: Eine grundlegende Vorlage, die wesentliche Einstellungen für den Schutz von Webanwendungen bietet.
     -   **medium**: Eine ausgewogene Vorlage, die eine Mischung aus Sicherheitsfunktionen und Leistungsoptimierungen bietet.
     -   **high**: Eine erweiterte Vorlage, die sich auf robuste Sicherheitsmaßnahmen und umfassenden Schutz konzentriert.
@@ -265,6 +267,14 @@ Das Erstellen einer benutzerdefinierten Vorlage ist ein unkomplizierter Prozess,
     * global ausgewählt (`USE_TEMPLATE=medium`): der Wert aus den globalen Einstellungen gewinnt gegenüber dem der Vorlage;
     * ein direkt am Dienst gesetzter Wert gewinnt immer gegenüber beiden.
 
+    Ein globaler Wert zählt, unabhängig davon, wo Sie ihn setzen: Umgebungsvariablen, API oder Web-UI.
+
+    Eine Vorlage fügt nie eine zweite Location für eine URL hinzu, die Sie bereits bedienen: Wenn Sie einen Reverse-Proxy-Slot unter einer anderen Nummer deklarieren (zum Beispiel `REVERSE_PROXY_URL_1=/`) oder eine gRPC-Location mit derselben URL, wird der eigene Reverse-Proxy-Slot der Vorlage für diese URL ignoriert, und dasselbe gilt für den gRPC-Slot einer Vorlage. Ein Vorlagen-Slot mit einer anderen URL bleibt erhalten.
+
+    Bei einem Dienst, für den eine Vorlage gilt, bleibt ein Wert, den Sie in der Umgebung oder als Autoconf-Label bzw. -Annotation deklarieren, auch dann erhalten, wenn er dem Wert entspricht, den der Dienst erben würde. Er gilt also weiter, wenn sich später eine Vorlage oder ein globaler Wert ändert. Wird in der Umgebung, einem Label oder über die API eine Vorlage an einem Dienst benannt, ist sie dort ausgewählt, auch wenn sie zugleich die globale ist. Die Web-UI tut dies nur, wenn Sie einen Dienst von einer anderen an ihm getroffenen Auswahl auf die globale Vorlage umstellen.
+
+    Ein über die API oder die Web-UI gesetzter Wert, der dem Wert entspricht, den der Dienst bereits von einer Vorlage erhält, wird nicht gespeichert und folgt daher einer späteren Änderung dieser Vorlage oder des globalen Werts. Um ihn festzuschreiben, deklarieren Sie ihn in der Umgebung oder als Label.
+
     Das ist wichtig, weil die Vorlagen `low`, `medium` und `api` `CONTENT_SECURITY_POLICY` auf einen leeren Wert setzen und `low` dasselbe für `PERMISSIONS_POLICY` tut: Ein Dienst, der eine davon auswählt, sendet diesen Header nicht, selbst wenn Ihre globalen Einstellungen eine Richtlinie enthalten. Setzen Sie den Wert am Dienst, `www.example.com_CONTENT_SECURITY_POLICY=...`, um ihn zu behalten.
 
 Beispiel für eine benutzerdefinierte Vorlagendatei:
@@ -273,8 +283,8 @@ Beispiel für eine benutzerdefinierte Vorlagendatei:
     "name": "Vorlagenname",
 	// optional
     "settings": {
-        "EINSTELLUNG_1": "Wert",
-        "EINSTELLUNG_2": "Wert"
+        "SETTING_1": "Wert",
+        "SETTING_2": "Wert"
     },
 	// optional
     "configs": [
@@ -288,7 +298,7 @@ Beispiel für eine benutzerdefinierte Vorlagendatei:
             "title": "Titel 1",
             "subtitle": "Untertitel 1",
             "settings": [
-                "EINSTELLUNG_1"
+                "SETTING_1"
             ],
             "configs": [
                 "modsec-crs/custom_rules.conf"
@@ -298,7 +308,7 @@ Beispiel für eine benutzerdefinierte Vorlagendatei:
             "title": "Titel 2",
             "subtitle": "Untertitel 2",
             "settings": [
-                "EINSTELLUNG_2"
+                "SETTING_2"
             ],
             "configs": [
                 "modsec/false_positives.conf"

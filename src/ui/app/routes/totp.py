@@ -1,4 +1,4 @@
-from flask import Blueprint, redirect, render_template, request, session, url_for
+from flask import Blueprint, current_app, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required
 
 from app import login_throttle
@@ -40,6 +40,10 @@ def totp_page():
 
         login_throttle.reset(DB, username)
         session["totp_validated"] = True
+        # Half-authenticated -> fully authenticated: renew the id and drop the old store entry (OWASP session renewal).
+        # The session holds the login state, so it is never empty here and flask-session's regenerate() really rotates.
+        current_app.session_interface.regenerate(session)
+        session.modified = True
         try:
             safe_next = _sanitize_internal_next(request.form.get("next"), url_for("home.home_page"))
         except ValueError:

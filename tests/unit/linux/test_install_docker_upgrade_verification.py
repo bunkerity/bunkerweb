@@ -26,11 +26,11 @@ daemon, no host mutation, no ``sudo``.
 import os
 import re
 import subprocess
-from pathlib import Path
 
 import pytest
+from _t7_helpers import installer_path
 
-SCRIPT = Path(__file__).resolve().parents[3] / "misc" / "install-bunkerweb.sh"
+SCRIPT = installer_path()
 
 
 def _extract(*names):

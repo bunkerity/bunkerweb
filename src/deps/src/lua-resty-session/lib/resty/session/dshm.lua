@@ -1,5 +1,5 @@
 ---
--- Distributed Shared Memory (DSHM) backend for session library
+-- Distributed Shared Memory (DSHM) backend for the session library.
 --
 -- @module resty.session.dshm
 
@@ -15,6 +15,7 @@ local get_name = utils.get_name
 
 
 local setmetatable = setmetatable
+local tonumber = tonumber
 local error = error
 local pairs = pairs
 local null = ngx.null
@@ -76,9 +77,13 @@ local function SET(self, dshmc, name, key, value, ttl, current_time, old_key, st
     return nil, err
   end
 
-  local old_name = old_key and get_name(self, name, old_key)
-  if old_name then
-    dshmc:touch(old_name, stale_ttl)
+  if old_key then
+    -- dshm cannot tell the remaining ttl of the old session, so it is touched
+    -- only once, so that saving the old session again does not extend it
+    local count = dshmc:incr(get_name(self, name, old_key, "stale"), 1, 0, stale_ttl)
+    if count and tonumber(count) == 1 then
+      dshmc:touch(get_name(self, name, old_key), stale_ttl)
+    end
   end
 
   if metadata then
@@ -99,6 +104,61 @@ local function SET(self, dshmc, name, key, value, ttl, current_time, old_key, st
 end
 
 
+-- dshm has no add command, so the first caller to increment
+-- a claim counter for the key is the one that adds it
+local function get_claim_name(self, name, key)
+  return get_name(self, name, key, "claim")
+end
+
+
+local function ADD(self, dshmc, name, key, value, ttl)
+  local claim_name = get_claim_name(self, name, key)
+  local count, err = dshmc:incr(claim_name, 1, 0, ttl)
+  if not count then
+    return nil, err
+  end
+
+  if tonumber(count) ~= 1 then
+    return false
+  end
+
+  local key_name = get_name(self, name, key)
+
+  -- a key written with set has no claim counter, so check that the key
+  -- does not exist (a missing key is reported as an error by the client)
+  local res = dshmc:get(key_name)
+  if res and res ~= null then
+    return false
+  end
+
+  local ok, err = dshmc:set(key_name, value, ttl)
+  if not ok then
+    dshmc:delete(claim_name)
+    return nil, err
+  end
+
+  return true
+end
+
+
+-- dshm has no replace command, so this is not atomic: a key deleted between
+-- the get and the set is written again
+local function REPLACE(self, dshmc, name, key, value, ttl)
+  local key_name = get_name(self, name, key)
+  local res = dshmc:get(key_name)
+  if not res or res == null then
+    return false
+  end
+
+  local ok, err = dshmc:set(key_name, value, ttl)
+  if not ok then
+    return nil, err
+  end
+
+  return true
+end
+
+
 local function GET(self, dshmc, name, key)
   local res, err = dshmc:get(get_name(self, name, key))
   if err then
@@ -111,6 +171,7 @@ end
 local function DELETE(self, dshmc, name, key, current_time, metadata)
   local key_name = get_name(self, name, key)
   local ok, err = dshmc:delete(key_name)
+  dshmc:delete(get_claim_name(self, name, key))
 
   if not metadata then
     return ok, err
@@ -193,13 +254,47 @@ end
 -- @tparam string value session value
 -- @tparam number ttl session ttl
 -- @tparam number current_time current time
--- @tparam[opt] string old_key old session id
--- @tparam string stale_ttl stale ttl
+-- @tparam[opt] string old_key storage key of the old session
+-- @tparam number stale_ttl stale ttl
 -- @tparam[opt] table metadata table of metadata
--- @treturn true|nil ok
+-- @treturn string|nil response of the server on success
 -- @treturn string error message
 function metatable:set(...)
   return exec(self, SET, ...)
+end
+
+
+---
+-- Store session data only if the key does not exist.
+--
+-- @function instance:add
+-- @tparam string name cookie name
+-- @tparam string key session key
+-- @tparam string value session value
+-- @tparam number ttl session ttl
+-- @tparam number current_time current time
+-- @treturn true|false|nil `true` when added, `false` when the key already exists
+-- @treturn string error message
+function metatable:add(...)
+  return exec(self, ADD, ...)
+end
+
+
+---
+-- Store session data only if the key exists.
+--
+-- This is not atomic, as dshm has no replace command.
+--
+-- @function instance:replace
+-- @tparam string name cookie name
+-- @tparam string key session key
+-- @tparam string value session value
+-- @tparam number ttl session ttl
+-- @tparam number current_time current time
+-- @treturn true|false|nil `true` when replaced, `false` when the key does not exist
+-- @treturn string error message
+function metatable:replace(...)
+  return exec(self, REPLACE, ...)
 end
 
 
@@ -209,6 +304,7 @@ end
 -- @function instance:get
 -- @tparam string name cookie name
 -- @tparam string key session key
+-- @tparam number current_time current time
 -- @treturn string|nil session data
 -- @treturn string error message
 function metatable:get(...)
@@ -222,8 +318,9 @@ end
 -- @function instance:delete
 -- @tparam string name cookie name
 -- @tparam string key session key
--- @tparam[opt] table metadata session meta data
--- @treturn boolean|nil session data
+-- @tparam number current_time current time
+-- @tparam[opt] table metadata session metadata
+-- @treturn number|nil `1` on success
 -- @treturn string error message
 function metatable:delete(...)
   return exec(self, DELETE, ...)
@@ -235,10 +332,10 @@ end
 --
 -- @function instance:read_metadata
 -- @tparam string name cookie name
--- @tparam string audience session key
--- @tparam string subject session key
+-- @tparam string audience session audience
+-- @tparam string subject session subject
 -- @tparam number current_time current time
--- @treturn table|nil session metadata
+-- @treturn table|nil session storage keys mapped to their expiry times
 -- @treturn string error message
 function metatable:read_metadata(...)
   return exec(self, READ_METADATA, ...)
@@ -254,20 +351,20 @@ local storage = {}
 
 
 ---
--- Distributed shared memory storage backend configuration
+-- Distributed shared memory storage backend configuration.
 -- @field prefix The prefix for the keys stored in DSHM.
 -- @field suffix The suffix for the keys stored in DSHM.
--- @field host The host to connect (defaults to `"127.0.0.1"`).
--- @field port The port to connect (defaults to `4321`).
--- @field connect_timeout Controls the default timeout value used in TCP/unix-domain socket object's `connect` method.
--- @field send_timeout Controls the default timeout value used in TCP/unix-domain socket object's `send` method.
--- @field read_timeout Controls the default timeout value used in TCP/unix-domain socket object's `receive` method.
+-- @field host The host to connect to (defaults to `"127.0.0.1"`).
+-- @field port The port to connect to (defaults to `4321`).
+-- @field connect_timeout Controls the default timeout value used in the TCP/unix-domain socket object's `connect` method.
+-- @field send_timeout Controls the default timeout value used in the TCP/unix-domain socket object's `send` method.
+-- @field read_timeout Controls the default timeout value used in the TCP/unix-domain socket object's `receive` method.
 -- @field keepalive_timeout Controls the default maximal idle time of the connections in the connection pool.
 -- @field pool A custom name for the connection pool being used.
 -- @field pool_size The size of the connection pool.
--- @field backlog A queue size to use when the connection pool is full (configured with @pool_size).
+-- @field backlog The queue size to use when the connection pool is full (configured with @pool_size).
 -- @field ssl Enable SSL (defaults to `false`).
--- @field ssl_verify Verify server certificate (defaults to `nil`).
+-- @field ssl_verify Verify the server certificate (defaults to `nil`).
 -- @field server_name The server name for the new TLS extension Server Name Indication (SNI).
 -- @table configuration
 

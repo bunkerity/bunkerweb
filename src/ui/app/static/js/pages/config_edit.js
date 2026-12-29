@@ -59,7 +59,8 @@ $(document).ready(function () {
 
   const method = editorElement.data("method");
   const template = editorElement.attr("data-template");
-  if (method !== "ui" && template === "") {
+  // Same methods as is_editable_method() in app/utils.py, which enables Save in config_edit.html.
+  if (!["ui", "api", "wizard"].includes(method) && template === "") {
     editor.setReadOnly(true);
   }
 

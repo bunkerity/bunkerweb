@@ -18,6 +18,7 @@ from utils import resolve_env_placeholders, get_logs
 import utils.logger  # noqa: F401
 from utils.action import parse_action
 from ui_handlers.common import UiContext, build_driver, maybe_sleep
+from ui_handlers.console import ConsoleCollector, check_console, console_mode, load_allowlist
 from ui_handlers import (
     setup_handle,
     login_handle,
@@ -125,7 +126,24 @@ if wait_duration > 0:
 
 LOGGER.info(f"📡 Starting {action.type} test...")
 
-with build_driver(LOGGER, accept_insecure_certs=True) as driver:
+# Browser console errors: TESTS_UI_CONSOLE=fail|log|off (see tests/README.md); errors listed in console_allowlist.yml never count
+CONSOLE_MODE = console_mode()
+CONSOLE_ALLOWLIST = load_allowlist()
+console = ConsoleCollector() if CONSOLE_MODE != "off" else None
+LOGGER.info(f"🦊 Browser console errors: {CONSOLE_MODE} mode, {len(CONSOLE_ALLOWLIST)} allow-list entries")
+
+
+def check_browser_console(step_name: str) -> None:
+    if console is None:
+        return
+    try:
+        page = driver.current_url
+    except Exception:  # the window a step just closed has no URL
+        page = "unknown"
+    check_console(LOGGER, console, CONSOLE_ALLOWLIST, CONSOLE_MODE, f"{filename}/{action_str}", step_name, page)
+
+
+with build_driver(LOGGER, accept_insecure_certs=True, console=console) as driver:
     try:
         driver.delete_all_cookies()
         # Explicit size, not maximize(): headless Firefox maximizes to the virtual screen
@@ -191,7 +209,14 @@ with build_driver(LOGGER, accept_insecure_certs=True) as driver:
 
                 # TODO
 
+            check_browser_console(step)
+
             print("   ", flush=True)
+
+        # BiDi events arrive on another thread: give the last step's errors a moment to land
+        if console is not None:
+            sleep(1)
+            check_browser_console("<end of spec>")
     except BaseException:
         driver.save_screenshot("error.png")
         raise

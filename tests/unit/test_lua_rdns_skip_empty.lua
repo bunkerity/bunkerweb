@@ -1,5 +1,6 @@
 -- Run from the repository root: lua tests/unit/test_lua_rdns_skip_empty.lua
 local source_root = arg[1] or "src/common/core"
+package.path = "src/bw/lua/?.lua;" .. package.path
 local calls, confirmations = 0, 0
 local confirmed = true
 local suffix = ".example.com"
@@ -100,6 +101,10 @@ for _, name in ipairs({ "whitelist", "blacklist", "greylist", "antibot" }) do
 			logger = { log = function() end },
 		}, plugin)
 		self.lists[key] = list
+		-- Direct IP checks bypass the plugin constructor.
+		self.get_ip_matcher = function(kind)
+			return require("resty.ipmatcher").new(self.lists[kind or "IP"])
+		end
 		calls, confirmations, confirmed = 0, 0, true
 		return self
 	end

@@ -32,6 +32,7 @@ bool SetRSC::evaluate(RuleWithActions *rule, Transaction *t) {
         + colNameExpanded + "\'.");
 
     t->m_collections.m_resource_collection_key = colNameExpanded;
+    t->m_variableResource.unset();
     t->m_variableResource.set(colNameExpanded, t->m_variableOffset);
 
     return true;

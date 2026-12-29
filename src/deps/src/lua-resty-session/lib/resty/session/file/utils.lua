@@ -1,5 +1,5 @@
 ---
--- File storage utilities
+-- File storage utilities.
 --
 -- @module resty.session.file.utils
 
@@ -9,15 +9,22 @@ local lfs = require "lfs"
 
 local attributes = lfs.attributes
 local touch = lfs.touch
+local link = lfs.link
 local dir = lfs.dir
 
 
 
 local file_delete = os.remove
+local tmpname = os.tmpname
 local random = math.random
+local byte = string.byte
+local sub = string.sub
 local pcall = pcall
 local open = io.open
 local fmt = string.format
+
+
+local SLASH_BYTE = byte("/")
 
 
 local CLEANUP_PROBABILITY = 0.0005 -- 1 / 2000
@@ -41,7 +48,7 @@ end
 
 
 ---
--- Store data in file.
+-- Store data in a file.
 --
 -- @function file_create
 -- @tparam string path file path
@@ -68,7 +75,78 @@ end
 
 
 ---
--- Append data in file.
+-- Get the modification time of a file.
+--
+-- @function utils.get_modification
+-- @tparam string path the path to the file
+-- @treturn number|nil modification time, or `nil` when the path is not a file
+local function get_modification(path)
+  local attr = attributes(path)
+  if not attr or attr.mode ~= "file" then
+    return
+  end
+
+  return attr.modification or nil
+end
+
+
+---
+-- Get the file name part of a path.
+--
+-- @function get_file_name
+-- @tparam string path file path
+-- @treturn string file name
+local function get_file_name(path)
+  for i = #path, 1, -1 do
+    if byte(path, i) == SLASH_BYTE then
+      return sub(path, i + 1)
+    end
+  end
+
+  return path
+end
+
+
+---
+-- Store data in a file only if the file does not exist.
+--
+-- The data is written to a temporary file that is then hard linked to the path,
+-- which fails when the path exists. The file is complete when it appears at the path.
+--
+-- @function file_add
+-- @tparam string dir directory of the file (with a trailing slash)
+-- @tparam string path file path
+-- @tparam string content file content
+-- @tparam[opt] number mtime file modification time
+-- @treturn true|false|nil `true` when added, `false` when the file already exists
+-- @treturn string error message
+local function file_add(dir, path, content, mtime)
+  -- os.tmpname creates a file with a unique name, and it is kept until
+  -- the end, so that no other caller can get the same temporary file name
+  local reserved_path = tmpname()
+  local temp_path = fmt("%s.%s.tmp", dir, get_file_name(reserved_path))
+
+  local ok, err = file_create(temp_path, content)
+  if ok and mtime then
+    ok, err = file_touch(temp_path, mtime)
+  end
+
+  if ok then
+    ok, err = link(temp_path, path)
+    if not ok and get_modification(path) then
+      ok, err = false, nil
+    end
+  end
+
+  file_delete(temp_path)
+  file_delete(reserved_path)
+
+  return ok, err
+end
+
+
+---
+-- Append data to a file.
 --
 -- @function file_append
 -- @tparam string path file path
@@ -127,7 +205,7 @@ end
 -- @tparam string suffix the suffix for session files
 -- @tparam string name the cookie name
 -- @tparam string key session key
--- @treturn string  path
+-- @treturn string path
 local function get_path(path, prefix, suffix, name, key)
   if prefix and suffix then
     return fmt("%s%s_%s_%s.%s", path, prefix, name, key, suffix)
@@ -138,21 +216,6 @@ local function get_path(path, prefix, suffix, name, key)
   else
     return fmt("%s%s_%s", path, name, key)
   end
-end
-
-
----
--- Get the value modification time of a file.
---
--- @function utils.get_modification
--- @tparam string path the path to the file
-local function get_modification(path)
-  local attr = attributes(path)
-  if not attr or attr.mode ~= "file" then
-    return
-  end
-
-  return attr.modification or nil
 end
 
 
@@ -170,7 +233,7 @@ end
 
 ---
 -- Validate a file name.
--- Run a few checks to try to determine if the file is managed by this library
+-- Run a few checks to try to determine if the file is managed by this library.
 --
 -- @function utils.validate_file_name
 -- @tparam string prefix the prefix for session files
@@ -179,8 +242,6 @@ end
 -- @tparam string filename the name of the file
 -- @treturn true|false whether the file is managed by the library or not
 local validate_file_name do
-  local byte = string.byte
-  local sub = string.sub
   local find = string.find
 
   local UNDERSCORE = byte("_")
@@ -254,7 +315,7 @@ end
 -- @tparam string suffix the suffix for session files
 -- @tparam string name cookie name
 -- @tparam number current_time current time
--- @treturn true|false whether clean up completed
+-- @treturn true|false whether cleanup completed
 local function cleanup(path, prefix, suffix, name, current_time)
   if random() > CLEANUP_PROBABILITY then
     return false
@@ -281,6 +342,7 @@ return {
   get_modification = get_modification,
   meta_get_key = meta_get_key,
   file_create = file_create,
+  file_add = file_add,
   file_append = file_append,
   file_delete = file_delete,
   file_touch = file_touch,

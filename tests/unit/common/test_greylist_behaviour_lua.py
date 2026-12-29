@@ -263,3 +263,34 @@ local result = new_plugin(PLUGIN):access()
 emit({{ msg = result.msg }})
 """
         assert run_plugin(MODULE, body)["msg"] == "IP is in greylist"
+
+
+# An exempting rule needs both readings of the path to match
+READINGS = [
+    pytest.param("/public", "/admin/x%2F..%2F..%2Fpublic", False, id="other-reading-not-listed"),
+    pytest.param("/public/a/b", "/public/a%2Fb", True, id="both-readings-listed"),
+    pytest.param("/public/a", "/public/a", True, id="no-encoded-slash"),
+    pytest.param("/admin", "/public/x%2F..%2F..%2Fadmin", False, id="decoded-not-listed"),
+]
+
+
+class TestEncodedSlash:
+    @pytest.mark.parametrize("uri,request_uri,granted", READINGS)
+    def test_the_uri_greylist_needs_both_readings(self, uri, request_uri, granted):
+        out = access({"URI": ["^/public"]}, ctx={"uri": uri, "request_uri": request_uri})
+        assert out["status"] == (None if granted else 403)
+
+    @pytest.mark.parametrize("order", [("plain", "spelled"), ("spelled", "plain")])
+    def test_the_cache_keeps_the_two_spellings_apart(self, order):
+        body = f"""
+VARIABLES = {to_lua(variables())}
+STORE["plugin_greylist_lists_{SERVER}"] = {{ URI = {{ "^/public" }}, IP = {{}}, USER_AGENT = {{}}, RDNS = {{}}, ASN = {{}} }}
+local requests = {{ plain = "/public", spelled = "/admin/x%2F..%2F..%2Fpublic" }}
+local seen = {{}}
+for _, name in ipairs({to_lua(list(order) * 2)}) do
+    local result = new_plugin(PLUGIN, {{ uri = "/public", request_uri = requests[name] }}):access()
+    seen[#seen + 1] = name .. ":" .. (result.status or 0)
+end
+emit({{ seen = seen }})
+"""
+        assert set(run_plugin(MODULE, body)["seen"]) == {"plain:0", "spelled:403"}

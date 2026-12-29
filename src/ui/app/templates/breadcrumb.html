@@ -1,4 +1,4 @@
-<nav class="d-flex align-items-center" aria-label="breadcrumb">
+<nav class="d-flex align-items-center mw-100 text-break" aria-label="breadcrumb">
     <ol class="breadcrumb mb-0">
         <!-- prettier-ignore -->
         {% with breadcrumbs = request.path.split("/") %}
@@ -50,13 +50,19 @@
                 {% set breadcrumb_linked = breadcrumb and breadcrumb_url or (current_endpoint == "new" and loop.index > 1) %}
                 {% set breadcrumb_key = (breadcrumb | lower | replace('-', '_')) if breadcrumb_linked else (current_endpoint | replace('-', '_')) %}
                 {% set breadcrumb_text = breadcrumb_names.get(breadcrumb_key, breadcrumb_key | replace('_', ' ') | title) if check_i18n and (breadcrumb_linked or loop.index == 2) else breadcrumb %}
+                {% set plugin_label = (plugin_breadcrumbs | default({})).get(breadcrumb) %}
+                {% set directory_plugin = plugins.get(breadcrumb) if loop.index == 3 and breadcrumbs[1] == "plugins" else none %}
+                {% if plugin_label %}
+                    {% set breadcrumb_text = plugin_label[0] %}
+                {% elif directory_plugin and directory_plugin.get('name') %}
+                    {% set breadcrumb_text = directory_plugin['name'] %}
+                {% elif loop.index == 2 and breadcrumb in extra_pages %}
+                    {% set breadcrumb_text = plugins.get(breadcrumb, {}).get('name') or breadcrumb_names.get(breadcrumb_key, breadcrumb | replace('_', ' ') | replace('-', ' ') | title) %}
+                {% endif %}
                 <li class="breadcrumb-item{% if breadcrumb == current_endpoint %} active{% endif %}"
                     {% if breadcrumb == current_endpoint %}aria-current="page"{% endif %}>
-                    <a {% if breadcrumb and breadcrumb_url or (current_endpoint == "new" and loop.index > 1) %}href="{{ breadcrumb_url }}{{ breadcrumb_prefix }}"{% if check_i18n %} data-i18n="breadcrumb.{{ breadcrumb | lower | replace('-', '_') }}"{% endif %}
-                       {% elif loop.index == 2 and check_i18n %}
-                       href="#"
-                       data-i18n="breadcrumb.{{ current_endpoint | replace('-', '_') }}"
-                       {% endif %}>{{ breadcrumb_text }}</a>
+                    <a {% if breadcrumb_linked %}href="{{ breadcrumb_url }}{{ breadcrumb_prefix }}"{% elif loop.index == 2 and check_i18n %}href="#"{% endif %}
+                       {% if plugin_label %}data-i18n="{{ plugin_label[1] }}"{% elif not directory_plugin and check_i18n and (breadcrumb_linked or loop.index == 2) %}data-i18n="breadcrumb.{{ breadcrumb_key }}"{% endif %}>{{ breadcrumb_text }}</a>
                 </li>
             {% endfor %}
         {% endwith %}

@@ -58,12 +58,12 @@ def test_pro_key_updates_the_global_setting_and_queues_the_result(h, pro):
 
     response = client.post("/pro/key", data={"PRO_LICENSE_KEY": "new"})
 
-    h.config.edit_global_conf.assert_called_once_with({"PRO_LICENSE_KEY": "new"}, check_changes=True)
+    h.config.edit_global_conf.assert_called_once_with({"PRO_LICENSE_KEY": "new"}, check_changes=True, config_token=h.db.get_config_token.return_value)
     assert "message=Updating+license+key" in response.headers["Location"]
     queued = [(item["content"], item["type"]) for item in h.data["TO_FLASH"]]
     assert ("The PRO license key was updated successfully.", "success") in queued
     assert h.data["PRO_LOADING"] is True
-    assert "Checking license key." in _flashed(h, client)
+    assert ("Checking license key.", "success") in queued
 
 
 def test_pro_key_error_from_the_config_layer_is_shown_as_an_error(h, pro):
@@ -71,9 +71,12 @@ def test_pro_key_error_from_the_config_layer_is_shown_as_an_error(h, pro):
     h.config.check_variables.return_value = {"PRO_LICENSE_KEY": "new"}
     h.config.edit_global_conf.return_value = ("Can't save: nope", True)
 
-    h.client().post("/pro/key", data={"PRO_LICENSE_KEY": "new"})
+    client = h.client()
 
-    assert {"content": "Can't save: nope", "type": "error"} in h.data["TO_FLASH"]
+    client.post("/pro/key", data={"PRO_LICENSE_KEY": "new"})
+
+    assert h.data["TO_FLASH"] == [{"content": "Can't save: nope", "type": "error"}]
+    assert "PRO_LOADING" not in h.data and _flashed(h, client) == []
 
 
 def test_pro_key_equal_to_the_current_one_changes_nothing(h, pro):

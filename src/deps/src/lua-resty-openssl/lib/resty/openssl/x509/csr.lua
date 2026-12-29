@@ -217,13 +217,12 @@ local function modify_extension(replace, ctx, nid, toset, crit)
     flag = 0x1
   end
 
+  -- X509V3_add1_i2d may allocate a stack when the input is NULL.
   local code = C.X509V3_add1_i2d(extensions_ptr, nid, toset, crit and 1 or 0, flag)
+  extension = ffi_gc(extensions_ptr[0], x509_extensions_gc)
   if code ~= 1 then
     return false, format_error("X509V3_add1_i2d", code)
   end
-  -- when the stack is newly allocated, we want to cleanup the newly created stack as well
-  -- setting the gc handler here as it's mutated in X509V3_add1_i2d if it's pointing to NULL
-  ffi_gc(extension, x509_extensions_gc)
 
   if need_cleanup then
     -- cleanup old attributes

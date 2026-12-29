@@ -337,7 +337,39 @@ class ApiServiceRenameTest(unittest.TestCase):
         self._create_atomic_fixture()
         before = self._snapshot()
         second = Database(LOGGER, sqlalchemy_string=f"sqlite:///{os.path.join(self.tmpdir, 'db.sqlite3')}")
+        original = self.db._lock_config_writes
+        created = []
+
+        def create_target_then_lock(session):
+            # another writer commits the target after the PATCH read its snapshot and before the save takes the write lock:
+            # the save is refused as stale, and the retried PATCH sees the target and answers 400
+            if not created:
+                now = datetime.now().astimezone()
+                with second._db_session() as other_session:
+                    other_session.add(Services(id="z.example.com", method="api", is_draft=False, creation_date=now, last_update=now))
+                    other_session.commit()
+                created.append(True)
+            return original(session)
+
+        self.db._lock_config_writes = create_target_then_lock
+        try:
+            response = self.client.patch("/services/a.example.com", json={"server_name": "z.example.com"})
+        finally:
+            self.db._lock_config_writes = original
+
+        self.assertEqual(created, [True], "the competing writer never ran: the save did not reach the write lock")
+        self.assertEqual(response.status_code, 400, response.text)
+        concurrent_state = self._snapshot()
+        self.assertNotEqual(before, concurrent_state)
+        self.assertEqual(self._snapshot(), concurrent_state)
+
+    def test_untokened_save_still_rejects_a_target_created_inside_its_transaction(self):
+        """A caller that sends no config token takes no write lock: the rename itself must still catch a competing target."""
+        self._create_atomic_fixture()
+        before = self._snapshot()
+        second = Database(LOGGER, sqlalchemy_string=f"sqlite:///{os.path.join(self.tmpdir, 'db.sqlite3')}")
         original = self.db._rename_service_rows
+        conf = self.db.get_non_default_settings(methods=False, with_drafts=True)
 
         def create_target_then_check(session, old_name, new_name):
             now = datetime.now().astimezone()
@@ -348,14 +380,12 @@ class ApiServiceRenameTest(unittest.TestCase):
 
         self.db._rename_service_rows = create_target_then_check
         try:
-            response = self.client.patch("/services/a.example.com", json={"server_name": "z.example.com"})
+            ret = self.db.save_config(conf, "api", changed=True, rename=("a.example.com", "z.example.com"))
         finally:
             self.db._rename_service_rows = original
 
-        self.assertEqual(response.status_code, 400, response.text)
-        concurrent_state = self._snapshot()
-        self.assertNotEqual(before, concurrent_state)
-        self.assertEqual(self._snapshot(), concurrent_state)
+        self.assertEqual(ret, "Service z.example.com already exists")
+        self.assertEqual(self._service_rows(self._snapshot(), "a.example.com"), self._service_rows(before, "a.example.com"))
 
     def test_unrelated_service_rows_survive_a_rename(self):
         self._create_atomic_fixture()

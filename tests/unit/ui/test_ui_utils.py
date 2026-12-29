@@ -86,6 +86,22 @@ class TestGetMultiples:
         "USE_REVERSE_PROXY": {"default": "no", "context": "multisite"},
     }
 
+    def test_scans_config_once_for_all_repeatable_settings(self):
+        class CountingConfig(dict):
+            scans = 0
+
+            def items(self):
+                self.scans += 1
+                return super().items()
+
+        config = CountingConfig(REVERSE_PROXY_HOST_10="http://a", REVERSE_PROXY_URL_2="/api", REVERSE_PROXY_URL_2_EXTRA="ignored")
+        groups = get_multiples(self.SETTINGS, config)["reverse-proxy"]
+        assert list(groups) == ["0", "2", "10"]
+        assert list(groups["10"]) == ["REVERSE_PROXY_URL_10", "REVERSE_PROXY_HOST_10"]
+        assert groups["10"]["REVERSE_PROXY_URL_10"]["value"] is None
+        assert groups["10"]["REVERSE_PROXY_HOST_10"]["value"] == "http://a"
+        assert config.scans == 1
+
     def test_groups_and_suffix_ordering(self):
         config = {
             "REVERSE_PROXY_URL_2": "/api",

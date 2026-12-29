@@ -49,6 +49,13 @@ actions:
     config:
       USE_ANTIBOT: "javascript"
 
+  recaptcha_missing_keys:
+    type: status
+    url: "http://www.example.com"
+    status: 403
+    config:
+      USE_ANTIBOT: "recaptcha"
+
   recaptcha:
     type: string
     url: "http://www.example.com"
@@ -56,6 +63,8 @@ actions:
     follow_redirects: true
     config:
       USE_ANTIBOT: "recaptcha"
+      ANTIBOT_RECAPTCHA_SITEKEY: "test-site"
+      ANTIBOT_RECAPTCHA_SECRET: "test-secret"
 
   hcaptcha:
     type: string
@@ -64,6 +73,8 @@ actions:
     follow_redirects: true
     config:
       USE_ANTIBOT: "hcaptcha"
+      ANTIBOT_HCAPTCHA_SITEKEY: "test-site"
+      ANTIBOT_HCAPTCHA_SECRET: "test-secret"
 
   turnstile:
     type: string
@@ -72,6 +83,8 @@ actions:
     follow_redirects: true
     config:
       USE_ANTIBOT: "turnstile"
+      ANTIBOT_TURNSTILE_SITEKEY: "test-site"
+      ANTIBOT_TURNSTILE_SECRET: "test-secret"
 
   mcaptcha:
     type: string
@@ -80,6 +93,8 @@ actions:
     follow_redirects: true
     config:
       USE_ANTIBOT: "mcaptcha"
+      ANTIBOT_MCAPTCHA_SITEKEY: "test-site"
+      ANTIBOT_MCAPTCHA_SECRET: "test-secret"
 
   capjs:
     type: xpath
@@ -225,6 +240,8 @@ actions:
     config:
       USE_ANTIBOT: "capjs"
       ANTIBOT_CAPJS_FRONTEND_URL: "http://127.0.0.1:3000"
+      ANTIBOT_CAPJS_SITEKEY: "test-site"
+      ANTIBOT_CAPJS_SECRET: "test-secret"
 
   # The other half of the split: the page that embeds the widget must stay strict, or the
   # isolation the frame buys is worth nothing.
@@ -237,6 +254,8 @@ actions:
     config:
       USE_ANTIBOT: "capjs"
       ANTIBOT_CAPJS_FRONTEND_URL: "http://127.0.0.1:3000"
+      ANTIBOT_CAPJS_SITEKEY: "test-site"
+      ANTIBOT_CAPJS_SECRET: "test-secret"
 
   validity_time_1:
     type: xpath

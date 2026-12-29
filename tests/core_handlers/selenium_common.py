@@ -19,6 +19,8 @@ def build_driver(LOGGER: Logger, action: Any):
     if not local_geckodriver:
         firefox_options.add_argument("--headless")
     firefox_options.log.level = "trace"  # type: ignore
+    # example.com is a real domain with public AAAA records: without this Firefox can leave the test stack over IPv6.
+    firefox_options.set_preference("network.dns.localDomains", "www.example.com,app1.example.com,app2.example.com,app3.example.com,reader.example.com")
 
     if not action.verify_ssl:
         firefox_options.accept_insecure_certs = True

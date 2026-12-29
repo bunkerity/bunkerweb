@@ -69,7 +69,7 @@ local function plugin_for(uri, passthrough, method)
 		vars = { AUTO_LETS_ENCRYPT = "no", LETS_ENCRYPT_CHALLENGE = "http", LETS_ENCRYPT_PASSTHROUGH = passthrough },
 	}
 	local self = setmetatable({ ctx = ctx, variables = ctx.vars, logger = { log = function() end } }, letsencrypt)
-	ngx.var = {}
+	ngx.var = { request_uri = uri }
 	env_values = {}
 	return self, ctx
 end

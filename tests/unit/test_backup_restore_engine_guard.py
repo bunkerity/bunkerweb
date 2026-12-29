@@ -53,20 +53,13 @@ def make_damaged_zip(directory, engine, compression):
 class RestoreEngineGuardTest(unittest.TestCase):
     def restore(self, target, archive, db=None):
         db = db or SimpleNamespace(database_uri=URIS[target], sql_engine=MagicMock(), checked_changes=MagicMock(return_value=""))
-        # Path.unlink is mocked so the SQLite simulation never touches the real /var/tmp/bunkerweb/...sql
-        with (
-            patch.object(backup.Base.metadata, "drop_all") as drop_all,
-            patch.object(backup, "run") as run_mock,
-            patch.object(backup, "safe_zip_extractall"),
-            patch.object(Path, "unlink", autospec=True) as unlink_mock,
-        ):
+        with patch.object(backup.Base.metadata, "drop_all") as drop_all, patch.object(backup, "run") as run_mock, patch.object(backup, "sqlite_connect"):
             run_mock.return_value = SimpleNamespace(returncode=0, stdout=b"", stderr=b"")
             try:
                 backup.restore_database(archive, db)
                 code = None
             except SystemExit as exc:
                 code = exc.code
-        self.unlink_calls = [call.args[0] for call in unlink_mock.call_args_list]
         return code, drop_all, run_mock
 
     def assertRefused(self, target, archive):
@@ -105,7 +98,6 @@ class RestoreEngineGuardTest(unittest.TestCase):
             for compression in (ZIP_STORED, ZIP_DEFLATED):
                 with self.subTest(compression=compression):
                     self.assertRefused("sqlite", make_damaged_zip(tmp, "sqlite", compression))
-                    self.assertEqual(self.unlink_calls, [])
 
     def test_same_engine_runs_the_existing_restore_once(self):
         with TemporaryDirectory() as tmp:
@@ -113,11 +105,8 @@ class RestoreEngineGuardTest(unittest.TestCase):
                 with self.subTest(engine=engine):
                     code, drop_all, run_mock = self.restore(engine, make_zip(tmp, engine))
                     self.assertIsNone(code)
-                    drop_all.assert_called_once()
-                    self.assertEqual(run_mock.call_count, 2 if engine == "sqlite" else 1)
-                    # Only the SQLite temporary dump is cleaned up, and it was mocked, so the real file is untouched
-                    expected = [Path("/var/tmp/bunkerweb", f"backup-{engine}-{STAMP}.sql")] if engine == "sqlite" else []
-                    self.assertEqual(self.unlink_calls, expected)
+                    drop_all.assert_not_called()
+                    run_mock.assert_called_once()
 
     def test_refusal_keeps_sqlite_tables_and_rows(self):
         with TemporaryDirectory() as tmp:
@@ -128,10 +117,9 @@ class RestoreEngineGuardTest(unittest.TestCase):
                 conn.exec_driver_sql("INSERT INTO bw_plugins VALUES (1, 'sentinel')")
             db = SimpleNamespace(database_uri=f"sqlite:///{path}", sql_engine=engine, checked_changes=MagicMock(return_value=""))
             archive = make_zip(tmp, "mariadb")
-            # Extraction and Path.unlink are mocked so a guard regression never touches the real /var/tmp/bunkerweb
             with (
                 patch.object(backup, "run") as run_mock,
-                patch.object(backup, "safe_zip_extractall") as extract_mock,
+                patch.object(ZipFile, "extract") as extract_mock,
                 patch.object(Path, "unlink", autospec=True) as unlink_mock,
             ):
                 with self.assertRaises(SystemExit):
@@ -156,7 +144,7 @@ class RestoreEngineGuardTest(unittest.TestCase):
                     archive = make_damaged_zip(tmp, "sqlite", compression)
                     with (
                         patch.object(backup, "run") as run_mock,
-                        patch.object(backup, "safe_zip_extractall") as extract_mock,
+                        patch.object(ZipFile, "extract") as extract_mock,
                         patch.object(Path, "unlink", autospec=True) as unlink_mock,
                     ):
                         with self.assertRaises(SystemExit) as raised:

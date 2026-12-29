@@ -6,6 +6,42 @@
 
 Aktualisieren Sie alle Web-UI-Replikate gemeinsam: Der Wiederholungsschutz für Zwei-Faktor-Codes wird jetzt in der gemeinsamen Datenbank gespeichert und gilt nur für Replikate, die diese Version ausführen. Während der Migration kann ein bereits angezeigter Authentifizierungscode bis zu 33 Sekunden lang abgelehnt werden; verwenden Sie danach einen neueren Code. Halten Sie die vorhandenen TOTP-Verschlüsselungsschlüssel für jedes UI-Replikat verfügbar, wie unter [Fehlerbehebung der Web-UI](troubleshooting.md#web-ui) beschrieben. Der Wiederholungszähler ersetzt diese Schlüssel nicht. Solange die Datenbank schreibgeschützt ist, werden Codes ohne Wiederholungsschutz akzeptiert, bis sie wieder beschreibbar ist.
 
+### Benutzerfeld des Standard-Access-Logs
+
+Das Standard-`LOG_FORMAT` gibt jetzt `$bw_log_user` aus, wo bisher `$remote_user` stand. Die Zeile behält dieselben Felder, aber der Wert ändert sich: Ein von einem Login-Plugin gesetzter Name (Basic-Authentifizierung, PRO-Login-Plugins) erscheint jetzt, und ein im Header `Authorization: Basic` gesendeter Name, der etwas anderes als Buchstaben, Ziffern und `. @ + _ % -` enthält oder länger als 256 Zeichen ist, wird als `-` statt als Rohtext ausgegeben. Ein eigenes `LOG_FORMAT` bleibt unverändert. Namen von PRO-Logins landen jetzt in Ihren Access-Logs, in Syslog und in SIEM-Pipelines. Siehe [Access- und Error-Logs](advanced.md#access-and-error-logs).
+
+### Änderungen mit möglichen Auswirkungen beim Upgrade auf 1.6.21
+
+- Jede API-Anfrage mit HTTP-Basic-Zugangsdaten zählt sowohl für das Limit der jeweiligen Route als auch für `API_RATE_LIMIT_AUTH` (Standardwert `10r/m`). Dieses zweite Limit gilt pro Client über alle Routen hinweg. Wenn Ihre Skripte bei jedem Aufruf Basic-Authentifizierung verwenden, erhöhen Sie `API_RATE_LIMIT_AUTH` oder rufen Sie einmal `POST /auth` auf und verwenden Sie das zurückgegebene [Biscuit-Token](api.md#authentifizierung-und-autorisierung) bei weiteren Aufrufen als Bearer-Token.
+- Wie die API ersetzt die Web-UI beim Start ihre Schlüsseldateien durch das über Umgebungsvariablen oder Docker-Secrets bereitgestellte Schlüsselpaar `BISCUIT_PUBLIC_KEY` und `BISCUIT_PRIVATE_KEY`. Die Web-UI startet nicht, wenn nur ein Schlüssel gesetzt ist, ein Schlüssel ein ungültiges Format hat oder die Schlüssel nicht zusammenpassen. Lassen Sie beide Variablen ungesetzt, um vorhandene gültige Schlüsseldateien weiterzuverwenden.
+- **ModSecurity 3.0.19 und ModSecurity-nginx 1.0.6** (Sicherheitsversionen der Ursprungsprojekte): XML mit interner `DOCTYPE`-Teilmenge, anderer Version als `1.0` oder nicht ASCII-kompatibler Kodierung sowie mehrdeutige Multipart-Bodys (Boundary ohne Anführungszeichen mit `=`, `:` oder `/`, verschachtelter Multipart-Teil wie eine `.mht`-Datei, `;` nach dem Dateinamen) werden jetzt mit 400 abgelehnt. Eine eigene `error_page` auf eine benannte Location ohne `modsecurity off;` wird bei einer abgelehnten Anfrage durch die Seite von NGINX ersetzt, außer die Location antwortet mit `return` oder einer Weiterleitung. Ergänzen Sie `modsecurity off;` in dieser Location nur, wenn sie die Seite selbst ausliefert: Mit `proxy_pass` würden abgelehnte Anfragen das Backend erreichen. Eigene Regeln sehen `SERVER_NAME` kleingeschrieben und `FILES_TMPNAMES` nach Feldnamen. Testen Sie nach dem Upgrade Uploads und XML-Clients.
+    - `Range` wird bei statischen und zwischengespeicherten Antworten ignoriert (Ausnahme pro Pfad: siehe [ModSecurity](features.md#modsecurity)). In eigenen Regeln gilt eine Regex-Ausnahme nur noch für ihre eigene Sammlung, und Regeln der Phase 2 laufen auch mit `SecRequestBodyAccess Off`.
+    - Ein externes `@inspectFile`-Prüfprogramm, das kein Urteil liefert (es startet nicht, seine Ausgabe ist nicht lesbar oder es gibt nichts aus), gilt jetzt als Treffer: Eine `deny`-Regel blockiert die Anfrage.
+    - Mit `SecParseXmlIntoArgs` werden XML-Attribute jetzt zu Argumenten, und ein Body, der eine benannte Entität aus einer externen DTD verwendet (etwa `&nbsp;` in XHTML), wird mit 400 abgelehnt.
+    - Unter den Direktiven `modsecurity_rules` und `modsecurity_rules_file` eines Blocks gewinnt jetzt das spätere `SecRuleEngine`, `SecDefaultAction` oder Limit. Bisher galten das erste `SecRuleEngine` und das erste Limit. Prüfen Sie Ihre eigenen Direktiven:
+        - In einer benutzerdefinierten Konfiguration vom Typ `server-http` wird Ihre Direktive vor den Regeln von BunkerWeb gelesen. Ein `modsecurity_rules 'SecRuleEngine Off';` dort schaltet die Prüfung nicht mehr ab: Anfragen, die dort durchkamen, können jetzt blockiert werden. Setzen Sie `SecRuleEngine Off` stattdessen in eine benutzerdefinierte Konfiguration vom Typ `modsec`.
+        - In einer benutzerdefinierten Konfiguration vom Typ `http` mit dem globalen CRS wird Ihre Direktive nach den Regeln von BunkerWeb gelesen. Ein `modsecurity_rules 'SecRuleEngine Off';` dort wurde ignoriert. Es schaltet die Prüfung jetzt auf dem Standardserver ab: Anfragen, die dort blockiert wurden, kommen durch.
+- **OWASP CRS 4.32.0** erwartet jeden Eintrag von `tx.allowed_methods` und `tx.allowed_http_versions` zwischen senkrechten Strichen (`|GET| |POST|`). BunkerWeb schreibt die Methodenliste aus `ALLOWED_METHODS`, betroffen sind also nur Ihre eigenen benutzerdefinierten Konfigurationen vom Typ `modsec-crs` und `crs-plugins-before`. Eine durch Leerzeichen getrennte Liste wird weiterhin gelesen, Sie müssen Ihre Liste also nicht umschreiben. Solange die Komponenten unterschiedliche Versionen haben, werden Anfragen weiterhin mit der Konfiguration geprüft, die BunkerWeb vor dem Upgrade erzeugt hat. Wenn Sie eigene ModSecurity-Konfigurationen haben, aktualisieren Sie den Scheduler und die Instanzen gemeinsam. CRS-Version 3 behält das alte Format.
+    - `ALLOWED_METHODS` hat jetzt Vorrang vor einem eigenen `tx.allowed_methods`, auch mit `USE_MODSECURITY_GLOBAL_CRS=yes`, wie bisher schon pro Dienst. Löschen Sie Ihre Einstellung und verwenden Sie `ALLOWED_METHODS`. Die Regel von BunkerWeb hat jetzt die ID `9800400`, ein vorhandenes `SecRuleRemoveById 900200` wirkt also nicht mehr darauf.
+    - Wenn Sie Regel `942190` wegen eines Fehlalarms ausgeschlossen haben, schließen Sie auch `942570` aus: Ein Teil ihrer Prüfungen wurde dorthin verschoben.
+    - Neu blockiert: URLs, die auf `.lock` enden (Regel `920440`), ein User-Agent, der genau `useragent` lautet (`913100`), eine Antwort mit der PHP-Meldung `Session object destruction failed` (`953100`), ein Pfad mit einem Unicode-Zeilenendezeichen (`921290`) und die von `phpinfo()` erzeugte Seite (`953130`). Um eine `.lock`-Datei auszuliefern, fügen Sie diese benutzerdefinierte Konfiguration vom Typ `modsec-crs` hinzu (`yarn.lock` und `composer.lock` wurden bereits von der Regel `930130` abgelehnt, die diese Konfiguration nicht entfernt):
+
+        ```apache
+        SecRule REQUEST_BASENAME "@streq flake.lock" "id:1000,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=920440"
+        ```
+
+- **PRO-SAML mit Redis-Sitzungen:** Eine Anmeldung, die während des Upgrades läuft, schlägt einmal fehl und muss neu gestartet werden.
+
+### Änderungen mit möglichen Auswirkungen beim Upgrade auf 1.6.19
+
+Prüfen Sie vor einem Upgrade von 1.6.18 oder älter folgende Punkte:
+
+- **Biscuit-Schlüssel der API:** `BISCUIT_PRIVATE_KEY` und `BISCUIT_PUBLIC_KEY` ersetzen die gespeicherten Schlüsseldateien. Weichen die gesetzten Werte von den Dateien ab, werden vor dem Upgrade ausgestellte Token ungültig. Siehe [Authentifizierung und Autorisierung](api.md#authentifizierung-und-autorisierung).
+- **ACL-Startdatei der API:** Ein Eintrag mit `false` entzieht die Berechtigung. `"admin": false` entfernt den Administratorstatus. Werte, die keine JSON-Booleschen Werte sind, werden mit einer Warnung ignoriert. In 1.6.18 galt `"admin": "false"` als wahr. Prüfen Sie die Datei und die gespeicherten Rechte. Siehe [Berechtigungen und ACL](api.md#berechtigungen-und-acl).
+- **mTLS und HTTP:** Anfragen, die mTLS schützen soll, werden auf HTTPS umgeleitet. Mit `MTLS_HTTP_POLICY=allow` stellen Sie das frühere Verhalten wieder her. Siehe [Mutual TLS](features.md#mutual-tls).
+- **mTLS und Whitelist:** Auch Clients auf der Whitelist brauchen ein Clientzertifikat, wenn mTLS eines verlangt. Mit `PLUGINS_ORDER_ACCESS=ssl whitelist mtls` stellen Sie die frühere Reihenfolge wieder her. Die Reihenfolge betrifft nur die Pfadprüfung in Lua; sie hebt das von NGINX serverweit verlangte Clientzertifikat nicht auf. Siehe [Mutual TLS](features.md#mutual-tls).
+- **Web-UI und Redis mit TLS:** Die Web-UI berücksichtigt `REDIS_SSL_VERIFY` (Standard: `no`) jetzt für alle TLS-Verbindungen zu Redis. Soll die Zertifikatsprüfung aktiv bleiben, setzen Sie vor dem Upgrade `REDIS_SSL_VERIFY=yes` und stellen Sie sicher, dass die Web-UI der ausstellenden Zertifizierungsstelle vertraut. Siehe [Redis](features.md#redis).
+
 ### Vorgehensweise
 
 === "Docker"
@@ -19,8 +55,8 @@ Aktualisieren Sie alle Web-UI-Replikate gemeinsam: Der Wiederholungsschutz für 
 
         ```bash
         # Skript und Prüfsumme herunterladen
-        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19-rc2/install-bunkerweb.sh
-        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19-rc2/install-bunkerweb.sh.sha256
+        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.21-rc1/install-bunkerweb.sh
+        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.21-rc1/install-bunkerweb.sh.sha256
 
         # Prüfsumme überprüfen
         sha256sum -c install-bunkerweb.sh.sha256
@@ -49,6 +85,7 @@ Aktualisieren Sie alle Web-UI-Replikate gemeinsam: Der Wiederholungsschutz für 
             1. Erkennung
                 * Liest den Installationstyp (full, manager, worker, scheduler, ui, api) aus der `.env` zurück, sodass Sie Ihre Topologie nie erneut angeben müssen.
                 * Übernimmt Geheimnisse, Host-Ports, Worker-Liste und Compose-Projektnamen aus der `.env`. Ein Upgrade kann so weder das Datenbankpasswort rotieren noch gespeicherte 2FA-Geheimnisse ungültig machen oder Ihre veröffentlichten Ports verschieben. Wird ein Schlüssel mehrfach gesetzt, gilt die letzte Zuweisung; ein optionales `export` wird akzeptiert, und explizite Kommandozeilenwerte haben weiterhin Vorrang. Anführungszeichen, Variablenersetzung, Escapes und andere nicht unterstützte dotenv-Syntax werden abgewiesen, bevor die Datei neu geschrieben wird; verwenden Sie für solche Dateien den manuellen Upgrade-Weg.
+                * Behält die Datenbank-Engine bei, mit der der Stack installiert wurde (ein Stack, der vor der Auswahl über `--database` erstellt wurde, gilt als MariaDB). Die Anforderung einer anderen Engine mit `--database` beendet das Skript, bevor es etwas ändert, weil die Daten nicht migriert werden.
                 * Liest die tatsächlich laufende Version aus dem Container statt dem Image-Tag zu vertrauen. So werden ein gleitender Tag ([alle Tags](integrations.md#docker-image-tags): `latest`, `testing`, `1.6`, das neueste 1.6.x-Release, das auf 1.6 bleibt, wenn 1.7 erscheint, oder `1.6-edge`, der neueste 1.6.x-Release-Candidate oder das neueste 1.6.x-Release) und ein zuvor abgebrochenes Upgrade zuverlässig erkannt.
             2. Upgrade-Entscheidung
                 * Gleiche Version läuft bereits: Der Status wird ausgegeben und das Skript beendet sich.
@@ -104,16 +141,16 @@ Aktualisieren Sie alle Web-UI-Replikate gemeinsam: Der Wiederholungsschutz für 
                     ```yaml
                     services:
                         bunkerweb:
-                            image: bunkerity/bunkerweb:1.6.19-rc2
+                            image: bunkerity/bunkerweb:1.6.21-rc1
                             ...
                         bw-scheduler:
-                            image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+                            image: bunkerity/bunkerweb-scheduler:1.6.21-rc1
                             ...
                         bw-autoconf:
-                            image: bunkerity/bunkerweb-autoconf:1.6.19-rc2
+                            image: bunkerity/bunkerweb-autoconf:1.6.21-rc1
                             ...
                         bw-ui:
-                            image: bunkerity/bunkerweb-ui:1.6.19-rc2
+                            image: bunkerity/bunkerweb-ui:1.6.21-rc1
                             ...
                     ```
 
@@ -169,7 +206,7 @@ Aktualisieren Sie alle Web-UI-Replikate gemeinsam: Der Wiederholungsschutz für 
 
             4. **Laden Sie das neue Image herunter**:
                 ```bash
-                docker pull bunkerity/bunkerweb-all-in-one:1.6.19-rc2
+                docker pull bunkerity/bunkerweb-all-in-one:1.6.21-rc1
                 ```
 
             5. **Erstellen Sie den Container neu** mit denselben Optionen und verwenden Sie dasselbe `/data`-Volume, dieselben Ports und dieselben Umgebungsvariablen wie zuvor:
@@ -180,7 +217,7 @@ Aktualisieren Sie alle Web-UI-Replikate gemeinsam: Der Wiederholungsschutz für 
                 -p 80:8080/tcp \
                 -p 443:8443/tcp \
                 -p 443:8443/udp \
-                bunkerity/bunkerweb-all-in-one:1.6.19-rc2
+                bunkerity/bunkerweb-all-in-one:1.6.21-rc1
                 ```
 
         === "Docker Compose"
@@ -189,7 +226,7 @@ Aktualisieren Sie alle Web-UI-Replikate gemeinsam: Der Wiederholungsschutz für 
                 ```yaml
                 services:
                     bunkerweb-aio:
-                        image: bunkerity/bunkerweb-all-in-one:1.6.19-rc2
+                        image: bunkerity/bunkerweb-all-in-one:1.6.21-rc1
                         ...
                 ```
 
@@ -228,11 +265,15 @@ Aktualisieren Sie alle Web-UI-Replikate gemeinsam: Der Wiederholungsschutz für 
 
             ```bash
             # Download the script and its checksum
-            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19-rc2/install-bunkerweb.sh
-            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19-rc2/install-bunkerweb.sh.sha256
+            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.21-rc1/install-bunkerweb.sh
+            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.21-rc1/install-bunkerweb.sh.sha256
 
             # Verify the checksum
             sha256sum -c install-bunkerweb.sh.sha256
+
+            # Nach erfolgreicher Prüfung das Skript ausführen
+            chmod +x install-bunkerweb.sh
+            sudo ./install-bunkerweb.sh
             ```
 
             !!! danger "Sicherheitshinweis"
@@ -252,36 +293,40 @@ Aktualisieren Sie alle Web-UI-Replikate gemeinsam: Der Wiederholungsschutz für 
             1. Erkennung & Validierung
                 * Erkennt Betriebssystem / Version und bestätigt die Unterstützungsmatrix.
                 * Liest die aktuell installierte BunkerWeb-Version aus `/usr/share/bunkerweb/VERSION`.
-            2. Entscheidung über das Upgrade-Szenario
-                * Wenn die angeforderte Version der installierten entspricht, wird abgebrochen (es sei denn, Sie führen explizit erneut für den Status aus).
-                * Wenn sich die Versionen unterscheiden, wird ein Upgrade markiert.
-            3. (Optional) Automatisches Pre-Upgrade-Backup
+            2. Entscheidung über das Upgrade
+                * Ist die Zielversion bereits installiert, endet das Skript ohne Änderungen. Im interaktiven Modus können Sie den Status anzeigen.
+                * Eine ältere Zielversion wird abgelehnt, bevor Pakete, Sperren oder Dienste geändert werden, da die Datenbank nicht zurückgesetzt wird. Stellen Sie für eine Rückkehr eine Sicherung wie im Abschnitt Rollback beschrieben wieder her.
+                * Bei einer neueren Zielversion beginnt das Upgrade.
+            3. Paketprüfung
+                * Ermittelt die benötigten Versionen von BunkerWeb und NGINX für das Zielpaket.
+                * Sichert die Sperren von `apt-mark hold` bzw. `dnf versionlock` für `bunkerweb` und `nginx` und entfernt sie für die Installation der Zielversionen.
+                * Prüft durch einen reinen Download beider Pakete deren Verfügbarkeit. Fehlt ein Paket oder lässt es sich nicht auflösen, bricht das Upgrade ab, bevor Dienste gestoppt werden.
+            4. (Optional) Automatisches Pre-Upgrade-Backup
                 * Wenn `bwcli` und der Scheduler verfügbar sind und die automatische Sicherung aktiviert ist, wird eine Sicherung über das integrierte Backup-Plugin erstellt.
                 * Ziel: entweder das von Ihnen mit `--backup-dir` angegebene Verzeichnis oder ein generierter Pfad wie `/var/tmp/bunkerweb-backup-YYYYmmdd-HHMMSS`.
                 * Sie können dies mit `--no-auto-backup` deaktivieren (die manuelle Sicherung liegt dann in Ihrer Verantwortung).
-            4. Dienste stilllegen
-                * Stoppt `bunkerweb`, `bunkerweb-ui` und `bunkerweb-scheduler`, um ein konsistentes Upgrade zu gewährleisten (entspricht den Empfehlungen für das manuelle Verfahren).
-            5. Entfernen von Paketsperren
-                * Entfernt vorübergehend `apt-mark hold` / `dnf versionlock` für `bunkerweb` und `nginx`, damit die Zielversion installiert werden kann.
-            6. Upgrade-Ausführung
-                * Installiert nur die neue BunkerWeb-Paketversion (NGINX wird im Upgrade-Modus nicht neu installiert, es sei denn, es fehlt – dies vermeidet das Berühren eines korrekt fixierten NGINX).
-                * Wendet Holds/Versionlocks erneut an, um die aktualisierten Versionen einzufrieren.
+                * Schlägt der Sicherungsbefehl fehl, bricht das Skript ab, bevor es Pakete ersetzt. Bei einem interaktiven Lauf können Sie wählen, ohne Sicherung fortzufahren. Wird `bwcli` nicht gefunden oder lässt sich das Sicherungsverzeichnis nicht anlegen, gibt das Skript eine Warnung aus, überspringt die Sicherung und setzt das Upgrade fort.
+            5. Dienste anhalten
+                * Stoppt für das Upgrade die laufenden Dienste `bunkerweb`, `bunkerweb-api`, `bunkerweb-ui` und `bunkerweb-scheduler`, wie beim manuellen Verfahren.
+            6. Upgrade ausführen
+                * Installiert das neue BunkerWeb-Paket und die benötigte NGINX-Version, auch wenn NGINX zuvor gesperrt war.
+                * Setzt die Paketsperren erneut, um die aktualisierten Versionen zu fixieren.
+                * Startet die vor dem Upgrade laufenden Dienste erneut.
             7. Abschluss & Status
                 * Zeigt den systemd-Status für Kerndienste und die nächsten Schritte an.
-                * Ihre Konfiguration und Datenbank bleiben unberührt – nur der Anwendungscode und die verwalteten Dateien werden aktualisiert.
+                * Der Anwendungscode und die verwalteten Dateien werden ersetzt. Ihre Konfigurationsdateien bleiben erhalten, und der Scheduler migriert das Datenbankschema auf die neue Version, sobald er startet.
 
             Wichtige Verhaltensweisen / Hinweise:
 
-            * Das Skript ändert NICHT Ihre `/etc/bunkerweb/variables.env` oder den Datenbankinhalt.
-            * Wenn die automatische Sicherung fehlgeschlagen ist (oder deaktiviert war), können Sie immer noch eine manuelle Wiederherstellung mit dem Rollback-Abschnitt unten durchführen.
-            * Der Upgrade-Modus vermeidet absichtlich die Neuinstallation oder das Downgrade von NGINX außerhalb der unterstützten fixierten Version, die bereits vorhanden ist.
+            * Das Skript ändert Ihre `/etc/bunkerweb/variables.env` nicht, aber der Scheduler führt beim Start mit der neuen Version die Datenbankmigration aus (`alembic upgrade head`), und das Schema wird nie zurückgesetzt.
+            * Ein Rollback setzt eine geprüfte Sicherung vor dem Upgrade voraus. Wurde die automatische Sicherung übersprungen, ist sie fehlgeschlagen oder war sie deaktiviert, erstellen und prüfen Sie vor dem Upgrade eine manuelle Sicherung und stellen Sie sie mit dem Rollback-Abschnitt unten wieder her.
+            * Schlägt die Paketinstallation fehl, startet das Skript die zuvor gestoppten Dienste neu und stellt die ursprünglichen Paketsperren wieder her, sofern es den Paketzustand prüfen kann. Andernfalls belässt es den Zustand und gibt die Befehle zur Wiederherstellung aus.
             * Protokolle zur Fehlerbehebung bleiben in `/var/log/bunkerweb/`.
 
         * **Verhaltensweisen je nach Installationsmodus**:
 
-            - Das Skript verwendet beim Upgrade dieselbe Logik zur Auswahl des Installationstyps: Im Manager-Modus bleibt der Setup-Assistent deaktiviert, die API wird an `0.0.0.0` gebunden und eine freizuschaltende IP ist weiterhin erforderlich (für unbeaufsichtigte Abläufe per `--manager-ip` angeben), während der Worker-Modus die Manager-IP-Liste strikt erzwingt.
-            - Manager-Upgrades können festlegen, ob der Web-UI-Dienst gestartet wird, und die Zusammenfassung weist aus, ob der API-Dienst aktiviert wird, sodass Sie ihn gezielt mit `--api` / `--no-api` steuern können.
-            - CrowdSec-Optionen bleiben ausschließlich Full-Stack-Upgrades vorbehalten, und das Skript prüft weiterhin Betriebssystem und CPU-Architektur, bevor Pakete verändert werden; nicht unterstützte Kombinationen erfordern nach wie vor `--force`.
+            - Das Upgrade behält Ihren Installationstyp bei. Es liest die Markierung `/usr/share/bunkerweb/INSTALL_TYPE` und leitet den Typ auf älteren Hosts ohne diese Datei aus den systemd-Units ab. Mit `--full`, `--manager`, `--worker`, `--scheduler-only`, `--ui-only` oder `--api-only` wählen Sie den Typ ausdrücklich aus. Weicht er vom erkannten Typ ab, ist `--force-type-change` erforderlich.
+            - Der Installer prüft die Argumente, bevor er ein Upgrade erkennt. Wenn Sie im nicht interaktiven Modus `--worker` angeben, ist beispielsweise `--manager-ip` erforderlich. Beim Upgrade überspringt der Installer die Konfiguration für Neuinstallationen und startet die zuvor aktiven Dienste wieder.
 
             Zusammenfassung des Rollbacks:
 
@@ -306,20 +351,20 @@ Aktualisieren Sie alle Web-UI-Replikate gemeinsam: Der Wiederholungsschutz für 
             Beispiele:
 
             ```bash
-            # Interaktiv auf 1.6.19~rc2 aktualisieren (fragt nach Sicherung)
-            sudo ./install-bunkerweb.sh --version 1.6.19~rc2
+            # Interaktiv auf 1.6.21~rc1 aktualisieren (fragt nach Sicherung)
+            sudo ./install-bunkerweb.sh --version 1.6.21~rc1
 
             # Nicht-interaktives Upgrade mit automatischer Sicherung in ein benutzerdefiniertes Verzeichnis
-            sudo ./install-bunkerweb.sh -v 1.6.19~rc2 --backup-dir /var/backups/bw-2025-01 -y
+            sudo ./install-bunkerweb.sh -v 1.6.21~rc1 --backup-dir /var/backups/bw-2025-01 -y
 
             # Stilles unbeaufsichtigtes Upgrade (Protokolle unterdrückt) – verlässt sich auf die standardmäßige automatische Sicherung
-            sudo ./install-bunkerweb.sh -v 1.6.19~rc2 -y -q
+            sudo ./install-bunkerweb.sh -v 1.6.21~rc1 -y -q
 
             # Einen Probelauf (Plan) durchführen, ohne Änderungen anzuwenden
-            sudo ./install-bunkerweb.sh -v 1.6.19~rc2 --dry-run
+            sudo ./install-bunkerweb.sh -v 1.6.21~rc1 --dry-run
 
             # Upgrade unter Überspringen der automatischen Sicherung (NICHT empfohlen)
-            sudo ./install-bunkerweb.sh -v 1.6.19~rc2 --no-auto-backup -y
+            sudo ./install-bunkerweb.sh -v 1.6.21~rc1 --no-auto-backup -y
             ```
 
             !!! warning "Überspringen von Sicherungen"
@@ -399,7 +444,7 @@ Aktualisieren Sie alle Web-UI-Replikate gemeinsam: Der Wiederholungsschutz für 
 
                         ```shell
                         sudo apt update && \
-                        sudo apt install -y --allow-downgrades bunkerweb=1.6.19~rc2
+                        sudo apt install -y --allow-downgrades bunkerweb=1.6.21~rc1
                         ```
 
                         Um zu verhindern, dass das BunkerWeb-Paket bei der Ausführung von `apt upgrade` aktualisiert wird, können Sie den folgenden Befehl verwenden:
@@ -425,7 +470,7 @@ Aktualisieren Sie alle Web-UI-Replikate gemeinsam: Der Wiederholungsschutz für 
 
                         ```shell
                         sudo dnf makecache && \
-                        sudo dnf install -y --allowerasing bunkerweb-1.6.19~rc2
+                        sudo dnf install -y --allowerasing bunkerweb-1.6.21~rc1
                         ```
 
                         Um zu verhindern, dass das BunkerWeb-Paket bei der Ausführung von `dnf upgrade` aktualisiert wird, können Sie den folgenden Befehl verwenden:
@@ -901,16 +946,16 @@ Wir haben eine **Namespace**-Funktion zu den Autoconf-Integrationen hinzugefügt
                 ```yaml
                 services:
                     bunkerweb:
-                        image: bunkerity/bunkerweb:1.6.19-rc2
+                        image: bunkerity/bunkerweb:1.6.21-rc1
                         ...
                     bw-scheduler:
-                        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+                        image: bunkerity/bunkerweb-scheduler:1.6.21-rc1
                         ...
                     bw-autoconf:
-                        image: bunkerity/bunkerweb-autoconf:1.6.19-rc2
+                        image: bunkerity/bunkerweb-autoconf:1.6.21-rc1
                         ...
                     bw-ui:
-                        image: bunkerity/bunkerweb-ui:1.6.19-rc2
+                        image: bunkerity/bunkerweb-ui:1.6.21-rc1
                         ...
                 ```
 
@@ -945,7 +990,7 @@ Wir haben eine **Namespace**-Funktion zu den Autoconf-Integrationen hinzugefügt
 
                     ```shell
                     sudo apt update && \
-                    sudo apt install -y --allow-downgrades bunkerweb=1.6.19~rc2
+                    sudo apt install -y --allow-downgrades bunkerweb=1.6.21~rc1
                     ```
 
                     Um zu verhindern, dass das BunkerWeb-Paket bei der Ausführung von `apt upgrade` aktualisiert wird, können Sie den folgenden Befehl verwenden:
@@ -971,7 +1016,7 @@ Wir haben eine **Namespace**-Funktion zu den Autoconf-Integrationen hinzugefügt
 
                     ```shell
                     sudo dnf makecache && \
-                    sudo dnf install -y --allowerasing bunkerweb-1.6.19~rc2
+                    sudo dnf install -y --allowerasing bunkerweb-1.6.21~rc1
                     ```
 
                     Um zu verhindern, dass das BunkerWeb-Paket bei der Ausführung von `dnf upgrade` aktualisiert wird, können Sie den folgenden Befehl verwenden:
@@ -1204,7 +1249,7 @@ Attestierungen sind schlüssellos: Sie nutzen [Sigstore](https://www.sigstore.de
 Die Befehle verwenden zwei gemeinsame Variablen. Setzen Sie sie auf die Version, die Sie prüfen möchten:
 
 ```bash
-VERSION=1.6.19~rc2
+VERSION=1.6.21~rc1
 TAG="v${VERSION//\~/-}"
 ```
 
@@ -1249,7 +1294,7 @@ gh attestation verify ./bunkerweb_${VERSION}-1_amd64.deb \
   --source-ref "refs/tags/$TAG"
 ```
 
-Das Release listet außerdem die SHA-256-Prüfsumme jedes Pakets in `release-manifest.json` auf. Prüfen Sie das Manifest gegen seine eigene Prüfsumme und anschließend das Paket gegen das Manifest, indem Sie den Eintrag Ihrer Distribution (`ubuntu`, `ubuntu-noble`, `ubuntu-jammy`, `debian-bookworm`, `debian-trixie`, `fedora-43`, `fedora-44`, `fedora-45`, `rhel-8`, `rhel-9` oder `rhel-10`) und Plattform (`linux/amd64` oder `linux/arm64`) wählen:
+Das Release listet außerdem die SHA-256-Prüfsumme jedes Pakets in `release-manifest.json` auf. Prüfen Sie das Manifest gegen seine eigene Prüfsumme und anschließend das Paket gegen das Manifest, indem Sie den Eintrag Ihrer Distribution (`ubuntu`, `ubuntu-noble`, `ubuntu-jammy`, `debian-bookworm`, `debian-trixie`, `fedora-44`, `fedora-45`, `rhel-8`, `rhel-9` oder `rhel-10`) und Plattform (`linux/amd64` oder `linux/arm64`) wählen:
 
 ```bash
 curl -fsSL -O "https://github.com/bunkerity/bunkerweb/releases/download/${TAG}/release-manifest.json" \

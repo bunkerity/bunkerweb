@@ -21,6 +21,14 @@ from jobs import Job
 LOGGER = getLogger("ROBOTSTXT.DARKVISITORS")
 status = 0
 
+list_changed = False  # a published list changed: the scheduler must reload (exit 1 or 3)
+run_failed = False  # a source or a cache failed (exit 2 or 3)
+
+
+def exit_status() -> int:
+    return 3 if list_changed and run_failed else (1 if list_changed else (2 if run_failed else 0))
+
+
 DARKVISITORS_API_URL = "https://api.darkvisitors.com/robots-txts"
 CONFIG_HASH_RX = re_compile(rb"^# config_hash: (.*)$")
 
@@ -140,26 +148,28 @@ try:
                     cached, err = JOB.cache_file(cache_file, content_to_cache, service_id=service, checksum=content_hash)
                     if not cached:
                         LOGGER.error(f"Error while caching DarkVisitors content for {service}: {err}")
-                        status = 2
+                        run_failed = True
                     else:
                         LOGGER.info(f"Successfully fetched and cached DarkVisitors robots.txt for {service}")
-                        status = 1 if status != 2 else 2
+                        list_changed = True
                 else:
                     LOGGER.error(f"Failed to fetch from DarkVisitors API for {service}. Status code: {resp.status_code}, Response: {resp.text}")
-                    status = 2
+                    run_failed = True
 
             except ConnectionError as e:
                 LOGGER.error(f"Connection error while fetching from DarkVisitors API for {service}: {e}")
-                status = 2
+                run_failed = True
             except Exception as e:
                 LOGGER.debug(format_exc())
                 LOGGER.error(f"An unexpected error occurred for {service}: {e}")
-                status = 2
+                run_failed = True
 
+    status = exit_status()
 except SystemExit as e:
     status = e.code
 except BaseException as e:
-    status = 2
+    run_failed = True
+    status = exit_status()
     LOGGER.debug(format_exc())
     LOGGER.error(f"Exception while running robots-txt-darkvisitors.py :\n{e}")
 

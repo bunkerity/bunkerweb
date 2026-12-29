@@ -28,6 +28,9 @@ Comment ça marche :
 !!! warning "Une règle d’en-tête est un secret partagé"
     N’importe quel client peut envoyer un en-tête : une règle d’en-tête est donc un jeton porteur, pas un contrôle réseau. À servir uniquement en HTTPS, avec une regex ancrée par `^` et `$` (la recherche n’est pas ancrée par défaut, `abc` correspond aussi à `xabcx`), et une valeur à faire tourner. Si BunkerWeb est derrière un proxy, ce proxy doit écraser toute copie de l’en-tête envoyée par le client. Ces règles ne valent qu’en HTTP : un service stream ne transporte aucun en-tête de requête, rien n’y correspond donc.
 
+!!! warning "Ancrer les motifs d’exclusion au début du chemin"
+    `COUNTRY_IGNORE_URI` est évalué deux fois : sur le chemin normalisé, puis sur ce chemin suivi de `?` et de la query string envoyée par le client. Un motif non ancré au début, comme `\.css$` ou `/static/`, peut donc correspondre dans une query forgée (`/login?a=x.css`, `/login?next=/static/`) et contourner le contrôle de pays. Commencez le motif par `^` et empêchez-le de dépasser le chemin avec `[^?]*` : `^/static/` ou `^[^?]*\.css$`.
+
 ### Groupes de pays pris en charge
 
 Vous pouvez utiliser des tokens de groupe préfixés par `@`. Ils sont étendus côté serveur en pays membres :

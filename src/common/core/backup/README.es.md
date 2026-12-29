@@ -2,7 +2,7 @@ El complemento de copia de seguridad proporciona una solución de respaldo autom
 
 **Cómo funciona:**
 
-1.  Su base de datos se respalda automáticamente según el cronograma que establezca (diario, semanal o mensual).
+1.  La tarea diaria comprueba el tiempo transcurrido desde la última copia de seguridad. `weekly` equivale a 7 días y `monthly` a 28 días. La tarea omite el primer arranque del planificador. Para crear una copia de inmediato, ejecute `bwcli plugin backup save`.
 2.  Las copias de seguridad se almacenan en un directorio específico de su sistema.
 3.  Las copias de seguridad antiguas se rotan automáticamente según su configuración de retención.
 4.  Puede crear copias de seguridad manualmente, enumerar las copias de seguridad existentes o restaurar desde una copia de seguridad en cualquier momento.
