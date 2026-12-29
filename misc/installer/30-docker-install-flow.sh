@@ -44,6 +44,7 @@ show_docker_final_info() {
         echo "  🏷️  Image tag         : $DOCKER_IMAGE_TAG"
         if [ "$INSTALL_TYPE" = "full" ]; then
             echo "  📝 Local Web UI logs  : $([ "$DOCKER_SYSLOG" = "yes" ] && echo "enabled (bw-logs volume)" || echo "disabled")"
+            echo "  🦙 CrowdSec           : $CROWDSEC_INSTALL (AppSec: $CROWDSEC_APPSEC_INSTALL)"
         fi
         echo
         echo "  🔑 Secrets (admin password, API token, DB password, ...) are stored in"
@@ -126,6 +127,9 @@ show_docker_final_info() {
             echo "     'unset ${_shadowed% }' first, or the commands below use your exported values."
         fi
         echo "       docker compose ps           # status"
+        if [ "$CROWDSEC_INSTALL" = yes ]; then
+            echo "       docker compose exec crowdsec cscli decisions list"
+        fi
         echo "       docker compose logs -f      # follow logs"
         echo "       docker compose down         # stop"
         case "$INSTALL_TYPE" in
@@ -210,6 +214,10 @@ your version is kept either way." "yes"; then
                 print_warning "docker-compose.yml looks hand-edited — keeping it; only the image tag changes."
                 print_warning "Pass --overwrite-compose to regenerate it from the current template instead."
             fi
+        fi
+        if [ "$DOCKER_COMPOSE_RENDER_MODE" = preserve ] && { [ "$CROWDSEC_INSTALL" = yes ] || [ -n "$DOCKER_CROWDSEC_FLAG" ]; }; then
+            print_error "Cannot manage CrowdSec while preserving an edited docker-compose.yml. Check your custom configuration first."
+            exit 1
         fi
         if [ "$DOCKER_SYSLOG_CHANGED" = "yes" ] && [ "$DOCKER_COMPOSE_RENDER_MODE" = "preserve" ]; then
             print_error "Cannot change local log collection while preserving an edited docker-compose.yml."
@@ -521,12 +529,28 @@ docker_install_flow() {
     # system mutation of the Docker path happens here, post-confirm, exactly like
     # the Linux phases run only after the same confirm screen.
     _docker_ensure_runtime
+    if [ "$DOCKER_NEED_INSTALL" = yes ]; then
+        _docker_check_crowdsec_version
+        _docker_create_project_dir
+    fi
     # Docker is installed and verified from here on; nothing is rendered, pulled or started yet.
     _docker_note_ignored_project_variable
     _docker_refuse_leftover_data_volume
+    local _crowdsec_ids="" _cid
+    if [ "$CROWDSEC_INSTALL" = yes ] || { [ "$DOCKER_CROWDSEC_FLAG" = --no-crowdsec ] && [ -n "$CROWDSEC_API_KEY" ]; }; then
+        _crowdsec_ids=$(_docker_crowdsec_containers) || { print_error "Could not check existing CrowdSec containers."; exit 1; }
+        for _cid in $_crowdsec_ids; do
+            if [ "$CROWDSEC_INSTALL" = yes ] && ! _docker_container_is_managed "$_cid" crowdsec; then
+                print_error "Refusing to replace a CrowdSec container this installer does not own."
+                exit 1
+            fi
+        done
+    fi
 
     if [ "$UPGRADE_SCENARIO" = "yes" ]; then
         print_step "🐳 Upgrading the BunkerWeb Docker stack in $DOCKER_PROJECT_DIR"
+    elif [ "$DOCKER_RECONFIGURATION" = yes ] && [ -n "$DOCKER_CROWDSEC_FLAG" ]; then
+        print_step "🐳 Reconfiguring CrowdSec in $DOCKER_PROJECT_DIR"
     elif [ "$DOCKER_RECONFIGURATION" = "yes" ] && [ "$DOCKER_DB_REPLACED" = "yes" ] && [ "$DOCKER_SYSLOG_CHANGED" != "yes" ]; then
         print_step "🐳 Applying the new database connection in $DOCKER_PROJECT_DIR"
     elif [ "$DOCKER_RECONFIGURATION" = "yes" ] && [ "$DOCKER_SYSLOG_CHANGED" != "yes" ]; then
@@ -566,8 +590,12 @@ docker_install_flow() {
     _docker_record_syslog_checksum
 
     if [ "$DOCKER_RECONFIGURATION" = "yes" ]; then
-        if ! _docker_pull_syslog_for_reconfiguration; then
+        if [ "$DOCKER_SYSLOG" = yes ] && ! _docker_pull_missing_service bw-syslog; then
             print_error "Failed to prepare the bw-syslog image; no containers were recreated."
+            exit 1
+        fi
+        if [ "$CROWDSEC_INSTALL" = yes ] && ! _docker_pull_missing_service crowdsec; then
+            print_error "Failed to prepare the CrowdSec image. No containers were recreated."
             exit 1
         fi
     elif [ "$DOCKER_PULL" = "yes" ]; then
@@ -615,6 +643,20 @@ docker_install_flow() {
     fi
 
     if [ "$_verified" = "yes" ] && [ "$_timed_out" = "no" ]; then
+        if [ "$CROWDSEC_INSTALL" = yes ]; then
+            _cid=$(_docker_compose ps -q crowdsec) || _cid=""
+            if [ -z "$_cid" ] || [ "$(docker inspect -f '{{.State.Health.Status}}' "$_cid" 2>/dev/null)" != healthy ]; then
+                print_warning "CrowdSec is not healthy yet. Check it in $DOCKER_PROJECT_DIR with: docker compose logs crowdsec"
+            fi
+        elif [ "$DOCKER_CROWDSEC_FLAG" = --no-crowdsec ]; then
+            for _cid in $_crowdsec_ids; do
+                if _docker_container_is_managed "$_cid" crowdsec && docker rm -f "$_cid" >/dev/null; then
+                    print_status "Removed the installer-owned CrowdSec container and kept its volumes."
+                else
+                    print_warning "Could not verify ownership of the previous CrowdSec container or remove it. Check it manually."
+                fi
+            done
+        fi
         _docker_remove_managed_syslog || print_warning "The stack is ready, but the previous collector was not removed automatically."
     fi
 

@@ -43,6 +43,7 @@ _docker_compose_is_pristine() {
     fi
 
     local _real="$DOCKER_COMPOSE_FILE" _scratch _rc _syslog="$DOCKER_SYSLOG"
+    local CROWDSEC_INSTALL="$DOCKER_CROWDSEC_SAVED" CROWDSEC_APPSEC_INSTALL="$DOCKER_APPSEC_SAVED"
     _scratch=$(mktemp) || return 1
     DOCKER_COMPOSE_FILE="$_scratch"
     if [ "$DOCKER_SYSLOG_PREVIOUS" = "yes" ] || [ "$DOCKER_SYSLOG_COMPOSE_MANAGED" = "yes" ]; then
@@ -283,7 +284,10 @@ _docker_restore_env_extras() {
         case "$_line" in *=*) : ;; *) continue ;; esac
         _k=${_line%%=*}
         # Internal bookkeeping is re-derived on every run, never carried over.
-        case "$_k" in _BW_COMPOSE_SHA256|_BW_SYSLOG_SHA256) continue ;; esac
+        case "$_k" in
+            _BW_COMPOSE_SHA256|_BW_SYSLOG_SHA256|_BW_CROWDSEC_API_KEY) continue ;;
+            CROWDSEC_API_KEY) [ "$DOCKER_CROWDSEC_SAVED" = yes ] && continue ;;
+        esac
         if ! grep -q "^${_k}=" "$DOCKER_ENV_FILE" 2>/dev/null; then
             printf '%s\n' "$_line" >> "$DOCKER_ENV_FILE"
             _carried=$((_carried + 1))
@@ -330,6 +334,8 @@ _docker_prepare_upgrade_verification() {
     _services=$(_docker_compose config --services) || return 1
     [ -n "$_services" ] || return 1
     for _svc in $_services; do
+        # Optional CrowdSec gets a single health probe after the required services are ready.
+        if [ "$_svc" = crowdsec ] && [ "$CROWDSEC_INSTALL" = yes ]; then continue; fi
         _image=$(_docker_service_image "$_svc") || return 1
         [ -n "$_image" ] || return 1
         # A fresh install may legitimately have no local image yet (--no-pull):
@@ -447,7 +453,11 @@ wait_for_docker_stack_ready() {
             if [ -z "$_healthy_since" ] || [ "$_sample" != "$_previous" ]; then
                 _healthy_since=$_now
             elif [ "$((_now - _healthy_since))" -ge 10 ]; then
-                print_status "All services have the expected images and remained healthy for 10 seconds."
+                if [ "${CROWDSEC_INSTALL:-no}" = yes ]; then
+                    print_status "Required services have the expected images and remained healthy for 10 seconds."
+                else
+                    print_status "All services have the expected images and remained healthy for 10 seconds."
+                fi
                 return 0
             fi
         else
@@ -463,20 +473,16 @@ wait_for_docker_stack_ready() {
     return 2
 }
 
-# A syslog-only reconfiguration must not let Compose resolve a floating
-# BunkerWeb tag differently during `up`. Pull the newly introduced collector
-# alone when it is absent; BunkerWeb images are checked locally and never
-# pulled on this path.
-_docker_pull_syslog_for_reconfiguration() {
-    [ "$DOCKER_RECONFIGURATION" = "yes" ] && [ "$DOCKER_SYSLOG" = "yes" ] || return 0
+# Pull only missing optional services. Reconfiguration must never move a floating BunkerWeb tag.
+_docker_pull_missing_service() {
     local _image
-    _image=$(_docker_service_image bw-syslog) || return 1
+    _image=$(_docker_service_image "$1") || return 1
     [ -n "$_image" ] || return 1
     docker image inspect --format '{{.Id}}' "$_image" >/dev/null 2>&1 && return 0
     if [ "$DOCKER_PULL_EXPLICIT" = "yes" ]; then
-        print_error "The bw-syslog image ($_image) is not available locally and --no-pull was requested."
+        print_error "The $1 image ($_image) is not available locally and --no-pull was requested."
         return 1
     fi
-    print_step "📥 Pulling the bw-syslog image"
-    _docker_compose pull bw-syslog
+    print_step "📥 Pulling the $1 image"
+    _docker_compose pull "$1"
 }

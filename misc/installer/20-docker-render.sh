@@ -311,6 +311,14 @@ render_docker_env() {
                 }; then
                     printf '_BW_SYSLOG_SHA256=%s\n' "$_BW_RECORDED_SYSLOG_SHA256"
                 fi
+                printf 'BW_INSTALL_CROWDSEC=%s\n' "$CROWDSEC_INSTALL"
+                printf 'BW_INSTALL_CROWDSEC_APPSEC=%s\n' "$CROWDSEC_APPSEC_INSTALL"
+                if [ "$CROWDSEC_INSTALL" = "yes" ]; then
+                    printf 'CROWDSEC_API_KEY=%s\n' "$CROWDSEC_API_KEY"
+                elif [ -n "$CROWDSEC_API_KEY" ]; then
+                    # The retained CrowdSec database will not re-register an existing bouncer.
+                    printf '_BW_CROWDSEC_API_KEY=%s\n' "$CROWDSEC_API_KEY"
+                fi
                 _docker_env_admin_block
                 ;;
             manager)
@@ -353,14 +361,80 @@ render_docker_env() {
     print_status "Wrote $DOCKER_ENV_FILE (mode 0600)."
 }
 
-# Add the optional collector to an already-rendered Full-stack compose file.
+# When CrowdSec stops, Docker forwards an undotted name to the host's DNS and each request waits for the reply.
+_docker_crowdsec_service() {
+    local _collections="bunkerity/bunkerweb"
+    if [ "$CROWDSEC_APPSEC_INSTALL" = "yes" ]; then
+        _collections+=" crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules"
+    fi
+    cat <<COMPOSE
+  crowdsec:
+    image: crowdsecurity/crowdsec:v1.8.0
+    labels:
+      com.bunkerweb.installer: "install-bunkerweb.sh"
+      io.bunkerweb.installer.component: "crowdsec"
+    environment:
+      COLLECTIONS: "$_collections"
+      PARSERS: "crowdsecurity/geoip-enrich"
+      BOUNCER_KEY_bunkerweb: "\${CROWDSEC_API_KEY}"
+    configs:
+      - source: crowdsec-acquis
+        target: /etc/crowdsec/acquis.yaml
+    volumes:
+      - bw-logs:/var/log/bunkerweb:ro
+      - crowdsec-data:/var/lib/crowdsec/data
+      - crowdsec-config:/etc/crowdsec
+    healthcheck:
+      test: ["CMD", "cscli", "lapi", "status"]
+      interval: "30s"
+      timeout: "10s"
+      retries: 3
+      start_period: "30s"
+    restart: "unless-stopped"
+    networks:
+      bw-universe:
+        aliases: [crowdsec.bunkerweb.internal]
+COMPOSE
+}
+
+# Keep both sources in a single mounted file so dropping AppSec leaves no stale listener in /etc/crowdsec.
+_docker_crowdsec_configs() {
+    cat <<'COMPOSE'
+
+configs:
+  crowdsec-acquis:
+    content: |
+      filenames:
+        - /var/log/bunkerweb/bunkerweb_access.log
+        - /var/log/bunkerweb/bunkerweb.log
+      labels:
+        type: bunkerweb
+COMPOSE
+    if [ "$CROWDSEC_APPSEC_INSTALL" = "yes" ]; then
+        cat <<'COMPOSE'
+      ---
+      source: appsec
+      listen_addr: 0.0.0.0:7422
+      appsec_configs:
+        - crowdsecurity/appsec-default
+      labels:
+        type: appsec
+COMPOSE
+    fi
+}
+
+# Add the optional collector and CrowdSec to an already-rendered Full-stack compose file.
 # Keeping this as a post-render patch lets the disabled output stay unchanged
 # and keeps scratch rendering free of side effects outside its target file.
 _docker_add_syslog_compose_fragments() {
     [ "$DOCKER_SYSLOG" = "yes" ] || return 0
-    local _tmp
+    local _tmp _crowdsec=""
+    if [ "$CROWDSEC_INSTALL" = "yes" ]; then
+        _crowdsec=$(_docker_crowdsec_service) || return 1
+    fi
     _tmp=$(mktemp "${DOCKER_COMPOSE_FILE}.XXXXXX") || return 1
-    awk '
+    # shellcheck disable=SC2016  # Compose resolves the literal API key reference from .env.
+    awk -v crowdsec="$_crowdsec" -v appsec="$CROWDSEC_APPSEC_INSTALL" '
         /^      MULTISITE: "yes"$/ {
             print
             print "      LOG_TYPES: \"stderr syslog\""
@@ -368,6 +442,12 @@ _docker_add_syslog_compose_fragments() {
             print "      LOG_SYSLOG_TAG: \"bw-scheduler\""
             print "      ACCESS_LOG_1: \"syslog:server=bw-syslog:514,tag=bunkerweb_access\""
             print "      ERROR_LOG_1: \"syslog:server=bw-syslog:514,tag=bunkerweb\""
+            if (crowdsec != "") {
+                print "      USE_CROWDSEC: \"yes\""
+                print "      CROWDSEC_API: \"http://crowdsec.bunkerweb.internal:8080\""
+                print "      CROWDSEC_API_KEY: \"${CROWDSEC_API_KEY}\""
+                if (appsec == "yes") print "      CROWDSEC_APPSEC_URL: \"http://crowdsec.bunkerweb.internal:7422\""
+            }
             next
         }
         /^    image: bunkerity\/bunkerweb-ui:/ {
@@ -402,6 +482,7 @@ _docker_add_syslog_compose_fragments() {
                 print
                 next
             }
+            if (crowdsec != "") print crowdsec "\n"
             print "  bw-syslog:"
             print "    image: balabit/syslog-ng:4.10.2"
             print "    healthcheck:"
@@ -426,10 +507,14 @@ _docker_add_syslog_compose_fragments() {
         /^  redis-data:$/ {
             print
             print "  bw-logs:"
+            if (crowdsec != "") print "  crowdsec-data:\n  crowdsec-config:"
             next
         }
         { print }
     ' "$DOCKER_COMPOSE_FILE" > "$_tmp" || { rm -f "$_tmp"; return 1; }
+    if [ -n "$_crowdsec" ]; then
+        _docker_crowdsec_configs >> "$_tmp" || { rm -f "$_tmp"; return 1; }
+    fi
     mv -f "$_tmp" "$DOCKER_COMPOSE_FILE"
 }
 

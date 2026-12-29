@@ -45,6 +45,9 @@ usage() {
     echo "  --compose-dir PATH       Directory for docker-compose.yml + .env (default: current dir)"
     echo "  --syslog                 (Docker Full only) collect local Web UI logs; interactive default: yes"
     echo "  --no-syslog              (Docker Full only) disable local Web UI log collection"
+    echo "  CrowdSec requires Docker Full, Compose 2.23.1 or later and enables --syslog."
+    echo "  Fresh interactive installs offer CrowdSec and AppSec (default yes to both)."
+    echo "  With --yes both default to off. Re-runs keep the saved choice."
     echo "  --overwrite-compose      Back up and overwrite existing compose files without prompting;"
     echo "                           on an upgrade, regenerate docker-compose.yml even if it was edited"
     echo "  --install-docker         Install Docker via the official convenience script if missing"
@@ -72,7 +75,7 @@ usage() {
     echo
     echo "Security integrations:"
     echo "  --crowdsec               Install and configure CrowdSec"
-    echo "  --no-crowdsec            Skip CrowdSec installation"
+    echo "  --no-crowdsec            Skip CrowdSec or disable it on Docker Full (keeps volumes)"
     echo "  --crowdsec-appsec        Install CrowdSec with AppSec component"
     echo "  --redis                  Install and configure Redis (or Valkey, see --redis-flavor)"
     echo "  --no-redis               Skip Redis installation"
@@ -350,16 +353,19 @@ while [[ $# -gt 0 ]]; do
             shift 2
             ;;
         --crowdsec)
+            DOCKER_CROWDSEC_FLAG="$1"
             CROWDSEC_INSTALL="yes"
             _bw_explicit "$1" CROWDSEC_INSTALL
             shift
             ;;
         --no-crowdsec)
+            DOCKER_CROWDSEC_FLAG="$1"
             CROWDSEC_INSTALL="no"
             _bw_explicit "$1" CROWDSEC_INSTALL
             shift
             ;;
         --crowdsec-appsec)
+            DOCKER_CROWDSEC_FLAG="$1"
             CROWDSEC_INSTALL="yes"
             CROWDSEC_APPSEC_INSTALL="yes"
             _bw_implied "$1" CROWDSEC_INSTALL "CrowdSec"
@@ -1033,6 +1039,7 @@ fi  # end DOCKER_MODE != yes — Linux-package post-argv guards
 
 if [ "$DOCKER_MODE" = "yes" ]; then
     _docker_refuse_sqlite
+    if [ -n "$INSTALL_TYPE" ] && [ "$INSTALL_TYPE" != full ]; then _docker_resolve_crowdsec; fi
 fi
 
 if [ "$DOCKER_MODE" = "yes" ] && [ "$DOCKER_SYSLOG" = "yes" ] \
@@ -1050,7 +1057,15 @@ if [ "$DRY_RUN" = "yes" ]; then
     # docker mode runs on any Linux with Docker installed.
     if [ "$DOCKER_MODE" = "yes" ]; then
         # NOTE: top-level block — no 'local'; _dt is a throwaway global (we exit 0).
-        _dt="${INSTALL_TYPE:-full}"
+        _docker_resolve_project_dir
+        if [ -f "$DOCKER_COMPOSE_FILE" ] && _recorded=$(_docker_marker_type) && [ -n "$_recorded" ]; then
+            DOCKER_STACK_DETECTED=yes
+            INSTALL_TYPE="${INSTALL_TYPE:-$_recorded}"
+            _docker_load_existing_env
+        fi
+        INSTALL_TYPE="${INSTALL_TYPE:-full}"
+        _dt="$INSTALL_TYPE"
+        _docker_resolve_crowdsec
         _dd="$(_docker_requested_db_engine)"; _dd="${_dd:-mariadb}"
         case "$_dd" in
             external) _dd_text="external (existing server, DATABASE_URI)" ;;
@@ -1060,14 +1075,20 @@ if [ "$DRY_RUN" = "yes" ]; then
         echo "Installation type: ${_dt}"
         [ "$_dt" = "full" ] && echo "Autoconf integration: ${DOCKER_AUTOCONF:-no}"
         if [ "$_dt" = "full" ]; then
-            _ds="${DOCKER_SYSLOG:-}"
+            _ds="${DOCKER_SYSLOG:-$DOCKER_SYSLOG_SAVED}"
+            if [ "$DOCKER_STACK_DETECTED" = yes ] && [ -z "$_ds" ]; then _ds=no; fi
             [ -n "$_ds" ] || { [ "$INTERACTIVE_MODE" = "yes" ] && _ds="prompt (default: yes)" || _ds="no"; }
             echo "Local Web UI log collection: $_ds"
+            if [ "$DOCKER_STACK_DETECTED" != yes ] && [ -z "$DOCKER_CROWDSEC_FLAG" ] && [ "$INTERACTIVE_MODE" = yes ] && [ "$DOCKER_SYSLOG" != no ]; then
+                echo "CrowdSec and AppSec: prompt (default: yes)"
+            else
+                echo "CrowdSec: $CROWDSEC_INSTALL (AppSec: $CROWDSEC_APPSEC_INSTALL)"
+            fi
         fi
         echo "Image tag: $(derive_docker_image_tag "${DOCKER_IMAGE_TAG:-$BUNKERWEB_VERSION}")"
         echo "Compose directory: ${DOCKER_PROJECT_DIR:-$(pwd -P)}"
         case "$_dt" in
-            full)      echo "Services: bunkerweb, bw-scheduler, bw-ui$([ "$_dd" = external ] || echo ", bw-db"), redis$([ "${DOCKER_SYSLOG:-}" = "yes" ] && echo ", bw-syslog")"
+            full)      echo "Services: bunkerweb, bw-scheduler, bw-ui$([ "$_dd" = external ] || echo ", bw-db"), redis$([ "$_ds" = "yes" ] && echo ", bw-syslog")$([ "$CROWDSEC_INSTALL" = yes ] && echo ", crowdsec")"
                        [ "${DOCKER_AUTOCONF:-no}" = "yes" ] && echo "         + bw-autoconf, bw-docker"
                        echo "Database: $_dd_text"
                        echo "Host ports: ${DOCKER_HTTP_PORT} (HTTP), ${DOCKER_HTTPS_PORT} (HTTPS/QUIC)" ;;

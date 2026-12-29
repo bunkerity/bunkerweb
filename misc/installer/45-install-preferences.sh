@@ -170,6 +170,33 @@ Rules:
     fi
 }
 
+_ask_crowdsec() {
+    tui_section "🦙 CrowdSec Intrusion Prevention"
+    _tui_explain "CrowdSec is a community-powered, open-source intrusion prevention
+engine that analyses logs in real time to detect, block, and share
+intelligence on malicious IPs. It integrates with BunkerWeb for
+automated threat remediation."
+    if tui_yesno "CrowdSec" \
+        "🦙 Install and configure CrowdSec?" "yes"; then
+        CROWDSEC_INSTALL="yes"
+    else
+        CROWDSEC_INSTALL="no"
+    fi
+}
+
+_ask_crowdsec_appsec() {
+    tui_section "🛡️ CrowdSec Application Security (AppSec)"
+    _tui_explain "The CrowdSec Application Security Component (AppSec) adds advanced
+application security, turning CrowdSec into a full WAF. Optional,
+installs alongside CrowdSec, and integrates seamlessly with the engine."
+    if tui_yesno "CrowdSec AppSec" \
+        "🛡️  Install and configure the AppSec Component?" "yes"; then
+        CROWDSEC_APPSEC_INSTALL="yes"
+    else
+        CROWDSEC_APPSEC_INSTALL="no"
+    fi
+}
+
 ask_user_preferences() {
     # Docker mode — same step sequence as the Linux path: installation type,
     # per-type configuration, then the shared configuration recap. The stack is
@@ -512,17 +539,7 @@ This is gunicorn-native TLS — no BunkerWeb in front needed.
         # Ask about CrowdSec installation
         if [[ "$INSTALL_TYPE" != "worker" && "$INSTALL_TYPE" != "scheduler" && "$INSTALL_TYPE" != "ui" && "$INSTALL_TYPE" != "manager" && "$INSTALL_TYPE" != "api" ]]; then
             if [ -z "$CROWDSEC_INSTALL" ] || [ "$CROWDSEC_INSTALL" = "no" ]; then
-                tui_section "🦙 CrowdSec Intrusion Prevention"
-                _tui_explain "CrowdSec is a community-powered, open-source intrusion prevention
-engine that analyses logs in real time to detect, block, and share
-intelligence on malicious IPs. It integrates with BunkerWeb for
-automated threat remediation."
-                if tui_yesno "CrowdSec" \
-                    "🦙 Install and configure CrowdSec?" "yes"; then
-                    CROWDSEC_INSTALL="yes"
-                else
-                    CROWDSEC_INSTALL="no"
-                fi
+                _ask_crowdsec
             fi
         else
             # N/A for manager/worker/scheduler/ui-only/api-only.
@@ -583,16 +600,7 @@ external systems. Optional, disabled by default on Linux."
 
         # AppSec — only if CrowdSec is chosen.
         if [ "$CROWDSEC_INSTALL" = "yes" ]; then
-            tui_section "🛡️ CrowdSec Application Security (AppSec)"
-            _tui_explain "The CrowdSec Application Security Component (AppSec) adds advanced
-application security, turning CrowdSec into a full WAF. Optional,
-installs alongside CrowdSec, and integrates seamlessly with the engine."
-            if tui_yesno "CrowdSec AppSec" \
-                "🛡️  Install and configure the AppSec Component?" "yes"; then
-                CROWDSEC_APPSEC_INSTALL="yes"
-            else
-                CROWDSEC_APPSEC_INSTALL="no"
-            fi
+            _ask_crowdsec_appsec
         fi
 
         # Ask about Redis configuration

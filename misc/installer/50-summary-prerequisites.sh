@@ -71,11 +71,13 @@ _build_configuration_summary() {
             _field "Autoconf integration" "$([ "$DOCKER_AUTOCONF" = "yes" ] && echo "Enabled" || echo "Disabled")"
         [ "$INSTALL_TYPE" = "full" ] && \
             _field "Local Web UI logs" "$([ "$DOCKER_SYSLOG" = "yes" ] && echo "Enabled (persistent bw-logs)" || echo "Disabled")"
+        [ "$INSTALL_TYPE" = full ] && _field "CrowdSec" "$CROWDSEC_INSTALL (AppSec: $CROWDSEC_APPSEC_INSTALL)"
         _field "Compose directory"   "${DOCKER_PROJECT_DIR:-$(pwd -P)}"
 
         _section "Topology"
         case "$INSTALL_TYPE" in
             full)      _field "Services" "bunkerweb, bw-scheduler, bw-ui$([ "$(_docker_db_engine)" = "external" ] || echo ", bw-db"), redis$([ "$DOCKER_SYSLOG" = "yes" ] && echo ", bw-syslog")"
+                       [ "$CROWDSEC_INSTALL" = yes ] && _field "" "+ crowdsec"
                        [ "$DOCKER_AUTOCONF" = "yes" ] && _field "" "+ bw-autoconf, bw-docker"
                        _field "Database" "$(_docker_db_summary)" ;;
             manager)   _field "Services" "bw-scheduler, bw-ui$([ "$(_docker_db_engine)" = "external" ] || echo ", bw-db"), redis"

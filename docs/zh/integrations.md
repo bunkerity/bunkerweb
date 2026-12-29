@@ -2141,7 +2141,7 @@ sudo --preserve-env=HTTP_PROXY,HTTPS_PROXY,NO_PROXY,http_proxy,https_proxy,no_pr
 8.  **管理器 Web UI**：对于管理器安装，选择安装后是否启动 Web UI 服务。
 9.  **Web UI 管理员用户**：对于包含 UI 的安装，选择是否预先创建第一个管理员用户。当向导被禁用时，安装器默认创建。
 10. **管理器 Web UI HTTPS**：对于启动 Web UI 的管理器安装，选择是否使用自签名证书在本地 Web UI 监听器上启用 HTTPS。
-11. **CrowdSec 集成**：选择安装 CrowdSec 安全引擎，以获得先进的实时威胁防护。交互式提示仅对完整堆栈安装显示；也可以通过 CLI 标志为管理器安装启用 CrowdSec。
+11. **CrowdSec 集成**：安装程序会在完整堆栈安装时询问是否启用 CrowdSec。在 Linux 上，也可以通过命令行选项为管理器启用 CrowdSec。
 12. **API 服务**：对于完整堆栈和管理器安装，选择是否启用可选的外部 API 服务。在 Linux 安装中，它默认是禁用的。
 13. **API 监听地址和端口**：当 API 服务运行时（启用 API 的完整堆栈，或仅 API），选择它绑定的 IPv4 地址和 TCP 端口（默认 `127.0.0.1:8888`）。
 14. **CrowdSec AppSec**：如果您选择安装 CrowdSec，您还可以启用应用程序安全 (AppSec) 组件，它增加了 WAF 功能。
@@ -2160,6 +2160,18 @@ sudo ./install-bunkerweb.sh --docker --full --yes --no-syslog
 启用后，生成的堆栈会在内部 `bw-universe` 网络上添加 `bw-syslog` 收集器，不会将其 syslog 端口发布到主机。日志保存在持久化 `bw-logs` 卷中并挂载到 `bw-ui`；`syslog-ng.conf` 会生成在 `docker-compose.yml` 旁边。BunkerWeb 组件仍会同时向标准错误输出日志，因此 `docker compose logs` 仍然可用。生成的配置使用固定文件名和有限轮转（每个文件约 100 MB，保留 7 次轮转）。
 
 该选择以 `BW_INSTALL_SYSLOG=yes|no` 保存到 `.env` 中，并在升级和重新运行时保留，除非显式覆盖。禁用时，只有安装程序管理的收集器会在更新后的堆栈就绪后被删除；`bw-logs` 历史记录和配置文件会保留。操作员编辑过的 Compose 和 syslog-ng 文件不会被静默替换。
+
+#### 使用 Docker Compose 安装 CrowdSec {#crowdsec-with-docker-compose}
+
+**完整 Docker 安装**（标准模式或 `--autoconf`）支持使用 `--crowdsec` 仅启用引擎，或使用 `--crowdsec-appsec` 同时启用 AppSec。两者都需要 Docker Compose 2.23.1 或更高版本。全新交互式安装时，两个问题的默认回答都是**是**。使用 `--yes` 时，两项功能默认关闭。
+
+默认情况下，CrowdSec 会向其中央 API 注册，接收社区封禁列表，并为未经修改的 Hub 场景触发的每条警报发送一个信号。要停止发送信号，请在持久卷 `crowdsec-config` 的 `/etc/crowdsec/config.yaml.local` 文件中将 `api.server.online_client.sharing` 设为 `false`，然后重启 CrowdSec。
+
+如果您自行编写 Compose 文件，请在 `CROWDSEC_API` 和 `CROWDSEC_APPSEC_URL` 中使用带点的主机名（例如网络别名 `crowdsec.bunkerweb.internal`），因为容器停止时，Docker 会将不带点的名称转发给宿主机的 DNS 服务器，每个请求都要等待解析结果。
+
+启用 CrowdSec 会自动启用 `bw-syslog`。CrowdSec 以只读方式从 `bw-logs` 读取访问日志和错误日志。BunkerWeb 通过内部网络执行 CrowdSec 的决策。安装程序不会向主机发布 CrowdSec 端口。
+
+重新运行安装程序时，`.env`（权限为 0600）中的选项和 Bouncer 密钥会保留。旧版堆栈只有在明确启用后才会使用 CrowdSec。使用 `--no-crowdsec` 时，安装程序会在更新后的堆栈就绪后移除其管理的容器，并保留卷和密钥。若要同时停止收集日志，请加上 `--no-syslog`。
 
 #### 使用 Docker Compose 选择数据库 {#database-with-docker-compose}
 
@@ -2434,8 +2446,8 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
 
     **CrowdSec 限制：**
 
-    - CrowdSec 选项（`--crowdsec`、`--crowdsec-appsec`）兼容 `--full`（默认）和 `--manager` 安装类型
-    - CrowdSec 交互式提示仅在完整堆栈模式显示；管理器模式请使用 CLI 选项
+    - 在 Docker 模式下，`--crowdsec`、`--crowdsec-appsec` 和 `--no-crowdsec` 仅适用于 `--full`（默认）。
+    - 在 Linux 上，可使用 `--full`，也可以通过命令行选项为 `--manager` 启用 CrowdSec。
     - 它们不能与 `--worker`、`--scheduler-only`、`--ui-only` 或 `--api-only` 安装一起使用
 
     **Redis 限制：**

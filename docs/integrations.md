@@ -2141,7 +2141,7 @@ You will be asked to make the following choices:
 8.  **Manager Web UI**: For Manager installations, choose whether to start the Web UI service after the installation.
 9.  **Web UI Admin User**: For UI-bearing installations, choose whether to pre-create the first admin user. The installer defaults to creating one when the wizard is disabled.
 10. **Manager Web UI HTTPS**: For Manager installations that start the Web UI, choose whether to enable HTTPS on the local Web UI listener with a self-signed certificate.
-11. **CrowdSec Integration**: Opt-in to install the CrowdSec security engine for advanced, real-time threat protection. The interactive prompt is shown for Full Stack installations only; CLI flags can also enable CrowdSec for Manager installations.
+11. **CrowdSec Integration**: The installer offers CrowdSec on Full Stack installations. On Linux, you can also enable it on a Manager with CLI flags.
 12. **API Service**: For Full Stack and Manager installations, choose whether to enable the optional external API service. It is disabled by default on Linux installations.
 13. **API Listen Address and Port**: When the API service runs (Full Stack with the API enabled, or API Only), choose the IPv4 address and TCP port it binds to (default `127.0.0.1:8888`).
 14. **CrowdSec AppSec**: If you choose to install CrowdSec, you can also enable the Application Security (AppSec) component, which adds WAF capabilities.
@@ -2160,6 +2160,18 @@ sudo ./install-bunkerweb.sh --docker --full --yes --no-syslog
 When enabled, the generated stack adds a `bw-syslog` collector on the internal `bw-universe` network, without publishing its syslog port to the host. Logs are stored in the persistent `bw-logs` volume and mounted into `bw-ui`; `syslog-ng.conf` is generated beside `docker-compose.yml`. BunkerWeb components continue logging to standard error as well, so `docker compose logs` remains available. The generated configuration uses fixed filenames and bounded rotation (approximately 100 MB per file with 7 rotations).
 
 The choice is stored as `BW_INSTALL_SYSLOG=yes|no` in `.env` and preserved across upgrades and reruns unless explicitly overridden. Disabling removes only the installer-managed collector after the updated stack is ready; the `bw-logs` history and configuration file are retained. Operator-edited Compose and syslog-ng files are preserved rather than silently replaced.
+
+#### CrowdSec with Docker Compose
+
+On **Full Docker** stacks (standard or `--autoconf`), use `--crowdsec` for the engine alone or `--crowdsec-appsec` to include AppSec. Both require Docker Compose 2.23.1 or later. A fresh interactive install defaults to **Yes** for both questions. With `--yes`, both are off unless requested.
+
+By default, CrowdSec registers with its Central API, receives the community blocklist and sends a signal for each alert from an unmodified Hub scenario. To stop sharing signals, set `api.server.online_client.sharing` to `false` in `/etc/crowdsec/config.yaml.local` on the persistent `crowdsec-config` volume and restart CrowdSec.
+
+If you write your own Compose file, use a dotted hostname such as the network alias `crowdsec.bunkerweb.internal` in `CROWDSEC_API` and `CROWDSEC_APPSEC_URL` because Docker forwards an undotted name to the host’s DNS servers while the container is stopped, making each request wait for the reply.
+
+CrowdSec automatically enables `bw-syslog` and reads the access and error logs from `bw-logs` in read-only mode. BunkerWeb applies CrowdSec decisions over the internal network. No CrowdSec ports are published.
+
+Re-running the installer keeps the choices and bouncer key in `.env` (0600). Older stacks stay off until you opt in. `--no-crowdsec` removes the managed container once the updated stack is ready and keeps the volumes and key. To stop log collection too, add `--no-syslog`.
 
 #### Database with Docker Compose
 
@@ -2434,8 +2446,8 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
 
     **CrowdSec Limitations:**
 
-    - CrowdSec options (`--crowdsec`, `--crowdsec-appsec`) are compatible with `--full` (default) and `--manager` installation types
-    - The interactive CrowdSec prompt is shown for Full Stack only; use CLI flags for Manager
+    - With Docker, `--crowdsec`, `--crowdsec-appsec` and `--no-crowdsec` require `--full` (default).
+    - On Linux, use `--full` or enable CrowdSec on `--manager` with CLI flags.
     - They cannot be used with `--worker`, `--scheduler-only`, `--ui-only`, or `--api-only` installations
 
     **Redis Limitations:**

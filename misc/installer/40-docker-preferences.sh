@@ -9,11 +9,11 @@ _docker_ask_image_tag() {
     local _default_tag
     _default_tag=$(derive_docker_image_tag "$BUNKERWEB_VERSION")
     if [ "$DOCKER_STACK_DETECTED" = "yes" ] \
-        && [ "$DOCKER_SYSLOG_EXPLICIT" = "yes" ] \
+        && { [ "$DOCKER_SYSLOG_EXPLICIT" = "yes" ] || [ -n "$DOCKER_CROWDSEC_FLAG" ]; } \
         && [ "$DOCKER_IMAGE_TAG_EXPLICIT" != "yes" ] \
         && [ "$BUNKERWEB_VERSION_EXPLICIT" != "yes" ] \
         && [ -n "$DOCKER_INSTALLED_TAG" ]; then
-        # A syslog-only reconfiguration must not inherit the installer's
+        # A service-only reconfiguration must not inherit the installer's
         # current default tag or ask an unnecessary image-tag question.
         DOCKER_IMAGE_TAG="$DOCKER_INSTALLED_TAG"
     elif [ -n "$DOCKER_IMAGE_TAG" ]; then
@@ -557,6 +557,7 @@ _docker_load_existing_env() {
     # type is known before the menu) and ask_docker_preferences calls it again.
     [ "$_DOCKER_ENV_LOADED" = "yes" ] && return 0
     _DOCKER_ENV_LOADED="yes"
+    local _key="" _retained="" _has_key=no
     local _loaded="no" _pair _k _v _assignments _pw_mariadb="" _pw_mysql="" _pw_postgresql="" _pw=""
     _assignments=$(_docker_env_last_assignments "$DOCKER_ENV_FILE") || exit 1
     while IFS= read -r _pair || [ -n "$_pair" ]; do
@@ -597,11 +598,31 @@ _docker_load_existing_env() {
             COMPOSE_PROJECT_NAME) [ -z "$DOCKER_PROJECT_NAME" ]          && DOCKER_PROJECT_NAME="$_v" ;;
             # Bookkeeping written by previous runs of this script.
             BW_TAG)               DOCKER_INSTALLED_TAG="$_v" ;;
+            BW_INSTALL_CROWDSEC)  DOCKER_CROWDSEC_SAVED="$_v" ;;
+            BW_INSTALL_CROWDSEC_APPSEC) DOCKER_APPSEC_SAVED="$_v" ;;
+            CROWDSEC_API_KEY)     _key="$_v"; _has_key=yes ;;
+            _BW_CROWDSEC_API_KEY) _retained="$_v" ;;
+            CROWDSEC_*|USE_CROWDSEC) DOCKER_CROWDSEC_CUSTOM=yes ;;
             BW_INSTALL_SYSLOG)   case "$_v" in yes|no) DOCKER_SYSLOG_SAVED="$_v" ;; *) print_warning "Ignoring invalid BW_INSTALL_SYSLOG in $DOCKER_ENV_FILE." ;; esac ;;
             _BW_COMPOSE_SHA256)   _BW_RECORDED_COMPOSE_SHA256="$_v" ;;
             _BW_SYSLOG_SHA256)    _BW_RECORDED_SYSLOG_SHA256="$_v" ;;
         esac
     done <<< "$_assignments"
+
+    if [ "${DOCKER_STACK_DETECTED:-no}" = yes ]; then
+        case "$DOCKER_CROWDSEC_SAVED:$DOCKER_APPSEC_SAVED" in
+            yes:yes|yes:no)
+                if [ -z "$_key" ]; then
+                    print_error "Restore CROWDSEC_API_KEY in $DOCKER_ENV_FILE. The existing CrowdSec bouncer needs its original key."
+                    exit 1
+                fi
+                CROWDSEC_API_KEY="$_key"
+                ;;
+            no:no) CROWDSEC_API_KEY="$_retained" ;;
+            *) print_error "Invalid CrowdSec installation markers in $DOCKER_ENV_FILE."; exit 1 ;;
+        esac
+    fi
+    if [ "$_has_key" = yes ] && [ "$DOCKER_CROWDSEC_SAVED" != yes ]; then DOCKER_CROWDSEC_CUSTOM=yes; fi
 
     # The database password of the recorded engine (a stack from before the choice is MariaDB). A variable of
     # another engine, left by an operator or an earlier switch, never replaces it; the re-run carries it over.
@@ -657,12 +678,10 @@ _docker_resolve_project_dir() {
     # Compose directory — current working directory unless --compose-dir set it.
     if [ -z "$DOCKER_PROJECT_DIR" ]; then
         DOCKER_PROJECT_DIR=$(pwd -P)
+    elif [ ! -e "$DOCKER_PROJECT_DIR" ]; then
+        # Creating a new directory must wait until the Compose version check has passed.
+        DOCKER_PROJECT_DIR=$(realpath -m -- "$DOCKER_PROJECT_DIR") || exit 1
     else
-        # --compose-dir: create if missing, then resolve to an absolute path.
-        mkdir -p "$DOCKER_PROJECT_DIR" 2>/dev/null || {
-            print_error "Cannot create compose directory: $DOCKER_PROJECT_DIR"
-            exit 1
-        }
         DOCKER_PROJECT_DIR=$(cd "$DOCKER_PROJECT_DIR" 2>/dev/null && pwd -P) || {
             print_error "Compose directory is not accessible: $DOCKER_PROJECT_DIR"
             exit 1
@@ -784,21 +803,91 @@ Proceed with topology change?" "no"; then
     return 0
 }
 
-# Return one installer-owned collector container for this project, including a
-# stopped container left behind after a previous collector service was removed.
-# A manually managed service can use the same Compose service name, so its
-# labels are checked before it is adopted or targeted for removal.
+_docker_check_crowdsec_version() {
+    [ "$CROWDSEC_INSTALL" = yes ] || return 0
+    local _version _core
+    _version=$(docker compose version --short 2>/dev/null) || _version=""
+    _core=${_version#v}
+    if ! [[ "$_core" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+].*)?$ ]] || _docker_is_downgrade 2.23.1 "${_core%%+*}"; then
+        print_error "CrowdSec requires Docker Compose 2.23.1 or later for inline configs (found ${_version:-unknown})."
+        exit 1
+    fi
+}
+
+_docker_resolve_crowdsec() {
+    if [ "$INSTALL_TYPE" != full ]; then
+        if [ -n "$DOCKER_CROWDSEC_FLAG" ] || [ "$DOCKER_CROWDSEC_SAVED" = yes ]; then
+            print_error "CrowdSec options (--crowdsec, --crowdsec-appsec, --no-crowdsec) require a Full Docker installation."
+            exit 1
+        fi
+        return 0
+    fi
+    if [ -n "$DOCKER_CROWDSEC_FLAG" ]; then
+        CROWDSEC_APPSEC_INSTALL=no
+        if [ "$DOCKER_CROWDSEC_FLAG" = --crowdsec-appsec ]; then CROWDSEC_APPSEC_INSTALL=yes; fi
+    elif [ "$DOCKER_STACK_DETECTED" = yes ]; then
+        CROWDSEC_INSTALL="$DOCKER_CROWDSEC_SAVED"
+        CROWDSEC_APPSEC_INSTALL="$DOCKER_APPSEC_SAVED"
+    elif [ "$INTERACTIVE_MODE" = yes ] && [ "$DRY_RUN" != yes ] && [ "$DOCKER_SYSLOG" != no ]; then
+        _ask_crowdsec
+        if [ "$CROWDSEC_INSTALL" = yes ]; then _ask_crowdsec_appsec; fi
+    fi
+    if [ "$CROWDSEC_INSTALL" = yes ]; then
+        if [ "$DOCKER_SYSLOG" = no ]; then
+            print_error "CrowdSec requires local log collection. Drop --no-syslog or disable CrowdSec with --no-crowdsec."
+            exit 1
+        fi
+        if [ "$DOCKER_NEED_INSTALL" != yes ] && [ "$DRY_RUN" != yes ]; then _docker_check_crowdsec_version; fi
+        if [ "$DOCKER_SYSLOG" != yes ] && [ "$DOCKER_SYSLOG_SAVED" != yes ]; then
+            print_status "Enabling local log collection (bw-syslog) for CrowdSec."
+        fi
+        DOCKER_SYSLOG=yes
+        DOCKER_SYSLOG_EXPLICIT=yes
+    fi
+    [ "$CROWDSEC_INSTALL" = yes ] || [ -n "$DOCKER_CROWDSEC_FLAG" ] || return 0
+    if [ "$DOCKER_CROWDSEC_CUSTOM" = yes ]; then
+        print_error "Found custom CrowdSec settings in $DOCKER_ENV_FILE. Manage CrowdSec manually or move those settings first."
+        exit 1
+    fi
+    [ "$DOCKER_STACK_DETECTED" = yes ] || return 0
+    # A missing service must not be reported as enabled, even on a dry run or same-version exit.
+    if [ "$DOCKER_CROWDSEC_SAVED" = yes ] && ! grep -q '^  crowdsec:$' "$DOCKER_COMPOSE_FILE"; then
+        print_error "The saved CrowdSec service is missing from docker-compose.yml. Restore the generated file before continuing."
+        exit 1
+    fi
+}
+
 _docker_syslog_container_is_managed() {
-    local _id="${1:-}" _project _labels _topology
+    _docker_container_is_managed "$1" syslog
+}
+
+# A manually managed service can have the same Compose service name.
+_docker_container_is_managed() {
+    local _id="${1:-}" _component="$2" _project _labels _topology
     [ -n "$_id" ] || return 1
     _project=$(_docker_project_name)
     _labels=$(docker inspect -f '{{index .Config.Labels "com.bunkerweb.installer"}}|{{index .Config.Labels "io.bunkerweb.installer.component"}}|{{index .Config.Labels "com.docker.compose.project"}}|{{index .Config.Labels "com.docker.compose.service"}}|{{.Config.Image}}' "$_id" 2>/dev/null) || return 1
-    [ "$_labels" = "install-bunkerweb.sh|syslog|$_project|bw-syslog|balabit/syslog-ng:4.10.2" ] || return 1
+    case "$_component" in
+        syslog) [ "$_labels" = "install-bunkerweb.sh|syslog|$_project|bw-syslog|balabit/syslog-ng:4.10.2" ] || return 1 ;;
+        crowdsec) [ "$_labels" = "install-bunkerweb.sh|crowdsec|$_project|crowdsec|crowdsecurity/crowdsec:v1.8.0" ] || return 1 ;;
+        *) return 1 ;;
+    esac
     _topology=$(docker inspect -f '{{range .Mounts}}{{.Type}}|{{.Name}}|{{.Destination}}|{{.RW}};{{end}}{{range $name, $_ := .NetworkSettings.Networks}}{{$name}};{{end}}{{if .HostConfig.PortBindings}}PORT_BINDINGS;{{end}}' "$_id" 2>/dev/null) || return 1
-    case ";$_topology;" in *";volume|${_project}_bw-logs|/var/log/bunkerweb|true;"*) ;; *) return 1 ;; esac
-    case ";$_topology;" in *";bind||/etc/syslog-ng/syslog-ng.conf|false;"*) ;; *) return 1 ;; esac
+    if [ "$_component" = crowdsec ]; then
+        case ";$_topology;" in *";volume|${_project}_bw-logs|/var/log/bunkerweb|false;"*) ;; *) return 1 ;; esac
+        case ";$_topology;" in *";volume|${_project}_crowdsec-data|/var/lib/crowdsec/data|true;"*) ;; *) return 1 ;; esac
+        case ";$_topology;" in *";volume|${_project}_crowdsec-config|/etc/crowdsec|true;"*) ;; *) return 1 ;; esac
+    else
+        case ";$_topology;" in *";volume|${_project}_bw-logs|/var/log/bunkerweb|true;"*) ;; *) return 1 ;; esac
+        case ";$_topology;" in *";bind||/etc/syslog-ng/syslog-ng.conf|false;"*) ;; *) return 1 ;; esac
+    fi
     case ";$_topology;" in *";${_project}_bw-universe;"*) ;; *) return 1 ;; esac
     case "$_topology" in *";PORT_BINDINGS;"*) return 1 ;; esac
+}
+
+_docker_crowdsec_containers() {
+    docker ps -aq --filter "label=com.docker.compose.project=$(_docker_project_name)" \
+        --filter "label=com.docker.compose.service=crowdsec"
 }
 
 _docker_syslog_compose_is_managed() {
@@ -949,10 +1038,17 @@ _docker_resolve_upgrade_scenario() {
     local _from_tag
     _from_tag=$(derive_docker_image_tag "$_from")
 
-    if [ "$DOCKER_SYSLOG_CHANGED" = "yes" ] \
-        && [ "$DOCKER_IMAGE_TAG_EXPLICIT" != "yes" ] \
-        && [ "$BUNKERWEB_VERSION_EXPLICIT" != "yes" ]; then
-        # A log-only toggle follows the existing recorded tag, including a
+    local _change="" _keep_tag=no
+    if [ "$DOCKER_SYSLOG_CHANGED" = yes ]; then _change="local log collection"; fi
+    # Repeat an explicit request even when .env already changed: a timed-out disable still has its container.
+    if [ -n "${DOCKER_CROWDSEC_FLAG:-}" ]; then _change="CrowdSec"; fi
+    if [ "$DOCKER_IMAGE_TAG_EXPLICIT" != yes ] && [ "$BUNKERWEB_VERSION_EXPLICIT" != yes ]; then
+        _keep_tag=yes
+    elif [ -n "${DOCKER_CROWDSEC_FLAG:-}" ] && [ "$_to" = "$DOCKER_INSTALLED_TAG" ] && _docker_tag_is_floating "$_to"; then
+        _keep_tag=yes
+    fi
+    if [ -n "$_change" ] && [ "$_keep_tag" = yes ]; then
+        # A service toggle follows the existing recorded tag, including a
         # floating alias, and never pulls a newer BunkerWeb image implicitly.
         if [ -n "$DOCKER_INSTALLED_TAG" ]; then
             DOCKER_IMAGE_TAG="$DOCKER_INSTALLED_TAG"
@@ -961,7 +1057,7 @@ _docker_resolve_upgrade_scenario() {
         fi
         DOCKER_PULL="no"
         DOCKER_RECONFIGURATION="yes"
-        print_status "Applying the requested local log collection change without changing the BunkerWeb image tag."
+        print_status "Applying the requested $_change change without changing the BunkerWeb image tag."
         return 0
     fi
 
@@ -997,10 +1093,10 @@ _docker_resolve_upgrade_scenario() {
         # (an interactive run gets here before any prompt could complete them).
         if _docker_db_replacement_given; then _docker_require_external_connection; fi
         if _docker_db_replacement_requested; then DOCKER_DB_REPLACED="yes"; fi
-        if [ "$DOCKER_SYSLOG_CHANGED" = "yes" ]; then
+        if [ -n "$_change" ]; then
             DOCKER_PULL="no"
             DOCKER_RECONFIGURATION="yes"
-            print_status "BunkerWeb ${_from} is already running in $DOCKER_PROJECT_DIR; applying the requested local log collection change."
+            print_status "BunkerWeb ${_from} is already running in $DOCKER_PROJECT_DIR; applying the requested $_change change."
             return 0
         fi
         if [ "$DOCKER_DB_REPLACED" = "yes" ]; then
@@ -1074,6 +1170,7 @@ ask_docker_preferences() {
     _docker_check_db_options
 
     _docker_ask_image_tag
+    _docker_resolve_crowdsec
     _docker_resolve_syslog
 
     # Now the target tag is known, decide upgrade vs no-op vs refusal. Exits on
@@ -1176,6 +1273,17 @@ ask_docker_preferences() {
     if [ "$INSTALL_TYPE" = "full" ] && [ -z "$DOCKER_API_TOKEN_GENERATED" ]; then
         DOCKER_API_TOKEN_GENERATED=$(generate_secret 48) || secret_generation_failed
     fi
+    if [ "$CROWDSEC_INSTALL" = yes ] && [ -z "$CROWDSEC_API_KEY" ]; then
+        CROWDSEC_API_KEY=$(generate_secret 48) || secret_generation_failed
+    fi
+    if [ "$DOCKER_NEED_INSTALL" != yes ]; then _docker_create_project_dir; fi
+}
+
+_docker_create_project_dir() {
+    [ -d "$DOCKER_PROJECT_DIR" ] || mkdir -p -- "$DOCKER_PROJECT_DIR" || {
+        print_error "Cannot create compose directory: $DOCKER_PROJECT_DIR"
+        exit 1
+    }
 }
 
 # Step 0 of the install — choose the deployment platform (Linux host packages

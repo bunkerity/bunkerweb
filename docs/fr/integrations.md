@@ -2140,7 +2140,7 @@ Il vous sera demandé de faire les choix suivants :
 8.  **Interface Web du Manager** : pour les installations Manager, choisissez de démarrer ou non le service d'interface Web après l'installation.
 9.  **Utilisateur administrateur de l'interface Web** : pour les installations qui incluent l'interface Web, choisissez de pré-créer ou non le premier utilisateur administrateur. L'installateur propose d'en créer un par défaut lorsque l'assistant est désactivé.
 10. **HTTPS de l'interface Web du Manager** : pour les installations Manager qui démarrent l'interface Web, choisissez d'activer ou non HTTPS sur l'écouteur local de l'interface Web avec un certificat auto-signé.
-11. **Intégration CrowdSec**: choisissez d'installer le moteur de sécurité CrowdSec pour une protection avancée et en temps réel contre les menaces. L'invite interactive est affichée uniquement pour les installations Full Stack ; les options de ligne de commande peuvent aussi activer CrowdSec pour les installations Manager.
+11. **Intégration CrowdSec**: L’installateur propose CrowdSec pour les installations Full Stack. Sous Linux, vous pouvez également l’activer sur un Manager en ligne de commande.
 12. **Service API** : pour les installations Full Stack et Manager, choisissez d'activer ou non le service API externe optionnel. Il est désactivé par défaut sur les installations Linux.
 13. **Adresse et port d'écoute de l'API** : lorsque le service API est lancé (Full Stack avec l'API activée, ou API Only), choisissez l'adresse IPv4 et le port TCP sur lesquels il écoute (par défaut `127.0.0.1:8888`).
 14. **CrowdSec AppSec**: si vous choisissez d'installer CrowdSec, vous pouvez également activer le composant Application Security (AppSec), qui ajoute des fonctionnalités WAF.
@@ -2159,6 +2159,18 @@ sudo ./install-bunkerweb.sh --docker --full --yes --no-syslog
 Lorsque cette option est activée, la stack générée ajoute un collecteur `bw-syslog` sur le réseau interne `bw-universe`, sans publier son port syslog sur l'hôte. Les journaux sont stockés dans le volume persistant `bw-logs` et montés dans `bw-ui` ; `syslog-ng.conf` est généré à côté de `docker-compose.yml`. Les composants BunkerWeb continuent également à écrire sur la sortie d'erreur standard, donc `docker compose logs` reste disponible. La configuration générée utilise des noms de fichiers fixes et une rotation limitée (environ 100 Mo par fichier avec 7 rotations).
 
 Le choix est enregistré sous la forme `BW_INSTALL_SYSLOG=yes|no` dans `.env` et conservé lors des mises à niveau et des nouvelles exécutions, sauf remplacement explicite. La désactivation supprime uniquement le collecteur géré par l'installateur après que la stack mise à jour est prête ; l'historique `bw-logs` et le fichier de configuration sont conservés. Les fichiers Compose et syslog-ng modifiés par l'opérateur ne sont pas remplacés silencieusement.
+
+#### CrowdSec avec Docker Compose {#crowdsec-with-docker-compose}
+
+Pour une **installation Docker complète** (standard ou `--autoconf`), utilisez `--crowdsec` pour le moteur seul ou `--crowdsec-appsec` pour inclure AppSec. Les deux options nécessitent Docker Compose 2.23.1 ou une version ultérieure. Lors d’une nouvelle installation interactive, **Oui** est présélectionné pour les deux questions. Avec `--yes`, les deux fonctions sont désactivées par défaut.
+
+Par défaut, CrowdSec s’enregistre auprès de son API centrale, reçoit la liste de blocage communautaire et envoie un signal pour chaque alerte issue d’un scénario non modifié du Hub. Pour arrêter l’envoi de signaux, définissez `api.server.online_client.sharing` sur `false` dans le fichier `/etc/crowdsec/config.yaml.local` du volume persistant `crowdsec-config`, puis redémarrez CrowdSec.
+
+Si vous rédigez votre propre fichier Compose, utilisez pour `CROWDSEC_API` et `CROWDSEC_APPSEC_URL` un nom contenant un point, comme l’alias réseau `crowdsec.bunkerweb.internal`, car lorsque le conteneur est arrêté, Docker transmet les noms sans point aux serveurs DNS de l’hôte et chaque requête attend la réponse.
+
+CrowdSec active automatiquement `bw-syslog` et accède en lecture seule aux journaux d’accès et d’erreurs dans `bw-logs`. BunkerWeb applique les décisions de CrowdSec via le réseau interne. Aucun port de CrowdSec n’est publié.
+
+À chaque nouvelle exécution, l’installateur conserve les choix et la clé du bouncer dans `.env` (0600). Les anciennes installations gardent CrowdSec désactivé jusqu’à son activation explicite. `--no-crowdsec` supprime le conteneur géré dès que la stack mise à jour est prête et conserve les volumes et la clé. Ajoutez `--no-syslog` pour arrêter aussi la collecte des journaux.
 
 #### Base de données avec Docker Compose {#database-with-docker-compose}
 
@@ -2433,8 +2445,8 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
 
     **Limitations de CrowdSec :**
 
-    - Les options CrowdSec (`--crowdsec`, `--crowdsec-appsec`) sont compatibles avec `--full` (par défaut) et `--manager`
-    - L'invite interactive CrowdSec est proposée uniquement pour Full Stack ; utilisez les options CLI pour Manager
+    - Avec Docker, `--crowdsec`, `--crowdsec-appsec` et `--no-crowdsec` nécessitent `--full` (par défaut).
+    - Sous Linux, utilisez `--full` ou activez CrowdSec sur `--manager` en ligne de commande.
     - Elles ne peuvent pas être utilisées avec `--worker`, `--scheduler-only`, `--ui-only` ou `--api-only`
 
     **Limitations Redis :**

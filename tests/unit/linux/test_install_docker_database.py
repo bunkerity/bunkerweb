@@ -212,7 +212,10 @@ def test_a_default_install_renders_the_same_bytes_as_before_the_choice_existed(s
     # The golden files hold a placeholder so a release bump does not rewrite them; the tag is asserted on its own.
     tag = re.search(r"^BW_TAG=(.*)$", env, re.MULTILINE).group(1)
     assert tag == default_image_tag()
-    assert env.replace(f"BW_TAG={tag}", "BW_TAG=<version>", 1) == (GOLDEN / f"{name}.env").read_text(encoding="utf-8")
+    expected = (GOLDEN / f"{name}.env").read_text(encoding="utf-8")
+    if name != "manager":
+        expected = expected.replace("ADMIN_USERNAME=", "BW_INSTALL_CROWDSEC=no\nBW_INSTALL_CROWDSEC_APPSEC=no\nADMIN_USERNAME=", 1)
+    assert env.replace(f"BW_TAG={tag}", "BW_TAG=<version>", 1) == expected
 
 
 # --------------------------------------------------------------------------- every engine x stack
