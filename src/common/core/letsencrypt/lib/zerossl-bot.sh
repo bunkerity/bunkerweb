@@ -77,11 +77,17 @@ function log_debug()
     fi
 }
 
+# A native package may have no `python3`: certbot's own first line names the interpreter that is there.
+function find_python()
+{
+    command -v python3 || command -v python || sed -n '1s/^#!\([^ ]*python[^ ]*\).*/\1/p' "$CERTBOT_EXEC"
+}
+
 function extract_zerossl_error_message()
 {
     local json_payload=$1
     local python
-    python=$(command -v python3 || command -v python)
+    python=$(find_python)
     if [ -z "$python" ]; then
         return 0
     fi
@@ -171,7 +177,7 @@ function parse_eab_credentials()
     local ZEROSSL_EAB_HMAC_KEY=""
 
     log_debug "Parsing ZeroSSL EAB credentials payload."
-    python=$(command -v python3 || command -v python)
+    python=$(find_python)
     case "$("$python" -V)" in
       ('Python 3'*) ;;
       (*) echo 'No python3 detected'; exit 1 ;;

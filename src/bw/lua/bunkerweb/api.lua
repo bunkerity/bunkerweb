@@ -786,8 +786,16 @@ end
 -- its success line: an empty read or a traceback must never read as "go ahead".
 -- Only called with VARIABLES_PATH or the staging path built from a fixed destination.
 local function check_audit_storage(variables_path, seconds)
-	local result, timed_out =
-		run_bounded("python3 /usr/share/bunkerweb/utils/modsecurity_audit.py '" .. variables_path .. "' 2>&1", seconds)
+	-- A native package may have no `python3`, and an upgraded host still runs the nginx.conf of its old version:
+	-- the interpreter is looked up like bwcli does, without anything from the loaded configuration.
+	local result, timed_out = run_bounded(
+		"bash -c '. /usr/share/bunkerweb/helpers/utils.sh && "
+			.. 'exec "$(get_python_bin)" /usr/share/bunkerweb/utils/modsecurity_audit.py "$1"'
+			.. "' bash '"
+			.. variables_path
+			.. "' 2>&1",
+		seconds
+	)
 	if not result then
 		return false, "cannot run ModSecurity audit preflight"
 	end

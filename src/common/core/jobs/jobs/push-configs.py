@@ -37,7 +37,7 @@ from shlex import quote
 from shutil import copy2, copytree, move, rmtree
 from stat import S_IMODE, S_IRGRP, S_IRUSR, S_IRWXU, S_ISDIR, S_IWUSR, S_IXGRP, S_IXUSR
 from subprocess import DEVNULL, STDOUT, run as subprocess_run
-from sys import exit as sys_exit, path as sys_path
+from sys import executable as sys_executable, exit as sys_exit, path as sys_path
 from tarfile import open as tar_open
 from tempfile import TemporaryDirectory, mkdtemp
 from traceback import format_exc
@@ -1017,6 +1017,7 @@ def _render_nginx_configs(output_path: Path = CONFIG_PATH) -> bool:
     LOGGER.info("Rendering NGINX configs via gen/main.py ...")
     proc = subprocess_run(
         [
+            sys_executable,  # the bundled modules are built for this Python, not for whatever `python3` is
             BUNKERWEB_PATH.joinpath("gen", "main.py").as_posix(),
             "--settings",
             BUNKERWEB_PATH.joinpath("settings.json").as_posix(),

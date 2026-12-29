@@ -95,7 +95,7 @@ class TestCheckAuditStorage:
 
     def test_a_time_limit_wraps_the_script_in_timeout(self):
         command = run(answer(SUCCESS), seconds="7.9")[2]
-        assert command.startswith("( timeout -k 1 7 python3 ")
+        assert command.startswith("( timeout -k 1 7 bash -c ")
 
     def test_without_a_time_limit_or_a_timeout_binary_the_script_runs_unwrapped(self):
         assert "timeout" not in run(answer(SUCCESS))[2]
@@ -105,3 +105,32 @@ class TestCheckAuditStorage:
     def test_a_killed_preflight_is_invalid_and_flagged_as_timed_out(self, status):
         valid, _detail, _command, timed_out = run(answer("", status), seconds="7")
         assert (valid, timed_out) == ("false", "true")
+
+
+@needs_lua
+def test_the_preflight_finds_the_interpreter_without_the_environment(tmp_path):
+    """A host upgraded in place keeps its old nginx.conf: its workers have no PYTHON_BIN, and it may have no python3."""
+    command = run(answer(SUCCESS))[2]
+    assert "PYTHON_BIN" not in command
+
+    root = tmp_path / "usr/share/bunkerweb"
+    (root / "helpers").mkdir(parents=True)
+    (root / "utils").mkdir()
+    (root / "deps/python").mkdir(parents=True)
+    (root / "deps/python/_x.cpython-311-x86_64-linux-gnu.so").touch()
+    helpers = (ROOT / "src/common/helpers/utils.sh").read_text(encoding="utf-8")
+    (root / "helpers/utils.sh").write_text(helpers.replace("/usr/share/bunkerweb", str(root)), encoding="utf-8")
+    (tmp_path / "bin").mkdir()
+    # The interpreter of the bundled dependencies, found on PATH: it reports what it was asked to run
+    (tmp_path / "bin/python3.11").write_text('#!/bin/sh\necho "python3.11 $*"\n', encoding="utf-8")
+    (tmp_path / "bin/python3.11").chmod(0o755)
+
+    result = subprocess.run(
+        ["/bin/sh", "-c", command.replace("/usr/share/bunkerweb", str(root))],
+        capture_output=True,
+        text=True,
+        check=False,
+        env={"PATH": f"{tmp_path}/bin:/usr/local/bin:/usr/bin:/bin"},
+    )
+    assert f"python3.11 {root}/utils/modsecurity_audit.py /etc/nginx/variables.env\n" in result.stdout, result.stdout + result.stderr
+    assert "env PYTHON_BIN;" not in (ROOT / "src/common/confs/nginx.conf").read_text(encoding="utf-8")

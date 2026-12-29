@@ -20,6 +20,7 @@ def functions():
         BUNKERWEB_PATH=Path("/usr/share/bunkerweb"),
         CONFIG_PATH=Path("/etc/nginx"),
         LOGGER=Mock(),
+        sys_executable="/usr/bin/python3.12",
         DEVNULL=-3,
         STDOUT=-2,
         ENV_FORMAT_MARKER=ENV_FORMAT_MARKER,
@@ -35,6 +36,7 @@ def test_renderer_uses_private_output(tmp_path):
     command = []
     namespace["subprocess_run"] = lambda args, **kwargs: command.extend(args) or Mock(returncode=0)
     assert namespace["_render_nginx_configs"](tmp_path)
+    assert command[:2] == ["/usr/bin/python3.12", "/usr/share/bunkerweb/gen/main.py"]
     assert command[command.index("--output") + 1] == str(tmp_path)
     assert namespace["CONFIG_PATH"] == Path("/etc/nginx")
 
