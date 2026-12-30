@@ -1,0 +1,31 @@
+src/bw/lua/bunkerweb/hotapply.lua
+  s_45298d7673cee7::t_93e32220067b7b 69-70,127-129,443-446,454-460,462-467,469,473,477,494-496,506,514,531-533,535,537-538,547-556,558
+src/common/confs/init-lua.conf
+  s_45298d7673cee7::t_6ee98293c80325 208-209
+src/common/core/whitelist/whitelist.lua
+  s_45298d7673cee7::t_2d98180675e9a0 300-301,314
+tests/unit/common/test_hotapply.py
+  s_45298d7673cee7::t_1a286f971cd8c7 463-489
+tests/unit/common/test_init_rejects_invalid_config_lua.py
+  s_45298d7673cee7::t_936f7fa4e06dd4 111-112,157-166
+tests/unit/common/test_init_reload_token_lua.py
+  s_45298d7673cee7::t_dc506eb0b048bd 28
+tests/unit/common/test_whitelist_cold_cache_lua.py
+  s_45298d7673cee7::t_31b8e23ffd2919 341-342,345
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "859942e70ebf17dd67b6653881acebae292a3390",
+  "prompts": {},
+  "sessions": {
+    "s_45298d7673cee7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7305bf68-5186-4b70-80dc-a433b8b5aaa5",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
