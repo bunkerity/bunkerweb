@@ -1,0 +1,30 @@
+tests/unit/ui/test_redis_scan_window.py
+  s_d93cdc416cb240::t_c6ac1e81c964a7 170-172,174-175
+tests/unit/test_support_redaction.py
+  s_7d163b137277a6::t_8a4efdf76ea275 47,52-53
+  s_d93cdc416cb240::t_c1e289ff05be25 7,27-30,46,48-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "79edd199049339613b96c1952ccc49bd592039f4",
+  "prompts": {},
+  "sessions": {
+    "s_7d163b137277a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c82a-8072-7593-aaaf-8b063ecc4347",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_d93cdc416cb240": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c819-0743-7193-b16c-11ac63ccd9cc",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
