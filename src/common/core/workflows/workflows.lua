@@ -8,6 +8,8 @@ local utils = require "bunkerweb.utils"
 
 local workflows = class("workflows", plugin)
 
+workflows.hot_apply = { cache = true }
+
 local ngx = ngx
 local ERR = ngx.ERR
 local re_find = ngx.re.find
@@ -39,12 +41,17 @@ local ARTEFACT = "/var/cache/bunkerweb/workflows/config.json"
 -- ever make a rule not match — never make one match by accident.
 local DEFAULT_REGEX_BUDGET = 512
 
--- Prepared plan, built once in the init phase — which runs in the master before the workers
--- fork, so every worker inherits it — and never touched again. Module-level rather than in
--- a shared dict on purpose: the compiled predicates are closures and matchers, which cannot
--- round-trip through serialization, and a per-request lookup would cost more than the
--- evaluation itself.
-local PLAN = { services = {}, workflows = {} }
+-- Compiled predicates are closures and matchers, which cannot round-trip through serialization.
+-- Keep the plan in the worker store so it follows the same request pin as the settings.
+local PLAN_KEY = "plugin_workflows_plan"
+
+local function store_plan(self, plan, msg)
+	local ok, err = self.internalstore:set(PLAN_KEY, plan, nil, true)
+	if not ok then
+		return self:ret(false, "can't store workflow plan : " .. err)
+	end
+	return self:ret(true, msg)
+end
 
 local function set_of(values)
 	local set = {}
@@ -234,15 +241,18 @@ function workflows:initialize(ctx)
 end
 
 function workflows:init()
-	PLAN = { services = {}, workflows = {} }
+	local plan = { services = {}, workflows = {} }
 
-	local file = open(ARTEFACT, "r")
+	local file, err, errno = open(ARTEFACT, "r")
 	if not file then
+		if errno and errno ~= 2 then
+			return self:ret(false, "can't read workflow artefact : " .. err)
+		end
 		-- Fail-open. An instance that has not received the artefact yet — first boot, or a
 		-- push that never arrived — must keep serving traffic under its ordinary
 		-- protections. A policy layer that locks everyone out when its own data is missing
 		-- is worse than one that is briefly absent.
-		return self:ret(true, "no workflow artefact yet, no policy applied")
+		return store_plan(self, plan, "no workflow artefact yet, no policy applied")
 	end
 	local content = file:read("*a")
 	file:close()
@@ -285,13 +295,13 @@ function workflows:init()
 				action = rule.action,
 			}
 		end
-		PLAN.workflows[workflow_id] = { name = workflow.name, rules = rules }
+		plan.workflows[workflow_id] = { name = workflow.name, rules = rules }
 		count = count + 1
 	end
 
 	local services = 0
 	for server, order in pairs(artefact.services or {}) do
-		PLAN.services[server] = order
+		plan.services[server] = order
 		services = services + 1
 	end
 
@@ -306,7 +316,7 @@ function workflows:init()
 		)
 	end
 
-	return self:ret(true, "loaded " .. tostring(count) .. " workflow(s) for " .. tostring(services) .. " service(s)")
+	return store_plan(self, plan, "loaded " .. count .. " workflow(s) for " .. services .. " service(s)")
 end
 
 -- Run the single terminal action of the rule that won.
@@ -359,7 +369,8 @@ end
 -- `workflows.attached` would read nil. rawset keeps it an ordinary function on the module
 -- table, which is also what a middleclass stub in a unit harness sees.
 rawset(workflows, "attached", function(server_name)
-	return PLAN.services[server_name] ~= nil
+	local plan = utils.get_ctx_obj("internalstore"):get(PLAN_KEY, true)
+	return plan ~= nil and plan.services[server_name] ~= nil
 end)
 
 -- Enforce a CrowdSec verdict this plugin was handed instead of CrowdSec applying it itself
@@ -402,9 +413,10 @@ function workflows:access()
 	-- ban would reach the origin. Set on entry, before every return below, so the refusal also
 	-- covers any future path that leaves access() early.
 	self.ctx.bw.workflows_ran = true
-	local order = PLAN.services[self.ctx.bw.server_name]
+	local plan = self.internalstore:get(PLAN_KEY, true)
+	local order = plan and plan.services[self.ctx.bw.server_name]
 	if not order then
-		-- The common case at scale : one hash lookup on a module upvalue, then out. Never a
+		-- The common case at scale : no workflow for this service. Never a
 		-- deferral either -- crowdsec only defers to a service this instance holds a plan for
 		-- (workflows.attached) -- but the enforcement goes through the same door anyway, so a
 		-- future caller cannot invent a path that skips it.
@@ -418,7 +430,7 @@ function workflows:access()
 
 	local bw = self.ctx.bw
 	for _, workflow_id in ipairs(order) do
-		local workflow = PLAN.workflows[workflow_id]
+		local workflow = plan.workflows[workflow_id]
 		if workflow then
 			for _, rule in ipairs(workflow.rules) do
 				if run(rule.root, bw) == T then

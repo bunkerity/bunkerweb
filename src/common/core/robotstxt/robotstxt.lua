@@ -6,7 +6,6 @@ local ngx = ngx
 local ERR = ngx.ERR
 local INFO = ngx.INFO
 local OK = ngx.OK
-local get_phase = ngx.get_phase
 local has_variable = utils.has_variable
 local get_variable = utils.get_variable
 local get_multiple_variables = utils.get_multiple_variables
@@ -16,6 +15,8 @@ local tostring = tostring
 local decode_base64 = ngx.decode_base64
 
 local robotstxt = class("robotstxt", plugin)
+
+robotstxt.hot_apply = { cache = true }
 
 local function is_ignored(rule, ignore_rules)
 	for _, ignore_pattern in ipairs(ignore_rules) do
@@ -34,14 +35,14 @@ function robotstxt:initialize(ctx)
 		footer = {},
 		sitemap = {},
 	}
-	if get_phase() ~= "init" and self.ctx.bw.uri == "/robots.txt" and self:is_needed() then
+	if self.ctx and self.ctx.bw.uri == "/robots.txt" and self:is_needed() then
 		local server_name = self.ctx.bw.server_name
-		local robots_rules, err = self.internalstore:get("plugin_robotstxt_rules_" .. server_name, true)
+		local robots_rules, err = self.internalstore:get("plugin_robotstxt_rules", true)
 		if not robots_rules then
 			self.logger:log(ERR, err)
 		else
 			-- Create a copy of the table to avoid modifying the shared internalstore reference
-			for _, rule in ipairs(robots_rules) do
+			for _, rule in ipairs(robots_rules[server_name] or {}) do
 				table.insert(self.policies.rule, rule)
 			end
 		end
@@ -158,8 +159,7 @@ function robotstxt:is_needed()
 end
 
 function robotstxt:init()
-	-- Check if init is needed
-	if not self:is_needed() then
+	if self.is_loading or self.kind ~= "http" then
 		return self:ret(true, "init not needed")
 	end
 
@@ -168,6 +168,8 @@ function robotstxt:init()
 		return self:ret(false, "can't get SERVER_NAME variable : " .. err)
 	end
 
+	-- Replace the whole map, including when the last service disables robots.txt.
+	local by_service = {}
 	-- Iterate over each kind and server
 	for srv in server_name:gmatch("%S+") do
 		-- Read rules from files
@@ -176,8 +178,12 @@ function robotstxt:init()
 			"/var/cache/bunkerweb/robotstxt/" .. srv .. "/rules.list",
 		}
 		local rules = {}
-		for _, file_path in ipairs(rule_files) do
-			local f = open(file_path, "r")
+		local enabled = get_variable("USE_ROBOTSTXT", true, { bw = { server_name = srv } }) == "yes"
+		for _, file_path in ipairs(enabled and rule_files or {}) do
+			local f, open_err, errno = open(file_path, "r")
+			if not f and errno and errno ~= 2 then
+				return self:ret(false, "can't read robots.txt rules : " .. open_err)
+			end
 			if f then
 				local is_darkvisitors_list = (
 					file_path == "/var/cache/bunkerweb/robotstxt/" .. srv .. "/darkvisitors.list"
@@ -195,14 +201,17 @@ function robotstxt:init()
 			end
 		end
 
-		-- Load rules into internalstore
-		local ok
-		ok, err = self.internalstore:set("plugin_robotstxt_rules_" .. srv, rules, nil, true)
-		if not ok then
-			return self:ret(false, "can't store robotstxt rules for " .. srv .. " into internalstore : " .. err)
+		if #rules > 0 then
+			by_service[srv] = rules
+			self.logger:log(INFO, "successfully loaded " .. tostring(#rules) .. " rules for the service: " .. srv)
 		end
+	end
 
-		self.logger:log(INFO, "successfully loaded " .. tostring(#rules) .. " rules for the service: " .. srv)
+	-- Load rules into internalstore
+	local ok
+	ok, err = self.internalstore:set("plugin_robotstxt_rules", by_service, nil, true)
+	if not ok then
+		return self:ret(false, "can't store robotstxt rules into internalstore : " .. err)
 	end
 
 	return self:ret(true, "successfully loaded all robots.txt rules from files")

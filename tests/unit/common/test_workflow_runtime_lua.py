@@ -62,8 +62,13 @@ package.loaded["resty.ipmatcher"] = {
         return { match = function(_, ip) return set[ip] == true end }
     end,
 }
+local store = {
+    get = function(self, key, worker) assert(worker) return self[key] end,
+    set = function(self, key, value, ttl, worker) assert(worker and not ttl) self[key] = value return true end,
+}
 package.loaded["bunkerweb.plugin"] = {
     initialize = function(self)
+        self.internalstore = store
         self.logger = { log = function(_, level, message) logs[#logs + 1] = level .. " " .. message end }
     end,
     ret = function(_, ok, msg, status, redirect, data)
@@ -82,6 +87,7 @@ package.loaded["bunkerweb.ratelimit"] = {
     end,
 }
 package.loaded["bunkerweb.utils"] = {
+    get_ctx_obj = function(key) assert(key == "internalstore") return store end,
     get_variable = function() return "512" end,
     get_deny_status = function() return 403 end,
     get_security_mode = function() return SECURITY_MODE end,
@@ -287,6 +293,26 @@ end
 -- Two at load (bad regex, bad IP list) plus one throttled gate failure.
 assert(errors == 3, "expected 3 errors, got " .. tostring(errors))
 
+-- A staged replacement must not affect access or CrowdSec deferral until publication.
+local live = store
+store = setmetatable({}, { __index = live })
+ARTEFACT = {}
+local next_instance = setmetatable({}, workflows)
+next_instance:initialize({})
+assert(next_instance:init().ret)
+local staged = store
+store = live
+assert(workflows.attached("app.example.com"), "staging changed the live attachment")
+assert(access({ uri = "/login" }).status == 403, "staging changed the live rule")
+store = staged
+assert(not workflows.attached("app.example.com"), "removed attachment survived")
+assert(access({ uri = "/login" }).status == nil, "removed rule survived")
+
+-- A failed build publishes nothing: the live policy stays.
+store = live
+ARTEFACT = nil
+assert(not next_instance:init().ret)
+assert(access({ uri = "/login" }).status == 403, "failed compilation replaced the live policy")
 print("OK")
 """
 

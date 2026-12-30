@@ -21,6 +21,7 @@ local modules = {
  has_variable=function() return arg[5] ~= "unconfigured" end,
  get_variable=function(k) return ({MULTISITE=multisite,DISABLE_DEFAULT_SERVER=arg[9] or "no",SERVER_NAME="example.com 8.8.8.8",USE_LETS_ENCRYPT_WILDCARD="no",LETS_ENCRYPT_CHALLENGE="http"})[k] end,
  read_files=function() return true,{"IP-CERT","KEY"} end},
+ ["certificates.keypair"] = function() return true end,
  ["ngx.ssl"] = {parse_pem_cert=function(p) return p end, parse_pem_priv_key=function(p) return p end,
  server_name=function() return sni end, raw_server_addr=function() return addr, "inet" end},
  ["resty.openssl.x509"] = {new=function() return {get_subject_alt_name=function() return {each=function()
@@ -39,12 +40,12 @@ obj.ssl_certificate_default = le.ssl_certificate_default
 assert(le.init(obj).ret)
 multisite = arg[8] or "no"
 if arg[5] ~= "unconfigured" then
- assert((store["plugin_letsencrypt_8.8.8.8"] ~= nil) == (arg[2] == "valid"), "IP alias requires its SAN")
+ assert((store["plugin_letsencrypt_certificates"]["8.8.8.8"] ~= nil) == (arg[2] == "valid"), "IP alias requires its SAN")
 end
-if arg[6] == "custom" then store["plugin_customcert_8.8.8.8"]={"CUSTOM","KEY"} end
+if arg[6] == "custom" then store["plugin_customcert_certificates"]={["8.8.8.8"]={"CUSTOM","KEY"}} end
 if arg[6] == "inventory" then
- store["plugin_customcert_8.8.8.8"]={"CUSTOM","KEY"}
- store["plugin_certificates_8.8.8.8"]={"INVENTORY","KEY"}
+ store["plugin_customcert_certificates"]={["8.8.8.8"]={"CUSTOM","KEY"}}
+ store["plugin_certificates_certificates"]={["8.8.8.8"]={"INVENTORY","KEY"}}
 end
 assert(le.ssl_certificate_default, "no no-SNI provider")
 local ret = arg[7] == "service" and le.ssl_certificate(obj) or le.ssl_certificate_default(obj)

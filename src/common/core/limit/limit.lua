@@ -7,6 +7,8 @@ local utils = require "bunkerweb.utils"
 
 local limit = class("limit", plugin)
 
+limit.hot_apply = {}
+
 -- What a client is allowed on the antibot endpoint, whatever the service's own rule says.
 -- Four requests solve a challenge and a reload costs three more, so this leaves room for a
 -- couple of attempts per second and no more.
@@ -16,7 +18,6 @@ local ngx = ngx
 local ERR = ngx.ERR
 local WARN = ngx.WARN
 local HTTP_TOO_MANY_REQUESTS = ngx.HTTP_TOO_MANY_REQUESTS
-local get_phase = ngx.get_phase
 local has_variable = utils.has_variable
 local get_variable = utils.get_variable
 local get_multiple_variables = utils.get_multiple_variables
@@ -91,7 +92,8 @@ function limit:initialize(ctx)
 	-- Call parent initialize
 	plugin.initialize(self, "limit", ctx)
 	-- Load rules if needed
-	if get_phase() ~= "init" and self:is_needed() then
+	-- self.ctx only exists in a request phase: init() also runs in a worker timer (hot apply).
+	if self.ctx and self:is_needed() then
 		-- Get all rules from internalstore
 		local all_rules, err = self.internalstore:get("plugin_limit_rules", true)
 		if not all_rules then
@@ -173,20 +175,20 @@ function limit:antibot_uri()
 end
 
 function limit:init()
-	-- Check if init is needed
-	if not self:is_needed() then
-		return self:ret(true, "no service uses limit for requests, skipping init")
-	end
-	-- Get variables
-	local variables, err = get_multiple_variables({
-		"USE_LIMIT_REQ",
-		"LIMIT_REQ_URL",
-		"LIMIT_REQ_RATE",
-		"USE_LIMIT_REQ_GLOBAL",
-		"LIMIT_REQ_GLOBAL_RATE",
-	})
-	if variables == nil then
-		return self:ret(false, err)
+	-- Publish empty tables when the last service disables limits, so a hot apply drops the old rules.
+	local variables = {}
+	if self:is_needed() then
+		local err
+		variables, err = get_multiple_variables({
+			"USE_LIMIT_REQ",
+			"LIMIT_REQ_URL",
+			"LIMIT_REQ_RATE",
+			"USE_LIMIT_REQ_GLOBAL",
+			"LIMIT_REQ_GLOBAL_RATE",
+		})
+		if variables == nil then
+			return self:ret(false, err)
+		end
 	end
 	-- Store URLs and rates
 	local data = {}

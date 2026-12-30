@@ -168,6 +168,7 @@ local WHITELISTED = %s
 local is_ip_whitelisted = function() return WHITELISTED, "test-info" end
 local set_reason = function() end
 local save_ctx = function() end
+local require_plugin = function() return nil end
 local get_deny_status = function() return DENY end
 local exit = function(code) exited = code return code end
 local logger = { log = function(_, _, msg) logged[#logged + 1] = msg end }

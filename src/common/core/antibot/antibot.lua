@@ -16,7 +16,6 @@ local OK = ngx.OK
 local HTTP_OK = ngx.HTTP_OK or 200
 local ERR = ngx.ERR
 local INFO = ngx.INFO
-local get_phase = ngx.get_phase
 local tonumber = tonumber
 local tostring = tostring
 local get_session = utils.get_session
@@ -46,6 +45,9 @@ if subsystem == "http" then
 end
 
 local antibot = class("antibot", plugin)
+
+antibot.hot_apply = {}
+
 local CACHE_PREFIX = "plugin_antibot:"
 -- Asset-like extensions used to avoid redirecting clients back to static files after solving the challenge
 local STATIC_EXTENSIONS = {
@@ -246,7 +248,7 @@ function antibot:initialize(ctx)
 	self.country_only_active = false
 	self.country_filter_enabled = false
 	-- Decode lists only once
-	if get_phase() ~= "init" and self.use_antibot ~= "no" then
+	if self.ctx and self.use_antibot ~= "no" then
 		self.lists = {}
 		for _, list in ipairs({
 			"IGNORE_URI",

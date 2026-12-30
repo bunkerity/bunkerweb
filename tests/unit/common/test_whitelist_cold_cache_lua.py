@@ -319,12 +319,11 @@ def test_set_keeps_a_cache_write_failure_from_losing_the_verdict():
     assert ["ERR", "error while adding element to cache : full"] in out["logs"]
 
 
-def test_set_leaves_composite_rules_to_access():
-    # A composite rule that would match is not evaluated in set(): it may need rDNS or other
-    # cosockets, and it can only add a match, so access() keeps deciding it (and it still works).
+def test_set_leaves_rdns_rules_to_access():
+    # A rule with an rdns: term needs a DNS lookup that set_by_lua cannot make: access() decides it.
     out = run(f"""
-RULES = {{ {{ id = "r1", text = "ip == 1.2.3.4" }} }}
-RULE_MATCH = {{ id = "r1", text = "ip == 1.2.3.4" }}
+RULES = {{ {{ id = "r1", text = "rdns:.x", terms = {{ {{ kind = "rdns" }} }} }} }}
+RULE_MATCH = {{ id = "r1", text = "rdns:.x" }}
 local p = new_plugin({lua_table({"IP": ["9.9.9.9"]})})
 local s = p:set()
 local after_set = {{ ngx.var.is_whitelisted, ENV.is_whitelisted }}
@@ -333,6 +332,13 @@ emit({{ set = s.msg, after_set = after_set, access = a.msg, status = a.status, f
 """)
     assert out["set"] == "not in whitelist cache"
     assert out["after_set"] == ["no", "no"]
-    assert out["access"] == "rule r1 matched (ip == 1.2.3.4)"
+    assert out["access"] == "rule r1 matched (rdns:.x)"
     assert out["status"] == "OK"
+    assert out["flags"] == ["yes", "yes", "yes"]
+
+
+def test_set_decides_a_composite_rule_that_needs_no_dns():
+    # ModSecurity and limit_conn read the verdict right after set(), and a rule verdict is never cached.
+    out = phase("set", setup='RULES = { { id = "r1", text = "uri:/", terms = { { kind = "uri" } } } }; RULE_MATCH = RULES[1]')
+    assert out["msg"] == "rule r1 matched (uri:/)"
     assert out["flags"] == ["yes", "yes", "yes"]

@@ -6,11 +6,12 @@ local utils = require "bunkerweb.utils"
 
 local blacklist = class("blacklist", plugin)
 
+blacklist.hot_apply = { cache = true }
+
 local ngx = ngx
 local ERR = ngx.ERR
 local INFO = ngx.INFO
 local WARN = ngx.WARN
-local get_phase = ngx.get_phase
 local has_variable = utils.has_variable
 local get_deny_status = utils.get_deny_status
 local get_rdns = utils.get_rdns
@@ -81,7 +82,8 @@ function blacklist:initialize(ctx)
 	-- Call parent initialize
 	plugin.initialize(self, "blacklist", ctx)
 	-- Decode lists
-	if get_phase() ~= "init" and self:is_needed() then
+	-- self.ctx only exists in a request phase: init() also runs in a worker timer (hot apply).
+	if self.ctx and self:is_needed() then
 		local internalstore_lists, err =
 			self.internalstore:get("plugin_blacklist_lists_" .. self.ctx.bw.server_name, true)
 		if not internalstore_lists then
@@ -165,7 +167,8 @@ end
 
 function blacklist:init()
 	-- Check if init is needed
-	if not self:is_needed() then
+	local needed = self:is_needed()
+	if not needed and ngx.get_phase() == "init" then
 		return self:ret(true, "init not needed")
 	end
 
@@ -186,6 +189,21 @@ function blacklist:init()
 	local server_name, err = get_variable("SERVER_NAME", false)
 	if not server_name then
 		return self:ret(false, "can't get SERVER_NAME variable : " .. err)
+	end
+
+	-- A hot apply inherits the previous worker tables. Mask them when the last service opts out.
+	if not needed then
+		local keys = { "rules", "header_rules", "ignore_header_rules" }
+		for key in server_name:gmatch("%S+") do
+			table.insert(keys, "lists_" .. key)
+		end
+		for _, suffix in ipairs(keys) do
+			local ok, store_err = self.internalstore:set("plugin_blacklist_" .. suffix, {}, nil, true)
+			if not ok then
+				return self:ret(false, store_err)
+			end
+		end
+		return self:ret(true, "init not needed")
 	end
 
 	-- Iterate over each kind and server

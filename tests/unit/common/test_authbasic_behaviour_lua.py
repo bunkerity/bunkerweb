@@ -74,3 +74,20 @@ emit("results", table.concat(results, ","))
 """,
         )
         assert out["results"] == "401,nil"
+
+
+def test_removing_last_user_keeps_enabled_scope_protected():
+    out = run(
+        "authbasic",
+        """
+VARIABLES = { USE_AUTH_BASIC = "yes" }
+MULTI_VARS = { global = { USE_AUTH_BASIC = "yes", AUTH_BASIC_USER = "alice", AUTH_BASIC_PASSWORD = "test" } }
+HEADERS = { authorization = basic_auth("alice", "test") }
+assert(PLUGIN:new():init().ret)
+assert(PLUGIN:new(ctx()):access().status == nil)
+MULTI_VARS.global.AUTH_BASIC_USER = ""
+assert(PLUGIN:new():init().ret)
+emit("after", PLUGIN:new(ctx()):access().status)
+""",
+    )
+    assert out["after"] == "401"

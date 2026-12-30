@@ -60,6 +60,7 @@ SETTINGS = {}
 package.preload["bunkerweb.utils"] = function()
     return { get_variable = function(name) return SETTINGS[name] end }
 end
+package.preload["certificates.keypair"] = function() return function() return true end end
 package.preload["ngx.ssl"] = function() return {} end
 package.preload["cjson"] = function() return { decode = function() return {} end } end
 

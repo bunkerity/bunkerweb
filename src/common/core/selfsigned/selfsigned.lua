@@ -1,9 +1,12 @@
 local class = require "middleclass"
+local matching_pair = require "certificates.keypair"
 local plugin = require "bunkerweb.plugin"
 local ssl = require "ngx.ssl"
 local utils = require "bunkerweb.utils"
 
 local selfsigned = class("selfsigned", plugin)
+-- A running worker takes its settings and new files in its cache directory: init() publishes everything afresh.
+selfsigned.hot_apply = { cache = true }
 
 local ngx = ngx
 local ERR = ngx.ERR
@@ -30,6 +33,8 @@ end
 
 function selfsigned:init()
 	local ret_ok, ret_err = true, "success"
+	-- One map per init(), written whole: a service that gave its certificate up is no longer in it.
+	local certificates = {}
 	if has_variable("GENERATE_SELF_SIGNED_SSL", "yes") then
 		local multisite, err = get_variable("MULTISITE", false)
 		if not multisite then
@@ -52,7 +57,7 @@ function selfsigned:init()
 						ret_ok = false
 						ret_err = "error reading files"
 					else
-						check, err = self:load_data(data, multisite_vars["SERVER_NAME"])
+						check, err = self:load_data(data, multisite_vars["SERVER_NAME"], certificates)
 						if not check then
 							self.logger:log(ERR, "error while loading data : " .. err)
 							ret_ok = false
@@ -88,7 +93,7 @@ function selfsigned:init()
 					ret_ok = false
 					ret_err = "error reading files"
 				else
-					check, err = self:load_data(data, server_name)
+					check, err = self:load_data(data, server_name, certificates)
 					if not check then
 						self.logger:log(ERR, "error while loading data : " .. err)
 						ret_ok = false
@@ -99,6 +104,10 @@ function selfsigned:init()
 		end
 	else
 		ret_err = "self signed is not used"
+	end
+	local ok, err = self.internalstore:set("plugin_selfsigned_certificates", certificates, nil, true)
+	if not ok then
+		return self:ret(false, "error while caching self signed certificates : " .. err)
 	end
 	return self:ret(ret_ok, ret_err)
 end
@@ -111,20 +120,20 @@ function selfsigned:ssl_certificate()
 		end
 		return self:ret(true, "no SNI provided")
 	end
-	local data
-	data, err = self.internalstore:get("plugin_selfsigned_" .. server_name, true)
-	if not data and err ~= "not found" then
-		return self:ret(
-			false,
-			"error while getting plugin_selfsigned_" .. server_name .. " from internalstore : " .. err
-		)
-	elseif data then
+	local certificates
+	certificates, err = self.internalstore:get("plugin_selfsigned_certificates", true)
+	if not certificates and err ~= "not found" then
+		return self:ret(false, "error while getting plugin_selfsigned_certificates from internalstore : " .. err)
+	end
+	local data = certificates and certificates[server_name]
+	if data then
 		return self:ret(true, "certificate/key data found", data)
 	end
 	return self:ret(true, "self signed is not used")
 end
 
-function selfsigned:load_data(data, server_name)
+-- luacheck: ignore 212
+function selfsigned:load_data(data, server_name, certificates)
 	-- Load certificate
 	local cert_chain, err = parse_pem_cert(data[1])
 	if not cert_chain then
@@ -135,14 +144,12 @@ function selfsigned:load_data(data, server_name)
 	if not priv_key then
 		return false, "error while parsing pem priv key : " .. err
 	end
+	if not matching_pair(data[1], data[2]) then
+		return false, "certificate and private key do not match"
+	end
 	-- Cache data
 	for key in server_name:gmatch("%S+") do
-		local cache_key = "plugin_selfsigned_" .. key
-		local ok
-		ok, err = self.internalstore:set(cache_key, { cert_chain, priv_key }, nil, true)
-		if not ok then
-			return false, "error while setting data into internalstore : " .. err
-		end
+		certificates[key] = { cert_chain, priv_key }
 	end
 	return true
 end

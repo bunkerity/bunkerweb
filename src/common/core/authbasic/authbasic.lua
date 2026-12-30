@@ -7,11 +7,12 @@ local utils = require "bunkerweb.utils"
 
 local authbasic = class("authbasic", plugin)
 
+authbasic.hot_apply = {}
+
 local ngx = ngx
 local ERR = ngx.ERR
 local WARN = ngx.WARN
 local HTTP_UNAUTHORIZED = ngx.HTTP_UNAUTHORIZED
-local get_phase = ngx.get_phase
 local req_get_headers = ngx.req.get_headers
 local decode_base64 = ngx.decode_base64
 local encode_base64 = ngx.encode_base64
@@ -188,7 +189,7 @@ end
 function authbasic:initialize(ctx)
 	plugin.initialize(self, "authbasic", ctx)
 
-	if get_phase() == "init" or not self.ctx then
+	if not self.ctx then
 		return
 	end
 
@@ -256,10 +257,17 @@ function authbasic:init()
 		if vars["USE_AUTH_BASIC"] == "yes" then
 			local matcher = build_matcher(vars["AUTH_BASIC_LOCATION"])
 			local raw_credentials, count, users_list = extract_credentials(vars)
+			-- Even an empty user list must protect its location and shadow any global credentials.
+			configs[scope] = {
+				realm = trim(vars["AUTH_BASIC_TEXT"]) ~= "" and trim(vars["AUTH_BASIC_TEXT"]) or "Restricted area",
+				matcher = matcher,
+				credentials = {},
+				credentials_count = 0,
+			}
 			if count == 0 then
-				self.logger:log(WARN, "no credentials configured for scope " .. scope .. ", skipping")
+				self.logger:log(WARN, "no credentials configured for scope " .. scope)
 			else
-				local credentials = {}
+				local credentials = configs[scope].credentials
 				local hashed = 0
 				for username, password in pairs(raw_credentials) do
 					local hashed_entry, hash_err = hash_password(password)
@@ -279,15 +287,9 @@ function authbasic:init()
 					end
 				end
 				if hashed == 0 then
-					self.logger:log(WARN, "unable to hash credentials for scope " .. scope .. ", skipping")
+					self.logger:log(WARN, "unable to hash credentials for scope " .. scope)
 				else
-					configs[scope] = {
-						realm = trim(vars["AUTH_BASIC_TEXT"]) ~= "" and trim(vars["AUTH_BASIC_TEXT"])
-							or "Restricted area",
-						matcher = matcher,
-						credentials = credentials,
-						credentials_count = hashed,
-					}
+					configs[scope].credentials_count = hashed
 					users_summary[scope] = {
 						enabled = true,
 						location = vars["AUTH_BASIC_LOCATION"] or "sitewide",

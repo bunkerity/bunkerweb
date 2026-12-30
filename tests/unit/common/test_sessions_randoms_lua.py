@@ -113,3 +113,21 @@ new():init()
 print(CONFIG.secret, CONFIG.cookie_name, next(new().randoms) == nil)
 """)
     assert out == "fixed-secret\tfixed-name\ttrue"
+
+
+def test_apply_keeps_session_defaults_and_never_touches_shared_storage():
+    run("""
+new():init()
+local defaults = CONFIG
+STORE, GETS, SETS = {}, {}, {}
+for _, phase in ipairs({ "timer", "init_worker" }) do
+    ngx.get_phase = function() return phase end
+    assert(new():init().ret)
+    assert(CONFIG == defaults and rand_calls == 2, "worker reconfigured session defaults")
+    assert(not next(GETS) and not next(SETS), "worker touched shared storage")
+end
+local reload = sessions.hot_apply.reload
+assert(reload.SESSIONS_NAME and reload.SESSIONS_SECRET)
+assert(reload.SESSIONS_IDLING_TIMEOUT and reload.SESSIONS_ROLLING_TIMEOUT and reload.SESSIONS_ABSOLUTE_TIMEOUT)
+assert(not reload.SESSIONS_DOMAIN and not reload.SESSIONS_CHECK_IP and not reload.SESSIONS_CHECK_USER_AGENT)
+""")

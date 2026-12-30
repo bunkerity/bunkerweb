@@ -6,6 +6,9 @@ local utils = require "bunkerweb.utils"
 
 local bunkernet = class("bunkernet", plugin)
 
+-- init() copies the instance ID and the database from the job cache into the worker store.
+bunkernet.hot_apply = { cache = true }
+
 local ngx = ngx
 local ERR = ngx.ERR
 local WARN = ngx.WARN
@@ -213,6 +216,28 @@ function bunkernet:init_worker()
 	return self:ret(true, "connectivity with API using instance ID " .. self.bunkernet_id .. " is successful")
 end
 
+-- A service that turned BunkerNet on, or changed the server, without a reload gets the start-up ping too. From a
+-- timer: the swap waits for swapped(), and a worker respawned after an apply calls it from init_worker, without
+-- cosockets.
+function bunkernet:swapped()
+	if ngx.worker.id() ~= 0 then
+		return self:ret(true, "the BunkerNet API is checked by worker 0")
+	end
+	local ok, err = ngx.timer.at(0, function(premature)
+		if premature then
+			return
+		end
+		local ret = self:init_worker()
+		if not ret.ret then
+			self.logger:log(ERR, "BunkerNet check failed : " .. ret.msg)
+		end
+	end)
+	if not ok then
+		return self:ret(false, "can't schedule the BunkerNet check : " .. err)
+	end
+	return self:ret(true, "BunkerNet check scheduled")
+end
+
 function bunkernet:init()
 	-- Check if needed
 	if not self:is_needed() then
@@ -222,6 +247,11 @@ function bunkernet:init()
 	local id = read_instance_id_from_disk()
 	if not id then
 		self.logger:log(WARN, "instance ID not found or empty, skipping instance id initialization")
+		-- Written, not left out: without a reload the previous ID would stay readable.
+		local ok, err = self.internalstore:set("plugin_bunkernet_id", false, nil, true)
+		if not ok then
+			return self:ret(false, "can't clear the instance ID in the internalstore : " .. err)
+		end
 		return self:ret(true, "instance ID not found")
 	end
 	-- Store ID in internalstore
@@ -529,7 +559,7 @@ function bunkernet:api()
 	if match(self.ctx.bw.uri, "^/bunkernet/ping$") then
 		-- Check id
 		local id, err_id = self.internalstore:get("plugin_bunkernet_id", true)
-		if not id and err_id ~= "not found" then
+		if id == nil and err_id ~= "not found" then
 			return self:ret(true, "error while getting bunkernet id : " .. err_id, HTTP_INTERNAL_SERVER_ERROR)
 		elseif not id then
 			-- internalstore is only populated at init(); if the instance.id file

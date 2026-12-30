@@ -92,6 +92,22 @@ if not is_whitelisted(ctx) then
 		if whitelisted == nil then
 			logger:log(ERR, "can't check whitelist for banned IP " .. ctx.bw.remote_addr .. " : " .. wl_info)
 		end
+		-- rDNS and composite rules are only evaluated by the plugin, which the set phase did not run
+		if not whitelisted then
+			local plugin_lua = require_plugin("whitelist")
+			if plugin_lua and plugin_lua.access ~= nil then
+				local ok, plugin_obj = new_plugin(plugin_lua, ctx)
+				local ret
+				if ok then
+					ok, ret = call_plugin(plugin_obj, "access")
+				end
+				if not ok then
+					logger:log(ERR, ret or plugin_obj)
+				elseif is_whitelisted(ctx) then
+					whitelisted, wl_info = true, ret.msg
+				end
+			end
+		end
 		if whitelisted then
 			logger:log(WARN,
 				"IP " .. ctx.bw.remote_addr .. " is banned with reason " .. reason .. " but is whitelisted (info : " .. wl_info .. "), ignoring the ban")

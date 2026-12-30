@@ -4,6 +4,9 @@ local utils = require "bunkerweb.utils"
 
 local mtls = class("mtls", plugin)
 
+-- init() derives the MTLS_URL rules into the worker store; the TLS directives are rendered, so their settings reload.
+mtls.hot_apply = {}
+
 local ngx = ngx
 local ERR = ngx.ERR
 local WARN = ngx.WARN
@@ -379,6 +382,14 @@ function mtls:init_worker()
 		return self:ret(true, tostring(invalid) .. " invalid MTLS_URL regex(es)")
 	end
 	return self:ret(true, "all MTLS_URL regexes compile")
+end
+
+-- Rules taken without a reload get the same report, from one worker.
+function mtls:swapped()
+	if ngx.worker.id() ~= 0 then
+		return self:ret(true, "MTLS_URL rules are checked by worker 0")
+	end
+	return self:init_worker()
 end
 
 return mtls

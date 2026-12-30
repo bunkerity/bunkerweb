@@ -6,6 +6,8 @@ local utils = require "bunkerweb.utils"
 
 local badbehavior = class("badbehavior", plugin)
 
+badbehavior.hot_apply = {}
+
 local ngx = ngx
 local var = ngx.var
 local subsystem = ngx.config.subsystem

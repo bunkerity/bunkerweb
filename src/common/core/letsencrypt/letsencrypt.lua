@@ -1,10 +1,13 @@
 local cjson = require "cjson"
 local class = require "middleclass"
+local matching_pair = require "certificates.keypair"
 local plugin = require "bunkerweb.plugin"
 local ssl = require "ngx.ssl"
 local utils = require "bunkerweb.utils"
 
 local letsencrypt = class("letsencrypt", plugin)
+-- A running worker takes its settings and new files in its cache directory: init() publishes everything afresh.
+letsencrypt.hot_apply = { cache = true }
 
 local ngx = ngx
 local ERR = ngx.ERR
@@ -359,6 +362,9 @@ function letsencrypt:init()
 	local ret_ok, ret_err = true, "success"
 	local wildcard_servers = {}
 	local wildcard_bases_set = {}
+	-- One map per init(), written whole: a removed name is no longer in it, and a renewed certificate is read
+	-- again instead of the one a previous init() parsed.
+	local certificates, ip_certificates = {}, {}
 
 	if has_variable("AUTO_LETS_ENCRYPT", "yes") then
 		local multisite, err = get_variable("MULTISITE", false)
@@ -395,7 +401,6 @@ function letsencrypt:init()
 						)
 					)
 				then
-					local data
 					local server_names = multisite_vars["SERVER_NAME"]
 					local cert_identifier = server_names:match("%S+")
 					local server_list = {}
@@ -429,10 +434,8 @@ function letsencrypt:init()
 							wildcard_servers[host] = resolve_wildcard_base(host, bases) or host
 						end
 						for _, base in ipairs(bases) do
-							data = self.internalstore:get("plugin_letsencrypt_" .. base, true)
-							if not data then
-								local check
-								check, data = read_files({
+							if not certificates[base] then
+								local check, data = read_files({
 									"/var/cache/bunkerweb/letsencrypt/etc/live/" .. base .. "/fullchain.pem",
 									"/var/cache/bunkerweb/letsencrypt/etc/live/" .. base .. "/privkey.pem",
 								})
@@ -441,7 +444,7 @@ function letsencrypt:init()
 									ret_ok = false
 									ret_err = "error reading files"
 								else
-									check, err = self:load_data(data, base)
+									check, err = self:load_data(data, base, certificates, ip_certificates)
 									if not check then
 										self.logger:log(ERR, "error while loading data : " .. err)
 										ret_ok = false
@@ -455,11 +458,8 @@ function letsencrypt:init()
 							local host = normalize_hostname(part)
 							wildcard_servers[host] = host
 						end
-						data =
-							self.internalstore:get("plugin_letsencrypt_" .. normalize_hostname(cert_identifier), true)
-						if not data then
-							local check
-							check, data = read_files({
+						if not certificates[normalize_hostname(cert_identifier)] then
+							local check, data = read_files({
 								"/var/cache/bunkerweb/letsencrypt/etc/live/" .. cert_identifier .. "/fullchain.pem",
 								"/var/cache/bunkerweb/letsencrypt/etc/live/" .. cert_identifier .. "/privkey.pem",
 							})
@@ -468,7 +468,8 @@ function letsencrypt:init()
 								ret_ok = false
 								ret_err = "error reading files"
 							else
-								check, err = self:load_data(data, multisite_vars["SERVER_NAME"])
+								check, err =
+									self:load_data(data, multisite_vars["SERVER_NAME"], certificates, ip_certificates)
 								if not check then
 									self.logger:log(ERR, "error while loading data : " .. err)
 									ret_ok = false
@@ -539,10 +540,8 @@ function letsencrypt:init()
 					wildcard_servers[host] = resolve_wildcard_base(host, bases) or host
 				end
 				for _, base in ipairs(bases) do
-					local data = self.internalstore:get("plugin_letsencrypt_" .. base, true)
-					if not data then
-						local check
-						check, data = read_files({
+					if not certificates[base] then
+						local check, data = read_files({
 							"/var/cache/bunkerweb/letsencrypt/etc/live/" .. base .. "/fullchain.pem",
 							"/var/cache/bunkerweb/letsencrypt/etc/live/" .. base .. "/privkey.pem",
 						})
@@ -551,7 +550,7 @@ function letsencrypt:init()
 							ret_ok = false
 							ret_err = "error reading files"
 						else
-							check, err = self:load_data(data, base)
+							check, err = self:load_data(data, base, certificates, ip_certificates)
 							if not check then
 								self.logger:log(ERR, "error while loading data : " .. err)
 								ret_ok = false
@@ -574,7 +573,7 @@ function letsencrypt:init()
 					ret_ok = false
 					ret_err = "error reading files"
 				else
-					check, err = self:load_data(data, server_names)
+					check, err = self:load_data(data, server_names, certificates, ip_certificates)
 					if not check then
 						self.logger:log(ERR, "error while loading data : " .. err)
 						ret_ok = false
@@ -585,6 +584,16 @@ function letsencrypt:init()
 		end
 	else
 		ret_err = "let's encrypt is not used"
+	end
+
+	local ok, err = self.internalstore:set("plugin_letsencrypt_certificates", certificates, nil, true)
+	if not ok then
+		return self:ret(false, "error while setting certificates into internalstore : " .. err)
+	end
+
+	ok, err = self.internalstore:set("plugin_letsencrypt_ipcerts", ip_certificates, nil, true)
+	if not ok then
+		return self:ret(false, "error while setting IP certificates into internalstore : " .. err)
 	end
 
 	local wildcard_bases = {}
@@ -598,7 +607,7 @@ function letsencrypt:init()
 		return #a > #b
 	end)
 
-	local ok, err = self.internalstore:set("plugin_letsencrypt_wildcard_bases", wildcard_bases, nil, true)
+	ok, err = self.internalstore:set("plugin_letsencrypt_wildcard_bases", wildcard_bases, nil, true)
 	if not ok then
 		return self:ret(false, "error while setting wildcard bases into internalstore : " .. err)
 	end
@@ -646,18 +655,18 @@ function letsencrypt:ssl_certificate_default()
 	end
 	-- Keep the service provider priorities for this configured destination, including
 	-- inventory attachments and operator-supplied custom certificates.
-	for _, prefix in ipairs({
-		"plugin_certificates_",
-		"plugin_customcert_",
-		"plugin_letsencrypt_ipcert_",
-		"plugin_selfsigned_",
+	for _, key in ipairs({
+		"plugin_certificates_certificates",
+		"plugin_customcert_certificates",
+		"plugin_letsencrypt_ipcerts",
+		"plugin_selfsigned_certificates",
 	}) do
-		local data
-		data, err = self.internalstore:get(prefix .. addr, true)
-		if data then
-			return self:ret(true, "IP destination certificate found in " .. prefix, data)
-		elseif err ~= "not found" then
+		local certificates
+		certificates, err = self.internalstore:get(key, true)
+		if not certificates and err ~= "not found" then
 			return self:ret(false, "can't get IP destination certificate : " .. err)
+		elseif certificates and certificates[addr] then
+			return self:ret(true, "IP destination certificate found in " .. key, certificates[addr])
 		end
 	end
 	return self:ret(true, "no IP SAN certificate")
@@ -711,20 +720,19 @@ function letsencrypt:ssl_certificate()
 			server_name = base
 		end
 	end
-	local data
-	data, err = self.internalstore:get("plugin_letsencrypt_" .. server_name, true)
-	if not data and err ~= "not found" then
-		return self:ret(
-			false,
-			"error while getting plugin_letsencrypt_" .. server_name .. " from internalstore : " .. err
-		)
-	elseif data then
+	local certificates
+	certificates, err = self.internalstore:get("plugin_letsencrypt_certificates", true)
+	if not certificates and err ~= "not found" then
+		return self:ret(false, "error while getting plugin_letsencrypt_certificates from internalstore : " .. err)
+	end
+	local data = certificates and certificates[server_name]
+	if data then
 		return self:ret(true, "certificate/key data found", data)
 	end
 	return self:ret(true, "let's encrypt is not used")
 end
 
-function letsencrypt:load_data(data, server_name)
+function letsencrypt:load_data(data, server_name, certificates, ip_certificates)
 	-- Load certificate
 	local cert_chain, err = parse_pem_cert(data[1])
 	if not cert_chain then
@@ -736,6 +744,9 @@ function letsencrypt:load_data(data, server_name)
 	if not priv_key then
 		return false, "error while parsing pem priv key : " .. err
 	end
+	if not matching_pair(data[1], data[2]) then
+		return false, "certificate and private key do not match"
+	end
 	local ip_sans
 	ip_sans, err = get_cert_ip_sans(data[1])
 	if not ip_sans then
@@ -746,17 +757,9 @@ function letsencrypt:load_data(data, server_name)
 	for key in server_name:gmatch("%S+") do
 		local host = normalize_hostname(key)
 		if not is_ipv4(host) or ip_sans[host] then
-			local ok
-			ok, err = self.internalstore:set("plugin_letsencrypt_" .. host, { cert_chain, priv_key }, nil, true)
-			if not ok then
-				return false, "error while setting data into internalstore : " .. err
-			end
+			certificates[host] = { cert_chain, priv_key }
 			if ip_sans[host] then
-				ok, err =
-					self.internalstore:set("plugin_letsencrypt_ipcert_" .. host, { cert_chain, priv_key }, nil, true)
-				if not ok then
-					return false, "error while setting IP data into internalstore : " .. err
-				end
+				ip_certificates[host] = { cert_chain, priv_key }
 			end
 		end
 	end

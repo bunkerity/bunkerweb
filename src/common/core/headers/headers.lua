@@ -4,9 +4,10 @@ local utils = require "bunkerweb.utils"
 
 local headers = class("headers", plugin)
 
+headers.hot_apply = {}
+
 local ngx = ngx
 local ERR = ngx.ERR
-local get_phase = ngx.get_phase
 local regex_match = utils.regex_match
 local get_multiple_variables = utils.get_multiple_variables
 local tostring = tostring
@@ -38,7 +39,7 @@ function headers:initialize(ctx)
 		["X_DNS_PREFETCH_CONTROL"] = "X-DNS-Prefetch-Control",
 	}
 	-- Load data from internalstore if needed
-	if get_phase() ~= "init" then
+	if self.ctx then
 		-- Get custom headers from internalstore
 		local custom_headers, err = self.internalstore:get("plugin_headers_custom_headers", true)
 		if not custom_headers then

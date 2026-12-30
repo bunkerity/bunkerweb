@@ -1,4 +1,5 @@
 local class = require "middleclass"
+local matching_pair = require "certificates.keypair"
 local pkey = require "resty.openssl.pkey"
 local plugin = require "bunkerweb.plugin"
 local ssl = require "ngx.ssl"
@@ -6,6 +7,8 @@ local utils = require "bunkerweb.utils"
 local x509 = require "resty.openssl.x509"
 
 local customcert = class("customcert", plugin)
+-- A running worker takes its settings and new files in its cache directory: init() publishes everything afresh.
+customcert.hot_apply = { cache = true }
 
 local ngx = ngx
 local ERR = ngx.ERR
@@ -138,6 +141,8 @@ end
 
 function customcert:init()
 	local ret_ok, ret_err = true, "success"
+	-- One map per init(), written whole: a service that gave its certificate up is no longer in it.
+	local certificates = {}
 	local wildcard_certificates = {}
 	-- Hosts of services that did not opt into custom SSL. The wildcard SNI fallback must never
 	-- serve a custom certificate for those, or it shadows the certificate another plugin
@@ -172,7 +177,8 @@ function customcert:init()
 						ret_ok = false
 						ret_err = "error reading files"
 					else
-						check, err = self:load_data(data, multisite_vars["SERVER_NAME"], wildcard_certificates)
+						check, err =
+							self:load_data(data, multisite_vars["SERVER_NAME"], certificates, wildcard_certificates)
 						if not check then
 							self.logger:log(ERR, "error while loading data : " .. err)
 							ret_ok = false
@@ -212,7 +218,7 @@ function customcert:init()
 					ret_ok = false
 					ret_err = "error reading files"
 				else
-					check, err = self:load_data(data, server_name, wildcard_certificates)
+					check, err = self:load_data(data, server_name, certificates, wildcard_certificates)
 					if not check then
 						self.logger:log(ERR, "error while loading data : " .. err)
 						ret_ok = false
@@ -225,7 +231,11 @@ function customcert:init()
 		ret_err = "custom cert is not used"
 	end
 
-	local ok, err = self.internalstore:set("plugin_customcert_wildcard_excluded", wildcard_excluded, nil, true)
+	local ok, err = self.internalstore:set("plugin_customcert_certificates", certificates, nil, true)
+	if not ok then
+		return self:ret(false, "error while caching custom certificates : " .. err)
+	end
+	ok, err = self.internalstore:set("plugin_customcert_wildcard_excluded", wildcard_excluded, nil, true)
 	if not ok then
 		return self:ret(false, "error while caching custom certificate wildcard exclusions : " .. err)
 	end
@@ -270,23 +280,28 @@ function customcert:init()
 			"/var/cache/bunkerweb/customcert/default-server-key.pem",
 		})
 	end
+	-- Written even when there is none, so a removed override stops being served after an apply without a reload.
+	local default_pair = {}
 	if default_check then
 		local default_cert, default_err = parse_pem_cert(default_files[1])
-		if not default_cert then
-			self.logger:log(ERR, "error while parsing the default server certificate : " .. default_err)
-		else
-			local default_key
+		local default_key
+		if default_cert then
 			default_key, default_err = parse_pem_priv_key(default_files[2])
-			if not default_key then
-				self.logger:log(ERR, "error while parsing the default server private key : " .. default_err)
-			else
-				ok, err =
-					self.internalstore:set("plugin_customcert_default_server", { default_cert, default_key }, nil, true)
-				if not ok then
-					return self:ret(false, "error while caching the default server certificate : " .. err)
-				end
-			end
 		end
+		if default_key and not matching_pair(default_files[1], default_files[2]) then
+			default_key, default_err = nil, "certificate and private key do not match"
+		end
+		if not default_key then
+			self.logger:log(ERR, "error while loading the default server certificate : " .. default_err)
+			ret_ok = false
+			ret_err = "error loading data"
+		else
+			default_pair = { default_cert, default_key }
+		end
+	end
+	ok, err = self.internalstore:set("plugin_customcert_default_server", default_pair, nil, true)
+	if not ok then
+		return self:ret(false, "error while caching the default server certificate : " .. err)
 	end
 
 	return self:ret(ret_ok, ret_err)
@@ -301,14 +316,13 @@ function customcert:ssl_certificate()
 		return self:ret(true, "no SNI provided")
 	end
 	local normalized_server_name = normalize_hostname(server_name)
-	local data
-	data, err = self.internalstore:get("plugin_customcert_" .. normalized_server_name, true)
-	if not data and err ~= "not found" then
-		return self:ret(
-			false,
-			"error while getting plugin_customcert_" .. normalized_server_name .. " from internalstore : " .. err
-		)
-	elseif data then
+	local certificates
+	certificates, err = self.internalstore:get("plugin_customcert_certificates", true)
+	if not certificates and err ~= "not found" then
+		return self:ret(false, "error while getting plugin_customcert_certificates from internalstore : " .. err)
+	end
+	local data = certificates and certificates[normalized_server_name]
+	if data then
 		return self:ret(true, "certificate/key data found", data)
 	end
 
@@ -350,16 +364,15 @@ end
 -- another ssl_certificate provider.
 function customcert:ssl_certificate_default()
 	local data, err = self.internalstore:get("plugin_customcert_default_server", true)
-	if not data then
-		if err ~= "not found" then
-			return self:ret(false, "can't get the default server certificate : " .. err)
-		end
+	if not data and err ~= "not found" then
+		return self:ret(false, "can't get the default server certificate : " .. err)
+	elseif not (data and data[1]) then
 		return self:ret(true, "no default server certificate override is configured")
 	end
 	return self:ret(true, "default server certificate/key data found", data)
 end
 
-function customcert:load_data(data, server_name, wildcard_certificates)
+function customcert:load_data(data, server_name, certificates, wildcard_certificates)
 	-- Load certificate
 	local cert_chain, err = parse_pem_cert(data[1])
 	if not cert_chain then
@@ -370,14 +383,12 @@ function customcert:load_data(data, server_name, wildcard_certificates)
 	if not priv_key then
 		return false, "error while parsing pem priv key : " .. err
 	end
+	if not matching_pair(data[1], data[2]) then
+		return false, "certificate and private key do not match"
+	end
 	-- Cache data
 	for key in server_name:gmatch("%S+") do
-		local cache_key = "plugin_customcert_" .. normalize_hostname(key)
-		local ok
-		ok, err = self.internalstore:set(cache_key, { cert_chain, priv_key }, nil, true)
-		if not ok then
-			return false, "error while setting data into internalstore : " .. err
-		end
+		certificates[normalize_hostname(key)] = { cert_chain, priv_key }
 	end
 
 	if wildcard_certificates then

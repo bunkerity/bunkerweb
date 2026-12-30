@@ -1,9 +1,12 @@
 local class = require "middleclass"
+local matching_pair = require "certificates.keypair"
 local plugin = require "bunkerweb.plugin"
 local ssl = require "ngx.ssl"
 local utils = require "bunkerweb.utils"
 
 local certificates = class("certificates", plugin)
+-- A running worker takes its settings and new files in its cache directory: init() publishes everything afresh.
+certificates.hot_apply = { cache = true }
 
 local ngx = ngx
 local ERR = ngx.ERR
@@ -41,20 +44,17 @@ function certificates:set()
 	-- A service whose TLS comes only from an inventory attachment has none of the provider
 	-- settings set, so without this it would look like plain HTTP to everything that keys off
 	-- https_configured (AUTO_REDIRECT_HTTP_TO_HTTPS in ssl.lua, secure-cookie handling in
-	-- cors.lua). init() populated one key per name of every covered service, so its presence
-	-- is the authoritative answer here.
+	-- cors.lua). init() lists every name of every covered service, so presence in that map is
+	-- the authoritative answer here.
 	local server_name = self.ctx.bw.server_name
 	if not server_name then
 		return self:ret(true, "no server name in context")
 	end
-	local data, err = self.internalstore:get("plugin_certificates_" .. server_name, true)
-	if not data then
-		if err and err ~= "not found" then
-			return self:ret(
-				false,
-				"error while getting plugin_certificates_" .. server_name .. " from internalstore : " .. err
-			)
-		end
+	local attached, err = self.internalstore:get("plugin_certificates_certificates", true)
+	if not attached and err ~= "not found" then
+		return self:ret(false, "error while getting plugin_certificates_certificates from internalstore : " .. err)
+	end
+	if not (attached and attached[server_name]) then
 		return self:ret(true, "no certificate attached to this service")
 	end
 	self.ctx.bw.https_configured = "yes"
@@ -64,6 +64,8 @@ end
 function certificates:init()
 	local ret_ok, ret_err = true, "success"
 	local servers = {}
+	-- One map per init(), written whole: a service whose attachment is gone is no longer in it.
+	local attached = {}
 
 	local multisite, err = get_variable("MULTISITE", false)
 	if not multisite then
@@ -110,7 +112,7 @@ function certificates:init()
 				ret_ok = false
 				ret_err = "error reading files"
 			else
-				check, err = self:load_data(data, server_name)
+				check, err = self:load_data(data, server_name, attached)
 				if not check then
 					self.logger:log(ERR, "error while loading data : " .. err)
 					ret_ok = false
@@ -120,6 +122,12 @@ function certificates:init()
 				end
 			end
 		end
+	end
+
+	local ok
+	ok, err = self.internalstore:set("plugin_certificates_certificates", attached, nil, true)
+	if not ok then
+		return self:ret(false, "error while caching attached certificates : " .. err)
 	end
 
 	if ret_ok and loaded == 0 then
@@ -136,20 +144,19 @@ function certificates:ssl_certificate()
 		end
 		return self:ret(true, "no SNI provided")
 	end
-	local data
-	data, err = self.internalstore:get("plugin_certificates_" .. server_name, true)
-	if not data and err ~= "not found" then
-		return self:ret(
-			false,
-			"error while getting plugin_certificates_" .. server_name .. " from internalstore : " .. err
-		)
-	elseif data then
+	local attached
+	attached, err = self.internalstore:get("plugin_certificates_certificates", true)
+	if not attached and err ~= "not found" then
+		return self:ret(false, "error while getting plugin_certificates_certificates from internalstore : " .. err)
+	end
+	local data = attached and attached[server_name]
+	if data then
 		return self:ret(true, "certificate/key data found", data)
 	end
 	return self:ret(true, "no certificate attached to this service")
 end
 
-function certificates:load_data(data, server_name)
+function certificates:load_data(data, server_name, attached)
 	-- Load certificate
 	local cert_chain, err = parse_pem_cert(data[1])
 	if not cert_chain then
@@ -161,18 +168,16 @@ function certificates:load_data(data, server_name)
 	if not priv_key then
 		return false, "error while parsing pem priv key : " .. err
 	end
-	-- Cache data under every name of the service, and under the "plugin_<id>_<host>" key the
-	-- ssl_certificate phase runner and the wildcard resolver both expect. Publishing no
+	if not matching_pair(data[1], data[2]) then
+		return false, "certificate and private key do not match"
+	end
+	-- Cache data under every name of the service: the ssl_certificate phase looks exact hosts up in
+	-- this map, and so does letsencrypt's no-SNI lookup. Publishing no
 	-- "plugin_certificates_wildcard_bases" is deliberate: we resolve exact hosts only, so the
 	-- wildcard plugin must serve an inventory wildcard on sub-domains itself rather than defer
 	-- to a slot that would return nothing.
 	for key in server_name:gmatch("%S+") do
-		local cache_key = "plugin_certificates_" .. key
-		local ok
-		ok, err = self.internalstore:set(cache_key, { cert_chain, priv_key }, nil, true)
-		if not ok then
-			return false, "error while setting data into internalstore : " .. err
-		end
+		attached[key] = { cert_chain, priv_key }
 		self.logger:log(INFO, "loaded attached certificate for " .. key)
 	end
 	return true

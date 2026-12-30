@@ -68,6 +68,7 @@ package.loaded["bunkerweb.utils"] = {
 }
 
 -- Only needed so the module-level requires resolve; nothing below the guard parses anything.
+package.loaded["certificates.keypair"] = function() return true end
 package.loaded["ngx.ssl"] = { parse_pem_cert = function() return nil, "stub" end,
                               parse_pem_priv_key = function() return nil, "stub" end,
                               server_name = function() return nil end }

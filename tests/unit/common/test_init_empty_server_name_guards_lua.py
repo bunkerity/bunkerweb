@@ -69,6 +69,7 @@ package.loaded["bunkerweb.utils"] = {
   end,
 }
 
+package.loaded["certificates.keypair"] = function() return true end
 package.loaded["ngx.ssl"] = { parse_pem_cert = function() return nil, "stub" end,
                               parse_pem_priv_key = function() return nil, "stub" end,
                               server_name = function() return nil end }

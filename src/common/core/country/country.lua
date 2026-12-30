@@ -5,6 +5,8 @@ local utils = require "bunkerweb.utils"
 
 local country = class("country", plugin)
 
+country.hot_apply = {}
+
 local get_deny_status = utils.get_deny_status
 local regex_match = utils.regex_match
 local match_header_rules = utils.match_header_rules

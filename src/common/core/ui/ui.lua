@@ -3,6 +3,8 @@ local plugin = require "bunkerweb.plugin"
 
 local ui = class("ui", plugin)
 
+ui.hot_apply = {}
+
 function ui:initialize(ctx)
 	-- Call parent initialize
 	plugin.initialize(self, "ui", ctx)

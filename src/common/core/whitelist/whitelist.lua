@@ -7,12 +7,13 @@ local utils = require "bunkerweb.utils"
 
 local whitelist = class("whitelist", plugin)
 
+whitelist.hot_apply = { cache = true }
+
 local ngx = ngx
 local ERR = ngx.ERR
 local INFO = ngx.INFO
 local OK = ngx.OK
 local WARN = ngx.WARN
-local get_phase = ngx.get_phase
 local has_variable = utils.has_variable
 local get_rdns = utils.get_rdns
 local rdns_forward_confirmed = utils.rdns_forward_confirmed
@@ -30,7 +31,8 @@ function whitelist:initialize(ctx)
 	-- Call parent initialize
 	plugin.initialize(self, "whitelist", ctx)
 	-- Decode lists
-	if get_phase() ~= "init" and self:is_needed() then
+	-- Hot apply also constructs the plugin in a worker timer, without a request.
+	if self.ctx and self:is_needed() then
 		local internalstore_lists, err =
 			self.internalstore:get("plugin_whitelist_lists_" .. self.ctx.bw.server_name, true)
 		if not internalstore_lists then
@@ -100,7 +102,8 @@ end
 
 function whitelist:init()
 	-- Check if init is needed
-	if not self:is_needed() then
+	local needed = self:is_needed()
+	if not needed and ngx.get_phase() == "init" then
 		return self:ret(true, "init not needed")
 	end
 
@@ -116,6 +119,21 @@ function whitelist:init()
 	local server_name, err = get_variable("SERVER_NAME", false)
 	if not server_name then
 		return self:ret(false, "can't get SERVER_NAME variable : " .. err)
+	end
+
+	-- A hot apply inherits the previous worker tables. Mask them when the last service opts out.
+	if not needed then
+		local keys = { "rules", "header_rules" }
+		for key in server_name:gmatch("%S+") do
+			table.insert(keys, "lists_" .. key)
+		end
+		for _, suffix in ipairs(keys) do
+			local ok, store_err = self.internalstore:set("plugin_whitelist_" .. suffix, {}, nil, true)
+			if not ok then
+				return self:ret(false, store_err)
+			end
+		end
+		return self:ret(true, "init not needed")
 	end
 
 	-- Iterate over each kind and server
@@ -260,8 +278,8 @@ function whitelist:set()
 	-- Cold cache: decide now what needs no cosocket (IP/network, ASN, URI, User-Agent), with the
 	-- helpers access() uses. rDNS needs a DNS lookup that set_by_lua can't make, so it stays in
 	-- access() and only applies from the next request. Only a positive verdict is cached here: a
-	-- negative one would stop access() from checking rDNS for this client. Composite rules stay in
-	-- access() too: they can only add a match and may need rDNS themselves.
+	-- negative one would stop access() from checking rDNS for this client. Composite rules without
+	-- an rdns: term are decided below; the others stay in access().
 	for k, _ in pairs(already_cached) do
 		if not already_cached[k] then
 			local ok, verdict = self:is_whitelisted(k, true)
@@ -278,6 +296,25 @@ function whitelist:set()
 				return self:ret(true, k .. " is whitelisted (info : " .. verdict .. ")")
 			end
 		end
+	end
+	-- A rule verdict is never cached, so access() alone would leave a client matched by a rule in
+	-- front of ModSecurity and the connection limits on every request.
+	local local_rules = {}
+	for _, rule in ipairs(self.rules or {}) do
+		local needs_dns = false
+		for _, term in ipairs(rule.terms) do
+			needs_dns = needs_dns or term.kind == "rdns"
+		end
+		if not needs_dns then
+			table.insert(local_rules, rule)
+		end
+	end
+	local matched = self:match_rules(local_rules)
+	if matched then
+		ngx_var.is_whitelisted = "yes"
+		self.ctx.bw.is_whitelisted = "yes"
+		env_set("is_whitelisted", "yes")
+		return self:ret(true, "rule " .. matched.id .. " matched (" .. matched.text .. ")")
 	end
 	return self:ret(true, "not in whitelist cache")
 end
@@ -353,11 +390,12 @@ end
 -- Fold the composite rules over this request. Term truths go through the same cachestore the
 -- flat pass uses, under their own `rule_term:` namespace : a term's truth is cached, a rule's
 -- verdict never is, so two rules disagreeing over one term cannot poison each other.
-function whitelist:match_rules()
-	if not self.rules or #self.rules == 0 then
+function whitelist:match_rules(list)
+	list = list or self.rules
+	if not list or #list == 0 then
 		return nil
 	end
-	return rules.evaluate(self.rules, {
+	return rules.evaluate(list, {
 		ctx = self.ctx,
 		logger = self.logger,
 		rdns_global = self.variables["WHITELIST_RDNS_GLOBAL"] == "yes",

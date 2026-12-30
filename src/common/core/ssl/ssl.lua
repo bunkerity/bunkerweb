@@ -3,6 +3,8 @@ local plugin = require "bunkerweb.plugin"
 local utils = require "bunkerweb.utils"
 
 local ssl = class("ssl", plugin)
+-- Its two redirect settings are read per request. Every SSL_* setting is rendered, so NGINX reloads for it.
+ssl.hot_apply = {}
 
 local ngx = ngx
 local sub = string.sub

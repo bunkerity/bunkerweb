@@ -4,6 +4,8 @@ local utils = require "bunkerweb.utils"
 
 local misc = class("misc", plugin)
 
+misc.hot_apply = {}
+
 local ngx = ngx
 local HTTP_NOT_ALLOWED = ngx.HTTP_NOT_ALLOWED
 local HTTP_BAD_REQUEST = ngx.HTTP_BAD_REQUEST

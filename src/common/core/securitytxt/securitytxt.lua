@@ -5,7 +5,6 @@ local utils = require "bunkerweb.utils"
 local ngx = ngx
 local ERR = ngx.ERR
 local OK = ngx.OK
-local get_phase = ngx.get_phase
 local subsystem = ngx.config.subsystem
 local get_multiple_variables = utils.get_multiple_variables
 
@@ -17,6 +16,8 @@ if subsystem == "http" then
 end
 
 local securitytxt = class("securitytxt", plugin)
+
+securitytxt.hot_apply = {}
 
 -- Helper function to convert HTTP URLs to HTTPS
 local function convert_http_to_https(urls)
@@ -36,7 +37,7 @@ function securitytxt:initialize(ctx)
 	-- Call parent initialize
 	plugin.initialize(self, "securitytxt", ctx)
 	-- Load data from internalstore if needed
-	if get_phase() ~= "init" and self.ctx.bw.uri == self.variables["SECURITYTXT_URI"] then
+	if self.ctx and self.ctx.bw.uri == self.variables["SECURITYTXT_URI"] then
 		-- Get security policies from internalstore
 		local security_policies, err = self.internalstore:get("plugin_securitytxt_security_policies", true)
 		if not security_policies then

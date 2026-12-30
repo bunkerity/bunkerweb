@@ -4,6 +4,8 @@ local utils = require "bunkerweb.utils"
 
 local cors = class("cors", plugin)
 
+cors.hot_apply = {}
+
 local ngx = ngx
 local HTTP_NO_CONTENT = ngx.HTTP_NO_CONTENT
 local regex_match = utils.regex_match

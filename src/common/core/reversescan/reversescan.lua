@@ -4,6 +4,8 @@ local utils = require "bunkerweb.utils"
 
 local reversescan = class("reversescan", plugin)
 
+reversescan.hot_apply = {}
+
 local ngx = ngx
 local spawn = ngx.thread.spawn
 local wait = ngx.thread.wait
@@ -184,8 +186,22 @@ function reversescan.scan(ip, port, timeout)
 	return false, port, err or "unknown error"
 end
 
+function reversescan:cache_key(ip_port)
+	-- A timeout counts as closed. Separate services with different timeouts after a swap, and
+	-- scope Redis explicitly because only the local cache tiers get a generation prefix.
+	local key = "plugin_reverse_scan_" .. ip_port
+	local config = self.ctx.bw.config
+	if self.use_redis or config then
+		key = key .. "/" .. self.variables["REVERSE_SCAN_TIMEOUT"]
+	end
+	if self.use_redis and config then
+		key = key .. "/" .. require("bunkerweb.datastore").cycle .. "/" .. config.generation
+	end
+	return key
+end
+
 function reversescan:is_in_cache(ip_port)
-	local ok, data = self.cachestore:get("plugin_reverse_scan_" .. ip_port)
+	local ok, data = self.cachestore:get(self:cache_key(ip_port))
 	if not ok then
 		return false, data
 	end
@@ -193,7 +209,7 @@ function reversescan:is_in_cache(ip_port)
 end
 
 function reversescan:add_to_cache(ip_port, value)
-	local ok, err = self.cachestore:set("plugin_reverse_scan_" .. ip_port, value, 86400)
+	local ok, err = self.cachestore:set(self:cache_key(ip_port), value, 86400)
 	if not ok then
 		return false, err
 	end

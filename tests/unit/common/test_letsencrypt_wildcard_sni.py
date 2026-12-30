@@ -57,10 +57,15 @@ for entry in (arg[3] or ""):gmatch("[^,]+") do
     local host, value = entry:match("^([^=]+)=(.*)$")
     servers[host] = value ~= "false" and value or false
 end
-local store = { plugin_letsencrypt_wildcard_servers = servers, plugin_letsencrypt_wildcard_bases = bases }
+local certificates = {}
 for _, base in ipairs(bases) do
-    store["plugin_letsencrypt_" .. base] = "cert-for-" .. base
+    certificates[base] = "cert-for-" .. base
 end
+local store = {
+    plugin_letsencrypt_certificates = certificates,
+    plugin_letsencrypt_wildcard_servers = servers,
+    plugin_letsencrypt_wildcard_bases = bases,
+}
 local self = {
     internalstore = {
         get = function(_, key)

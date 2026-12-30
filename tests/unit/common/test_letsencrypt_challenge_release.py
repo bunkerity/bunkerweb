@@ -55,6 +55,7 @@ package.preload["bunkerweb.plugin"] = function() return plugin end
 -- `bunkerweb.utils` pulls in ngx.errlog through the logger and cannot load outside OpenResty.
 -- access() and api() call none of it, so an empty table is honest rather than a stand-in.
 package.preload["bunkerweb.utils"] = function() return {} end
+package.preload["certificates.keypair"] = function() return function() return true end end
 package.preload["ngx.ssl"] = function() return {} end
 package.preload["cjson"] = function() return { decode = function() return _G.BODY end } end
 

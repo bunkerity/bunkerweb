@@ -8,6 +8,17 @@ local utils = require "bunkerweb.utils"
 
 local sessions = class("sessions", plugin)
 
+sessions.hot_apply = {
+	reload = {
+		-- Identity must be common to all workers. Timeouts are resty.session defaults shared by in-flight requests.
+		SESSIONS_SECRET = true,
+		SESSIONS_NAME = true,
+		SESSIONS_IDLING_TIMEOUT = true,
+		SESSIONS_ROLLING_TIMEOUT = true,
+		SESSIONS_ABSOLUTE_TIMEOUT = true,
+	},
+}
+
 local ngx = ngx
 local ERR = ngx.ERR
 local WARN = ngx.WARN
@@ -55,6 +66,10 @@ end
 function sessions:init()
 	if self.is_loading or self.kind ~= "http" then
 		return self:ret(true, "init not needed")
+	end
+	-- Only request-time checks and cookie domain can change here. Keep the defaults inherited at fork.
+	if ngx.get_phase and ngx.get_phase() ~= "init" then
+		return self:ret(true, "session defaults unchanged")
 	end
 	-- Get redis vars
 	local redis_vars = {

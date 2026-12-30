@@ -114,6 +114,7 @@ def test_a_job_that_renewed_then_the_workers_round_ends_with_a_plain_record_of_t
     assert after_job == before, "the job arms nothing: the record is as the last confirmed reload left it"
     assert push.cache_of(instance) == {"job.txt": "old"}
 
+    monkeypatch.delitem(sys.modules, "ApiCaller")  # the job's stub: the round runs in the worker, with the real module
     push.run()
     record = instance_state.read_record_checked(instance_state.record_path(push.root, instance))[0]
     assert record is not None and record.owner is None, "the round promoted: the record is plain again"

@@ -396,7 +396,9 @@ def test_one_empty_rule_does_not_swallow_its_siblings(template, path_setting, tr
     rendered = _render_family_raw(template, config)
 
     assert [line for line in rendered.splitlines() if line.startswith("location ")] == expected
-    assert rendered.count("{") == rendered.count("}") == len(expected), "the location block's braces no longer balance"
+    # Each literal proxy target adds a Lua assignment and a 502 guard inside the location.
+    blocks = 1 if path_setting == "REDIRECT_FROM" else 3
+    assert rendered.count("{") == rendered.count("}") == blocks * len(expected), "the location block's braces no longer balance"
 
 
 @pytest.mark.parametrize(("template", "path_setting", "trigger"), FAMILIES)

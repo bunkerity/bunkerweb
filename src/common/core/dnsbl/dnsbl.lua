@@ -6,11 +6,13 @@ local utils = require "bunkerweb.utils"
 
 local dnsbl = class("dnsbl", plugin)
 
+-- init() derives the ignore lists and header rules into the worker store, verdicts live in cachestore.
+dnsbl.hot_apply = { cache = true }
+
 local ngx = ngx
 local ERR = ngx.ERR
 local INFO = ngx.INFO
 local NOTICE = ngx.NOTICE
-local get_phase = ngx.get_phase
 local spawn = ngx.thread.spawn
 local wait = ngx.thread.wait
 local unpack = unpack or table.unpack -- luacheck: ignore 143
@@ -42,8 +44,7 @@ function dnsbl:initialize(ctx)
 	-- Call parent initialize
 	plugin.initialize(self, "dnsbl", ctx)
 	-- Decode ignore lists during request phases when needed
-	local phase = get_phase()
-	if phase ~= "init" and phase ~= "timer" and self:is_needed() then
+	if self.ctx and self:is_needed() then
 		-- Load pre-downloaded lists from internalstore if available
 		local internalstore_lists, err = self.internalstore:get("plugin_dnsbl_lists_" .. self.ctx.bw.server_name, true)
 		if not internalstore_lists then
@@ -193,6 +194,27 @@ function dnsbl:init_worker()
 		end
 	end
 	return self:ret(true, "success")
+end
+
+-- A service that turned DNSBL on, or changed its list, without a reload gets the start-up check too. From a timer:
+-- the swap waits for swapped(), and a worker respawned after an apply calls it from init_worker, without cosockets.
+function dnsbl:swapped()
+	if ngx.worker.id() ~= 0 then
+		return self:ret(true, "DNSBL servers are checked by worker 0")
+	end
+	local ok, err = ngx.timer.at(0, function(premature)
+		if premature then
+			return
+		end
+		local ret = self:init_worker()
+		if not ret.ret then
+			self.logger:log(ERR, "DNSBL check failed : " .. ret.msg)
+		end
+	end)
+	if not ok then
+		return self:ret(false, "can't schedule the DNSBL check : " .. err)
+	end
+	return self:ret(true, "DNSBL check scheduled")
 end
 
 function dnsbl:access()

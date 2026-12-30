@@ -93,8 +93,13 @@ package.loaded["resty.ipmatcher"] = {
         return { match = function(_, ip) return set[ip] == true end }
     end,
 }
+local store = {
+    get = function(self, key, worker) assert(worker) return self[key] end,
+    set = function(self, key, value, ttl, worker) assert(worker and not ttl) self[key] = value return true end,
+}
 package.loaded["bunkerweb.plugin"] = {
     initialize = function(self)
+        self.internalstore = store
         self.logger = { log = function() end }
     end,
     ret = function(_, ok, msg, status, redirect, data)

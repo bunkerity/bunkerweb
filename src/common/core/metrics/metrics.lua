@@ -9,6 +9,18 @@ local signal = require "resty.signal"
 local utils = require "bunkerweb.utils"
 
 local metrics = class("metrics", plugin)
+
+-- Counters stay where they are: nothing is rebuilt on an apply. These settings are kept by something that outlives
+-- it and still reload: the LRU sized by init_workers(), the timings memo of helpers.call_plugin, and the Redis sync
+-- state and TTL-strip latch below.
+metrics.hot_apply = {
+	reload = {
+		MAX_LRU_HISTORY = true,
+		METRICS_COLLECT_TIMINGS = true,
+		METRICS_SAVE_TO_REDIS = true,
+		METRICS_REDIS_TTL = true,
+	},
+}
 local ngx = ngx
 local ERR = ngx.ERR
 local INFO = ngx.INFO

@@ -19,6 +19,8 @@ end
 
 local errors = class("errors", plugin)
 
+errors.hot_apply = {}
+
 function errors:initialize(ctx)
 	-- Call parent initialize
 	plugin.initialize(self, "errors", ctx)
