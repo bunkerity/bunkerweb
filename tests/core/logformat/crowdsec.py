@@ -148,7 +148,8 @@ def do_burst(kind, expect):
     run("docker", "exec", CS, "cscli", "decisions", "delete", "--all")
     for number in range(1, 31):
         get(f"/cs-burst-{kind}-{number}", basic=name + b":pw")
-        time.sleep(0.1)
+        # Give UDP syslog time to drain. All 30 pauses fit inside http-probing's 10 s leak interval.
+        time.sleep(0.25)
     # Any line of the burst: the syslog transport can delay or drop one while CrowdSec still has enough to ban
     address = sender_address(rf"/cs-burst-{kind}-\d+")
     found = False
