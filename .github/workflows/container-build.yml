@@ -11,6 +11,11 @@ on:
       RELEASE:
         required: true
         type: string
+      TAG:
+        description: Test image tag, RELEASE when empty. Any other value also turns cache writes off.
+        required: false
+        type: string
+        default: ""
       ARCH:
         required: true
         type: string
@@ -127,7 +132,7 @@ jobs:
           load: true
           tags: local/${{ inputs.IMAGE }}
           cache-from: type=registry,ref=docker.io/bunkerity/bw-images-cache:${{ inputs.IMAGE }}-${{ inputs.RELEASE }}
-          cache-to: type=registry,ref=docker.io/bunkerity/bw-images-cache:${{ inputs.IMAGE }}-${{ inputs.RELEASE }},mode=max
+          cache-to: ${{ (inputs.TAG || inputs.RELEASE) == inputs.RELEASE && format('type=registry,ref=docker.io/bunkerity/bw-images-cache:{0}-{1},mode=max', inputs.IMAGE, inputs.RELEASE) || '' }}
           labels: ${{ steps.meta.outputs.labels }}
         env:
           DOCKER_BUILD_SUMMARY: "false" # skip the docker/build-push-action job summary; Trivy publishes its own
@@ -141,7 +146,7 @@ jobs:
           platforms: ${{ inputs.ARCH }}
           load: ${{ startsWith(inputs.CACHE_SUFFIX, 'arm') == false }}
           tags: local/${{ inputs.IMAGE }}
-          cache-to: type=registry,ref=docker.io/bunkerity/bw-images-cache:${{ inputs.IMAGE }}-${{ inputs.RELEASE }}-${{ inputs.CACHE_SUFFIX }},mode=max
+          cache-to: ${{ (inputs.TAG || inputs.RELEASE) == inputs.RELEASE && format('type=registry,ref=docker.io/bunkerity/bw-images-cache:{0}-{1}-{2},mode=max', inputs.IMAGE, inputs.RELEASE, inputs.CACHE_SUFFIX) || '' }}
           labels: ${{ steps.meta.outputs.labels }}
         env:
           DOCKER_BUILD_SUMMARY: "false" # skip the docker/build-push-action job summary; Trivy publishes its own
@@ -197,8 +202,15 @@ jobs:
           echo "date=$(date +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
       # Same DB cache the action kept: one vulnerability DB download shared by the parallel image jobs
       - name: Restore Trivy DB cache
-        if: ${{ inputs.CANDIDATE != '' || startsWith(inputs.CACHE_SUFFIX, 'arm') == false }}
+        if: ${{ (inputs.CANDIDATE != '' || startsWith(inputs.CACHE_SUFFIX, 'arm') == false) && (inputs.TAG || inputs.RELEASE) == inputs.RELEASE }}
         uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: ${{ github.workspace }}/.cache/trivy
+          key: cache-trivy-${{ steps.trivy.outputs.date }}
+          restore-keys: cache-trivy-
+      - name: Restore Trivy DB cache without saving it
+        if: ${{ (inputs.CANDIDATE != '' || startsWith(inputs.CACHE_SUFFIX, 'arm') == false) && (inputs.TAG || inputs.RELEASE) != inputs.RELEASE }}
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
         with:
           path: ${{ github.workspace }}/.cache/trivy
           key: cache-trivy-${{ steps.trivy.outputs.date }}
@@ -283,4 +295,4 @@ jobs:
         run: docker tag local/$IMAGE ghcr.io/bunkerity/$IMAGE-tests:$TAG && docker push ghcr.io/bunkerity/$IMAGE-tests:$TAG
         env:
           IMAGE: "${{ inputs.IMAGE }}"
-          TAG: "${{ inputs.RELEASE }}"
+          TAG: "${{ inputs.TAG || inputs.RELEASE }}"

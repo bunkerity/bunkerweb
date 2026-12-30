@@ -10,6 +10,11 @@ on:
       RELEASE:
         required: true
         type: string
+      TAG:
+        description: Test image tag, RELEASE when empty. Any other value also turns cache writes off.
+        required: false
+        type: string
+        default: ""
       LINUX:
         required: true
         type: string
@@ -127,7 +132,7 @@ jobs:
           platforms: ${{ inputs.PLATFORMS }}
           tags: local/bunkerweb-${{ inputs.LINUX }}:latest
           cache-from: type=gha,scope=${{ inputs.LINUX }}-${{ inputs.RELEASE }}
-          cache-to: type=gha,scope=${{ inputs.LINUX }}-${{ inputs.RELEASE }},mode=min
+          cache-to: ${{ (inputs.TAG || inputs.RELEASE) == inputs.RELEASE && format('type=gha,scope={0}-{1},mode=min', inputs.LINUX, inputs.RELEASE) || '' }}
       # Build non-testing package image
       - name: Build package image
         if: inputs.RELEASE != 'testing' && inputs.RELEASE != 'dev' && inputs.RELEASE != 'ui' && inputs.RELEASE != '1.5'
@@ -186,7 +191,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
-          images: ghcr.io/bunkerity/${{ inputs.LINUX }}-tests:${{ inputs.RELEASE }}
+          images: ghcr.io/bunkerity/${{ inputs.LINUX }}-tests:${{ inputs.TAG || inputs.RELEASE }}
       - name: Build test image
         if: inputs.TEST == true
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -195,7 +200,7 @@ jobs:
           file: tests/linux/Dockerfile-${{ inputs.LINUX }}
           platforms: ${{ inputs.PLATFORMS }}
           push: true
-          tags: ghcr.io/bunkerity/${{ inputs.LINUX }}-tests:${{ inputs.RELEASE }}
+          tags: ghcr.io/bunkerity/${{ inputs.LINUX }}-tests:${{ inputs.TAG || inputs.RELEASE }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ inputs.LINUX }}-${{ inputs.RELEASE }}-tests
-          cache-to: type=gha,scope=${{ inputs.LINUX }}-${{ inputs.RELEASE }}-tests,mode=min
+          cache-to: ${{ (inputs.TAG || inputs.RELEASE) == inputs.RELEASE && format('type=gha,scope={0}-{1}-tests,mode=min', inputs.LINUX, inputs.RELEASE) || '' }}

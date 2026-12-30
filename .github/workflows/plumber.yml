@@ -29,5 +29,6 @@ jobs:
           min-score: B
           soft-fail: false
           upload-sarif: true
-          score-push: true
+          # A manual run is scanned but must not replace the published score.
+          score-push: ${{ github.event_name != 'workflow_dispatch' }}
           upload-artifacts: true
