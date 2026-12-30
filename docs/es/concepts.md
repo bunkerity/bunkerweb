@@ -90,7 +90,7 @@ Cuando guarda un cambio, BunkerWeb envía la nueva configuración a cada instanc
 | --- | --- |
 | Los ajustes de un plugin que lo admite, cuando no modifican ningún archivo NGINX generado, como las listas de IP de los plugins blacklist y whitelist | Un ajuste escrito en la configuración de NGINX |
 | Los nuevos archivos descargados de un plugin que lo admite | Un servicio añadido, eliminado o renombrado |
-| | Configuraciones personalizadas o plugins añadidos, modificados o eliminados, y cualquier otro archivo modificado |
+| Los ajustes de `modsecurity`, `SECURITY_MODE` y las configuraciones personalizadas `modsec`, `modsec-crs`, `crs-plugins-before`, `crs-plugins-after` ([límites](features.md#modsecurity)) | Otras configuraciones personalizadas o plugins añadidos, modificados o eliminados, y cualquier otro archivo modificado |
 | | Un ajuste de un plugin que no lo admite, lo que incluye los plugins externos y PRO salvo que lo declaren |
 | | Una recarga que usted pide desde la interfaz web o la API |
 
@@ -104,7 +104,8 @@ Plugin por plugin, para los plugins incluidos en BunkerWeb. Un ajuste escrito en
 | `metrics` | Sin recarga, salvo `MAX_LRU_HISTORY`, `METRICS_COLLECT_TIMINGS`, `METRICS_SAVE_TO_REDIS` y `METRICS_REDIS_TTL` | Recarga |
 | `sessions` | Sin recarga, salvo `SESSIONS_SECRET`, `SESSIONS_NAME`, `SESSIONS_IDLING_TIMEOUT`, `SESSIONS_ROLLING_TIMEOUT` y `SESSIONS_ABSOLUTE_TIMEOUT` | Recarga |
 | `backup`, `db`, `geoip`, `pro`, `templates` | Sin recarga | Recarga |
-| `brotli`, `crowdsec`, `gzip`, `inject`, `modsecurity`, `php`, `realip`, `redis` | Recarga | Recarga |
+| `modsecurity` | Sin recarga, salvo `USE_MODSECURITY` y `USE_MODSECURITY_GLOBAL_CRS` | Sin recarga |
+| `brotli`, `crowdsec`, `gzip`, `inject`, `php`, `realip`, `redis` | Recarga | Recarga |
 
 Los ajustes generales provocan una recarga, salvo unos pocos que se leen en cada petición o solo por los trabajos y el plano de control, como `DNS_FAILURE_CACHE_TIME` o `BUNKERWEB_INSTANCES`.
 

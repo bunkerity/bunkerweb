@@ -60,6 +60,20 @@ def test_kept_config_that_starts_is_not_replaced(box):
     assert _end(box, process) == 0
 
 
+@pytest.mark.parametrize("keep", ["yes", "no"])
+def test_a_fresh_start_forgets_the_changes_applied_without_a_reload(box, keep):
+    """A new master reads the files itself, and a damaged hot.applied would leave every worker answering 503 (hotapply.lua)."""
+    box.keep_a_config()
+    _keep(box, keep)
+    state = [box.root / "var/tmp/bunkerweb" / name for name in ("hot.applied", "hot.target")]
+    for path in state:
+        path.touch()
+    process = _launch(box)
+    box.wait_for(lambda: _running(box))
+    assert [path.name for path in state if path.exists()] == []
+    assert _end(box, process) == 0
+
+
 def test_kept_config_that_fails_to_start_falls_back_once(box):
     box.keep_a_config()
     box.control("nginx_mode", "kept-fails")

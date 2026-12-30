@@ -91,7 +91,7 @@ Wenn Sie eine Änderung speichern, sendet BunkerWeb die neue Konfiguration an je
 | --- | --- |
 | Einstellungen eines Plugins, das dies unterstützt, wenn sie keine erzeugte NGINX-Datei ändern, etwa die IP-Listen der Plugins blacklist und whitelist | Eine Einstellung, die in die NGINX-Konfiguration geschrieben wird |
 | Neu heruntergeladene Dateien eines Plugins, das dies unterstützt | Ein hinzugefügter, entfernter oder umbenannter Dienst |
-| | Hinzugefügte, geänderte oder entfernte benutzerdefinierte Konfigurationen und Plugins sowie jede andere geänderte Datei |
+| Die Einstellungen von `modsecurity`, `SECURITY_MODE` und die benutzerdefinierten Konfigurationen `modsec`, `modsec-crs`, `crs-plugins-before`, `crs-plugins-after` ([Grenzen](features.md#modsecurity)) | Andere hinzugefügte, geänderte oder entfernte benutzerdefinierte Konfigurationen und Plugins sowie jede andere geänderte Datei |
 | | Eine Einstellung eines Plugins, das dies nicht unterstützt, also auch externer und PRO-Plugins, sofern sie es nicht deklarieren |
 | | Ein Neuladen, das Sie über die Weboberfläche oder die API anfordern |
 
@@ -105,7 +105,8 @@ Plugin für Plugin, für die mit BunkerWeb ausgelieferten Plugins. Eine Einstell
 | `metrics` | Kein Neuladen, außer bei `MAX_LRU_HISTORY`, `METRICS_COLLECT_TIMINGS`, `METRICS_SAVE_TO_REDIS` und `METRICS_REDIS_TTL` | Neuladen |
 | `sessions` | Kein Neuladen, außer bei `SESSIONS_SECRET`, `SESSIONS_NAME`, `SESSIONS_IDLING_TIMEOUT`, `SESSIONS_ROLLING_TIMEOUT` und `SESSIONS_ABSOLUTE_TIMEOUT` | Neuladen |
 | `backup`, `db`, `geoip`, `pro`, `templates` | Kein Neuladen | Neuladen |
-| `brotli`, `crowdsec`, `gzip`, `inject`, `modsecurity`, `php`, `realip`, `redis` | Neuladen | Neuladen |
+| `modsecurity` | Kein Neuladen, außer bei `USE_MODSECURITY` und `USE_MODSECURITY_GLOBAL_CRS` | Kein Neuladen |
+| `brotli`, `crowdsec`, `gzip`, `inject`, `php`, `realip`, `redis` | Neuladen | Neuladen |
 
 Allgemeine Einstellungen lösen ein Neuladen aus, außer einigen wenigen, die pro Anfrage oder nur von Jobs und der Steuerungsebene gelesen werden, etwa `DNS_FAILURE_CACHE_TIME` oder `BUNKERWEB_INSTANCES`.
 

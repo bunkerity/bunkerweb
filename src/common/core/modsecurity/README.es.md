@@ -227,6 +227,20 @@ Si un complemento solicitado no se puede resolver o descargar, por ejemplo porqu
 !!! note "Valores de tamaño legibles por humanos"
     Para los ajustes de tamaño como `MODSECURITY_REQ_BODY_NO_FILES_LIMIT`, se admiten los sufijos `k`, `m` y `g` (sin distinción entre mayúsculas y minúsculas) y representan kibibytes, mebibytes y gibibytes (múltiplos de 1024). Ejemplos: `256k` = 262144, `1m` = 1048576, `2g` = 2147483648.
 
+### Cambios que se aplican sin recarga
+
+Los workers de NGINX en ejecución aplican sin recarga los cambios de: los ajustes de esta página, `SECURITY_MODE`, la versión y los plugins del CRS, y las configuraciones personalizadas `modsec`, `modsec-crs`, `crs-plugins-before` y `crs-plugins-after`. Cada worker construye las reglas nuevas junto a las actuales y después las intercambia. Una petición ya en curso termina con las reglas con las que empezó.
+
+BunkerWeb se recarga en su lugar cuando:
+
+- cambia `USE_MODSECURITY`, `USE_MODSECURITY_GLOBAL_CRS`, `DENY_HTTP_STATUS` o `MAX_CLIENT_SIZE`;
+- un archivo de reglas no se puede cargar: la recarga lo rechaza y se mantiene la configuración en ejecución;
+- un worker tendría demasiados conjuntos de reglas propios, por ejemplo tras un ajuste global que cambia las reglas de muchos servicios: 4 como máximo, menos con muchos `WORKER_PROCESSES`. Un conjunto de reglas con el Core Rule Set ocupa unos 30 MB en cada worker hasta la siguiente recarga;
+- cambia, en esas configuraciones personalizadas o en un plugin CRS, un archivo que no es `.conf` y del que no se sabe que alguna regla lo lea, por ejemplo cuando elimina un plugin CRS que incluye un script o un archivo de datos;
+- BunkerWeb no puede saber qué archivos incluyen sus reglas (un comodín en el nombre de una carpeta o fuera de las carpetas de BunkerWeb, un archivo fuera de esas carpetas, un `Include` o un archivo de datos dentro de `modsecurity_rules`), o usan `modsecurity_rules_remote`.
+
+Un worker que NGINX inicia después de un cambio así carga las reglas nuevas antes de atender peticiones. Si no puede, responde 503 a toda petición que ModSecurity inspeccionaría hasta que pueda.
+
 ### Registros de auditoría Concurrent
 
 | Ajuste | Predeterminado | Descripción |

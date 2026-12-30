@@ -91,7 +91,7 @@ When you save a change, BunkerWeb sends the new configuration to every instance 
 | --- | --- |
 | Settings of a plugin that supports it, when they change no generated NGINX file, such as the IP lists of the blacklist and whitelist plugins | A setting written into the NGINX configuration |
 | New downloaded files of a plugin that supports it | A service added, removed or renamed |
-| | Custom configurations and plugins added, changed or removed, and any other changed file |
+| The `modsecurity` settings, `SECURITY_MODE`, and the `modsec`, `modsec-crs`, `crs-plugins-before`, `crs-plugins-after` custom configurations ([limits](features.md#modsecurity)) | Other custom configurations and plugins added, changed or removed, and any other changed file |
 | | A setting of a plugin that does not support it, which includes external and PRO plugins unless they declare it |
 | | A reload you ask for from the web UI or the API |
 
@@ -105,7 +105,8 @@ Plugin by plugin, for the plugins shipped with BunkerWeb. A setting that is writ
 | `metrics` | No reload, except `MAX_LRU_HISTORY`, `METRICS_COLLECT_TIMINGS`, `METRICS_SAVE_TO_REDIS` and `METRICS_REDIS_TTL` | Reload |
 | `sessions` | No reload, except `SESSIONS_SECRET`, `SESSIONS_NAME`, `SESSIONS_IDLING_TIMEOUT`, `SESSIONS_ROLLING_TIMEOUT` and `SESSIONS_ABSOLUTE_TIMEOUT` | Reload |
 | `backup`, `db`, `geoip`, `pro`, `templates` | No reload | Reload |
-| `brotli`, `crowdsec`, `gzip`, `inject`, `modsecurity`, `php`, `realip`, `redis` | Reload | Reload |
+| `modsecurity` | No reload, except `USE_MODSECURITY` and `USE_MODSECURITY_GLOBAL_CRS` | No reload |
+| `brotli`, `crowdsec`, `gzip`, `inject`, `php`, `realip`, `redis` | Reload | Reload |
 
 General settings reload, apart from a few that are read per request or only by jobs and the control plane, such as `DNS_FAILURE_CACHE_TIME` or `BUNKERWEB_INSTANCES`.
 

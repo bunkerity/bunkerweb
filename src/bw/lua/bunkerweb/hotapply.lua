@@ -1,14 +1,20 @@
--- Settings applied without a reload (POST /reload?hot=yes), when a push changed nothing but variables.env and the
--- cache files of plugins that declare `cache`.
+-- Settings applied without a reload (POST /reload?hot=yes), when a push changed nothing but variables.env, the
+-- cache files of plugins that declare `cache` and files only ModSecurity rules include (modsec.lua).
 --
 -- The coordinator (apply(), in the HTTP worker that holds the swap lock) loads the new variables.env and writes what
 -- differs from the last reload into `hot.target`. Every worker of this cycle, HTTP and stream, builds its tables from
 -- it and acks "ready". Only then is the file renamed to `hot.applied`, and every worker swaps. HTTP and stream are
 -- separate Lua VMs without a common shared dict, hence files. Any doubt answers false, and the caller reloads. After
 -- the rename that answer also says the change is committed: workers run it, whatever becomes of the reload.
+--
+-- ModSecurity rule sets are built by each HTTP worker before "ready" and swapped in the same turn as the settings. The
+-- state files list the rules files changed since the last reload: a worker forked later has those of the master, and
+-- it refuses the requests ModSecurity inspects until it has built the live ones. They also hold the digest of every
+-- file the rules read, and a worker builds only from files that have those: disk may hold what was not applied.
 local datastore = require "bunkerweb.datastore"
 local helpers = require "bunkerweb.helpers"
 local logger = require "bunkerweb.logger":new("HOTAPPLY")
+local modsec = require "bunkerweb.modsec"
 
 local ngx = ngx
 local ERR = ngx.ERR
@@ -28,7 +34,7 @@ local hotapply = {}
 --   with = { SETTING = true }    settings of others (or global ones) its init() reads: init() runs again for them
 --   cache = true                 init() reads the files under /var/cache/bunkerweb/<plugin id>/, only this plugin
 --                                reads them at start and nothing NGINX loads includes them: new files there need
---                                init() again, not a reload
+--                                init() again, not a reload. ModSecurity rules that read one are loaded again too
 -- init() then also runs in a worker timer (no self.ctx, no cosocket, no shared dict write). An optional swapped()
 -- method runs in each worker right after the swap, for what init() cannot keep in the worker store. When it fails, that
 -- worker acknowledges a failure and the caller reloads; in a worker started after the apply it is only logged.
@@ -43,7 +49,8 @@ local function declaration(plugin_id)
 end
 
 -- Settings of no Lua plugin that no running worker keeps: read per request, by jobs or the control plane only. What a
--- template renders from them changes a file, which reloads by itself. Anything else without a declaration reloads.
+-- template renders from them changes a file, which reloads by itself, unless only ModSecurity rules include that file:
+-- then the rules are loaded again. Anything else without a declaration reloads.
 local LIVE = {}
 for name in
 	([[
@@ -56,6 +63,10 @@ for name in
 	DATABASE_REQUEST_RETRY_ATTEMPTS DATABASE_REQUEST_RETRY_DELAY
 	MAXMIND_LICENSE_KEY MAXMIND_ACCOUNT_ID GEOIP_CITY GEOIP_COUNTRY_MMDB GEOIP_ASN_MMDB GEOIP_CITY_MMDB
 	EXTERNAL_TEMPLATE_URLS PRO_LICENSE_KEY REAL_IP_FROM_URLS MODSECURITY_CRS_PLUGINS
+	USE_MODSECURITY_CRS USE_MODSECURITY_CRS_PLUGINS MODSECURITY_CRS_VERSION MODSECURITY_SEC_RULE_ENGINE
+	MODSECURITY_SEC_AUDIT_ENGINE MODSECURITY_SEC_AUDIT_LOG_PARTS MODSECURITY_SEC_AUDIT_LOG_TYPE
+	MODSECURITY_SEC_AUDIT_LOG_FORMAT MODSECURITY_SEC_AUDIT_LOG_STORAGE_DIR MODSECURITY_SEC_AUDIT_LOG
+	MODSECURITY_REQ_BODY_NO_FILES_LIMIT MODSECURITY_SEC_REQUEST_BODY_LIMIT MODSECURITY_SEC_REQUEST_BODY_LIMIT_ACTION
 ]]):gmatch("%S+")
 do
 	LIVE[name] = true
@@ -83,6 +94,21 @@ local CACHE = "/var/cache/bunkerweb/"
 -- The jobs of this host write and ship the cache under it (src/common/utils/jobs.py).
 local PUBLICATION_LOCK = CACHE .. ".bw-cache-publish.lock"
 local MANIFEST = DIR .. "hot.manifest"
+-- What a reload runs on the instance before it signals NGINX (api.lua check_audit_storage): the live path must not
+-- skip it, the rules it loads may write to a Concurrent audit storage that does not exist yet.
+local AUDIT = "bash -c '. /usr/share/bunkerweb/helpers/utils.sh && "
+	.. 'exec "$(get_python_bin)" /usr/share/bunkerweb/utils/modsecurity_audit.py "$1"'
+	.. "' bash"
+local AUDIT_OK = "ModSecurity audit preflight successful\n"
+local AUDIT_WAIT = 5
+-- Run over a list of folders ($0: a file written just before the rules were read), in one traversal: what changed there
+-- since (bare paths), and the digests of what is there now, in the manifest's format.
+local CHECK = [[xargs -0 sh -c 'exec find -L "$@" -maxdepth 1 \( ! -cnewer "$0" -o -print \) -type f ]]
+	.. [[! -name variables.env ! -name "*.bw-tmp" ! -path "*/.bw-*" -exec sha256sum {} +' ]]
+-- The first line of a state file.
+local HEADER = "^(%d+) (%S+) (%S+) (%S+) (%S+)$"
+-- Key of the http internalstore: the last cycle in which a change was committed. It outlives the state file.
+local COMMITTED = "hot_committed_cycle"
 
 local CYCLE = string.format("%.3f", datastore.cycle)
 
@@ -122,11 +148,15 @@ end
 
 -- Generation this worker serves since its cycle began, the one staged and not yet committed, the one last tried.
 local running = 0
+-- Generation whose ModSecurity rules it serves: ahead of `running` when a plugin failed to initialize.
+local ruled = 0
 local staged
 local attempted = 0
 local retry_at = 0
 -- Plugins to initialize again: their settings are live here already, so nothing differs any more.
 local owed = {}
+-- The worker's own turn with a state file is running.
+local busy = false
 
 local function read_file(path, format)
 	local file = open(path, "r")
@@ -190,13 +220,14 @@ local function read_ack(sub, pid)
 end
 
 -- The header of a state file, when it is meant for the workers of this cycle. `dirty`: the plugins whose cache files
--- changed since the last reload, with the generation that last saw it.
+-- changed since the last reload, with the generation that last saw it. The body is the delta, then one line per rules
+-- file changed since the last reload: "\tgeneration\tpath" (no scope is empty).
 local function read_header(path)
 	local line = read_file(path, "*l")
 	if not line then
 		return nil
 	end
-	local generation, http, stream, digest, caches = line:match("^(%d+) (%S+) (%S+) (%S+) (%S+)$")
+	local generation, http, stream, digest, caches = line:match(HEADER)
 	if not generation or (subsystem == "http" and http or stream) ~= CYCLE then
 		return nil
 	end
@@ -253,15 +284,18 @@ local function patch(delta)
 		variables[scope] = values
 	end
 	for line in delta:gmatch("([^\n]+)\n") do
+		-- A line without a scope names a rules file (rules_of).
 		local scope, setting, sep, value = line:match("^([^\t]+)\t([^\t]+)(\t?)(.*)$")
-		if not copied[scope] then
-			local copy = {}
-			for key, old in pairs(base[scope]) do
-				copy[key] = old
+		if scope then
+			if not copied[scope] then
+				local copy = {}
+				for key, old in pairs(base[scope]) do
+					copy[key] = old
+				end
+				variables[scope], copied[scope] = copy, true
 			end
-			variables[scope], copied[scope] = copy, true
+			variables[scope][setting] = sep ~= "" and ngx.decode_base64(value) or nil
 		end
-		variables[scope][setting] = sep ~= "" and ngx.decode_base64(value) or nil
 		rest()
 	end
 	return variables
@@ -473,15 +507,108 @@ local function run_init(changed, committed)
 	return true, problem
 end
 
--- Builds the tables of a generation beside the running ones, which stay untouched whatever happens here.
-local function build(state, delta, committed)
+local function body(content)
+	return content:sub(content:find("\n", 1, true) + 1)
+end
+
+-- The rules files a state file lists, each with the generation that last changed it.
+local function rules_of(content)
+	local rules = {}
+	for seen, path in content:gmatch("\n\t(%d+)\t([^\n]+)") do
+		rules[path] = tonumber(seen)
+	end
+	return rules
+end
+
+-- The rules files this worker has to load again: those changed after what it serves. Only HTTP has ModSecurity.
+local function rules_behind(rules)
+	local roots = {}
+	if subsystem == "http" then
+		for path, seen in pairs(rules) do
+			if seen > ruled then
+				roots[#roots + 1] = path
+			end
+		end
+		table.sort(roots)
+	end
+	return roots
+end
+
+local function drop_staged()
+	if staged and staged.rules then
+		modsec.abort()
+	end
+	staged = nil
+end
+
+local function files_of(manifest)
+	local files = {}
+	for digest, path in manifest:gmatch("(%x+)  ([^\n]+)") do
+		files[path] = digest
+	end
+	return files
+end
+
+-- nil when what the rules read is as recorded and nothing in those folders changed since `mark` was written.
+local function not_applied(record, mark)
+	local list = DIR .. "hot.folders." .. subsystem .. "." .. ngx.worker.pid()
+	local ok, err = write_file(list, table.concat(modsec.folders(record), "\0") .. "\0")
+	if not ok then
+		return "can't list the folders of the rules : " .. tostring(err)
+	end
+	-- init_worker cannot yield: the worker waits for this, the CRS of the image not being part of it.
+	local pipe = io.popen("{ " .. CHECK .. "'" .. mark .. "' < '" .. list .. "'; echo END; } 2>/dev/null")
+	local out = pipe and pipe:read("*a")
+	if pipe then
+		pipe:close()
+	end
+	remove(list)
+	if not out or out:sub(-4) ~= "END\n" then
+		return "can't check the files of the rules"
+	end
+	local path = modsec.differs(record, files_of(out))
+	if path then
+		return path .. " is not what was applied"
+	end
+	local changed = out:match("^(/[^\n]*)") or out:match("\n(/[^\n]*)")
+	if changed then
+		return changed .. " changed while the rules were read"
+	end
+	return nil
+end
+
+-- Stages the rule sets of `roots` from the applied files only: compared before they are read and after, as one may be
+-- replaced meanwhile.
+local function stage_rules(content, roots, most)
+	local record = modsec.recorded(content)
+	if not next(record.paths) then
+		return false, "the state file does not say what was applied"
+	end
+	local mark = DIR .. "hot.mark." .. subsystem .. "." .. ngx.worker.pid()
+	local written, err = write_file(mark, "")
+	if not written then
+		return false, "can't write " .. mark .. " : " .. tostring(err)
+	end
+	local why = not_applied(record, mark)
+	if not why then
+		local staged_ok, stage_err = modsec.stage(roots, most, rest)
+		why = not staged_ok and stage_err or not_applied(record, mark)
+	end
+	remove(mark)
+	return not why, why
+end
+
+-- Builds the tables and rule sets of a generation beside the running ones, which stay untouched whatever happens here.
+-- `committed`: other workers already run it, the rules are loaded whatever they cost.
+local function build(state, content, committed)
+	drop_staged()
 	-- The worker serves between slices of this: what it costs is worth a line.
 	ngx.update_time()
 	local started = ngx.now()
 	if state.digest ~= base_digest() then
 		return false, "this worker loaded another variables.env"
 	end
-	local variables = patch(delta)
+	local variables = patch(body(content))
 	local changed, reason = judge(variables)
 	if not changed then
 		return false, reason
@@ -511,7 +638,18 @@ local function build(state, delta, committed)
 	if not ok then
 		return false, err
 	end
-	staged = { generation = state.generation, config = config, changed = changed, problem = err }
+	local problem = err
+	local roots = rules_behind(rules_of(content))
+	if #roots > 0 then
+		local most = not committed and modsec.most(ngx.worker.count()) or nil
+		ran, ok, err = pcall(stage_rules, content, roots, most)
+		if not ran or not ok then
+			modsec.abort()
+			return false, ran and err or ok
+		end
+	end
+	staged =
+		{ generation = state.generation, config = config, changed = changed, problem = problem, rules = #roots > 0 }
 	ngx.update_time()
 	logger:log(
 		NOTICE,
@@ -520,19 +658,63 @@ local function build(state, delta, committed)
 	return true
 end
 
-local function body(content)
-	return content:sub(content:find("\n", 1, true) + 1)
+-- A worker without the live rules starts no ModSecurity transaction: the module answers 503 to every request it would
+-- inspect, wherever it lands, until the worker has them. Only HTTP ever finds rules to load.
+local refusing = false
+local function deny_without_rules(deny)
+	if deny == refusing then
+		return
+	end
+	modsec.refuse(deny)
+	refusing = deny
+	if deny then
+		logger:log(ERR, "refusing the requests ModSecurity inspects until this worker has loaded the applied rules")
+	else
+		logger:log(NOTICE, "this worker has loaded the applied rules, answering again")
+	end
+end
+
+-- A worker that has taken nothing and finds no state serves the master's rules. Right only when no change was committed
+-- in this cycle: the file may be unreadable, damaged or removed (cleanup of /var/tmp).
+local function state_lost()
+	if subsystem ~= "http" or not modsec.available() then
+		return false
+	end
+	local cycle = shared.internalstore:get(COMMITTED)
+	if cycle then
+		-- Read again: the first commit of a cycle may have come between.
+		return cycle == CYCLE and not read_header(APPLIED)
+	end
+	local file, _, errno = open(APPLIED, "r")
+	if not file then
+		-- 2: ENOENT.
+		return errno ~= 2
+	end
+	local line = file:read("*l")
+	file:close()
+	return not (line and line:match(HEADER))
 end
 
 local function tick_once()
 	local state = read_header(APPLIED)
+	if not state and ruled == 0 then
+		deny_without_rules(state_lost())
+	end
 	if state and state.generation > running then
 		local generation = state.generation
 		if attempted == generation and ngx.now() < retry_at then
 			return
 		end
 		if not staged or staged.generation ~= generation then
-			local ok, err = build(state, body(read_file(APPLIED)), true)
+			local content = read_file(APPLIED)
+			if not content then
+				deny_without_rules(subsystem == "http" and ruled == 0 and modsec.available())
+				return
+			end
+			if #rules_behind(rules_of(content)) > 0 then
+				deny_without_rules(true)
+			end
+			local ok, err = build(state, content, true)
 			if not ok then
 				retry_at = ngx.now() + RETRY
 				-- Tried again later: this worker is behind the others until it succeeds or a reload.
@@ -543,7 +725,13 @@ local function tick_once()
 				return
 			end
 		end
+		-- Settings and rules in one turn of the event loop: no request sees one without the other.
+		if staged.rules then
+			modsec.commit()
+		end
 		datastore.commit(staged.config)
+		ruled = generation
+		deny_without_rules(false)
 		if staged.problem then
 			retry_at = ngx.now() + RETRY
 			if attempted ~= generation then
@@ -562,6 +750,14 @@ local function tick_once()
 		return
 	end
 	state = read_header(TARGET)
+	-- What was staged and will not be committed: its rule sets are private memory. APPLIED is read again, the target
+	-- may have been renamed to it since.
+	if staged and (not state or state.generation ~= staged.generation) then
+		local applied = read_header(APPLIED)
+		if not applied or applied.generation < staged.generation then
+			drop_staged()
+		end
+	end
 	if not state or state.generation <= running or state.generation == attempted then
 		return
 	end
@@ -571,14 +767,13 @@ local function tick_once()
 	end
 	attempted = state.generation
 	write_ack(attempted, "building")
-	local ok, err = build(state, body(content))
+	local ok, err = build(state, content)
 	if not ok then
 		logger:log(WARN, "not applying without a reload : " .. tostring(err))
 	end
 	write_ack(state.generation, ok and "ready" or "failed", not ok and tostring(err) or nil)
 end
 
-local busy = false
 local function tick(premature)
 	if premature or busy then
 		return
@@ -699,14 +894,32 @@ local function prune_acks()
 	files:close()
 end
 
+-- Runs `command` in a background shell, which leaves what it wrote in `result`, and lets the worker answer its requests
+-- until then. nil after `seconds`.
+local function in_background(command, result, seconds)
+	remove(result)
+	os.execute("( " .. command .. " ) </dev/null >/dev/null 2>&1 &")
+	ngx.update_time()
+	local deadline = ngx.now() + seconds
+	while ngx.now() < deadline do
+		local content = read_file(result)
+		if content then
+			remove(result)
+			return content
+		end
+		ngx.sleep(0.01)
+		ngx.update_time()
+	end
+	return nil
+end
+
 -- One line per file, or nil when it cannot be told (then the change is reloaded). Left out: pushswap's own entries, the
 -- jobs' temporaries, and the generator's Jinja bytecode (jinja_cache), which nothing on an instance loads.
 local function fingerprint()
 	-- Hashing the trees takes a while, and ngx.pipe needs a patched NGINX: a background shell writes the result to a
 	-- file and the worker answers its requests until it is there.
 	local result = DIR .. "hot.fingerprint." .. ngx.worker.pid()
-	remove(result)
-	local command = "( { set --; for t in "
+	local command = "{ set --; for t in "
 		.. TREES
 		.. '; do [ -e "$t" ] && set -- "$@" "$t"; done; [ $# -gt 0 ] && '
 		.. [[files=$(find -L "$@" -type f ! -name variables.env ! -name '*.bw-tmp' ! -path '*/.bw-*' ]]
@@ -719,39 +932,40 @@ local function fingerprint()
 		.. result
 		.. "; } || : > "
 		.. result
-		.. " ) </dev/null >/dev/null 2>&1 &"
-	os.execute(command)
-	ngx.update_time()
-	local deadline = ngx.now() + HASH_WAIT
-	while ngx.now() < deadline do
-		local manifest = read_file(result)
-		if manifest then
-			remove(result)
-			return manifest ~= "" and manifest or nil
-		end
-		ngx.sleep(0.01)
-		ngx.update_time()
-	end
-	return nil
+	local manifest = in_background(command, result, HASH_WAIT)
+	return manifest ~= "" and manifest or nil
 end
 
-local function files_of(manifest)
-	local files = {}
-	for digest, path in manifest:gmatch("(%x+)  ([^\n]+)") do
-		files[path] = digest
-	end
-	return files
+local function audit_preflight(variables_path)
+	local result = DIR .. "hot.audit." .. ngx.worker.pid()
+	local command = AUDIT
+		.. " '"
+		.. variables_path
+		.. "' > "
+		.. result
+		.. ".new 2>&1; mv "
+		.. result
+		.. ".new "
+		.. result
+	return in_background(command, result, AUDIT_WAIT)
 end
 
--- The plugins whose cache files differ from what was last loaded, or nil plus a file that only a reload loads.
+-- The plugins whose cache files differ from what was last loaded, the changed files that ModSecurity rules may include
+-- and the changed files of those plugins, which rules may read too; or nil plus a file that only a reload loads.
 local function dirty_caches(known, manifest)
-	local dirty = {}
+	local dirty, rules, cached = {}, {}, {}
 	if known == manifest then
-		return dirty
+		return dirty, nil, rules, cached
 	end
 	local before, after = files_of(known), files_of(manifest)
 	local function judged(path)
 		if before[path] == after[path] then
+			return true
+		end
+		if modsec.rules_only(path) then
+			-- Once per path: the second pass meets the modified files again.
+			before[path] = after[path]
+			rules[#rules + 1] = path
 			return true
 		end
 		local id = path:sub(1, #CACHE) == CACHE and path:sub(#CACHE + 1):match("^([^/]+)/")
@@ -760,6 +974,8 @@ local function dirty_caches(known, manifest)
 			return false
 		end
 		dirty[id] = true
+		before[path] = after[path]
+		cached[#cached + 1] = path
 		return true
 	end
 	for _, files in ipairs({ before, after }) do
@@ -769,7 +985,49 @@ local function dirty_caches(known, manifest)
 			end
 		end
 	end
-	return dirty
+	return dirty, nil, rules, cached
+end
+
+-- The rules files to load again for the `changed` files and the `cached` ones they read, plus what all of them read,
+-- or false plus why only a reload will do.
+local function rules_files(changed, cached, manifest, variables_path)
+	if #changed == 0 and #cached == 0 then
+		return {}
+	end
+	local unavailable = "the ModSecurity module of this image can't change rules without a reload"
+	if #changed > 0 and not modsec.available() then
+		return false, unavailable
+	end
+	local trees = {}
+	for tree in TREES:gmatch("%S+") do
+		trees[#trees + 1] = tree
+	end
+	-- The second value: what the rules read, or why it can't be told.
+	local roots, record = modsec.affected(changed, files_of(manifest), trees, rest, cached)
+	if not roots then
+		return false, record
+	end
+	if #roots == 0 then
+		return roots, record
+	end
+	-- Rules that read a cache file, on an image whose rules only a reload changes.
+	if not modsec.available() then
+		return false, unavailable
+	end
+	-- A worker has one stage at a time: the count below would drop the one it is building.
+	if busy then
+		return false, "this worker is still loading an earlier configuration"
+	end
+	drop_staged()
+	local fit, fit_err = modsec.fits(roots, modsec.most(ngx.worker.count()))
+	if not fit then
+		return false, fit_err
+	end
+	local audit = audit_preflight(variables_path)
+	if audit ~= AUDIT_OK then
+		return false, "the ModSecurity audit preflight failed : " .. tostring(audit)
+	end
+	return roots, record
 end
 
 -- Holds the jobs' publication lock, shared: no job of this host rewrites the cache while init() reads it. Returns the
@@ -851,18 +1109,42 @@ local function apply_held(variables_path, known)
 	if not manifest then
 		return false, "can't fingerprint the files"
 	end
-	local dirty, differs = dirty_caches(known, manifest)
+	local dirty, differs, changed_rules, cached = dirty_caches(known, manifest)
 	if not dirty then
 		return false, "files other than variables.env differ from what was last loaded : " .. differs
+	end
+	-- `record`: the reason when there are no roots, what the rules read otherwise (nil when no file of theirs changed).
+	local roots, record = rules_files(changed_rules, cached, manifest, variables_path)
+	if not roots then
+		return false, record
 	end
 	local generation, incr_err = shared.internalstore:incr("hot_generation", 1, 0)
 	if not generation then
 		return false, "can't number the configuration : " .. tostring(incr_err)
 	end
 	local previous = read_header(APPLIED)
+	if previous then
+		local applied = read_file(APPLIED)
+		previous.rules, previous.record = rules_of(applied), modsec.recorded(applied)
+	elseif shared.internalstore:get(COMMITTED) == CYCLE then
+		-- Writing a new one would forget the rules files that changed earlier.
+		return false, "the record of what was applied is lost"
+	end
 	local caches = previous and previous.dirty or {}
 	for id in pairs(dirty) do
 		caches[id], changed[id] = generation, true
+	end
+	local rules = previous and previous.rules or {}
+	for _, path in ipairs(roots) do
+		rules[path] = generation
+	end
+	local rule_lines = {}
+	for path, seen in pairs(rules) do
+		rule_lines[#rule_lines + 1] = "\t" .. seen .. "\t" .. path .. "\n"
+	end
+	-- What the workers that load them compare the disk with: the files of this manifest.
+	if next(rules) then
+		rule_lines[#rule_lines + 1] = modsec.record(record or previous.record, files_of(manifest))
 	end
 	-- Whether a worker's init() is about to read cache files.
 	local reads_cache = false
@@ -885,7 +1167,7 @@ local function apply_held(variables_path, known)
 		base_digest(),
 		#listed > 0 and table.concat(listed, ",") or "-",
 	}, " ") .. "\n"
-	local ok, err = write_file(TARGET, header .. delta, true)
+	local ok, err = write_file(TARGET, header .. delta .. table.concat(rule_lines), true)
 	if not ok then
 		return false, "can't write " .. TARGET .. " : " .. tostring(err)
 	end
@@ -896,8 +1178,8 @@ local function apply_held(variables_path, known)
 		ok, err = wait_for(generation, READY, cycles, asked + WAIT)
 	end
 	-- Each worker read the files on its own: they read the same ones only if nothing moved.
-	if ok and reads_cache and fingerprint() ~= manifest then
-		ok, err = false, "the cache files changed while they were read"
+	if ok and (reads_cache or #roots > 0) and fingerprint() ~= manifest then
+		ok, err = false, "the files changed while they were read"
 	end
 	if not ok then
 		remove(TARGET)
@@ -909,6 +1191,9 @@ local function apply_held(variables_path, known)
 		return false, "can't commit : " .. tostring(err)
 	end
 	committed = true
+	if subsystem == "http" then
+		shared.internalstore:set(COMMITTED, CYCLE)
+	end
 	-- What runs from here on was read from these files.
 	if manifest ~= known and not write_file(MANIFEST, manifest) then
 		remove(MANIFEST)

@@ -227,6 +227,20 @@ If a requested plugin cannot be resolved or downloaded, for example because its 
 !!! note "Human-readable size values"
     For size settings like `MODSECURITY_REQ_BODY_NO_FILES_LIMIT`, the suffixes `k`, `m`, and `g` (case-insensitive) are supported and represent kibibytes, mebibytes, and gibibytes (multiples of 1024). Examples: `256k` = 262144, `1m` = 1048576, `2g` = 2147483648.
 
+### Changes applied without a reload
+
+The running NGINX workers take a change of these without a reload: the settings of this page, `SECURITY_MODE`, the CRS version and plugins, and the `modsec`, `modsec-crs`, `crs-plugins-before` and `crs-plugins-after` custom configurations. Each worker builds the new rules beside the current ones, then swaps them. A request already running finishes with the rules it started with.
+
+BunkerWeb reloads instead when:
+
+- `USE_MODSECURITY`, `USE_MODSECURITY_GLOBAL_CRS`, `DENY_HTTP_STATUS` or `MAX_CLIENT_SIZE` changes;
+- a rule file can't be loaded: the reload then refuses it and the running configuration stays;
+- a worker would hold too many rule sets of its own, for example after a global setting that changes the rules of many services: 4 at most, fewer with many `WORKER_PROCESSES`. A rule set with the Core Rule Set takes about 30 MB in each worker until the next reload;
+- a file that is not a `.conf` file changes in those custom configurations or in a CRS plugin and no rule is known to read it, for example when you remove a CRS plugin that ships a script or a data file;
+- BunkerWeb can't tell which files your rules include (a wildcard in a folder name or outside the BunkerWeb folders, a file outside those folders, an `Include` or a data file inside `modsecurity_rules`), or they use `modsecurity_rules_remote`.
+
+A worker that NGINX starts after such a change loads the new rules before it serves requests. If it can't, it answers 503 to every request ModSecurity would inspect until it can.
+
 ### Concurrent audit logs
 
 | Setting | Default | Description |

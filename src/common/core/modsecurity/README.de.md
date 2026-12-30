@@ -227,6 +227,20 @@ Kann ein angefordertes Plugin nicht aufgelöst oder heruntergeladen werden, etwa
 !!! note "Menschenlesbare Größenwerte"
     Für Größeneinstellungen wie `MODSECURITY_REQ_BODY_NO_FILES_LIMIT` werden die Suffixe `k`, `m` und `g` (Groß- und Kleinschreibung wird nicht beachtet) unterstützt und stehen für Kibibyte, Mebibyte und Gibibyte (Vielfache von 1024). Beispiele: `256k` = 262144, `1m` = 1048576, `2g` = 2147483648.
 
+### Änderungen ohne Neuladen
+
+Die laufenden NGINX-Worker übernehmen Änderungen an Folgendem ohne Neuladen: den Einstellungen dieser Seite, `SECURITY_MODE`, der CRS-Version und den CRS-Plugins sowie den benutzerdefinierten Konfigurationen `modsec`, `modsec-crs`, `crs-plugins-before` und `crs-plugins-after`. Jeder Worker baut die neuen Regeln neben den aktuellen auf und tauscht sie dann aus. Eine bereits laufende Anfrage endet mit den Regeln, mit denen sie begonnen hat.
+
+BunkerWeb lädt stattdessen neu, wenn:
+
+- sich `USE_MODSECURITY`, `USE_MODSECURITY_GLOBAL_CRS`, `DENY_HTTP_STATUS` oder `MAX_CLIENT_SIZE` ändert;
+- eine Regeldatei nicht geladen werden kann: Das Neuladen weist sie dann ab, und die laufende Konfiguration bleibt bestehen;
+- ein Worker zu viele eigene Regelsätze halten würde, zum Beispiel nach einer globalen Einstellung, die die Regeln vieler Dienste ändert: höchstens 4, bei vielen `WORKER_PROCESSES` weniger. Ein Regelsatz mit dem Core Rule Set belegt bis zum nächsten Neuladen etwa 30 MB in jedem Worker;
+- sich in diesen benutzerdefinierten Konfigurationen oder in einem CRS-Plugin eine Datei ändert, die keine `.conf`-Datei ist und von der nicht bekannt ist, dass eine Regel sie liest, zum Beispiel wenn Sie ein CRS-Plugin entfernen, das ein Skript oder eine Datendatei mitbringt;
+- BunkerWeb nicht erkennen kann, welche Dateien Ihre Regeln einbinden (ein Platzhalter in einem Ordnernamen oder außerhalb der BunkerWeb-Ordner, eine Datei außerhalb dieser Ordner, ein `Include` oder eine Datendatei innerhalb von `modsecurity_rules`), oder sie `modsecurity_rules_remote` verwenden.
+
+Ein Worker, den NGINX nach einer solchen Änderung startet, lädt die neuen Regeln, bevor er Anfragen bedient. Kann er das nicht, antwortet er auf jede Anfrage, die ModSecurity prüfen würde, mit 503, bis er es kann.
+
 ### Concurrent-Auditprotokolle
 
 | Einstellung | Standard | Beschreibung |

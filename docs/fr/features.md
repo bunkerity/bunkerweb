@@ -5174,6 +5174,20 @@ Si un plugin demandé ne peut pas être résolu ou téléchargé, par exemple pa
 !!! note "Valeurs de taille lisibles"
     Pour les paramètres de taille comme `MODSECURITY_REQ_BODY_NO_FILES_LIMIT`, les suffixes `k`, `m`, et `g` (insensibles à la casse) sont pris en charge et représentent les kibioctets, mébioctets et gibioctets (multiples de 1024). Exemples : `256k` = 262144, `1m` = 1048576, `2g` = 2147483648.
 
+### Modifications appliquées sans rechargement
+
+Les workers NGINX en cours d’exécution prennent sans rechargement une modification de : les paramètres de cette page, `SECURITY_MODE`, la version et les plugins du CRS, et les configurations personnalisées `modsec`, `modsec-crs`, `crs-plugins-before` et `crs-plugins-after`. Chaque worker construit les nouvelles règles à côté des règles actuelles, puis les échange. Une requête déjà en cours se termine avec les règles avec lesquelles elle a commencé.
+
+BunkerWeb recharge à la place lorsque :
+
+- `USE_MODSECURITY`, `USE_MODSECURITY_GLOBAL_CRS`, `DENY_HTTP_STATUS` ou `MAX_CLIENT_SIZE` change ;
+- un fichier de règles ne peut pas être chargé : le rechargement le refuse alors et la configuration en cours reste en place ;
+- un worker détiendrait trop de jeux de règles propres, par exemple après un paramètre global qui modifie les règles de nombreux services : 4 au maximum, moins avec beaucoup de `WORKER_PROCESSES`. Un jeu de règles avec le Core Rule Set occupe environ 30 Mo dans chaque worker jusqu’au rechargement suivant ;
+- un fichier qui n’est pas un `.conf` change dans ces configurations personnalisées ou dans un plugin CRS et aucune règle n’est connue pour le lire, par exemple quand vous retirez un plugin CRS qui fournit un script ou un fichier de données ;
+- BunkerWeb ne peut pas savoir quels fichiers vos règles incluent (un caractère générique dans un nom de dossier ou hors des dossiers de BunkerWeb, un fichier hors de ces dossiers, un `Include` ou un fichier de données à l’intérieur de `modsecurity_rules`), ou elles utilisent `modsecurity_rules_remote`.
+
+Un worker que NGINX démarre après une telle modification charge les nouvelles règles avant de servir des requêtes. S’il ne le peut pas, il répond 503 à toute requête que ModSecurity inspecterait, jusqu’à ce qu’il le puisse.
+
 ### Journaux d’audit Concurrent
 
 | Paramètre | Défaut | Description |

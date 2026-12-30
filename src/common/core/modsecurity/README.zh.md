@@ -227,6 +227,20 @@ OWASP 核心规则集还支持一系列**插件**，旨在扩展其功能并提�
 !!! note "人类可读的大小值"
     对于像 `MODSECURITY_REQ_BODY_NO_FILES_LIMIT` 这样的 大小设置，支持 `k`、`m` 和 `g`（不区分大小写）后缀，分别代表 kibibytes、mebibytes 和 gibibytes（1024 的倍数）。例如：`256k` = 262144，`1m` = 1048576，`2g` = 2147483648。
 
+### 无需重新加载即可应用的更改
+
+以下内容的更改由正在运行的 NGINX worker 直接应用，无需重新加载：本页的设置、`SECURITY_MODE`、CRS 版本和插件，以及 `modsec`、`modsec-crs`、`crs-plugins-before` 和 `crs-plugins-after` 自定义配置。每个 worker 在现有规则旁构建新规则，然后进行替换。已经在处理中的请求仍使用开始时的规则完成。
+
+以下情况 BunkerWeb 会改为重新加载：
+
+- `USE_MODSECURITY`、`USE_MODSECURITY_GLOBAL_CRS`、`DENY_HTTP_STATUS` 或 `MAX_CLIENT_SIZE` 发生变化；
+- 某个规则文件无法加载：重新加载会拒绝它，正在运行的配置保持不变；
+- 某个 worker 自己持有的规则集会过多，例如某个全局设置改变了许多服务的规则：最多 4 个，`WORKER_PROCESSES` 较多时更少。在下一次重新加载之前，带 Core Rule Set 的一个规则集在每个 worker 中约占 30 MB；
+- 这些自定义配置或某个 CRS 插件中的非 `.conf` 文件发生变化，且无法确定是否有规则读取它，例如移除一个附带脚本或数据文件的 CRS 插件时；
+- BunkerWeb 无法确定你的规则包含了哪些文件（文件夹名称中的通配符、BunkerWeb 目录之外的通配符、这些目录之外的文件、`modsecurity_rules` 内的 `Include` 或数据文件），或者规则使用了 `modsecurity_rules_remote`。
+
+NGINX 在此类更改之后启动的 worker 会先加载新规则，然后才处理请求。如果无法加载，它会对 ModSecurity 本应检查的每个请求返回 503，直到加载成功。
+
 ### Concurrent 审计日志
 
 | 设置 | 默认值 | 说明 |

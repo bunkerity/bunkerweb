@@ -219,6 +219,10 @@ if [ -f /var/tmp/bunkerweb/reloading ] ; then
 	rm -f /var/tmp/bunkerweb/reloading
 fi
 
+# What an earlier run applied without a reload (hotapply.lua): a new master reads the files itself, and a damaged file
+# would leave every worker refusing what ModSecurity inspects.
+rm -f /var/tmp/bunkerweb/hot.applied /var/tmp/bunkerweb/hot.target
+
 # Clean orphaned NGINX temp files from previous runs
 for dir in client_temp proxy_temp fastcgi_temp uwsgi_temp scgi_temp; do
 	target="/var/tmp/bunkerweb/$dir"

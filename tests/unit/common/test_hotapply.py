@@ -54,6 +54,14 @@ package.preload["bunkerweb.logger"] = function()
     return { new = function() return { log = function() end } end }
 end
 package.preload["bunkerweb.datastore"] = function() return assert(loadfile(LUA_DIR .. "/bunkerweb/datastore.lua"))() end
+-- The ModSecurity map looks at the same stand-in tree as hotapply does below.
+package.preload["bunkerweb.modsec"] = function()
+    local source = assert(io.open(LUA_DIR .. "/bunkerweb/modsec.lua")):read("*a")
+    for name, folder in pairs({ NGINX = "nginx", CONFIGS = "configs", CACHE = "cache/modsecurity", IMAGE = "image" }) do
+        source = source:gsub("local " .. name .. ' = "[^"]+"', "local " .. name .. ' = "' .. tmp .. "/tree/" .. folder .. '/"')
+    end
+    return assert((loadstring or load)(source, "modsec"))()
+end
 
 -- variables.env here is "KEY=value" lines; a key "scope:KEY" belongs to a service.
 local init_result = { ret = true, msg = "ok" }
@@ -110,6 +118,8 @@ local source = assert(io.open(LUA_DIR .. "/bunkerweb/hotapply.lua")):read("*a")
 source = source:gsub('local DIR = "[^"]+"', 'local DIR = "' .. tmp .. '/"')
 source = source:gsub('local TREES = "[^"]+"', 'local TREES = "' .. tmp .. '/tree"')
 source = source:gsub('local CACHE = "[^"]+"', 'local CACHE = "' .. tmp .. '/tree/cache/"')
+-- The instance's preflight is not on this host.
+source = source:gsub('local AUDIT = .-\nlocal AUDIT_OK', 'local AUDIT = "sh -c \'echo ModSecurity audit preflight successful\' sh"\nlocal AUDIT_OK')
 assert(os.execute("mkdir -p " .. tmp .. "/tree/cache/blacklist " .. tmp .. "/tree/cache/geoip"))
 local function file(path, text)
     local handle = assert(io.open(tmp .. "/" .. path, "w"))

@@ -87,7 +87,7 @@ USE_BROTLI=no
 | --- | --- |
 | 支持此功能的插件的设置，且不改变任何生成的 NGINX 文件，例如 blacklist 和 whitelist 插件的 IP 列表 | 写入 NGINX 配置的设置 |
 | 支持此功能的插件新下载的文件 | 新增、删除或重命名服务 |
-| | 新增、修改或删除自定义配置和插件，以及任何其他发生变化的文件 |
+| `modsecurity` 的设置、`SECURITY_MODE`，以及 `modsec`、`modsec-crs`、`crs-plugins-before`、`crs-plugins-after` 自定义配置（[限制](features.md#modsecurity)） | 新增、修改或删除其他自定义配置和插件，以及任何其他发生变化的文件 |
 | | 不支持此功能的插件的设置，包括未声明支持的外部插件和 PRO 插件 |
 | | 你在 Web UI 或 API 中请求的重新加载 |
 
@@ -101,7 +101,8 @@ USE_BROTLI=no
 | `metrics` | 不重新加载，以下设置除外：`MAX_LRU_HISTORY`、`METRICS_COLLECT_TIMINGS`、`METRICS_SAVE_TO_REDIS`和`METRICS_REDIS_TTL` | 重新加载 |
 | `sessions` | 不重新加载，以下设置除外：`SESSIONS_SECRET`、`SESSIONS_NAME`、`SESSIONS_IDLING_TIMEOUT`、`SESSIONS_ROLLING_TIMEOUT`和`SESSIONS_ABSOLUTE_TIMEOUT` | 重新加载 |
 | `backup`、`db`、`geoip`、`pro`、`templates` | 不重新加载 | 重新加载 |
-| `brotli`、`crowdsec`、`gzip`、`inject`、`modsecurity`、`php`、`realip`、`redis` | 重新加载 | 重新加载 |
+| `modsecurity` | 不重新加载，`USE_MODSECURITY` 和 `USE_MODSECURITY_GLOBAL_CRS` 除外 | 不重新加载 |
+| `brotli`、`crowdsec`、`gzip`、`inject`、`php`、`realip`、`redis` | 重新加载 | 重新加载 |
 
 通用设置会重新加载，少数按请求读取或仅由作业和控制平面读取的设置除外，例如 `DNS_FAILURE_CACHE_TIME` 或 `BUNKERWEB_INSTANCES`。
 

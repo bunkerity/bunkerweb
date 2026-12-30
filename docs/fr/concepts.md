@@ -87,7 +87,7 @@ Lorsque vous enregistrez une modification, BunkerWeb envoie la nouvelle configur
 | --- | --- |
 | Les paramètres d'un plugin qui le permet, lorsqu'ils ne modifient aucun fichier NGINX généré, comme les listes d'IP des plugins blacklist et whitelist | Un paramètre écrit dans la configuration NGINX |
 | Les nouveaux fichiers téléchargés d'un plugin qui le permet | Un service ajouté, supprimé ou renommé |
-| | Des configurations personnalisées ou des plugins ajoutés, modifiés ou supprimés, et tout autre fichier modifié |
+| Les paramètres de `modsecurity`, `SECURITY_MODE` et les configurations personnalisées `modsec`, `modsec-crs`, `crs-plugins-before`, `crs-plugins-after` ([limites](features.md#modsecurity)) | Les autres configurations personnalisées ou plugins ajoutés, modifiés ou supprimés, et tout autre fichier modifié |
 | | Un paramètre d'un plugin qui ne le permet pas, ce qui inclut les plugins externes et PRO sauf s'ils le déclarent |
 | | Un rechargement que vous demandez depuis l'interface web ou l'API |
 
@@ -101,7 +101,8 @@ Plugin par plugin, pour les plugins livrés avec BunkerWeb. Un paramètre écrit
 | `metrics` | Sans rechargement, sauf `MAX_LRU_HISTORY`, `METRICS_COLLECT_TIMINGS`, `METRICS_SAVE_TO_REDIS` et `METRICS_REDIS_TTL` | Rechargement |
 | `sessions` | Sans rechargement, sauf `SESSIONS_SECRET`, `SESSIONS_NAME`, `SESSIONS_IDLING_TIMEOUT`, `SESSIONS_ROLLING_TIMEOUT` et `SESSIONS_ABSOLUTE_TIMEOUT` | Rechargement |
 | `backup`, `db`, `geoip`, `pro`, `templates` | Sans rechargement | Rechargement |
-| `brotli`, `crowdsec`, `gzip`, `inject`, `modsecurity`, `php`, `realip`, `redis` | Rechargement | Rechargement |
+| `modsecurity` | Sans rechargement, sauf `USE_MODSECURITY` et `USE_MODSECURITY_GLOBAL_CRS` | Sans rechargement |
+| `brotli`, `crowdsec`, `gzip`, `inject`, `php`, `realip`, `redis` | Rechargement | Rechargement |
 
 Les paramètres généraux provoquent un rechargement, hormis quelques-uns lus à chaque requête ou uniquement par les tâches et le plan de contrôle, comme `DNS_FAILURE_CACHE_TIME` ou `BUNKERWEB_INSTANCES`.
 
