@@ -8,7 +8,8 @@ on:
   workflow_dispatch:
 
 # One run at a time (a queued run waits, none is cancelled half-way): overlapping runs would test and push each other's images under :dev.
-concurrency: dev-tests
+# A manual run, on any ref, is a proof run: its own group, so it never takes the place of a pending dev run.
+concurrency: ${{ github.event_name == 'push' && 'dev-tests' || format('dev-proof-{0}', github.ref) }}
 
 jobs:
   plumber:
@@ -44,6 +45,8 @@ jobs:
     uses: ./.github/workflows/container-build.yml
     with:
       RELEASE: dev
+      # Proof runs must not overwrite dev's *-tests:dev images.
+      TAG: ${{ github.event_name == 'push' && 'dev' || format('proof-{0}', github.run_id) }}
       ARCH: linux/amd64
       CACHE: true
       IMAGE: ${{ matrix.image }}
@@ -96,6 +99,7 @@ jobs:
     uses: ./.github/workflows/linux-build.yml
     with:
       RELEASE: dev
+      TAG: ${{ github.event_name == 'push' && 'dev' || format('proof-{0}', github.run_id) }}
       LINUX: ${{ matrix.linux }}
       PACKAGE: ${{ matrix.package }}
       TEST: true
@@ -173,6 +177,7 @@ jobs:
       TYPE: core
       TEST: ${{ matrix.test }}
       RELEASE: dev
+      TAG: ${{ github.event_name == 'push' && 'dev' || format('proof-{0}', github.run_id) }}
 
   run-Autoconf-tests-core:
     needs: [build-containers, parse-tests-core]
@@ -187,6 +192,7 @@ jobs:
       TYPE: core
       TEST: ${{ matrix.test }}
       RELEASE: dev
+      TAG: ${{ github.event_name == 'push' && 'dev' || format('proof-{0}', github.run_id) }}
 
   run-Linux-tests-core:
     needs: [build-packages, parse-tests-core]
@@ -202,6 +208,7 @@ jobs:
       TYPE: core
       TEST: ${{ matrix.test }}
       RELEASE: dev
+      TAG: ${{ github.event_name == 'push' && 'dev' || format('proof-{0}', github.run_id) }}
 
   run-Kubernetes-tests-core:
     needs: [build-containers, parse-tests-core]
@@ -216,6 +223,7 @@ jobs:
       TYPE: core
       TEST: ${{ matrix.test }}
       RELEASE: dev
+      TAG: ${{ github.event_name == 'push' && 'dev' || format('proof-{0}', github.run_id) }}
 
   run-All-in-one-tests-core:
     needs: [build-containers, parse-tests-core]
@@ -230,6 +238,7 @@ jobs:
       TYPE: core
       TEST: ${{ matrix.test }}
       RELEASE: dev
+      TAG: ${{ github.event_name == 'push' && 'dev' || format('proof-{0}', github.run_id) }}
 
   run-Docker-tests-api:
     needs: [build-containers, parse-tests-api]
@@ -242,6 +251,7 @@ jobs:
       TYPE: api
       TEST: ${{ matrix.test }}
       RELEASE: dev
+      TAG: ${{ github.event_name == 'push' && 'dev' || format('proof-{0}', github.run_id) }}
 
   # Push with dev tag
   push-dev:
@@ -257,7 +267,7 @@ jobs:
         run-Docker-tests-api,
       ]
     # The per-arm jobs above are skipped when dev runs no spec on that arm; a skipped need must not skip the push.
-    if: ${{ !failure() && !cancelled() }}
+    if: ${{ !failure() && !cancelled() && github.event_name == 'push' }}
     runs-on: ubuntu-26.04
     permissions:
       contents: read

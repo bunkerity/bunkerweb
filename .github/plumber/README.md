@@ -50,8 +50,9 @@ Every input is set explicitly in `plumber.yml`, including those that match the
 action's own defaults, so that an auditor reads the effective configuration
 from the workflow alone and never has to diff it against `action.yml` at some
 past tag. `verify-attestation: true` keeps the sigstore/SLSA provenance check
-on the downloaded binary; `score-push: true` publishes the score used by the
-hosted badge service.
+on the downloaded binary. `score-push` publishes the score used by the hosted
+badge service, except from a manual run, where Plumber scans and gates without
+publishing.
 
 Each run also uploads a `plumber-report` artifact holding the JSON report, the
 PBOM, the CycloneDX SBOM and the raw SARIF (`upload-artifacts: true`). The

@@ -25,6 +25,11 @@ on:
       RELEASE:
         required: true
         type: string
+      TAG:
+        description: Test image tag, RELEASE when empty. Any other value also turns cache writes off.
+        required: false
+        type: string
+        default: ""
 
 jobs:
   setup:
@@ -117,7 +122,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The `*-tests:<RELEASE>` images pulled below were stamped by container-build.yml
+      # The `*-tests:<TAG>` images pulled below were stamped by container-build.yml
       # ("Replace VERSION") and the Linux packages by linux-build.yml, so the
       # /usr/share/bunkerweb/VERSION inside every artifact under test is NOT this checkout's
       # src/VERSION. Stamp the checkout exactly the way the artifact was stamped.
@@ -265,6 +270,7 @@ jobs:
         if: needs.setup.outputs.integration == 'Kubernetes'
         uses: medyagh/setup-minikube@cea33675329b799adccc9526aa5daccc26cd5052 # v0.0.19
         with:
+          cache: ${{ (inputs.TAG || inputs.RELEASE) == inputs.RELEASE }}
           driver: "docker"
           cpus: "${{ steps.mk_resources.outputs.cpus }}"
           memory: "${{ steps.mk_resources.outputs.memory }}"
@@ -314,24 +320,24 @@ jobs:
       # framework's stacks reference bunkerity/<image>:${BW_VERSION}, hence the retag.
       - name: Pull BW docker image
         if: needs.setup.outputs.integration == 'Docker' || needs.setup.outputs.integration == 'Autoconf' || needs.setup.outputs.integration == 'Kubernetes'
-        run: docker pull ghcr.io/bunkerity/bunkerweb-tests:${{ inputs.RELEASE }} && docker tag ghcr.io/bunkerity/bunkerweb-tests:${{ inputs.RELEASE }} bunkerity/bunkerweb:tests
+        run: docker pull ghcr.io/bunkerity/bunkerweb-tests:${{ inputs.TAG || inputs.RELEASE }} && docker tag ghcr.io/bunkerity/bunkerweb-tests:${{ inputs.TAG || inputs.RELEASE }} bunkerity/bunkerweb:tests
       - name: Pull Scheduler docker image
         if: needs.setup.outputs.integration == 'Docker' || needs.setup.outputs.integration == 'Autoconf' || needs.setup.outputs.integration == 'Kubernetes'
-        run: docker pull ghcr.io/bunkerity/scheduler-tests:${{ inputs.RELEASE }} && docker tag ghcr.io/bunkerity/scheduler-tests:${{ inputs.RELEASE }} bunkerity/bunkerweb-scheduler:tests
+        run: docker pull ghcr.io/bunkerity/scheduler-tests:${{ inputs.TAG || inputs.RELEASE }} && docker tag ghcr.io/bunkerity/scheduler-tests:${{ inputs.TAG || inputs.RELEASE }} bunkerity/bunkerweb-scheduler:tests
       # The api type runs the API service, and so do some core specs (scheduler, bans_tls_drop). The ui branch builds no
       # API image (ui.yml), so its jobs must not ask for one.
       - name: Pull API docker image
         if: (inputs.TYPE == 'api' || inputs.TYPE == 'core') && (needs.setup.outputs.integration == 'Docker' || needs.setup.outputs.integration == 'Autoconf' || needs.setup.outputs.integration == 'Kubernetes')
-        run: docker pull ghcr.io/bunkerity/api-tests:${{ inputs.RELEASE }} && docker tag ghcr.io/bunkerity/api-tests:${{ inputs.RELEASE }} bunkerity/bunkerweb-api:tests
+        run: docker pull ghcr.io/bunkerity/api-tests:${{ inputs.TAG || inputs.RELEASE }} && docker tag ghcr.io/bunkerity/api-tests:${{ inputs.TAG || inputs.RELEASE }} bunkerity/bunkerweb-api:tests
       - name: Pull UI docker image
         if: inputs.TYPE == 'ui' && (needs.setup.outputs.integration == 'Docker' || needs.setup.outputs.integration == 'Autoconf' || needs.setup.outputs.integration == 'Kubernetes')
-        run: docker pull ghcr.io/bunkerity/ui-tests:${{ inputs.RELEASE }} && docker tag ghcr.io/bunkerity/ui-tests:${{ inputs.RELEASE }} bunkerity/bunkerweb-ui:tests
+        run: docker pull ghcr.io/bunkerity/ui-tests:${{ inputs.TAG || inputs.RELEASE }} && docker tag ghcr.io/bunkerity/ui-tests:${{ inputs.TAG || inputs.RELEASE }} bunkerity/bunkerweb-ui:tests
       - name: Pull Autoconf docker image
         if: needs.setup.outputs.integration == 'Autoconf' || needs.setup.outputs.integration == 'Kubernetes'
-        run: docker pull ghcr.io/bunkerity/autoconf-tests:${{ inputs.RELEASE }} && docker tag ghcr.io/bunkerity/autoconf-tests:${{ inputs.RELEASE }} bunkerity/bunkerweb-autoconf:tests
+        run: docker pull ghcr.io/bunkerity/autoconf-tests:${{ inputs.TAG || inputs.RELEASE }} && docker tag ghcr.io/bunkerity/autoconf-tests:${{ inputs.TAG || inputs.RELEASE }} bunkerity/bunkerweb-autoconf:tests
       - name: Pull All-in-one docker image
         if: needs.setup.outputs.integration == 'All-in-one'
-        run: docker pull ghcr.io/bunkerity/all-in-one-tests:${{ inputs.RELEASE }} && docker tag ghcr.io/bunkerity/all-in-one-tests:${{ inputs.RELEASE }} bunkerity/bunkerweb-all-in-one:tests
+        run: docker pull ghcr.io/bunkerity/all-in-one-tests:${{ inputs.TAG || inputs.RELEASE }} && docker tag ghcr.io/bunkerity/all-in-one-tests:${{ inputs.TAG || inputs.RELEASE }} bunkerity/bunkerweb-all-in-one:tests
       - name: Setup configuration files
         run: |
           sudo chmod +x ./tests/scripts/*.sh
