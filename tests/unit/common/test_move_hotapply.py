@@ -86,3 +86,35 @@ def test_clientcache_preserves_the_map_for_servers_without_the_set_phase(context
     conf.globals["is_custom_conf"] = lambda path: path == f"/etc/bunkerweb/configs/{context}"
     for policy in ("public", "no-store"):
         assert f'"{policy}"' in conf.render(CLIENT_CACHE_EXTENSIONS="css|js", CLIENT_CACHE_CONTROL=policy)
+
+
+def test_a_service_named_global_keeps_native_directives():
+    """The Lua table of that service is also the one of the global settings: one would answer for the other."""
+    shared = {"SERVER_NAME": "site.test global", "REDIRECT_TO": "https://shared.example"}
+    rule = {"REDIRECT_TO": "https://site.example"}
+    output = template("redirect/confs/server-http/redirect.conf").render(
+        all=rule, MULTISITE="yes", SERVER_NAME="site.test", NGINX_PREFIX="/etc/nginx/site.test/", global_config=shared
+    )
+    assert "return 301 https://site.example;" in output
+
+    conf = template("clientcache/confs/http/client-cache.conf")
+    settings = {"CLIENT_CACHE_CONTROL": "public, max-age=15552000", "is_custom_conf": lambda _: False}
+    assert 'default "public, max-age=15552000";' in conf.render(MULTISITE="yes", SERVER_NAME="site.test global", **settings)
+    assert 'default "";' in conf.render(MULTISITE="yes", SERVER_NAME="site.test global.test", **settings)
+
+
+@requires_lua
+def test_clientcache_leaves_a_policy_the_map_already_holds():
+    script = HARNESS.replace("__MODULE__", str(CORE / "clientcache" / "clientcache.lua"))
+    script += """
+package.loaded["bunkerweb.utils"].get_variable = function() return "private" end
+local instance = PLUGIN:new()
+ngx.var = { bw_client_cache_control = "public" }
+assert(instance:set().ret)
+assert(ngx.var.bw_client_cache_control == "public", ngx.var.bw_client_cache_control)
+ngx.var = { bw_client_cache_control = "" }
+assert(instance:set().ret)
+assert(ngx.var.bw_client_cache_control == "private", ngx.var.bw_client_cache_control)
+"""
+    result = subprocess.run([LUA, "-"], input=script, capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
