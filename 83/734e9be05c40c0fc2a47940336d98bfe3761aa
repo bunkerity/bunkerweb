@@ -1,0 +1,33 @@
+src/common/gen/README.md
+  s_40273e4d1c70a2::t_976e8efb6b7302 1-26
+src/common/gen/Templator.py
+  s_40273e4d1c70a2::t_fd8a387440252e 7,53,371-380,510-528,616-623,625,630-631,640-641,645-647,649,659,663,667,670-673,680-682,1076-1077,1079-1082,1084-1085,1092-1095,1111-1122,1131-1140,1149,1164,1175-1176,1185
+src/common/gen/main.py
+  s_40273e4d1c70a2::t_5e98a17b722f6a 4,253-262,277-279,281-283
+src/common/gen/render_cache.py
+  s_40273e4d1c70a2::t_829a33285587d0 1-167
+src/common/gen/sync_tree.py
+  s_40273e4d1c70a2::t_7855d287f59d2d 18,20-27
+tests/unit/gen/conftest.py
+  s_40273e4d1c70a2::t_c0b9e32c48787a 83-101,132
+tests/unit/gen/test_empty_directive_arguments.py
+  s_40273e4d1c70a2::t_fe899c30224998 121,123-124
+tests/unit/gen/test_render_cache.py
+  s_40273e4d1c70a2::t_2c21d7b7a596f3 1-235
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "83734e9be05c40c0fc2a47940336d98bfe3761aa",
+  "prompts": {},
+  "sessions": {
+    "s_40273e4d1c70a2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "848a73d7-0b31-4ded-922f-3c4e82101d14",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
