@@ -1,0 +1,97 @@
+docs/concepts.md
+  s_f8d8a39e33930c::t_4df4fef0c1fda0 86-117
+docs/de/concepts.md
+  s_f8d8a39e33930c::t_2a969c74a5356c 86-117
+docs/de/features.md
+  s_f8d8a39e33930c::t_ee4ec0e689478f 2800,3562-3564,6327-6329,6487,7550,7568
+docs/de/plugins.md
+  s_f8d8a39e33930c::t_09cbdd1bd6b5f5 753-826,831
+docs/de/quickstart-guide.md
+  s_f8d8a39e33930c::t_1931901f38bd69 291,636,649
+docs/es/concepts.md
+  s_f8d8a39e33930c::t_1cec2c3c4b3e8c 85-116
+docs/es/features.md
+  s_f8d8a39e33930c::t_d42d9bf9ecb307 2815,3590-3592,6364-6366,6524,7602,7620
+docs/es/plugins.md
+  s_f8d8a39e33930c::t_5cc6207ccd9257 754-827,832
+docs/es/quickstart-guide.md
+  s_f8d8a39e33930c::t_28741757dcfdb2 291,637,650
+docs/features.md
+  s_f8d8a39e33930c::t_dedf5bd869f708 2887,3667-3669,6409-6411,6569,7623,7641
+docs/fr/concepts.md
+  s_f8d8a39e33930c::t_1c78563fd8026e 82-113
+docs/fr/features.md
+  s_f8d8a39e33930c::t_ca7258a0e03919 2726,3469-3471,6148-6150,6308,7322,7340
+docs/fr/plugins.md
+  s_f8d8a39e33930c::t_256805b0b2d537 754-827,832
+docs/fr/quickstart-guide.md
+  s_f8d8a39e33930c::t_17946e6a7b54e1 291,637,650
+docs/plugins.md
+  s_f8d8a39e33930c::t_a5eedc838e800a 753-826,831
+docs/quickstart-guide.md
+  s_f8d8a39e33930c::t_65279c4b9b1d48 291,637,650
+docs/zh/concepts.md
+  s_f8d8a39e33930c::t_5db18a130b6579 82-113
+docs/zh/features.md
+  s_f8d8a39e33930c::t_cc023d27952277 2735,3495-3497,6235-6237,6395,7449,7467
+docs/zh/plugins.md
+  s_f8d8a39e33930c::t_ee1812d00790c6 752-825,830
+docs/zh/quickstart-guide.md
+  s_f8d8a39e33930c::t_9b5ffe162b5413 291,637,650
+src/common/core/customcert/README.de.md
+  s_f8d8a39e33930c::t_c1aeb66c104b92 12
+src/common/core/customcert/README.es.md
+  s_f8d8a39e33930c::t_a6a4d464b3e30b 12
+src/common/core/customcert/README.fr.md
+  s_f8d8a39e33930c::t_1242700f608087 12
+src/common/core/customcert/README.md
+  s_f8d8a39e33930c::t_758ea8396402da 12
+src/common/core/customcert/README.zh.md
+  s_f8d8a39e33930c::t_8ca1275111eae5 12
+src/common/core/grpc/README.de.md
+  s_f8d8a39e33930c::t_b09aeeb7217656 20-22
+src/common/core/grpc/README.es.md
+  s_f8d8a39e33930c::t_12b4b42e1254f4 20-22
+src/common/core/grpc/README.fr.md
+  s_f8d8a39e33930c::t_f09d9942114627 19-21
+src/common/core/grpc/README.md
+  s_f8d8a39e33930c::t_3425c27b67d967 20-22
+src/common/core/grpc/README.zh.md
+  s_f8d8a39e33930c::t_bb0d1f29a9d3e2 20-22
+src/common/core/reverseproxy/README.de.md
+  s_f8d8a39e33930c::t_d2bdedf0c01fa4 54-56,214
+src/common/core/reverseproxy/README.es.md
+  s_f8d8a39e33930c::t_aef589771092e3 54-56,214
+src/common/core/reverseproxy/README.fr.md
+  s_f8d8a39e33930c::t_da78efdafbe694 54-56,214
+src/common/core/reverseproxy/README.md
+  s_f8d8a39e33930c::t_64e6cc79d0cd82 54-56,214
+src/common/core/reverseproxy/README.zh.md
+  s_f8d8a39e33930c::t_db6221afbe4b1b 54-56,214
+src/common/core/whitelist/README.de.md
+  s_f8d8a39e33930c::t_af5f7622cdda58 10,28
+src/common/core/whitelist/README.es.md
+  s_f8d8a39e33930c::t_04b9500f0e5998 10,28
+src/common/core/whitelist/README.fr.md
+  s_f8d8a39e33930c::t_9e77fe56323006 10,28
+src/common/core/whitelist/README.md
+  s_f8d8a39e33930c::t_28fa3157c80e94 10,28
+src/common/core/whitelist/README.zh.md
+  s_f8d8a39e33930c::t_8334c2b46bbbeb 10,28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "bbd32256b4cd6f604f4cf260afa4d9fba1460503",
+  "prompts": {},
+  "sessions": {
+    "s_f8d8a39e33930c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7d6023e1-f3a9-48a5-a66c-472bdc9c9bd3",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
