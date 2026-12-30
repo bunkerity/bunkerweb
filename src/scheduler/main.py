@@ -240,8 +240,9 @@ def build_cmd_env() -> Dict[str, str]:
         if value:
             cmd_env[key] = value
 
+    # The custom configurations and the grouped instance declarations are no settings: the saver reads them here.
     for key, value in environ.items():
-        if "CUSTOM_CONF" in key:
+        if "CUSTOM_CONF" in key or key.startswith("BUNKERWEB_INSTANCE_"):
             cmd_env[key] = value
 
     return cmd_env
@@ -452,7 +453,8 @@ def handle_reload(signum, frame):
                 # Container images ship none: there is nothing to save again, the saver would only fail on it.
                 LOGGER.info(f"No {variables_file} to read again, only the custom configurations are rescanned")
                 return
-            cmd_env = build_cmd_env()
+            # The environment still holds what this file declared at startup: an instance removed from it has to go.
+            cmd_env = {key: value for key, value in build_cmd_env().items() if not key.startswith("BUNKERWEB_INSTANCE_")}
 
             proc = subprocess_run(
                 [

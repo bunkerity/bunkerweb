@@ -263,23 +263,25 @@ if __name__ == "__main__":
             )
 
         # Grouped per-instance declarations first (their richer config wins on hostname dedup).
+        # On Linux they are in the variables file, elsewhere the scheduler forwards them (build_cmd_env).
+        declared_env = environ | dotenv_env
         _instance_host_rx = re_compile(r"^BUNKERWEB_INSTANCE_HOST(?:_(?P<idx>\d+))?$")
-        _group_suffixes = sorted({(m.group("idx") or "0") for key in environ for m in (_instance_host_rx.match(key),) if m}, key=int)
+        _group_suffixes = sorted({(m.group("idx") or "0") for key in declared_env for m in (_instance_host_rx.match(key),) if m}, key=int)
         for _idx in _group_suffixes:
             _suffix = "" if _idx == "0" else f"_{_idx}"
-            _raw_host = environ.get(f"BUNKERWEB_INSTANCE_HOST{_suffix}", "").strip()
+            _raw_host = declared_env.get(f"BUNKERWEB_INSTANCE_HOST{_suffix}", "").strip()
             if not _raw_host:
                 continue
-            _listen_https_env = environ.get(f"BUNKERWEB_INSTANCE_LISTEN_HTTPS{_suffix}")
+            _listen_https_env = declared_env.get(f"BUNKERWEB_INSTANCE_LISTEN_HTTPS{_suffix}")
             _register_instance(
                 _raw_host,
                 listen_https=(_listen_https_env.strip().lower() == "yes") if _listen_https_env is not None else None,
-                port=environ.get(f"BUNKERWEB_INSTANCE_PORT{_suffix}"),
-                https_port=environ.get(f"BUNKERWEB_INSTANCE_HTTPS_PORT{_suffix}"),
-                server_name=environ.get(f"BUNKERWEB_INSTANCE_SERVER_NAME{_suffix}"),
-                credential=environ.get(f"BUNKERWEB_INSTANCE_API_TOKEN{_suffix}"),
-                tls_mode=environ.get(f"BUNKERWEB_INSTANCE_TLS_MODE{_suffix}"),
-                tls_fingerprint=environ.get(f"BUNKERWEB_INSTANCE_TLS_FINGERPRINT{_suffix}"),
+                port=declared_env.get(f"BUNKERWEB_INSTANCE_PORT{_suffix}"),
+                https_port=declared_env.get(f"BUNKERWEB_INSTANCE_HTTPS_PORT{_suffix}"),
+                server_name=declared_env.get(f"BUNKERWEB_INSTANCE_SERVER_NAME{_suffix}"),
+                credential=declared_env.get(f"BUNKERWEB_INSTANCE_API_TOKEN{_suffix}"),
+                tls_mode=declared_env.get(f"BUNKERWEB_INSTANCE_TLS_MODE{_suffix}"),
+                tls_fingerprint=declared_env.get(f"BUNKERWEB_INSTANCE_TLS_FINGERPRINT{_suffix}"),
             )
 
         # Flat BUNKERWEB_INSTANCES list (all inherit the global API config).

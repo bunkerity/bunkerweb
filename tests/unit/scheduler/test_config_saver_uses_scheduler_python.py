@@ -80,6 +80,20 @@ def test_sighup_reload_runs_the_saver_with_the_scheduler_python():
     assert argv[:2] == [sys.executable, SAVER.as_posix()]
 
 
+def test_sighup_takes_the_declared_instances_from_the_file_alone():
+    """The Linux wrapper exports ``variables.env`` at startup: a group removed from the file since would come back."""
+    kept = []
+    namespace = _namespace([]) | {
+        "build_cmd_env": lambda: {"PATH": "/usr/bin", "x_CUSTOM_CONF_HTTP_a": "b", "BUNKERWEB_INSTANCE_HOST_1": "bw1"},
+        "subprocess_run": lambda argv, **kwargs: kept.append(kwargs["env"]) or SimpleNamespace(returncode=0),
+    }
+    exec(compile(_function("handle_reload"), str(MAIN), "exec"), namespace)  # noqa: S102
+
+    namespace["handle_reload"](None, None)
+
+    assert kept == [{"PATH": "/usr/bin", "x_CUSTOM_CONF_HTTP_a": "b"}]
+
+
 def test_sighup_without_a_variables_file_runs_no_saver_and_still_rescans():
     """Container images ship no ``/etc/bunkerweb/variables.env``: the saver raised FileNotFoundError on it at every SIGHUP."""
     calls, asked = [], []

@@ -118,6 +118,12 @@ class TestBuildCmdEnv:
 
         assert "IGNORE_REGEX_CHECK" not in scheduler_main.build_cmd_env()
 
+    def test_grouped_instance_declarations_reach_the_config_saver(self, scheduler_main, monkeypatch):
+        """They are no settings, so the saver's variables file loses them after the first save."""
+        monkeypatch.setenv("BUNKERWEB_INSTANCE_HOST_1", "bw1")
+
+        assert scheduler_main.build_cmd_env()["BUNKERWEB_INSTANCE_HOST_1"] == "bw1"
+
 
 class TestSaveCustomConfigsReportsOnlyRefusals:
     """``err`` is the scheduler's "did the write land" signal: it decides whether
