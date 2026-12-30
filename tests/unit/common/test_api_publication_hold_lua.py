@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from reload_outcome import classify_reload_responses  # type: ignore
+from reload_outcome import classify_reload_responses, is_not_attempted_reply, is_unconfirmed_reply  # type: ignore
 
 ROOT = Path(__file__).resolve().parents[3]
 API_LUA = ROOT / "src" / "bw" / "lua" / "bunkerweb" / "api.lua"
@@ -185,3 +185,36 @@ def test_an_upload_outside_a_publication_holds_nothing():
 def test_an_older_controller_reload_is_busy_and_not_a_refusal_of_the_configuration():
     message = _run('upload("aaa") print(refused(nil))').strip()
     assert classify_reload_responses({"bw-1": {"status": "error", "msg": message}}) == {}
+
+
+# A hot apply that leaves no time for the reload that follows it (`?hot=yes`, `bunkerweb.hotapply` stubbed).
+HOT_WITHOUT_TIME = """
+package.preload["bunkerweb.hotapply"] = function()
+    return {
+        apply = function() now = now + 100 return false, "timed out with 3/4 http workers applied", __COMMITTED__ end,
+        snapshot = function() return function() end end,
+    }
+end
+args = { hot = "yes" }
+local status, body = api.global.POST["^/reload"](self)
+assert(hups == 0, "nginx was signalled")
+print(status .. "|" .. body.msg)
+"""
+
+
+def _hot_without_time(committed: str) -> tuple:
+    status, message = _run(HOT_WITHOUT_TIME.replace("__COMMITTED__", committed)).strip().split("|", 1)
+    return int(status), {"status": "error", "msg": message}
+
+
+def test_a_reload_not_attempted_after_a_committed_apply_is_never_read_as_nothing_applied():
+    """The workers run the new settings: a publisher that read "not attempted" would put the old files back under them."""
+    status, answer = _hot_without_time("true")
+    assert status == 500
+    assert is_unconfirmed_reply(answer["msg"]) and not is_not_attempted_reply(answer), answer["msg"]
+    assert "reload not attempted: the swap lock wait" in answer["msg"], "the reason is lost"
+
+
+def test_a_reload_not_attempted_after_a_refused_apply_stays_not_attempted():
+    status, answer = _hot_without_time("false")
+    assert status == 503 and is_not_attempted_reply(answer), answer["msg"]

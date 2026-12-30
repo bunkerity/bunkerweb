@@ -4,7 +4,8 @@
 -- The coordinator (apply(), in the HTTP worker that holds the swap lock) loads the new variables.env and writes what
 -- differs from the last reload into `hot.target`. Every worker of this cycle, HTTP and stream, builds its tables from
 -- it and acks "ready". Only then is the file renamed to `hot.applied`, and every worker swaps. HTTP and stream are
--- separate Lua VMs without a common shared dict, hence files. Any doubt answers false, and the caller reloads.
+-- separate Lua VMs without a common shared dict, hence files. Any doubt answers false, and the caller reloads. After
+-- the rename that answer also says the change is committed: workers run it, whatever becomes of the reload.
 local datastore = require "bunkerweb.datastore"
 local helpers = require "bunkerweb.helpers"
 local logger = require "bunkerweb.logger":new("HOTAPPLY")
@@ -29,7 +30,8 @@ local hotapply = {}
 --                                reads them at start and nothing NGINX loads includes them: new files there need
 --                                init() again, not a reload
 -- init() then also runs in a worker timer (no self.ctx, no cosocket, no shared dict write). An optional swapped()
--- method runs in each worker right after the swap, for what init() cannot keep in the worker store.
+-- method runs in each worker right after the swap, for what init() cannot keep in the worker store. When it fails, that
+-- worker acknowledges a failure and the caller reloads; in a worker started after the apply it is only logged.
 --
 -- What each plugin reads of the settings while it starts is recorded (helpers.start_reads), so nothing is taken on
 -- trust: a setting read by init() runs that init() again when the plugin declares hot_apply and reloads otherwise,
@@ -408,8 +410,10 @@ local function judge(variables)
 	return changed
 end
 
--- What a plugin keeps outside the worker store follows the swap. The settings are already live: an error is logged.
+-- What a plugin keeps outside the worker store follows the swap. The settings are already live: every plugin gets its
+-- turn, and what failed is logged and returned.
 local function run_swapped(changed)
+	local failed = {}
 	for plugin_id in pairs(changed) do
 		local plugin_lua = helpers.require_plugin(plugin_id)
 		if plugin_lua and plugin_lua.swapped ~= nil then
@@ -419,10 +423,16 @@ local function run_swapped(changed)
 				called, ret = helpers.call_plugin(plugin_obj, "swapped")
 			end
 			if not called or not ret.ret then
-				logger:log(ERR, plugin_id .. ":swapped() failed : " .. tostring(called and ret.msg or ret))
+				local reason = plugin_id .. ":swapped() failed : " .. tostring(called and ret.msg or ret)
+				logger:log(ERR, reason)
+				failed[#failed + 1] = reason
 			end
 		end
 	end
+	if failed[1] then
+		return false, table.concat(failed, "; ")
+	end
+	return true
 end
 
 local function run_init(changed)
@@ -519,9 +529,11 @@ local function tick_once()
 			end
 		end
 		datastore.commit(staged.config)
-		run_swapped(staged.changed)
+		local swapped, swap_err = run_swapped(staged.changed)
 		running, staged = generation, nil
-		write_ack(running, "applied")
+		-- A coordinator that waits reads "failed" and reloads. A worker started after the apply has nobody waiting and
+		-- cannot ask for a reload: it serves the new settings, and what swapped() was to update stays as it started.
+		write_ack(running, swapped and "applied" or "failed", swap_err)
 		return
 	end
 	state = read_header(TARGET)
@@ -790,6 +802,9 @@ local PICKED = { building = true, ready = true }
 local READY = { ready = true }
 local DONE = { applied = true }
 
+-- Set once the target is renamed: from there on workers take the new settings.
+local committed = false
+
 local function apply_held(variables_path, known)
 	if subsystem == "http" and read_file(STARTED .. "." .. subsystem, "*l") ~= CYCLE then
 		return false, "the init_worker() methods of this configuration have not finished"
@@ -868,6 +883,7 @@ local function apply_held(variables_path, known)
 		remove(TARGET)
 		return false, "can't commit : " .. tostring(err)
 	end
+	committed = true
 	-- What runs from here on was read from these files.
 	if manifest ~= known and not write_file(MANIFEST, manifest) then
 		remove(MANIFEST)
@@ -883,8 +899,10 @@ local function apply_held(variables_path, known)
 end
 
 -- To be called with the swap lock held, so that no push and no reload runs beside it. true when every worker runs the
--- configuration of `variables_path`; false plus the reason when the caller has to reload.
+-- configuration of `variables_path`; false plus the reason when the caller has to reload, plus true when the change was
+-- already committed.
 function hotapply.apply(variables_path)
+	committed = false
 	-- A request that queued behind a reload can run in a worker of the older cycle: it has nobody to wait for.
 	if ngx.worker.exiting() then
 		return false, "this worker is being replaced"
@@ -906,9 +924,9 @@ function hotapply.apply(variables_path)
 	local ran, applied, reason = pcall(apply_held, variables_path, known)
 	release()
 	if not ran then
-		return false, applied
+		return false, applied, committed
 	end
-	return applied, reason
+	return applied, reason, committed
 end
 
 return hotapply

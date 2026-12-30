@@ -1008,15 +1008,16 @@ api.global.POST["^/reload"] = function(self)
 	-- confirming it falls through to the reload below, in this same request. Loaded here and under pcall: whatever
 	-- happens to it, a reload still works.
 	local loaded, hotapply = pcall(require, "bunkerweb.hotapply")
-	local reload_reason
+	local reload_reason, committed
 	if loaded and args.hot == "yes" then
-		local ran, applied, reason = pcall(hotapply.apply, VARIABLES_PATH)
+		local ran, applied, reason, done = pcall(hotapply.apply, VARIABLES_PATH)
 		if ran and applied then
 			release_publication(publication)
 			release_swap_lock(token)
 			return self:response(HTTP_OK, "success", "settings applied without a reload")
 		end
 		reload_reason = tostring(ran and reason or applied)
+		committed = ran and done
 		logger:log(NOTICE, "reloading, settings not applied without it : " .. reload_reason)
 	end
 
@@ -1036,6 +1037,13 @@ api.global.POST["^/reload"] = function(self)
 	if not ran then
 		logger:log(ERR, "the reload raised: " .. tostring(status))
 		return self:response(HTTP_INTERNAL_SERVER_ERROR, "error", "reload failed: " .. tostring(status))
+	end
+	-- Workers already run the new settings: "not attempted" would have the publisher put the old files back without a
+	-- reload. It reads this prefix as unconfirmed (reload_outcome.py) and puts them back with one.
+	if committed and status == HTTP_SERVICE_UNAVAILABLE then
+		status = HTTP_INTERNAL_SERVER_ERROR
+		message = "reload failed: timed out waiting for new workers to take the settings applied without a reload, and "
+			.. message
 	end
 	local http_status, resp = self:response(status, level, message)
 	-- Named so a caller whose confirmation timed out can ask whether THIS generation became ready afterwards.

@@ -59,7 +59,7 @@ package.preload["bunkerweb.datastore"] = function() return assert(loadfile(LUA_D
 local init_result = { ret = true, msg = "ok" }
 local inits, swaps = {}, {}
 local declared = { blacklist = {}, cors = {} }
-local no_swapped, on_init = {}, nil
+local no_swapped, swap_fails, on_init = {}, {}, nil
 package.preload["bunkerweb.helpers"] = function()
     return {
         start_reads = { init = {}, once = {} },
@@ -80,6 +80,9 @@ package.preload["bunkerweb.helpers"] = function()
         call_plugin = function(obj, method)
             if method == "swapped" then
                 swaps[#swaps + 1] = obj.id .. "=" .. tostring(require("bunkerweb.datastore").generation())
+                if swap_fails[obj.id] then
+                    return true, { ret = false, msg = "boom" }
+                end
                 return true, { ret = true }
             end
             inits[#inits + 1] = obj.id
@@ -401,6 +404,58 @@ reloaded()
 assert(hotapply.apply({NEW}))
 table.sort(swaps)
 assert(table.concat(swaps, ",") == "blacklist=1,cors=1", table.concat(swaps, ","))
+""",
+    )
+
+
+@needs_lua
+def test_a_timeout_after_the_commit_says_the_settings_are_committed(tmp_path):
+    """The caller must not read this like a refusal: the workers already take the new settings."""
+    run(
+        tmp_path,
+        f"""
+reloaded()
+local sleep = ngx.sleep
+ngx.sleep = function(s) if io.open(TMP .. "/hot.applied") then now = now + s else sleep(s) end end
+local ok, why, committed = hotapply.apply({NEW})
+assert(not ok and why:find("timed out") and committed == true, tostring(why) .. " " .. tostring(committed))
+ngx.sleep = sleep
+local again, again_why, again_committed = hotapply.apply(push("USE_MODSECURITY=no\\n"))
+assert(not again and not again_committed, "a refusal before the commit says committed : " .. tostring(again_why))
+""",
+    )
+
+
+@needs_lua
+def test_a_failed_swapped_makes_the_caller_reload_and_stops_no_other(tmp_path):
+    run(
+        tmp_path,
+        f"""
+reloaded()
+swap_fails.blacklist, swap_fails.cors = true, true
+local ok, why, committed = hotapply.apply({NEW})
+assert(not ok and committed, "applied although swapped() failed")
+assert(why:find("blacklist:swapped() failed : boom", 1, true) and why:find("cors:swapped() failed : boom", 1, true), why)
+table.sort(swaps)
+assert(table.concat(swaps, ",") == "blacklist=1,cors=1", table.concat(swaps, ","))
+""",
+    )
+
+
+@needs_lua
+def test_a_respawned_worker_whose_swapped_fails_acknowledges_the_failure(tmp_path):
+    run(
+        tmp_path,
+        f"""
+reloaded()
+assert(hotapply.apply({NEW}))
+datastore.commit(nil)
+swap_fails.cors = true
+local respawned = assert((loadstring or load)(source, "hotapply"))()
+respawned.start_worker()
+assert(variables().BLACKLIST_IP == "10.0.0.1")
+local ack = assert(io.open(TMP .. "/hot.ack.http.42")):read("*a")
+assert(ack:find(" 1 failed cors:swapped() failed : boom", 1, true), ack)
 """,
     )
 

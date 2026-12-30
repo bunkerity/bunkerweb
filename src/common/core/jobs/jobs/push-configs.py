@@ -40,6 +40,7 @@ from subprocess import DEVNULL, STDOUT, run as subprocess_run
 from sys import executable as sys_executable, exit as sys_exit, path as sys_path
 from tarfile import open as tar_open
 from tempfile import TemporaryDirectory, mkdtemp
+from time import sleep
 from traceback import format_exc
 from typing import Optional, Tuple
 from uuid import uuid4
@@ -141,6 +142,9 @@ CUSTOM_CONFIGS_DIRS = (
 LOCK_KEY = "bw:push_configs_inflight"
 # Seconds. Short, because a killed push never releases it and every other one stays out until it expires; a running push renews it.
 LOCK_TTL = 60
+# How often a run the worker dispatched asks a silent broker for the lease, and the seconds between two tries, before it defers.
+LEASE_ATTEMPTS = 3
+LEASE_RETRY_DELAY = 2
 # This run's lease once it holds one (None without a broker), and the check `_push_one_kind` makes before each upload of the candidate.
 _LEASE = None
 _BEFORE_SEND = None
@@ -2143,14 +2147,27 @@ try:
     run_id = getenv("BW_JOB_RUN_ID", "").strip()
     lock_owner = run_id or f"anonymous-{uuid4()}"
 
-    try:
-        client = _redis_client()
-        _LEASE = acquire_lease(client, lock_owner, bool(run_id))
-        lock_acquired = _LEASE is not None
-    except Exception as e:
-        LOGGER.warning(f"Could not acquire Redis lock ({e}); proceeding without coordination")
-        client = None
-        lock_acquired = True
+    for attempt in range(1, LEASE_ATTEMPTS + 1):
+        try:
+            client = _redis_client()
+            _LEASE = acquire_lease(client, lock_owner, bool(run_id))
+            lock_acquired = _LEASE is not None
+            break
+        except Exception as e:
+            if not run_id:
+                LOGGER.warning(f"Could not acquire Redis lock ({e}); proceeding without coordination")
+                client = None
+                lock_acquired = True
+                break
+            # A run the worker dispatched came through the broker: it is there, and another run may hold the lease.
+            LOGGER.warning(f"Could not acquire Redis lock (attempt {attempt}/{LEASE_ATTEMPTS}): {e}")
+            if attempt < LEASE_ATTEMPTS:
+                sleep(LEASE_RETRY_DELAY)
+    else:
+        reason = "the job broker did not answer, so no lease could be taken; nothing was pushed"
+        LOGGER.error(f"Not pushing: {reason}")
+        note_deferral(reason)
+        sys_exit(0)
 
     if not lock_acquired:
         LOGGER.info("Another push-configs run is in flight; skipping")

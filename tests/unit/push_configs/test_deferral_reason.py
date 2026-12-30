@@ -40,12 +40,12 @@ class _FakeRedis:
         return True
 
 
-def _run_until_exit(registered_instances):
+def _run_until_exit(registered_instances, client=None):
     """Execute the real push-configs script up to its first `sys_exit`, with every registered
     instance down. Returns the `SystemExit` raised."""
     stubs = {name: ModuleType(name) for name in ("redis", "API", "ApiCaller", "Database", "logger", "letsencrypt_consistency")}
     stubs["redis"].Redis = Mock()
-    stubs["redis"].Redis.from_url = Mock(return_value=_FakeRedis())
+    stubs["redis"].Redis.from_url = Mock(return_value=client or _FakeRedis())
     stubs["API"].API = Mock()
     stubs["ApiCaller"].ApiCaller = Mock()
     db = Mock()
@@ -121,3 +121,58 @@ def test_mutation_dropping_the_note_deferral_call_leaves_the_drain_empty():
             exec(compile(mutated, str(JOB_PATH), "exec"), module.__dict__)  # noqa: S102
 
     assert drain_deferral_reason() is None
+
+
+class _SilentRedis(_FakeRedis):
+    """A broker that does not answer the first `failures` requests for the lease."""
+
+    def __init__(self, failures):
+        self.failures, self.asked = failures, 0
+
+    def set(self, *_args, **_kwargs):
+        self.asked += 1
+        if self.asked <= self.failures:
+            raise ConnectionError("broker.internal:6379 refused")
+        return True
+
+    def eval(self, *_args):
+        return 1
+
+
+ALL_DOWN_REASON = "All 1 registered BunkerWeb instance(s) are down; leaving the changes pending for a later run"
+
+
+def test_a_dispatched_run_defers_when_the_broker_stays_silent(monkeypatch):
+    """It has a broker (the run came through it): pushing without the lease could run beside its holder."""
+    monkeypatch.setattr("time.sleep", lambda _seconds: None)
+    monkeypatch.setenv("BW_JOB_RUN_ID", "11111111-2222-3333-4444-555555555555")
+    client = _SilentRedis(failures=99)
+
+    exc = _run_until_exit(REGISTERED_ALL_DOWN, client)
+
+    assert exc.code == 0
+    assert client.asked == 3
+    assert drain_deferral_reason() == "the job broker did not answer, so no lease could be taken; nothing was pushed"
+
+
+def test_a_broker_that_answers_on_a_retry_lets_the_run_go_on(monkeypatch):
+    monkeypatch.setattr("time.sleep", lambda _seconds: None)
+    monkeypatch.setenv("BW_JOB_RUN_ID", "11111111-2222-3333-4444-555555555555")
+
+    client = _SilentRedis(failures=2)
+
+    _run_until_exit(REGISTERED_ALL_DOWN, client)
+
+    assert client.asked == 3
+    assert drain_deferral_reason() == ALL_DOWN_REASON
+
+
+def test_without_a_dispatch_id_a_silent_broker_stops_nothing(monkeypatch):
+    """bwcli runs with no broker at all."""
+    monkeypatch.delenv("BW_JOB_RUN_ID", raising=False)
+    client = _SilentRedis(failures=99)
+
+    _run_until_exit(REGISTERED_ALL_DOWN, client)
+
+    assert client.asked == 1
+    assert drain_deferral_reason() == ALL_DOWN_REASON

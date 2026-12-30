@@ -50,7 +50,8 @@ _CONTINUATION = "  "
 
 # api.lua's answer when nginx took the new configuration but its new workers did not publish readiness inside the
 # confirmation window. Only the prefix is matched: the number of seconds is the instance's own constant, and an
-# instance older than this code still says 10.
+# instance older than this code still says 10. It also opens the answer for settings the running workers took without a
+# reload, not all of them in time, when the reload that followed was not attempted: never read as "nothing applied".
 UNCONFIRMED_REPLY = "reload failed: timed out waiting for new workers"
 
 
