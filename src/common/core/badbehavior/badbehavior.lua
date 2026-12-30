@@ -190,7 +190,31 @@ local function batch_for(batches, event)
 	return batches[key]
 end
 
+local function select_crossing(self, crossings)
+	if not crossings then
+		return
+	end
+	local first, whitelisted, info
+	for _, event in ipairs(crossings) do
+		local wl_ip, wl_info = is_ip_whitelisted(event.ip, event.server_name)
+		if wl_ip == nil then
+			self:log_throttled(ERR, "whitelist_check", "can't check whitelist for IP " .. event.ip .. " : " .. wl_info)
+		elseif not wl_ip and event.security_mode == "block" then
+			return event, wl_ip, wl_info
+		elseif not first then
+			first, whitelisted, info = event, wl_ip, wl_info
+		end
+	end
+	return first, whitelisted, info
+end
+
 local function record_offence(self, batches, incr, deadline)
+	local batch = batch_for(batches, incr)
+	-- Banned earlier in this run : what is still queued predates the ban and costs no lookup.
+	if batch.banned then
+		return true
+	end
+
 	-- The timer can check Redis for out-of-band bans. A lookup error (nil)
 	-- must not prevent the local counter from advancing during an outage.
 	if is_banned(incr.ip, incr.server_name) then
@@ -201,7 +225,6 @@ local function record_offence(self, batches, incr, deadline)
 		return true
 	end
 
-	local batch = batch_for(batches, incr)
 	local counter, increase_err
 	-- Check after the potentially yielding lookup. Expired hits contribute to the replay only.
 	if time(date("!*t")) > incr.expires_at then
@@ -230,6 +253,7 @@ local function record_offence(self, batches, incr, deadline)
 	end
 
 	incr.counter = counter + batch.replayed
+	local ban_ok, ban_err = true, nil
 	if incr.counter >= incr.threshold then
 		-- Keep the first crossing for diagnostics and the first block candidate per service.
 		batch.crossings = batch.crossings or {}
@@ -237,30 +261,25 @@ local function record_offence(self, batches, incr, deadline)
 		if #batch.crossings == 0 or (incr.security_mode == "block" and not batch.seen[incr.server_name]) then
 			batch.crossings[#batch.crossings + 1] = incr
 			batch.seen[incr.server_name] = incr.security_mode == "block"
+			-- Ban now, not after the rest of the queue. One attempt per run ; a whitelisted or unreadable
+			-- whitelist answer leaves the candidate to select_crossing.
+			if not batch.enforced and incr.security_mode == "block" then
+				local event, wl_ip = select_crossing(self, { incr })
+				if event and not wl_ip then
+					batch.enforced = true
+					ban_ok, ban_err, batch.banned = self:enforce_ban(incr)
+				end
+			end
 		end
+	end
+	-- A ban that could not be saved outranks a counter that could not be written.
+	if not ban_ok then
+		return false, ban_err
 	end
 	if increase_err then
 		return false, "can't increase counter : " .. increase_err
 	end
 	return true
-end
-
-local function select_crossing(self, crossings)
-	if not crossings then
-		return
-	end
-	local first, whitelisted, info
-	for _, event in ipairs(crossings) do
-		local wl_ip, wl_info = is_ip_whitelisted(event.ip, event.server_name)
-		if wl_ip == nil then
-			self:log_throttled(ERR, "whitelist_check", "can't check whitelist for IP " .. event.ip .. " : " .. wl_info)
-		elseif not wl_ip and event.security_mode == "block" then
-			return event, wl_ip, wl_info
-		elseif not first then
-			first, whitelisted, info = event, wl_ip, wl_info
-		end
-	end
-	return first, whitelisted, info
 end
 
 function badbehavior:timer()
@@ -270,6 +289,7 @@ function badbehavior:timer()
 	end
 
 	local ret, ret_err = true, "success"
+	self.increments_by_ip = nil
 	local timestamp = time(date("!*t"))
 	local times, timeline, batches = {}, {}, {}
 	local function at(t)
@@ -380,12 +400,12 @@ function badbehavior:timer()
 		end
 	end
 
-	-- Add bans if needed. The event ring is a single shared table now, so it is fetched and
-	-- indexed by IP once here : re-reading and rescanning it for every banned IP would be
-	-- quadratic in the number of bans, and a scan flood produces plenty of both.
-	local increments_by_ip
+	-- Blocking crossings are banned during the replay. What is left : whitelisted and detect-only ones.
 	for _, batch in pairs(batches) do
-		local data, wl_ip, wl_info = select_crossing(self, batch.crossings)
+		local data, wl_ip, wl_info
+		if not batch.enforced then
+			data, wl_ip, wl_info = select_crossing(self, batch.crossings)
+		end
 		if data then
 			if wl_ip then
 				local rm_ok, rm_err = remove_ban(data.ip, data.server_name, data.ban_scope)
@@ -403,135 +423,10 @@ function badbehavior:timer()
 					)
 				)
 			elseif data.security_mode == "block" then
-				local ban_time = tonumber(data.ban_time) or 0
-				if not increments_by_ip then
-					increments_by_ip = {}
-					for _, increment in ipairs(self:get_metric("tables", "increments") or {}) do
-						local bucket = increments_by_ip[increment.ip]
-						if not bucket then
-							bucket = {}
-							increments_by_ip[increment.ip] = bucket
-						end
-						bucket[#bucket + 1] = increment
-					end
-				end
-				-- The ring is shared and bounded, so under a distributed flood an IP can be
-				-- banned with none of its own events left in it. Fall back to the counter that
-				-- triggered the ban so the report still carries why it happened.
-				local reason_data = increments_by_ip[data.ip]
-				if data.ban_scope == "service" then
-					reason_data = {}
-					for _, increment in ipairs(increments_by_ip[data.ip] or {}) do
-						if increment.server_name == data.server_name then
-							reason_data[#reason_data + 1] = increment
-						end
-					end
-				end
-				if not reason_data or #reason_data == 0 then
-					reason_data = {
-						{
-							date = time(date("!*t")),
-							ip = data.ip,
-							country = data.country,
-							server_name = data.server_name,
-							status = data.status,
-							security_mode = data.security_mode,
-							ban_scope = data.ban_scope,
-							ban_time = data.ban_time,
-							threshold = data.threshold,
-							count_time = data.count_time,
-						},
-					}
-				end
-				table.sort(reason_data, function(a, b)
-					return (tonumber(a.date) or 0) > (tonumber(b.date) or 0)
-				end)
-				local bounded_reason_data = {}
-				local max_events = normalize_report_limit(data.report_max_events, 1, 10000, DEFAULT_REASON_MAX_EVENTS)
-				local max_string_size =
-					normalize_report_limit(data.report_max_string_size, 4, 65536, DEFAULT_REASON_MAX_STRING_SIZE)
-				for i = 1, math.min(data.threshold, max_events, #reason_data) do
-					local event = {}
-					for key, value in pairs(reason_data[i]) do
-						if
-							(key == "url" or key == "method")
-							and type(value) == "string"
-							and #value > max_string_size
-						then
-							local cut = max_string_size - 3
-							-- Keep valid UTF-8 intact when appending the truncation marker.
-							while cut > 0 and value:byte(cut + 1) >= 0x80 and value:byte(cut + 1) < 0xC0 do
-								cut = cut - 1
-							end
-							value = value:sub(1, cut) .. "..."
-						end
-						event[key] = value
-					end
-					event.counter = data.counter
-					bounded_reason_data[#bounded_reason_data + 1] = event
-				end
-				local ban_reason_data = bounded_reason_data
-				-- luacheck: push ignore 631
-				-- shortcut: stream-origin ban evidence stays inline in each report (capped); move it to shared references if stream bans become frequent or a stream-to-HTTP evidence channel exists
-				-- luacheck: pop
-				if subsystem == "http" then
-					local stored, summary = pcall(function()
-						return require("metrics/metrics"):new():store_ban_evidence(bounded_reason_data, {
-							counter = data.counter,
-							threshold = data.threshold,
-							count_time = data.count_time,
-							ban_time = ban_time,
-							ban_scope = data.ban_scope,
-							server_name = data.server_name,
-						})
-					end)
-					if stored then
-						ban_reason_data = summary
-					else
-						-- Keep enforcement and bounded evidence even if the store itself fails unexpectedly.
-						self:log_throttled(
-							ERR,
-							"ban_evidence",
-							"Can't store shared ban evidence: " .. tostring(summary)
-						)
-					end
-				end
-				local ok, err, published = add_ban(
-					data.ip,
-					"bad behavior",
-					ban_time,
-					data.server_name,
-					data.country,
-					data.ban_scope,
-					ban_reason_data
-				)
+				-- Only reached when the whitelist lookup failed at the crossing and answers now.
+				local ok, err = self:enforce_ban(data)
 				if not ok then
-					ret = false
-					ret_err = "can't save ban : " .. err
-				end
-				-- The ban is in place, so the counter that produced it is dead weight : log()
-				-- returns early on a banned IP and the timer skips it before increase(), so
-				-- nothing reads this key again until the ban is lifted -- which is exactly when
-				-- issue #3818 says it must be zero. Only for a ban that took effect, locally or in
-				-- Redis : deleting after a FAILED ban would reset the attacker's progress every time.
-				-- A Redis ban consumes the counter even if the local write failed ; expiry won't clear it.
-				if ok or published then
-					self:delete_counter(data.ip, data.server_name, data.ban_scope, data.use_redis)
-				end
-				if ok then
-					local ban_duration = ban_time == 0 and "permanently" or "for " .. ban_time .. "s"
-					self.logger:log(
-						WARN,
-						string.format(
-							"IP %s is banned %s (%s/%s) on server %s with scope %s",
-							data.ip,
-							ban_duration,
-							tostring(data.counter),
-							tostring(data.threshold),
-							data.server_name,
-							data.ban_scope
-						)
-					)
+					ret, ret_err = false, err
 				end
 			else
 				local detection_msg = (tonumber(data.ban_time) or 0) == 0 and "permanently"
@@ -556,6 +451,131 @@ function badbehavior:timer()
 	self:flush_log_recaps()
 
 	return self:ret(ret, ret_err)
+end
+
+-- Place the ban of one crossing. Returns false and the reason when it could not be saved, plus whether a
+-- ban took effect anyway (published to Redis).
+function badbehavior:enforce_ban(data)
+	local ret, ret_err = true, "success"
+	local ban_time = tonumber(data.ban_time) or 0
+	-- The event ring is a single shared table, so it is fetched and indexed by IP once per timer run :
+	-- re-reading and rescanning it for every banned IP would be quadratic in the number of bans, and a
+	-- scan flood produces plenty of both.
+	if not self.increments_by_ip then
+		self.increments_by_ip = {}
+		for _, increment in ipairs(self:get_metric("tables", "increments") or {}) do
+			local bucket = self.increments_by_ip[increment.ip]
+			if not bucket then
+				bucket = {}
+				self.increments_by_ip[increment.ip] = bucket
+			end
+			bucket[#bucket + 1] = increment
+		end
+	end
+	-- The ring is shared and bounded, so under a distributed flood an IP can be
+	-- banned with none of its own events left in it. Fall back to the counter that
+	-- triggered the ban so the report still carries why it happened.
+	local reason_data = self.increments_by_ip[data.ip]
+	if data.ban_scope == "service" then
+		reason_data = {}
+		for _, increment in ipairs(self.increments_by_ip[data.ip] or {}) do
+			if increment.server_name == data.server_name then
+				reason_data[#reason_data + 1] = increment
+			end
+		end
+	end
+	if not reason_data or #reason_data == 0 then
+		reason_data = {
+			{
+				date = time(date("!*t")),
+				ip = data.ip,
+				country = data.country,
+				server_name = data.server_name,
+				status = data.status,
+				security_mode = data.security_mode,
+				ban_scope = data.ban_scope,
+				ban_time = data.ban_time,
+				threshold = data.threshold,
+				count_time = data.count_time,
+			},
+		}
+	end
+	table.sort(reason_data, function(a, b)
+		return (tonumber(a.date) or 0) > (tonumber(b.date) or 0)
+	end)
+	local bounded_reason_data = {}
+	local max_events = normalize_report_limit(data.report_max_events, 1, 10000, DEFAULT_REASON_MAX_EVENTS)
+	local max_string_size =
+		normalize_report_limit(data.report_max_string_size, 4, 65536, DEFAULT_REASON_MAX_STRING_SIZE)
+	for i = 1, math.min(data.threshold, max_events, #reason_data) do
+		local event = {}
+		for key, value in pairs(reason_data[i]) do
+			if (key == "url" or key == "method") and type(value) == "string" and #value > max_string_size then
+				local cut = max_string_size - 3
+				-- Keep valid UTF-8 intact when appending the truncation marker.
+				while cut > 0 and value:byte(cut + 1) >= 0x80 and value:byte(cut + 1) < 0xC0 do
+					cut = cut - 1
+				end
+				value = value:sub(1, cut) .. "..."
+			end
+			event[key] = value
+		end
+		event.counter = data.counter
+		bounded_reason_data[#bounded_reason_data + 1] = event
+	end
+	local ban_reason_data = bounded_reason_data
+	-- luacheck: push ignore 631
+	-- shortcut: stream-origin ban evidence stays inline in each report (capped); move it to shared references if stream bans become frequent or a stream-to-HTTP evidence channel exists
+	-- luacheck: pop
+	if subsystem == "http" then
+		local stored, summary = pcall(function()
+			return require("metrics/metrics"):new():store_ban_evidence(bounded_reason_data, {
+				counter = data.counter,
+				threshold = data.threshold,
+				count_time = data.count_time,
+				ban_time = ban_time,
+				ban_scope = data.ban_scope,
+				server_name = data.server_name,
+			})
+		end)
+		if stored then
+			ban_reason_data = summary
+		else
+			-- Keep enforcement and bounded evidence even if the store itself fails unexpectedly.
+			self:log_throttled(ERR, "ban_evidence", "Can't store shared ban evidence: " .. tostring(summary))
+		end
+	end
+	local ok, err, published =
+		add_ban(data.ip, "bad behavior", ban_time, data.server_name, data.country, data.ban_scope, ban_reason_data)
+	if not ok then
+		ret = false
+		ret_err = "can't save ban : " .. err
+	end
+	-- The ban is in place, so the counter that produced it is dead weight : log()
+	-- returns early on a banned IP and the timer skips it before increase(), so
+	-- nothing reads this key again until the ban is lifted -- which is exactly when
+	-- issue #3818 says it must be zero. Only for a ban that took effect, locally or in
+	-- Redis : deleting after a FAILED ban would reset the attacker's progress every time.
+	-- A Redis ban consumes the counter even if the local write failed ; expiry won't clear it.
+	if ok or published then
+		self:delete_counter(data.ip, data.server_name, data.ban_scope, data.use_redis)
+	end
+	if ok then
+		local ban_duration = ban_time == 0 and "permanently" or "for " .. ban_time .. "s"
+		self.logger:log(
+			WARN,
+			string.format(
+				"IP %s is banned %s (%s/%s) on server %s with scope %s",
+				data.ip,
+				ban_duration,
+				tostring(data.counter),
+				tostring(data.threshold),
+				data.server_name,
+				data.ban_scope
+			)
+		)
+	end
+	return ret, ret_err, ret or published
 end
 
 function badbehavior:increase(ip, incr, window)

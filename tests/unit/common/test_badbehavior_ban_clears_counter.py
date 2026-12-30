@@ -166,7 +166,7 @@ local clusterstore = {
 local add_ban_ok, add_ban_err, published = true, nil, nil
 local add_ban_calls, remove_ban_calls = {}, {}
 local banned, whitelisted = {}, {}
-local now, lookup_delay = 10000, 0
+local now, lookup_delay, lookups = 10000, 0, 0
 -- A real counter may expire between ticks, before the queued decrements run.
 local function advance_to(t)
     local function expire(counters, lifetimes)
@@ -199,6 +199,9 @@ package.preload["bunkerweb.utils"] = function()
                 country = country,
                 ban_scope = ban_scope,
                 reason_data = reason_data,
+                -- How far the replay had gone when the ban was placed.
+                lookups = lookups,
+                redis_calls = #redis_calls,
             }
             return add_ban_ok, add_ban_err or (add_ban_ok and "success" or "can't save ban"), published
         end,
@@ -213,7 +216,7 @@ package.preload["bunkerweb.utils"] = function()
             return match or false, "ip"
         end,
         is_banned = function(ip, server_name)
-            now = now + lookup_delay
+            now, lookups = now + lookup_delay, lookups + 1
             return banned[server_name .. "/" .. ip] or banned[ip] or false
         end,
         get_security_mode = function() return "block" end,
@@ -373,18 +376,18 @@ assert(not next(store) and not next(redis_counters) and #pending == 0)
 @pytest.mark.parametrize("scope", ["global", "service"])
 @pytest.mark.parametrize("redis", [False, True])
 @pytest.mark.parametrize(
-    ("window", "ages", "threshold", "bans"),
+    ("window", "ages", "threshold", "bans", "after_ban"),
     [
-        pytest.param(2, [4] * 5, 5, 1, id="shorter-than-tick"),
-        pytest.param(60, [5] * 10, 10, 1, id="default-window-normal-tick"),
-        pytest.param(60, [120] * 10, 10, 1, id="default-window-delayed-tick"),
-        pytest.param(2, [30, 7, 8, 6, 8, 7, 1], 5, 1, id="out-of-order-peak-before-tail"),
-        pytest.param(2, [1, 3, 2, 1, 3], 5, 1, id="straddles-cutoff"),
-        pytest.param(2, [4, 4, 2, 1, 1], 5, 0, id="one-second-too-wide"),
-        pytest.param(0, [4] * 5, 5, 1, id="same-second-delayed"),
+        pytest.param(2, [4] * 5, 5, 1, 0, id="shorter-than-tick"),
+        pytest.param(60, [5] * 10, 10, 1, 0, id="default-window-normal-tick"),
+        pytest.param(60, [120] * 10, 10, 1, 0, id="default-window-delayed-tick"),
+        pytest.param(2, [30, 7, 8, 6, 8, 7, 1], 5, 1, 1, id="out-of-order-peak-before-tail"),
+        pytest.param(2, [1, 3, 2, 1, 3], 5, 1, 0, id="straddles-cutoff"),
+        pytest.param(2, [4, 4, 2, 1, 1], 5, 0, 0, id="one-second-too-wide"),
+        pytest.param(0, [4] * 5, 5, 1, 0, id="same-second-delayed"),
     ],
 )
-def test_batch_threshold_uses_event_times_but_only_live_events_enter_storage(scope, redis, window, ages, threshold, bans):
+def test_batch_threshold_uses_event_times_but_only_live_events_enter_storage(scope, redis, window, ages, threshold, bans, after_ban):
     _run(f"""
 local bb = new_plugin()
 local scope, redis = "{scope}", {str(redis).lower()}
@@ -399,6 +402,8 @@ if #add_ban_calls > 0 then
     assert(add_ban_calls[1].ban_scope == scope and evidence[1].meta.counter == {threshold})
     assert(not next(store) and not next(redis_counters))
 end
+-- Live events that follow the ban in the same run are not counted any more.
+for _ = 1, {after_ban} do table.remove(deadlines) end
 local pending = lists.plugin_badbehavior_decr or {{}}
 assert(#pending == #deadlines, "expired events must never be persisted")
 for i, token in ipairs(pending) do assert(json.decode(token).timestamp == deadlines[i]) end
@@ -736,6 +741,52 @@ assert(store["plugin_badbehavior_count_192.0.2.1"] == 1)
 now = now + 1
 assert(bb:timer())
 assert(not next(store))
+""")
+
+
+# ------------------------------------------------------------------ when the ban is placed
+
+
+@needs_lua
+@pytest.mark.parametrize("subsystem", ["http", "stream"])
+@pytest.mark.parametrize("scope", ["global", "service"])
+@pytest.mark.parametrize("redis", [False, True])
+def test_the_ban_is_placed_at_the_crossing_and_not_after_the_whole_queue(subsystem, scope, redis):
+    # The stub never reports the new ban back, like a Stream snapshot that is not refreshed yet.
+    _run(
+        f"""
+local bb, scope, redis = new_plugin(), "{scope}", {str(redis).lower()}
+for _, ip in ipairs({{ "192.0.2.1", "192.0.2.2" }}) do
+    for _ = 1, 20 do queue_offence({{ ip = ip, threshold = 5, ban_scope = scope, use_redis = redis }}) end
+end
+assert(bb:timer())
+assert(#add_ban_calls == 2, "one ban per crossing, got " .. #add_ban_calls)
+local first, second = add_ban_calls[1], add_ban_calls[2]
+assert(first.ip == "192.0.2.1" and second.ip == "192.0.2.2")
+assert(first.lookups == 5, "the ban waited for " .. first.lookups .. " events")
+assert(second.lookups == 10 and lookups == 10, "a banned client's events were still looked up: " .. lookups)
+if redis then
+    -- Five increments per client, plus the delete of the first counter before the second client.
+    assert(first.redis_calls == 5 and second.redis_calls == 11 and #redis_calls == 12, "extra Redis round trips: " .. #redis_calls)
+end
+assert(not next(store) and not next(redis_counters))
+assert(#lists.plugin_badbehavior_decr == 10, "only counted offences get a decrement")
+""",
+        subsystem=subsystem,
+    )
+
+
+@needs_lua
+@pytest.mark.parametrize(("ok", "published", "counted"), [(False, "nil", 20), (False, "true", 5)])
+def test_a_ban_that_did_not_take_effect_is_tried_once_and_counting_goes_on(ok, published, counted):
+    _run(f"""
+local bb = new_plugin()
+add_ban_ok, published = {str(ok).lower()}, {published}
+for _ = 1, 20 do queue_offence({{ threshold = 5 }}) end
+local done, err = bb:timer()
+assert(not done and err:find("can't save ban", 1, true), tostring(err))
+assert(#add_ban_calls == 1, "got " .. #add_ban_calls .. " attempts")
+assert(lookups == {counted}, "events counted: " .. lookups)
 """)
 
 
