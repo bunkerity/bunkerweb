@@ -134,7 +134,7 @@ def _run_job(monkeypatch, config, run, worker_env=None):
     logger_module = ModuleType("logger")
     logger_module.setup_logger = Mock(return_value=LOGGER)
     monkeypatch.setitem(sys.modules, "logger", logger_module)
-    monkeypatch.setattr(TASKS, "_load_job_config_env", lambda db, logger: dict(config))
+    monkeypatch.setattr(TASKS, "_load_job_config_env", lambda db, logger, *, global_only: dict(config))
     monkeypatch.setattr(TASKS, "get_worker_db", lambda: Mock(add_job_run=Mock(return_value=None)))
     monkeypatch.setattr(TASKS, "_delivery_attempt", lambda *_args: 1)
     monkeypatch.setattr(TASKS, "_get_apis", lambda *_args: None)
@@ -145,6 +145,40 @@ def _run_job(monkeypatch, config, run, worker_env=None):
     with _with_redis(_LockRedis()):
         # Not a LEASE_JOBS one, which gets the broker URL back.
         return TASKS.execute_job(_Self(), {**JOB, "name": "ordinary-job"})
+
+
+@pytest.mark.parametrize("name, global_only", [("push-configs", True), ("other", False)])
+def test_job_settings_scope(monkeypatch, name, global_only):
+    database = Mock()
+    database.get_resource_groups.return_value = {}
+    database.get_config.side_effect = lambda **kwargs: {
+        "SERVER_NAME": "site.test",
+        "API_TOKEN": "synthetic",
+        "PATH": "stored",
+        **({} if kwargs["global_only"] else {"site.test_USE_BLACKLIST": "yes"}),
+    }
+    logger_module = ModuleType("logger")
+    logger_module.setup_logger = Mock(return_value=LOGGER)
+    monkeypatch.setitem(sys.modules, "logger", logger_module)
+    monkeypatch.setattr(TASKS, "get_worker_db", lambda: database)
+    monkeypatch.setattr(TASKS, "_delivery_attempt", lambda *_args: 1)
+    monkeypatch.setattr(TASKS, "_get_apis", lambda *_args: None)
+    monkeypatch.delenv("site.test_USE_BLACKLIST", raising=False)
+    seen = {}
+
+    def run(_):
+        seen.update(os.environ)
+        return 0
+
+    monkeypatch.setattr(TASKS, "JobExecutor", Mock(return_value=Mock(run=run)))
+    with _with_redis(_LockRedis()):
+        TASKS.execute_job(_Self(), {**JOB, "name": name})
+    database.get_config.assert_called_once_with(global_only=global_only, methods=False, with_drafts=False)
+    database.get_resource_groups.assert_called_once()
+    assert seen["SERVER_NAME"] == "site.test"
+    assert seen["API_TOKEN"] == "synthetic"
+    assert seen["PATH"] == os.environ["PATH"]
+    assert seen.get("site.test_USE_BLACKLIST") == (None if global_only else "yes")
 
 
 def test_a_job_and_its_subprocesses_see_the_same_environment_as_before(monkeypatch):

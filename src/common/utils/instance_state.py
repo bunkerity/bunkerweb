@@ -22,7 +22,7 @@ from datetime import datetime
 from errno import EACCES, EAGAIN, EINVAL, ELOOP, ENOENT, ENOTDIR, ENXIO, EISDIR, errorcode
 from fcntl import LOCK_EX, LOCK_NB, flock
 from hashlib import sha256
-from io import BytesIO
+from io import BufferedIOBase, BytesIO
 from json import dumps, loads
 from os import (
     O_CLOEXEC,
@@ -44,11 +44,12 @@ from pathlib import Path
 from re import DOTALL, compile as re_compile, escape as re_escape
 from shutil import copy2 as shutil_copy2, copystat as shutil_copystat, rmtree
 from stat import S_IMODE, S_ISDIR, S_ISFIFO, S_ISLNK, S_ISREG
-from tarfile import FIFOTYPE, REGTYPE, SYMTYPE, TarFile, TarInfo
+from tarfile import DIRTYPE, FIFOTYPE, LNKTYPE, REGTYPE, SYMTYPE, TarFile, TarInfo, open as tar_open
 from time import monotonic, sleep, time
 from typing import NamedTuple
 from urllib.parse import quote, unquote, urlsplit
 from uuid import uuid4
+from zlib import compressobj
 
 try:  # the owner names a tar member carries, as `TarFile.gettarinfo` fills them
     import grp
@@ -266,17 +267,6 @@ def write_new_file(path: Path, text: str) -> None:
 # afterwards changes nothing that is read. What stays open is a writer with the worker's uid changing the CONTENT of a file of the checked tree while it is read.
 
 
-class _Fd:
-    """The two things `TarFile.gettarinfo` asks of an open file: its descriptor (it stats that, never a name) and a label."""
-
-    def __init__(self, descriptor: int, name: str):
-        self._descriptor = descriptor
-        self.name = name
-
-    def fileno(self) -> int:
-        return self._descriptor
-
-
 # The most links one resolution may follow, as the kernel's own bound (`MAXSYMLINKS`): a longer chain, or a cycle, is not archived.
 MAX_LINK_HOPS = 40
 
@@ -321,19 +311,34 @@ def _link_stays_inside(model: dict, relative: str, target: str) -> bool:
     return True
 
 
-def _tar_info_of_entry(tf: TarFile, status, arcname: str, member_type: bytes, target: str = "") -> TarInfo:
-    """The member `TarFile.gettarinfo` would build for a symlink or a FIFO, from an `lstat` taken relative to an open directory (neither is ever opened)."""
+def _tar_info_of_entry(tf: TarFile, status, arcname: str, member_type: bytes, target: str = "", *, overridden: bool = False) -> TarInfo:
+    """Build the member from the checked descriptor or link status. Resolve owner names once per archive."""
     info = tf.tarinfo()
     info.name = arcname
     info.mode = S_IMODE(status.st_mode)
-    info.uid, info.gid, info.size, info.mtime = status.st_uid, status.st_gid, 0, status.st_mtime
+    info.uid, info.gid, info.mtime = status.st_uid, status.st_gid, status.st_mtime
+    if member_type == REGTYPE:
+        inode = status.st_ino, status.st_dev
+        if status.st_nlink > 1 and not overridden and not tf.dereference and inode[0]:
+            first = vars(tf)["inodes"].setdefault(inode, arcname)
+            if first != arcname:
+                member_type, target = LNKTYPE, first
+        if member_type == REGTYPE:
+            info.size = status.st_size
     info.type, info.linkname = member_type, target
+    users, groups = vars(tf).setdefault("_bw_owners", ({}, {}))
     if pwd is not None:
-        with suppress(KeyError):
-            info.uname = pwd.getpwuid(info.uid)[0]
+        if info.uid not in users:
+            users[info.uid] = ""
+            with suppress(KeyError):
+                users[info.uid] = pwd.getpwuid(info.uid)[0]
+        info.uname = users[info.uid]
     if grp is not None:
-        with suppress(KeyError):
-            info.gname = grp.getgrgid(info.gid)[0]
+        if info.gid not in groups:
+            groups[info.gid] = ""
+            with suppress(KeyError):
+                groups[info.gid] = grp.getgrgid(info.gid)[0]
+        info.gname = groups[info.gid]
     return info
 
 
@@ -464,7 +469,7 @@ def _add_directory(tf: TarFile, descriptor: int, arcname: str, prefix: str, entr
     descriptor, a regular file is read from the descriptor it was opened as, a link is recorded as a link and never opened, a FIFO is recorded as the FIFO member
     it always was (named, never opened).
     """
-    tf.addfile(tf.gettarinfo(arcname=arcname, fileobj=_Fd(descriptor, arcname)))
+    tf.addfile(_tar_info_of_entry(tf, fstat(descriptor), arcname, DIRTYPE))
     for name, kind, detail in entries:
         child, relative = f"{arcname}/{name}", prefix + name
         try:
@@ -540,13 +545,11 @@ def _add_file(tf: TarFile, directory: int, name: str, arcname: str, relative: st
         return
     with handle:
         status = fstat(opened)
-        info = tf.gettarinfo(arcname=arcname, fileobj=_Fd(opened, arcname))
+        info = _tar_info_of_entry(tf, status, arcname, REGTYPE, overridden=relative in overrides)
         if relative in overrides:
             # The member that carries this instance's own token: always a regular file with its own bytes, and never the target of a hard link member for a later name.
             data = overrides[relative]
-            info.type, info.linkname, info.size = REGTYPE, "", len(data)
-            if tf.inodes.get((status.st_ino, status.st_dev)) == arcname:
-                del tf.inodes[(status.st_ino, status.st_dev)]
+            info.size = len(data)
             if hashes is not None:
                 hashes[info.name] = sha256(data).hexdigest()
             tf.addfile(info, BytesIO(data))
@@ -677,6 +680,23 @@ def _copy_directory(descriptor: int, entries: list, destination: Path, prefix: s
             raise _changed(target)
 
 
+class _RenderStream(BufferedIOBase):
+    """A single gzip stream whose compressor can be copied before the instance-specific last member."""
+
+    def __init__(self, output):
+        self.output = output
+        self.encoder = compressobj(3, wbits=31)
+        self.offset = 0
+
+    def write(self, data):
+        self.output.write(self.encoder.compress(data))
+        self.offset += len(data)
+        return len(data)
+
+    def tell(self):
+        return self.offset
+
+
 class PinnedDirectory(os.PathLike):
     """A directory of a state that was opened (and checked) once: what is read from it is below that open directory, whatever its path names now.
 
@@ -744,7 +764,7 @@ class PinnedDirectory(os.PathLike):
             return False
         return True
 
-    def archive(self, tf: TarFile) -> None:
+    def archive(self, tf: TarFile, *, common=False):
         """Add this directory to `tf` as `tf.add(realpath(path), arcname=".")` would, walking the descriptors and refusing what it must not follow.
 
         The configuration (`nginx`) is all or nothing: it is the one tree that cannot be put back in part, and `copytree` refused a special file in it before this
@@ -756,8 +776,8 @@ class PinnedDirectory(os.PathLike):
         scan kept: both raise `OSError` before anything is sent.
         """
         met = []
-        hashes = {}
-        first = len(tf.members)
+        hashes: dict[str, str] = {}
+        first = len(tf.getmembers())
 
         def refuse(relative: str) -> None:
             entry = f"{self.kind}/{relative}" if self.kind else relative
@@ -771,14 +791,19 @@ class PinnedDirectory(os.PathLike):
         for relative in dropped:
             refuse(relative)
         kept = _without(entries, "", set(dropped))
-        tf.content_hashes = hashes
+        if common:
+            if self.overrides.keys() != {"variables.env"} or ("variables.env", "file", None) not in kept:
+                raise OSError(EINVAL, f"{self.path} has no regular variables.env to carry the instance's own settings")
+            kept.remove(("variables.env", "file", None))
+        vars(tf)["content_hashes"] = hashes
         try:
             _add_directory(tf, self.fd, ".", "", kept, refuse, self.overrides)
         finally:
-            del tf.content_hashes
+            del vars(tf)["content_hashes"]
+        members = tf.getmembers()[first:]
         # A link was judged against the other members of the scan (through the link it follows and the directories it crosses). One of them that is not what the
         # scan saw by the time it is written takes the ground from the links already archived through it, and they cannot be taken back: nothing is sent.
-        if {f"./{relative}" for relative in _link_paths(kept, "")} != {m.name for m in tf.members if m.issym()}:
+        if {f"./{relative}" for relative in _link_paths(kept, "")} != {m.name for m in tf.getmembers() if m.issym()}:
             raise OSError(EINVAL, f"{self.path} changed while it was read, so it is not sent")
         if met and configuration:
             names = ", ".join(_printable(name) for name in met[:5])
@@ -787,13 +812,39 @@ class PinnedDirectory(os.PathLike):
             raise refusal
         # Every override asked for is in the archive exactly once, as a regular file of its own length: an entry that vanished, or became a link or a directory, after
         # the caller read it would otherwise leave the archive without the instance's own credentials and with nothing refused.
-        missing = [name for name in self.overrides if sum(m.name == f"./{name}" and m.isreg() for m in tf.members) != 1]
+        if common:
+            return _sent_digest(members, hashes)
+        missing = [name for name in self.overrides if sum(m.name == f"./{name}" and m.isreg() for m in tf.getmembers()) != 1]
         if missing:
             raise OSError(
                 EINVAL,
                 f"{self.path} has no regular file {', '.join(_printable(name) for name in missing)} to carry the instance's own settings, so it is not sent",
             )
-        self._tree.record(self.path, _sent_digest(tf.members[first:], hashes))
+        self._tree.record(self.path, _sent_digest(members, hashes))
+
+    def pack_render(self, output: BytesIO) -> None:
+        """Compress the checked shared members once. Finish a separate tar.gz and record its full digest for each host."""
+        stream = _RenderStream(output)
+        prefix = self._tree.render_prefix
+        if prefix is not None:
+            data, stream.offset, encoder, shared = prefix
+            output.write(data)
+            stream.encoder = encoder.copy()
+        with tar_open(mode="w:", fileobj=stream) as tf:
+            if prefix is None:
+                shared = self.archive(tf, common=True)
+                self._tree.render_prefix = (output.getvalue(), stream.tell(), stream.encoder.copy(), shared)
+            start = len(tf.getmembers())
+            hashes: dict[str, str] = {}
+            vars(tf)["content_hashes"] = hashes
+            refused: list[str] = []
+            _add_file(tf, self.fd, "variables.env", "./variables.env", "variables.env", refused.append, self.overrides)
+            tail = tf.getmembers()[start:]
+            if refused or len(tail) != 1 or not tail[0].isreg() or tail[0].name != "./variables.env":
+                raise OSError(EINVAL, f"{self.path} has no regular variables.env to carry the instance's own settings")
+            sent = shared | _sent_digest(tail, hashes)
+        output.write(stream.encoder.flush())
+        self._tree.record(self.path, sent)
 
     def copy_to(self, destination: Path) -> None:
         """Make `destination` (a path that does not exist yet) a copy of this directory as it was opened, as `copytree(symlinks=True)` would.
@@ -869,6 +920,8 @@ class StateTree:
         # What each directory of this tree carried the last time it was archived (`PinnedDirectory.archive`), by path: digests, never content. `None` is a directory
         # archived twice with different content, which is two different things sent: no copy of it can be both.
         self.sent: dict[str, dict | None] = {}
+        self.shared_render = False
+        self.render_prefix: tuple | None = None
         self._kinds: dict[str, PinnedDirectory] = {}
         self.directory = PinnedDirectory(self, descriptor, path, None)
 
@@ -890,6 +943,22 @@ class StateTree:
         key = Path(path).as_posix()
         known = self.sent.get(key, digest)
         self.sent[key] = digest if known == digest else None
+
+    def pin_render(self, rendered: Path, instance_keys) -> None:
+        """The job owns the completed private render until promotion. Give each host its own override and digest on that same open tree."""
+        self.shared_render = len(instance_keys) > 1
+        descriptor = os_open(rendered, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        try:
+            status = fstat(descriptor)
+            if status.st_uid != os.geteuid() or S_IMODE(status.st_mode) != 0o700:
+                raise OSError(EINVAL, f"{rendered} is not a private render directory")
+            for name in instance_keys:
+                key = f"nginx/{name}"
+                if key in self._kinds:
+                    raise OSError(EINVAL, f"duplicate configuration in capture: {key}")
+                self._kinds[key] = PinnedDirectory(self, os.dup(descriptor), self.directory.path / key, "nginx")
+        finally:
+            os_close(descriptor)
 
     def below(self, *names: str, kind: str | None = None, new: bool = True) -> "PinnedDirectory | None":
         """The directory `names` below this tree, every name opened without following a link and relative to the one before; the same object every time it is asked for.
@@ -939,6 +1008,7 @@ class StateTree:
         if self.closed:
             return
         self.closed = True
+        self.render_prefix = None
         for pinned in (*self._kinds.values(), self.directory):
             with suppress(OSError):
                 os_close(pinned._descriptor)
@@ -987,7 +1057,11 @@ def close_capture_tree(capture: Path) -> None:
 
 def archive_kwargs(source) -> dict:
     """The keyword a push passes to `send_files` for a source that was opened and checked once (`{}` for a plain path: the call is then what it always was)."""
-    return {"archive": source.archive} if isinstance(source, PinnedDirectory) else {}
+    if not isinstance(source, PinnedDirectory):
+        return {}
+    if source.kind == "nginx" and source._tree.shared_render and source.overrides.keys() == {"variables.env"}:
+        return {"packed": source.pack_render}
+    return {"archive": source.archive}
 
 
 def lock_path(root: Path) -> Path:

@@ -259,6 +259,9 @@ if __name__ == "__main__":
             and output_path.stat().st_mode & 0o777 == 0o700
             and not any(output_path.iterdir())
         )
+        # Service settings no longer pass through the push job's environment.
+        if private and any(not name or "=" in name or "\0" in name or "\0" in str(value) for name, value in full_config.items()):
+            raise ValueError("Invalid environment name or embedded null byte in the configuration")
         with TemporaryDirectory(prefix=f"{RESERVED_PREFIX}gen.", dir=output_path.parent if private else output_path) as staging:
             staging_path = Path(staging)
             write_lua_trusted_ca_bundle(config.get("REDIS_SSL_CA", ""), staging_path)

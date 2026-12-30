@@ -94,7 +94,7 @@ def _get_apis(logger=None):
     return ApiCaller([API(f"http://{hostname}:5000", host=hostname, token=token) for hostname in env_hostnames])
 
 
-def _load_job_config_env(db, logger) -> dict:
+def _load_job_config_env(db, logger, *, global_only: bool = False) -> dict:
     """Return the resolved BunkerWeb config as a flat env dict for the job.
 
     Jobs read their settings via ``os.getenv(...)``. Since jobs now run in the
@@ -104,7 +104,8 @@ def _load_job_config_env(db, logger) -> dict:
     overlay into ``os.environ`` before running jobs in-process. Without this,
     every job sees compiled defaults instead of the user configuration.
 
-    ``global_only=False`` is required so per-service multisite keys are emitted.
+    The core push job needs only the global settings and roster. Its generator
+    reads the service settings after the worker acquires the publication lock.
     Bootstrap keys are dropped so the config can't overwrite the worker's own
     ``DATABASE_URI`` / ``PATH`` / ``PYTHONPATH``.
 
@@ -117,7 +118,7 @@ def _load_job_config_env(db, logger) -> dict:
         # the job itself will look like it succeeded.
         logger.warning("Worker database is not initialized; running the job with default settings, NOT the stored configuration")
         return {}
-    config = db.get_config(global_only=False, methods=False, with_drafts=False)
+    config = db.get_config(global_only=global_only, methods=False, with_drafts=False)
     # Expand @resource-group tokens (e.g. WHITELIST_IP=@office) into flat values so jobs
     # reading settings via os.getenv() never see an unresolved token. The DB keeps the
     # @name; only the materialized job env is expanded.
@@ -2068,7 +2069,7 @@ def execute_job(self, job_data: dict) -> dict:
         # can no longer provide this env — the worker must.
         try:
             # In one step: written one by one, the 90,000 variables of 200 services cost two minutes per job (`process_environment`).
-            replace_environment(os.environ | _load_job_config_env(db, logger))
+            replace_environment(os.environ | _load_job_config_env(db, logger, global_only=plugin == "jobs" and name == "push-configs"))
         except Exception as exc:
             settings_unread = True
             error = f"Job not run: the configuration could not be read from the database ({row_kind(exc)})"

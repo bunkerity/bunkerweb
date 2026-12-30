@@ -1253,8 +1253,8 @@ def _close_capture(capture: Path) -> None:
 def _push_captured(api_caller: ApiCaller, instances, rendered: Path, capture: Path) -> bool:
     """Capture every artifact of this run as it is sent, and send it FROM the capture.
 
-    Copies first, sends after: the per-instance configuration trees (each with its own credential) and the three small kinds are
-    copied before anything is shipped, so a copy that fails leaves every instance untouched. The cache is copied and sent under
+    The private render stays alive through promotion. Each instance gets a pinned view with its own credential. Other sources
+    and the three small kinds are copied before anything is shipped. The cache is copied and sent under
     one hold of the cache publication lock (`_push_one_kind`), the only way to know what the instance swapped in. What a later
     restore puts back is this capture, promoted once the reload is confirmed (`_remember_confirmed_set`), never a re-copy of a
     live directory.
@@ -1270,12 +1270,20 @@ def _push_captured(api_caller: ApiCaller, instances, rendered: Path, capture: Pa
     """
     ok = True
     trees = {}
+    private = rendered.name.startswith("bw-render-")
     _UNREACHED.clear()
     _UPLOADED.clear()
     for instance in instances:
         hostname = instance.get("hostname", "unknown")
+        if hostname in trees:
+            _prepare_failed(hostname, ValueError("Duplicate instance in configuration capture"))
+            _UNREACHED.add(None)
+            return False
         try:
             tree = capture.joinpath("nginx", _instance_key(hostname))
+            if private:
+                trees[hostname] = tree
+                continue
             tree.mkdir(mode=0o700)
             # The rendered `variables.env` lands in the capture already carrying this instance's own token, created exclusively as part of the copy: nothing in the capture
             # is read or written back by path once the copy is complete. What is sent and kept is decided again from the opened file (below).
@@ -1297,7 +1305,9 @@ def _push_captured(api_caller: ApiCaller, instances, rendered: Path, capture: Pa
         LOGGER.error(f"Not pushing: the capture {capture} is no longer a directory of the state (a link, or gone). Nothing was sent")
         _UNREACHED.add(None)
         return False
-    configurations = {hostname: opened.below("nginx", path.name, kind="nginx") for hostname, path in trees.items()}
+    if private:
+        opened.pin_render(rendered, [path.name for path in trees.values()])
+    configurations = {hostname: opened.below("nginx", path.name, kind="nginx", new=not private) for hostname, path in trees.items()}
     shared = {kind: opened.below("shared", kind, kind=kind) for kind in present}
     gone = [name for name, pinned in (*configurations.items(), *shared.items()) if pinned is None]
     if gone:

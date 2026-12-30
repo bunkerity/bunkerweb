@@ -72,7 +72,7 @@ def stub_runtime(monkeypatch):
     # No instances: proves the re-render request does NOT depend on a reachable fleet. The render
     # is owed to the Scheduler either way -- it is the push that has nowhere to go.
     monkeypatch.setattr(TASKS, "_get_apis", lambda *_args: None)
-    monkeypatch.setattr(TASKS, "_load_job_config_env", lambda db, logger: {})
+    monkeypatch.setattr(TASKS, "_load_job_config_env", lambda db, logger, *, global_only: {})
     monkeypatch.setattr(TASKS, "_mark_reload_owed", lambda *_a: None)
     monkeypatch.setenv("CELERY_BROKER_URL", BROKER)
     executor = Mock()

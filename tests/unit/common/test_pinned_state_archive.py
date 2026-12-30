@@ -99,6 +99,25 @@ def _open(path: Path) -> StateTree:
     return tree
 
 
+def test_archive_resolves_each_owner_once_per_walk(state, monkeypatch):
+    directory = state / "nginx"
+    for i in range(12):
+        (directory / f"part-{i}.conf").write_text("data")
+    expected = old_construction(directory)
+    seen = []
+    user, group = instance_state.pwd.getpwuid, instance_state.grp.getgrgid
+    monkeypatch.setattr(instance_state.pwd, "getpwuid", lambda uid: seen.append(("user", uid)) or user(uid))
+    monkeypatch.setattr(instance_state.grp, "getgrgid", lambda gid: seen.append(("group", gid)) or group(gid))
+    tree = _open(state)
+    try:
+        for _ in range(2):
+            seen.clear()
+            assert new_construction(tree.kind("nginx")) == expected
+            assert len(seen) == len(set(seen)) == 2
+    finally:
+        tree.close()
+
+
 # ── an untouched state: today's archive, member for member ────────────────────────────────────────────────────────────
 
 

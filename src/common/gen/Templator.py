@@ -627,7 +627,8 @@ class Templator:
         global _ssl_ecdh_curve_resolution_logged
 
         _ssl_ecdh_curve_resolution_logged = False
-        curve = resolve_ssl_ecdh_curve("auto") if self._uses_auto_ssl_ecdh_curve() else None
+        if self._uses_auto_ssl_ecdh_curve():
+            resolve_ssl_ecdh_curve("auto")
         self._cache = None
 
         # Already stripped of the reserved id in __init__ when this is not multisite -- EXCEPT when
@@ -644,7 +645,7 @@ class Templator:
             servers = [server for server in server_name.split() if server != DEFAULT_SERVER_ID]
             if reuse and servers and len(set(servers)) == len(servers):
                 path = Path(sep, "var", "tmp", "bunkerweb", "render-cache")
-                self._cache = RenderCache.prepare(path, self, servers, self.__all_templates, curve)
+                self._cache = RenderCache.prepare(path, self, servers, self.__all_templates, _best_ssl_ecdh_curve())
 
         self._render_global()
         effective_cpus = effective_cpu_count()
@@ -678,7 +679,7 @@ class Templator:
                     logger.info(f"Progress: {completed_servers}/{len(servers)} servers ({progress_pct:.1f}%) in {elapsed:.1f}s")
 
         if self._cache is not None:
-            logger.info(f"Rendered {rendered} of {len(servers)} service trees, reused {len(servers) - rendered}")
+            logger.info(f"Refreshed tracked templates for {rendered} of {len(servers)} services, reused {len(servers) - rendered}")
         return self._cache
 
     @staticmethod
@@ -1109,34 +1110,42 @@ class Templator:
                     )
 
         owners = self._stream_reuseport_ports.get(server, frozenset())
-        if self._cache is not None:
+        cache = self._cache
+        outputs = {}
+        if cache is not None:
             key = digest([config, full_config, default_config, sorted(owners)])
-            previous = self._cache.lookup(server, key)
-            if previous is not None:
+            outputs = cache.lookup(server, key)
+            if outputs:
                 root = self._output / server
                 for folder in self._service_folders:
                     (root / folder).mkdir(parents=True, exist_ok=True)
-                for template, name in self._service_paths.items():
-                    (root / name).write_text(previous[template])
-                return None
-
-        server_custom_undefined = create_custom_undefined_class(default_config)
 
         template_vars = self._base_template_vars.copy()
-        template_vars["all"] = full_config
         template_vars.update(config)
         # Set AFTER update(config) on purpose: these are derived variables, never settings, and a
         # configuration key must not be able to shadow them.
-        template_vars["global_config"] = self._global_only_full_config
         template_vars["STREAM_REUSEPORT_PORTS"] = owners
-        if self._cache is not None:
-            template_vars["is_custom_conf"] = partial(self._cache.observe, "custom")
 
-        outputs = {}
+        refreshed = False
         for template, name in self._service_paths.items():
-            outputs[template] = self._render_template(template, template_vars, subpath=subpath, name=name, custom_undefined=server_custom_undefined)
-        if self._cache is not None:
-            return key, self._cache.reads, outputs
+            if cache is not None and template in outputs and (not outputs[template][0] or cache.unchanged(outputs[template][0])):
+                (root / name).write_text(outputs[template][1])
+                continue
+            # A template can edit the maps it receives. Give it its own view on both cold and warm renders.
+            template_vars["all"] = full_config.copy()
+            template_vars["global_config"] = self._global_only_full_config.copy()
+            server_custom_undefined = create_custom_undefined_class(default_config.copy())
+            if cache is not None:
+                cache.tracking = template in cache.keys
+                cache.reads = []
+                refreshed |= cache.tracking
+                outputs.pop(template, None)
+                template_vars["is_custom_conf"] = partial(cache.observe, "custom") if cache.tracking else self.is_custom_conf
+            content = self._render_template(template, template_vars, subpath=subpath, name=name, custom_undefined=server_custom_undefined)
+            if cache is not None and cache.tracking:
+                outputs[template] = cache.reads, content
+        if refreshed:
+            return key, outputs
         return None
 
     def _render_template(
@@ -1173,7 +1182,7 @@ class Templator:
                         )
                     )
                     if self._cache is not None:
-                        self._server_env_cache[cache_key].observer = self._cache.observe
+                        self._server_env_cache[cache_key].observer = self._cache
                 jinja_template = self._server_env_cache[cache_key].get_template(template)
             else:
                 jinja_template = self._jinja_env.get_template(template)

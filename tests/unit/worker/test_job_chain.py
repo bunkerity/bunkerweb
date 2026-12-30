@@ -54,7 +54,7 @@ class Worker:
         monkeypatch.setitem(__import__("sys").modules, "logger", logger_module)
         monkeypatch.setattr(TASKS, "_broker_client", lambda url: self.broker)
         monkeypatch.setattr(TASKS, "get_worker_db", lambda: Mock(add_job_run=lambda name, success, *a, **k: self.rows.append((success, k.get("error")))))
-        monkeypatch.setattr(TASKS, "_load_job_config_env", lambda db, logger: {})
+        monkeypatch.setattr(TASKS, "_load_job_config_env", lambda db, logger, *, global_only: {})
         monkeypatch.setattr(TASKS, "_get_apis", lambda *_: Mock())
         monkeypatch.setattr(TASKS, "_request_reload_debounced", self._send)
         monkeypatch.setattr(TASKS, "_check_recovery_copies", lambda *_: None)

@@ -241,6 +241,7 @@ class ApiCaller:
         before_send: Optional[Callable[[], None]] = None,
         archive: Optional[Callable[[TarFile], None]] = None,
         skip: Optional[Callable[[str], bool]] = None,
+        packed: Optional[Callable[[BytesIO], None]] = None,
     ) -> Union[bool, Tuple[bool, Optional[Dict[str, Any]]]]:
         """Upload a directory as one archive.
 
@@ -262,17 +263,22 @@ class ApiCaller:
 
         skip, when given, is called with the base name of every regular file of a resolved `path` and leaves out the ones it is true for. Only the push of the job
         cache passes it (`instance_state.is_internal_cache_name`): the other uploads, plugins included, are sent exactly as they are. An `archive` walks for itself.
+
+        packed writes a complete tar.gz when a capture can share the compressed part of a render between instances.
         """
         if write_timeout is None:
             write_timeout = timeout[1] if isinstance(timeout, (tuple, list)) else timeout
 
         with BytesIO() as tgz:
-            with tar_open(mode="w:gz", fileobj=tgz, compresslevel=3) as tf:
-                if archive is not None:
-                    archive(tf)
-                else:
-                    # top-level path may itself be a symlink (resolve it); nested symlinks must stay symlinks (no dereference)
-                    tf.add(realpath(path), arcname=".", **({"filter": _without(skip)} if skip is not None else {}))
+            if packed is not None:
+                packed(tgz)
+            else:
+                with tar_open(mode="w:gz", fileobj=tgz, compresslevel=3) as tf:
+                    if archive is not None:
+                        archive(tf)
+                    else:
+                        # top-level path may itself be a symlink (resolve it); nested symlinks must stay symlinks (no dereference)
+                        tf.add(realpath(path), arcname=".", **({"filter": _without(skip)} if skip is not None else {}))
             tgz.seek(0, 0)
             if before_send is not None:
                 before_send()

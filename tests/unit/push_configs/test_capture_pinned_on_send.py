@@ -144,6 +144,103 @@ def test_without_a_swap_every_archive_is_what_the_old_construction_built(pushing
     assert not [w for w in _warnings(ns.push) if "were not sent" in w]
 
 
+def test_private_render_is_pinned_once_and_each_confirmed_copy_matches_its_archive(pushing, monkeypatch):
+    import zlib
+
+    ns = pushing
+    rendered = ns.rendered.rename(ns.tmp_path / "bw-render-private")
+    rendered.chmod(0o700)
+    (rendered / "variables.env").write_bytes(b"X=1\nAPI_TOKEN=original\n")
+    (rendered / "variables.env").chmod(0o600)
+    common = os.urandom(96 * 1024)
+    (rendered / "large.conf").write_bytes(common)
+    rows = [ns.instance, _instance("second-instance")]
+    received = {row["hostname"]: {} for row in rows}
+    added = []
+    add_file = instance_state._add_file
+
+    def count(tf, directory, name, *args):
+        added.append(name)
+        return add_file(tf, directory, name, *args)
+
+    monkeypatch.setattr(instance_state, "_add_file", count)
+
+    class Wire(Archives):
+        def send_to_apis(self, method, url, files, **kwargs):
+            decoder = zlib.decompressobj(wbits=31)
+            decoder.decompress(files["archive.tar.gz"].getvalue())
+            assert decoder.eof and not decoder.unused_data
+            return super().send_to_apis(method, url, files=files, **kwargs)
+
+    ns.push._build_api_caller = lambda instances: Wire(received[instances[0]["hostname"]], instances)
+    original = rendered.stat()
+    caller = Hooked(ns.sent, rows, {"/cache": [lambda: _aside_and_link(rendered, ns.victim)]})
+    assert ns.push._push_captured(caller, rows, rendered, ns.capture)
+    assert added.count("other.conf") == 1
+    assert added.count("variables.env") == 2
+    tree = instance_state.capture_tree(ns.capture)
+    for row in rows:
+        host = row["hostname"]
+        pinned = tree.below("nginx", instance_state.instance_key(host), new=False)
+        assert os.path.samestat(os.fstat(pinned.fd), original)
+        sent = received[host]["/confs"]
+        assert sent["./variables.env"] == f"X=1\nAPI_TOKEN=token-{host}\n".encode()
+        assert sent["./large.conf"] == common
+        assert sent["./other.conf"] == b"other"
+    assert ns.push._remember_confirmed_set(ns.capture, rows) == []
+    for row in rows:
+        saved = ns.push._confirmed_set(row) / "nginx"
+        assert reference(saved) == received[row["hostname"]]["/confs"]
+        assert (saved / "variables.env").stat().st_mode & 0o777 == 0o600
+        assert not _inodes(saved) & _inodes(rendered.with_name("bw-render-private.aside"))
+    ns.push._close_capture(ns.capture)
+
+
+@pytest.mark.parametrize("invalid", ["mode", "duplicate"])
+def test_private_render_requires_private_directory_and_distinct_hosts(pushing, invalid):
+    ns = pushing
+    rendered = ns.rendered.rename(ns.tmp_path / "bw-render-private")
+    rendered.chmod(0o755 if invalid == "mode" else 0o700)
+    rows = [ns.instance, _instance("bw-2") if invalid == "mode" else dict(ns.instance, credential="another")]
+    assert not ns.push._publish(Archives(ns.sent, rows), rows, rendered, ns.capture)
+    assert ns.sent == {}
+    ns.push._close_capture(ns.capture)
+
+
+@pytest.mark.parametrize("change", ["settings", "config"])
+def test_private_render_changed_between_uploads(pushing, change):
+    ns = pushing
+    rendered = ns.rendered.rename(ns.tmp_path / "bw-render-private")
+    rendered.chmod(0o700)
+    rows = [ns.instance, _instance("bw-2")]
+    first, second = {}, {}
+
+    def alter():
+        if change == "settings":
+            (rendered / "variables.env").unlink()
+            (rendered / "variables.env").symlink_to(ns.victim / "variables.env")
+        else:
+            (rendered / "other.conf").write_text("later")
+
+    def caller(instances):
+        if instances[0] == rows[0]:
+            return Archives(first, instances)
+        return Hooked(second, instances, {"/confs": [alter]})
+
+    ns.push._build_api_caller = caller
+    ok = ns.push._push_captured(Archives(ns.sent, rows), rows, rendered, ns.capture)
+    assert first["/confs"]["./other.conf"] == b"other"
+    if change == "settings":
+        assert not ok
+        assert "/confs" not in second
+    else:
+        assert ok
+        assert second["/confs"]["./other.conf"] == b"other"
+        assert ns.push._remember_confirmed_set(ns.capture, rows) == rows
+        assert all(ns.push._confirmed_set(row) is None for row in rows)
+    ns.push._close_capture(ns.capture)
+
+
 # ── a kind of the capture swapped for a link between the copy and the first send ──────────────────────────────────────────
 
 

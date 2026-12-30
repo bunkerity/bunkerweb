@@ -41,7 +41,7 @@ def runtime(monkeypatch):
     logger_module = ModuleType("logger")
     logger_module.setup_logger = Mock(return_value=LOGGER)
     monkeypatch.setitem(sys.modules, "logger", logger_module)
-    monkeypatch.setattr(TASKS, "_load_job_config_env", lambda db, logger: {})
+    monkeypatch.setattr(TASKS, "_load_job_config_env", lambda db, logger, *, global_only: {})
     monkeypatch.setenv("CELERY_BROKER_URL", BROKER)
 
     executor = Mock()
