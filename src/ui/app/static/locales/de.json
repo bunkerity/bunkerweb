@@ -6259,7 +6259,7 @@
     }
   },
   "settings_page": {
-    "save_reload": "Speichern und neu laden",
+    "save_reload": "Speichern und übernehmen",
     "back_global": "Zurück zu den globalen Einstellungen",
     "back_service": "Zurück zum Dienst",
     "plugin": "Plugin",
@@ -6277,12 +6277,12 @@
     "revert_title": "Änderungen zurücksetzen",
     "revert_message": "Alle ungespeicherten Änderungen auf dieser Seite werden auf den zuletzt gespeicherten Wert zurückgesetzt.",
     "revert_confirm": "Alle zurücksetzen",
-    "alert_service": "Leere Einstellungen verwenden die globalen Standardwerte. Änderungen gelten nur für den ausgewählten Dienst und werden nach Speichern und neu laden wirksam.",
-    "alert_global": "Änderungen gelten für jeden Dienst, der sie nicht überschreibt, und werden nach Speichern und neu laden wirksam.",
+    "alert_service": "Leere Einstellungen verwenden die globalen Standardwerte. Änderungen gelten nur für den ausgewählten Dienst und werden nach Speichern und übernehmen wirksam.",
+    "alert_global": "Änderungen gelten für jeden Dienst, der sie nicht überschreibt, und werden nach Speichern und übernehmen wirksam.",
     "groups_link": "Ressourcengruppen verwalten",
     "groups_link_hint": "Wiederverwendbare Listen von IPs, Netzwerken und Ländern, auf die die Einstellungen dieses Plugins verweisen können.",
-    "reload_alert_title": "Änderungen lösen ein Neuladen der Instanzen aus.",
-    "reload_alert_body": "Der Scheduler wendet die Konfiguration nach dem Speichern erneut auf Ihre Instanzen an.",
+    "reload_alert_title": "Änderungen werden an Ihre Instanzen gesendet.",
+    "reload_alert_body": "Nach dem Speichern übernimmt jede Instanz sie ohne Neuladen, wenn das möglich ist, und lädt andernfalls neu.",
     "mode_desc_compose": "Plugins für alle Services ein- oder ausschalten.",
     "mode_desc_raw": "Ein SCHLÜSSEL=Wert pro Zeile, gilt für alle Services.",
     "count_one": "{{count}} Einstellung"

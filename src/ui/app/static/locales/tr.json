@@ -6292,7 +6292,7 @@
     }
   },
   "settings_page": {
-    "save_reload": "Kaydet ve yeniden yükle",
+    "save_reload": "Kaydet ve uygula",
     "back_global": "Küresel ayarlara dön",
     "back_service": "Servise dön",
     "plugin": "Eklenti",
@@ -6310,12 +6310,12 @@
     "revert_title": "Değişiklikleri geri al",
     "revert_message": "Bu sayfadaki kaydedilmemiş tüm düzenlemeleri son kaydedilen değerlerine döndürür.",
     "revert_confirm": "Tümünü geri al",
-    "alert_service": "Boş bırakılan ayarlar küresel varsayılanları kullanır. Değişiklikler yalnızca seçili servise uygulanır ve Kaydet ve yeniden yükle işleminden sonra geçerli olur.",
-    "alert_global": "Değişiklikler bunları geçersiz kılmayan her servise uygulanır ve Kaydet ve yeniden yükle işleminden sonra geçerli olur.",
+    "alert_service": "Boş bırakılan ayarlar küresel varsayılanları kullanır. Değişiklikler yalnızca seçili servise uygulanır ve Kaydet ve uygula işleminden sonra geçerli olur.",
+    "alert_global": "Değişiklikler bunları geçersiz kılmayan her servise uygulanır ve Kaydet ve uygula işleminden sonra geçerli olur.",
     "groups_link": "Kaynak gruplarını yönet",
     "groups_link_hint": "Bu eklentinin ayarlarının başvurabileceği yeniden kullanılabilir IP, ağ ve ülke listeleri.",
-    "reload_alert_title": "Değişiklikler örneğin yeniden yüklenmesini tetikler.",
-    "reload_alert_body": "Kaydettiğinizde zamanlayıcı yapılandırmayı örneklerinize yeniden uygular.",
+    "reload_alert_title": "Değişiklikler örneklerinize gönderilir.",
+    "reload_alert_body": "Kaydettiğinizde her örnek, mümkünse değişiklikleri yeniden yüklemeden uygular, aksi halde yeniden yüklenir.",
     "mode_desc_compose": "Tüm servisler için eklentileri açın veya kapatın.",
     "mode_desc_raw": "Her satırda bir ANAHTAR=değer, tüm servislere uygulanır.",
     "count_one": "{{count}} ayar"

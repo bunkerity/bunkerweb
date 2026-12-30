@@ -230,6 +230,7 @@ from instance_state import (  # type: ignore # noqa: E402
     restore_eligible,
     withdraw,
     note_enumerated,
+    note_notice,
     note_owed,
     note_refusal,
     note_unenumerated,
@@ -1433,7 +1434,7 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
     inside the window -- a downloaded blocklist or a fresh certificate that never reached the
     instances, with the job recorded as a success.
     """
-    from ApiCaller import folder_push_timeout  # type: ignore  # DEV-2b3 (deps are on sys.path by now, like every other import here)
+    from ApiCaller import folder_push_timeout, hot_apply_argument, log_apply_outcome  # type: ignore  # DEV-2b3 (deps are on sys.path by now, like every other import here)
     from reload_outcome import record_reload_responses  # type: ignore
 
     client = _broker_client(broker_url)
@@ -1614,15 +1615,22 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
                         raise _stand_down_after_send(exc, apis, targets, captured, cache, logger, locality, owner) from exc
                     # The read timeout is also declared to the instance, which sizes its own answer budget from it.
                     read_timeout = reload_timeout(service_count, os.environ, RELOAD_TIMEOUT, logger)
+                    # The instance may take the cache in its running workers instead of reloading.
+                    hot = hot_apply_argument()
+                    wanted = test + hot
                     reloaded, reload_responses = apis.send_to_apis(
-                        "POST", f"/reload?test={test}&read_timeout={int(read_timeout[1])}", timeout=read_timeout, response=True
+                        "POST", f"/reload?test={wanted}&read_timeout={int(read_timeout[1])}", timeout=read_timeout, response=True
                     )
+                    applied = log_apply_outcome(reload_responses, logger) if hot else None
                     # HTTP 200 alone is no verdict: every instance has to answer success itself before anything is acknowledged or settled.
                     reloaded = reloaded and _all_took(apis, reload_responses)
                     if not reloaded:
                         # Decided like a full push decides it: from the generation that became ready, before the copy is dropped.
                         reloaded, reload_responses = _settle_late_reloads(apis, lease, reload_responses, logger, read_timeout[1])
                     record_reload_responses(get_worker_db(), reload_responses, fleet=True, logger=logger)
+                    # Before the copies are kept: a notice about one of them is the line that stays.
+                    if reloaded and applied:
+                        note_notice(applied)
                     # Per instance, before the raise below: the ones that took the reload run the new cache even if another did
                     # not, and the ones that did not have the last accepted cache put back on their disk.
                     not_restored = _keep_cache_recovery(targets, captured, cache, reload_responses, logger, lease, locality, owner)

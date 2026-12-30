@@ -6088,7 +6088,7 @@
     }
   },
   "settings_page": {
-    "save_reload": "儲存並重新載入",
+    "save_reload": "儲存並套用",
     "back_global": "返回全域設定",
     "back_service": "返回服務",
     "plugin": "外掛程式",
@@ -6106,12 +6106,12 @@
     "revert_title": "還原變更",
     "revert_message": "將此頁面上所有未儲存的編輯還原為各自上次儲存的值。",
     "revert_confirm": "全部還原",
-    "alert_service": "留空的設定會回復為全域預設值。變更僅適用於所選服務，並在儲存並重新載入後生效。",
-    "alert_global": "變更適用於未覆寫這些設定的所有服務，並在儲存並重新載入後生效。",
+    "alert_service": "留空的設定會回復為全域預設值。變更僅適用於所選服務，並在儲存並套用後生效。",
+    "alert_global": "變更適用於未覆寫這些設定的所有服務，並在儲存並套用後生效。",
     "groups_link": "管理資源群組",
     "groups_link_hint": "可重複使用的 IP、網路與國家清單，此外掛程式的設定可參照這些清單。",
-    "reload_alert_title": "變更會觸發執行個體重新載入。",
-    "reload_alert_body": "儲存後，排程器會將設定重新套用至您的執行個體。",
+    "reload_alert_title": "變更會傳送至您的執行個體。",
+    "reload_alert_body": "儲存後，每個執行個體會盡可能在不重新載入的情況下套用變更，否則會重新載入。",
     "mode_desc_compose": "為所有服務啟用或停用外掛程式。",
     "mode_desc_raw": "每行一個 KEY=value，套用至所有服務。",
     "count_one": "{{count}} 項設定"

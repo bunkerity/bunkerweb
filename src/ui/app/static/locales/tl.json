@@ -6292,7 +6292,7 @@
     }
   },
   "settings_page": {
-    "save_reload": "I-save at i-reload",
+    "save_reload": "I-save at ilapat",
     "back_global": "Bumalik sa mga pangkalahatang setting",
     "back_service": "Bumalik sa serbisyo",
     "plugin": "Plugin",
@@ -6310,12 +6310,12 @@
     "revert_title": "Ibalik ang mga pagbabago",
     "revert_message": "Ibinabalik nito ang lahat ng hindi nai-save na edit sa pahinang ito sa huling nai-save na halaga.",
     "revert_confirm": "Ibalik lahat",
-    "alert_service": "Ang mga setting na iniwang walang laman ay gumagamit ng mga pangkalahatang default. Ang mga pagbabago ay para lamang sa napiling serbisyo at magkakabisa pagkatapos ng I-save at i-reload.",
-    "alert_global": "Ang mga pagbabago ay para sa bawat serbisyong hindi nag-o-override sa mga ito at magkakabisa pagkatapos ng I-save at i-reload.",
+    "alert_service": "Ang mga setting na iniwang walang laman ay gumagamit ng mga pangkalahatang default. Ang mga pagbabago ay para lamang sa napiling serbisyo at magkakabisa pagkatapos ng I-save at ilapat.",
+    "alert_global": "Ang mga pagbabago ay para sa bawat serbisyong hindi nag-o-override sa mga ito at magkakabisa pagkatapos ng I-save at ilapat.",
     "groups_link": "Pamahalaan ang mga grupo ng mapagkukunan",
     "groups_link_hint": "Mga listahan ng IP, network at bansa na magagamit muli at maaaring sanggunian ng mga setting ng plugin na ito.",
-    "reload_alert_title": "Magti-trigger ang mga pagbabago ng pag-reload ng instance.",
-    "reload_alert_body": "Muling ilalapat ng scheduler ang configuration sa iyong mga instance kapag nag-save ka.",
+    "reload_alert_title": "Ipinapadala ang mga pagbabago sa iyong mga instance.",
+    "reload_alert_body": "Pagka-save, inilalapat ng bawat instance ang mga ito nang walang reload kapag kaya, at nagre-reload kung hindi.",
     "mode_desc_compose": "I-on o i-off ang mga plugin para sa lahat ng serbisyo.",
     "mode_desc_raw": "Isang KEY=value kada linya, ipinapatupad sa lahat ng serbisyo.",
     "count_one": "{{count}} setting"

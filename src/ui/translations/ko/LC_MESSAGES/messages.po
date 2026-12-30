@@ -10483,10 +10483,10 @@ msgid "settings.multiple.title"
 msgstr "다중 설정"
 
 msgid "settings_page.alert_global"
-msgstr "변경 사항을 별도로 재정의하지 않는 모든 서비스에 적용되며 저장 및 다시 로드 후에 적용됩니다."
+msgstr "변경 사항을 별도로 재정의하지 않는 모든 서비스에 적용되며 저장 및 적용 후에 적용됩니다."
 
 msgid "settings_page.alert_service"
-msgstr "비워 둔 세팅은 전역 기본값을 사용합니다. 변경 사항은 선택한 서비스에만 적용되며 저장 및 다시 로드 후에 적용됩니다."
+msgstr "비워 둔 세팅은 전역 기본값을 사용합니다. 변경 사항은 선택한 서비스에만 적용되며 저장 및 적용 후에 적용됩니다."
 
 msgid "settings_page.back_global"
 msgstr "전역 세팅으로 돌아가기"
@@ -10525,10 +10525,10 @@ msgid "settings_page.plugin"
 msgstr "플러그인"
 
 msgid "settings_page.reload_alert_body"
-msgstr "저장하면 스케줄러가 인스턴스에 구성을 다시 적용합니다."
+msgstr "저장하면 각 인스턴스는 가능한 경우 다시 로드하지 않고 적용하며, 그렇지 않으면 다시 로드합니다."
 
 msgid "settings_page.reload_alert_title"
-msgstr "변경하면 인스턴스가 다시 로드됩니다."
+msgstr "변경 사항은 인스턴스로 전송됩니다."
 
 msgid "settings_page.revert"
 msgstr "되돌리기"
@@ -10543,7 +10543,7 @@ msgid "settings_page.revert_title"
 msgstr "변경 사항 되돌리기"
 
 msgid "settings_page.save_reload"
-msgstr "저장 및 다시 로드"
+msgstr "저장 및 적용"
 
 msgid "settings_page.scope"
 msgstr "범위"

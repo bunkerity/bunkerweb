@@ -6259,7 +6259,7 @@
     }
   },
   "settings_page": {
-    "save_reload": "Salva e ricarica",
+    "save_reload": "Salva e applica",
     "back_global": "Torna alle impostazioni globali",
     "back_service": "Torna al servizio",
     "plugin": "Plugin",
@@ -6277,12 +6277,12 @@
     "revert_title": "Ripristina modifiche",
     "revert_message": "Ripristina ogni modifica non salvata su questa pagina all'ultimo valore salvato.",
     "revert_confirm": "Ripristina tutto",
-    "alert_service": "Le impostazioni lasciate vuote usano i valori globali predefiniti. Le modifiche si applicano solo al servizio selezionato e hanno effetto dopo Salva e ricarica.",
-    "alert_global": "Le modifiche si applicano a tutti i servizi che non le sovrascrivono e hanno effetto dopo Salva e ricarica.",
+    "alert_service": "Le impostazioni lasciate vuote usano i valori globali predefiniti. Le modifiche si applicano solo al servizio selezionato e hanno effetto dopo Salva e applica.",
+    "alert_global": "Le modifiche si applicano a tutti i servizi che non le sovrascrivono e hanno effetto dopo Salva e applica.",
     "groups_link": "Gestisci gruppi di risorse",
     "groups_link_hint": "Elenchi riutilizzabili di IP, reti e paesi a cui le impostazioni di questo plugin possono fare riferimento.",
-    "reload_alert_title": "Le modifiche attivano un ricaricamento delle istanze.",
-    "reload_alert_body": "Lo scheduler riapplica la configurazione alle istanze dopo il salvataggio.",
+    "reload_alert_title": "Le modifiche vengono inviate alle istanze.",
+    "reload_alert_body": "Dopo il salvataggio, ogni istanza le applica senza ricaricare quando può, altrimenti si ricarica.",
     "mode_desc_compose": "Attiva o disattiva i plugin per tutti i servizi.",
     "mode_desc_raw": "Un CHIAVE=valore per riga, applicata a tutti i servizi.",
     "count_one": "{{count}} impostazione"

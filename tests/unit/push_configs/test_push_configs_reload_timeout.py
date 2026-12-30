@@ -79,3 +79,17 @@ def test_a_database_failure_is_not_a_reload_failure(monkeypatch):
 
     assert PUSH._trigger_reload(caller) == (True, answers)
     assert caller.send_to_apis.call_args.kwargs["timeout"] == (5, 30)
+
+
+@pytest.mark.parametrize("value, asked", [(None, "&hot=yes"), ("no", ""), ("yes", "&hot=yes")])
+def test_an_apply_is_asked_unless_hot_apply_is_off(monkeypatch, value, asked):
+    if value is None:
+        monkeypatch.delenv("HOT_APPLY", raising=False)
+    else:
+        monkeypatch.setenv("HOT_APPLY", value)
+    caller = Mock()
+    caller.apis = [Mock(endpoint="http://bw-1:5000")]
+    caller.send_to_apis.return_value = (True, {"bw-1": {"status": "success", "msg": "settings applied without a reload"}})
+
+    assert PUSH._trigger_reload(caller)[0] is True
+    assert caller.send_to_apis.call_args.args[1] == f"/reload?test=yes{asked}&read_timeout=30"

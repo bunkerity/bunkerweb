@@ -6292,7 +6292,7 @@
     }
   },
   "settings_page": {
-    "save_reload": "Zapisz i przeładuj",
+    "save_reload": "Zapisz i zastosuj",
     "back_global": "Powrót do ustawień globalnych",
     "back_service": "Powrót do usługi",
     "plugin": "Wtyczka",
@@ -6310,12 +6310,12 @@
     "revert_title": "Cofnij zmiany",
     "revert_message": "Przywraca wszystkie niezapisane zmiany na tej stronie do ostatnio zapisanych wartości.",
     "revert_confirm": "Cofnij wszystkie",
-    "alert_service": "Puste ustawienia korzystają z globalnych wartości domyślnych. Zmiany dotyczą tylko wybranej usługi i zaczną obowiązywać po wybraniu Zapisz i przeładuj.",
-    "alert_global": "Zmiany dotyczą każdej usługi, która ich nie nadpisuje, i zaczną obowiązywać po wybraniu Zapisz i przeładuj.",
+    "alert_service": "Puste ustawienia korzystają z globalnych wartości domyślnych. Zmiany dotyczą tylko wybranej usługi i zaczną obowiązywać po wybraniu Zapisz i zastosuj.",
+    "alert_global": "Zmiany dotyczą każdej usługi, która ich nie nadpisuje, i zaczną obowiązywać po wybraniu Zapisz i zastosuj.",
     "groups_link": "Zarządzaj grupami zasobów",
     "groups_link_hint": "Wielokrotnego użytku listy adresów IP, sieci i krajów, do których mogą odwoływać się ustawienia tej wtyczki.",
-    "reload_alert_title": "Zmiany powodują przeładowanie instancji.",
-    "reload_alert_body": "Po zapisaniu harmonogram ponownie zastosuje konfigurację do instancji.",
+    "reload_alert_title": "Zmiany są wysyłane do instancji.",
+    "reload_alert_body": "Po zapisaniu każda instancja stosuje je bez przeładowania, gdy to możliwe, a w przeciwnym razie się przeładowuje.",
     "mode_desc_compose": "Włączaj lub wyłączaj wtyczki dla wszystkich usług.",
     "mode_desc_raw": "Jedna para KLUCZ=wartość w wierszu, stosowana do wszystkich usług.",
     "count_one": "{{count}} ustawienie"

@@ -10496,10 +10496,10 @@ msgid "settings.multiple.title"
 msgstr "Pengaturan Berganda"
 
 msgid "settings_page.alert_global"
-msgstr "Perubahan berlaku untuk setiap layanan yang tidak menimpanya dan diterapkan setelah Simpan dan muat ulang."
+msgstr "Perubahan berlaku untuk setiap layanan yang tidak menimpanya dan diterapkan setelah Simpan dan terapkan."
 
 msgid "settings_page.alert_service"
-msgstr "Pengaturan yang dibiarkan kosong menggunakan nilai default global. Perubahan hanya berlaku untuk layanan terpilih dan diterapkan setelah Simpan dan muat ulang."
+msgstr "Pengaturan yang dibiarkan kosong menggunakan nilai default global. Perubahan hanya berlaku untuk layanan terpilih dan diterapkan setelah Simpan dan terapkan."
 
 msgid "settings_page.back_global"
 msgstr "Kembali ke pengaturan global"
@@ -10538,10 +10538,10 @@ msgid "settings_page.plugin"
 msgstr "Plugin"
 
 msgid "settings_page.reload_alert_body"
-msgstr "Penjadwal menerapkan ulang konfigurasi ke instans Anda setelah Anda menyimpan."
+msgstr "Setelah disimpan, setiap instans menerapkannya tanpa memuat ulang jika memungkinkan, dan memuat ulang jika tidak."
 
 msgid "settings_page.reload_alert_title"
-msgstr "Perubahan memicu pemuatan ulang instans."
+msgstr "Perubahan dikirim ke instans Anda."
 
 msgid "settings_page.revert"
 msgstr "Kembalikan"
@@ -10556,7 +10556,7 @@ msgid "settings_page.revert_title"
 msgstr "Kembalikan perubahan"
 
 msgid "settings_page.save_reload"
-msgstr "Simpan dan muat ulang"
+msgstr "Simpan dan terapkan"
 
 msgid "settings_page.scope"
 msgstr "Cakupan"

@@ -10483,10 +10483,10 @@ msgid "settings.multiple.title"
 msgstr "多个设置"
 
 msgid "settings_page.alert_global"
-msgstr "更改适用于未覆盖这些设置的所有服务，并在保存并重新加载后生效。"
+msgstr "更改适用于未覆盖这些设置的所有服务，并在保存并应用后生效。"
 
 msgid "settings_page.alert_service"
-msgstr "留空的设置将回退到全局默认值。更改仅适用于所选服务，并在保存并重新加载后生效。"
+msgstr "留空的设置将回退到全局默认值。更改仅适用于所选服务，并在保存并应用后生效。"
 
 msgid "settings_page.back_global"
 msgstr "返回全局设置"
@@ -10525,10 +10525,10 @@ msgid "settings_page.plugin"
 msgstr "插件"
 
 msgid "settings_page.reload_alert_body"
-msgstr "保存后，调度器会将配置重新应用到您的实例。"
+msgstr "保存后，每个实例会尽可能在不重新加载的情况下应用更改，否则会重新加载。"
 
 msgid "settings_page.reload_alert_title"
-msgstr "更改将触发实例重新加载。"
+msgstr "更改会发送到您的实例。"
 
 msgid "settings_page.revert"
 msgstr "还原"
@@ -10543,7 +10543,7 @@ msgid "settings_page.revert_title"
 msgstr "还原更改"
 
 msgid "settings_page.save_reload"
-msgstr "保存并重新加载"
+msgstr "保存并应用"
 
 msgid "settings_page.scope"
 msgstr "范围"

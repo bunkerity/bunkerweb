@@ -10496,10 +10496,10 @@ msgid "settings.multiple.title"
 msgstr "Multiple Settings"
 
 msgid "settings_page.alert_global"
-msgstr "Changes apply to every service that does not override them and take effect after Save & reload."
+msgstr "Changes apply to every service that does not override them and take effect after Save & apply."
 
 msgid "settings_page.alert_service"
-msgstr "Settings left empty fall back to the global defaults. Changes apply to the selected service only and take effect after Save & reload."
+msgstr "Settings left empty fall back to the global defaults. Changes apply to the selected service only and take effect after Save & apply."
 
 msgid "settings_page.back_global"
 msgstr "Back to global settings"
@@ -10538,10 +10538,10 @@ msgid "settings_page.plugin"
 msgstr "Plugin"
 
 msgid "settings_page.reload_alert_body"
-msgstr "The scheduler reapplies the configuration to your instances once you save."
+msgstr "Once you save, each instance applies them without a reload when it can, and reloads otherwise."
 
 msgid "settings_page.reload_alert_title"
-msgstr "Changes trigger an instance reload."
+msgstr "Changes are sent to your instances."
 
 msgid "settings_page.revert"
 msgstr "Revert"
@@ -10556,7 +10556,7 @@ msgid "settings_page.revert_title"
 msgstr "Revert changes"
 
 msgid "settings_page.save_reload"
-msgstr "Save & reload"
+msgstr "Save & apply"
 
 msgid "settings_page.scope"
 msgstr "Scope"

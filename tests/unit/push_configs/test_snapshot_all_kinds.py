@@ -612,6 +612,8 @@ def _after_reload(responses, *, instances, states, restore_answers=None, push=No
         target_hostnames=[],
         states=states,
         status=0,
+        owed_push=None,
+        _settle_owed_push=calls.settle,
         unreached_instances=[],
         unusable_instances=[],
         _UNWRITTEN=[],
@@ -828,6 +830,8 @@ def _push_phase(push_ok, mixed):
     namespace = dict(
         _new_capture=lambda: Path("capture"),
         _publish=lambda *a: (calls.publish(), push_ok)[1],
+        _claim_owed_push=lambda client: None,
+        client=None,
         _begin_publications=calls.begin,
         instance_state=instance_state,
         _undo_partial_push=lambda *a: (calls.undo(*a), mixed)[1],

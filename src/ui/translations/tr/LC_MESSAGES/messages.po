@@ -10483,10 +10483,10 @@ msgid "settings.multiple.title"
 msgstr "Çoklu Ayarlar"
 
 msgid "settings_page.alert_global"
-msgstr "Değişiklikler bunları geçersiz kılmayan her servise uygulanır ve Kaydet ve yeniden yükle işleminden sonra geçerli olur."
+msgstr "Değişiklikler bunları geçersiz kılmayan her servise uygulanır ve Kaydet ve uygula işleminden sonra geçerli olur."
 
 msgid "settings_page.alert_service"
-msgstr "Boş bırakılan ayarlar küresel varsayılanları kullanır. Değişiklikler yalnızca seçili servise uygulanır ve Kaydet ve yeniden yükle işleminden sonra geçerli olur."
+msgstr "Boş bırakılan ayarlar küresel varsayılanları kullanır. Değişiklikler yalnızca seçili servise uygulanır ve Kaydet ve uygula işleminden sonra geçerli olur."
 
 msgid "settings_page.back_global"
 msgstr "Küresel ayarlara dön"
@@ -10525,10 +10525,10 @@ msgid "settings_page.plugin"
 msgstr "Eklenti"
 
 msgid "settings_page.reload_alert_body"
-msgstr "Kaydettiğinizde zamanlayıcı yapılandırmayı örneklerinize yeniden uygular."
+msgstr "Kaydettiğinizde her örnek, mümkünse değişiklikleri yeniden yüklemeden uygular, aksi halde yeniden yüklenir."
 
 msgid "settings_page.reload_alert_title"
-msgstr "Değişiklikler örneğin yeniden yüklenmesini tetikler."
+msgstr "Değişiklikler örneklerinize gönderilir."
 
 msgid "settings_page.revert"
 msgstr "Geri al"
@@ -10543,7 +10543,7 @@ msgid "settings_page.revert_title"
 msgstr "Değişiklikleri geri al"
 
 msgid "settings_page.save_reload"
-msgstr "Kaydet ve yeniden yükle"
+msgstr "Kaydet ve uygula"
 
 msgid "settings_page.scope"
 msgstr "Kapsam"

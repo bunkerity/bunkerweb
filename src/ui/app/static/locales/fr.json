@@ -6259,7 +6259,7 @@
     }
   },
   "settings_page": {
-    "save_reload": "Enregistrer et recharger",
+    "save_reload": "Enregistrer et appliquer",
     "back_global": "Retour aux paramètres globaux",
     "back_service": "Retour au service",
     "plugin": "Plugin",
@@ -6277,12 +6277,12 @@
     "revert_title": "Annuler les modifications",
     "revert_message": "Toutes les modifications non enregistrées de cette page seront rétablies à leur dernière valeur enregistrée.",
     "revert_confirm": "Tout rétablir",
-    "alert_service": "Les paramètres laissés vides utilisent les valeurs globales par défaut. Les modifications s'appliquent uniquement au service sélectionné et prennent effet après Enregistrer et recharger.",
-    "alert_global": "Les modifications s'appliquent à tous les services qui ne les remplacent pas et prennent effet après Enregistrer et recharger.",
+    "alert_service": "Les paramètres laissés vides utilisent les valeurs globales par défaut. Les modifications s'appliquent uniquement au service sélectionné et prennent effet après Enregistrer et appliquer.",
+    "alert_global": "Les modifications s'appliquent à tous les services qui ne les remplacent pas et prennent effet après Enregistrer et appliquer.",
     "groups_link": "Gérer les groupes de ressources",
     "groups_link_hint": "Listes réutilisables d'IP, de réseaux et de pays auxquelles les paramètres de ce plugin peuvent faire référence.",
-    "reload_alert_title": "Les modifications déclenchent un rechargement des instances.",
-    "reload_alert_body": "Le planificateur réapplique la configuration à vos instances dès l'enregistrement.",
+    "reload_alert_title": "Les modifications sont envoyées à vos instances.",
+    "reload_alert_body": "Après l'enregistrement, chaque instance les applique sans rechargement quand c'est possible, et se recharge sinon.",
     "mode_desc_compose": "Activez ou désactivez les plugins pour tous les services.",
     "mode_desc_raw": "Un couple CLÉ=valeur par ligne, appliqué à tous les services.",
     "count_one": "{{count}} paramètre"

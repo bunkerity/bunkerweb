@@ -6292,7 +6292,7 @@
     }
   },
   "settings_page": {
-    "save_reload": "Simpan dan muat ulang",
+    "save_reload": "Simpan dan terapkan",
     "back_global": "Kembali ke pengaturan global",
     "back_service": "Kembali ke layanan",
     "plugin": "Plugin",
@@ -6310,12 +6310,12 @@
     "revert_title": "Kembalikan perubahan",
     "revert_message": "Mengembalikan semua edit yang belum disimpan di halaman ini ke nilai terakhir yang disimpan.",
     "revert_confirm": "Kembalikan semua",
-    "alert_service": "Pengaturan yang dibiarkan kosong menggunakan nilai default global. Perubahan hanya berlaku untuk layanan terpilih dan diterapkan setelah Simpan dan muat ulang.",
-    "alert_global": "Perubahan berlaku untuk setiap layanan yang tidak menimpanya dan diterapkan setelah Simpan dan muat ulang.",
+    "alert_service": "Pengaturan yang dibiarkan kosong menggunakan nilai default global. Perubahan hanya berlaku untuk layanan terpilih dan diterapkan setelah Simpan dan terapkan.",
+    "alert_global": "Perubahan berlaku untuk setiap layanan yang tidak menimpanya dan diterapkan setelah Simpan dan terapkan.",
     "groups_link": "Kelola grup sumber daya",
     "groups_link_hint": "Daftar IP, jaringan, dan negara yang dapat digunakan kembali dan dirujuk oleh pengaturan plugin ini.",
-    "reload_alert_title": "Perubahan memicu pemuatan ulang instans.",
-    "reload_alert_body": "Penjadwal menerapkan ulang konfigurasi ke instans Anda setelah Anda menyimpan.",
+    "reload_alert_title": "Perubahan dikirim ke instans Anda.",
+    "reload_alert_body": "Setelah disimpan, setiap instans menerapkannya tanpa memuat ulang jika memungkinkan, dan memuat ulang jika tidak.",
     "mode_desc_compose": "Aktifkan atau nonaktifkan plugin untuk semua layanan.",
     "mode_desc_raw": "Satu KEY=value per baris, diterapkan ke semua layanan.",
     "count_one": "{{count}} pengaturan"

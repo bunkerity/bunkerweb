@@ -10496,10 +10496,10 @@ msgid "settings.multiple.title"
 msgstr "एकाधिक सेटिंग्स"
 
 msgid "settings_page.alert_global"
-msgstr "बदलाव उन सभी सेवाओं पर लागू होते हैं जो इन्हें ओवरराइड नहीं करतीं और सहेजने और पुनः लोड करने के बाद प्रभावी होते हैं।"
+msgstr "बदलाव उन सभी सेवाओं पर लागू होते हैं जो इन्हें ओवरराइड नहीं करतीं और सहेजने और लागू करने के बाद प्रभावी होते हैं।"
 
 msgid "settings_page.alert_service"
-msgstr "खाली छोड़ी गई सेटिंग्स ग्लोबल डिफ़ॉल्ट मान इस्तेमाल करती हैं। बदलाव केवल चयनित सेवा पर लागू होते हैं और सहेजने और पुनः लोड करने के बाद प्रभावी होते हैं।"
+msgstr "खाली छोड़ी गई सेटिंग्स ग्लोबल डिफ़ॉल्ट मान इस्तेमाल करती हैं। बदलाव केवल चयनित सेवा पर लागू होते हैं और सहेजने और लागू करने के बाद प्रभावी होते हैं।"
 
 msgid "settings_page.back_global"
 msgstr "ग्लोबल सेटिंग्स पर वापस जाएं"
@@ -10538,10 +10538,10 @@ msgid "settings_page.plugin"
 msgstr "प्लगइन"
 
 msgid "settings_page.reload_alert_body"
-msgstr "सहेजते ही शेड्यूलर आपके इंस्टेंस पर कॉन्फ़िगरेशन फिर लागू करता है।"
+msgstr "सहेजने के बाद हर इंस्टेंस संभव होने पर पुनः लोड किए बिना बदलाव लागू करता है, अन्यथा पुनः लोड होता है।"
 
 msgid "settings_page.reload_alert_title"
-msgstr "बदलाव इंस्टेंस पुनः लोड करवाते हैं।"
+msgstr "बदलाव आपके इंस्टेंस पर भेजे जाते हैं।"
 
 msgid "settings_page.revert"
 msgstr "पूर्ववत करें"
@@ -10556,7 +10556,7 @@ msgid "settings_page.revert_title"
 msgstr "बदलाव पूर्ववत करें"
 
 msgid "settings_page.save_reload"
-msgstr "सहेजें और पुनः लोड करें"
+msgstr "सहेजें और लागू करें"
 
 msgid "settings_page.scope"
 msgstr "दायरा"

@@ -6293,7 +6293,7 @@
     }
   },
   "settings_page": {
-    "save_reload": "Save & reload",
+    "save_reload": "Save & apply",
     "back_global": "Back to global settings",
     "back_service": "Back to service",
     "plugin": "Plugin",
@@ -6311,12 +6311,12 @@
     "revert_title": "Revert changes",
     "revert_message": "This reverts every unsaved edit on this page to its last saved value.",
     "revert_confirm": "Revert all",
-    "alert_service": "Settings left empty fall back to the global defaults. Changes apply to the selected service only and take effect after Save & reload.",
-    "alert_global": "Changes apply to every service that does not override them and take effect after Save & reload.",
+    "alert_service": "Settings left empty fall back to the global defaults. Changes apply to the selected service only and take effect after Save & apply.",
+    "alert_global": "Changes apply to every service that does not override them and take effect after Save & apply.",
     "groups_link": "Manage resource groups",
     "groups_link_hint": "Reusable lists of IPs, networks and countries that this plugin's settings can reference.",
-    "reload_alert_title": "Changes trigger an instance reload.",
-    "reload_alert_body": "The scheduler reapplies the configuration to your instances once you save.",
+    "reload_alert_title": "Changes are sent to your instances.",
+    "reload_alert_body": "Once you save, each instance applies them without a reload when it can, and reloads otherwise.",
     "mode_desc_compose": "Turn plugins on or off for all services.",
     "mode_desc_raw": "One KEY=value per line, applied to all services.",
     "count_one": "{{count}} setting"

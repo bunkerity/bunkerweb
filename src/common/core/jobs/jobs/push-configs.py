@@ -195,6 +195,51 @@ RETIRED_CACHE_PATHS = {
 }
 
 
+# The cache push the worker recorded instead of making it (`src/worker/tasks.py`, `RELOAD_OWED_KEY` and the keys beside it, pinned by
+# tests/unit/worker/test_hot_reload_round.py), and the run rows that waited for it.
+OWED_PUSH_KEY = "bw:reload_owed"
+OWED_PUSH_ATTEMPTS_KEY = "bw:reload_owed_attempts"
+OWED_PUSH_ACKS_KEY = "bw:reload_pending_acks"
+OWED_PUSH_ROW_PREFIXES = ("deferred: no reachable instance yet", "deferred: could not resolve any reachable instance")
+SETTLE_OWED_PUSH = """
+if redis.call('get', KEYS[1]) ~= ARGV[1] then return 0 end
+redis.call('del', KEYS[1])
+return 1
+"""
+
+
+def _claim_owed_push(client) -> Optional[tuple]:
+    """The cache push owed right now, read BEFORE this run copies the cache: what a job raises later is not in that copy."""
+    if client is None:
+        return None
+    try:
+        token = client.get(OWED_PUSH_KEY)
+    except Exception as exc:
+        LOGGER.warning(f"Could not read whether a cache push is owed: {exc}")
+        return None
+    return (token, datetime.now().astimezone()) if token else None
+
+
+def _settle_owed_push(client, db: Database, claim: Optional[tuple]) -> None:
+    """This run sent the whole cache and every instance took it: the worker round still owed would apply or reload a second time.
+
+    Kept while a job's acknowledgement waits, since only a worker round applies it. A debt raised since the claim has another token and stays.
+    """
+    if not claim:
+        return
+    token, since = claim
+    try:
+        if client.scard(OWED_PUSH_ACKS_KEY) or not client.eval(SETTLE_OWED_PUSH, 1, OWED_PUSH_KEY, token):
+            return
+        client.delete(OWED_PUSH_ATTEMPTS_KEY)
+        err = db.clear_deferred_job_runs(*OWED_PUSH_ROW_PREFIXES, before=since)
+    except Exception as exc:
+        LOGGER.warning(f"Could not settle the owed cache push, a later job run sends the cache again: {exc}")
+        return
+    if err:
+        LOGGER.warning(f"Could not clear the deferral marker on the job runs this push settled: {err}")
+
+
 def _redis_client():
     broker_url = getenv("CELERY_BROKER_URL", "redis://localhost:6379/0")
     return redis.Redis.from_url(broker_url, socket_timeout=5)
@@ -1307,22 +1352,32 @@ _DECLARED = {"read_timeout": 0}
 
 
 def _trigger_reload(api_caller: ApiCaller) -> tuple[bool, dict]:
-    """Reload every instance. Returns ``(all_ok, {host: answer})``; an unreachable instance has no answer.
+    """Apply what was pushed, or reload, on every instance. Returns ``(all_ok, {host: answer})``; an unreachable instance has no answer.
 
     `all_ok` needs each instance's own explicit success under its own host: HTTP 200 alone is no verdict, and one answer shared by two targets confirms neither.
     """
     test = "no" if getenv("DISABLE_CONFIGURATION_TESTING", "no").lower() == "yes" else "yes"
-    LOGGER.info(f"Reloading {len(api_caller.apis)} instance(s) (test={test}) ...")
+    from ApiCaller import hot_apply_argument, log_apply_outcome  # type: ignore  # noqa: PLC0415
+
+    argument = "" if getattr(api_caller, "must_reload", False) is True else hot_apply_argument()
+    LOGGER.info(f"{'Applying the change on' if argument else 'Reloading'} {len(api_caller.apis)} instance(s) (test={test}) ...")
     # The read timeout is also declared to the instance, which sizes its own answer budget from it.
     read_timeout = reload_timeout(_service_count(), environ, RELOAD_TIMEOUT, LOGGER)
     _DECLARED["read_timeout"] = read_timeout[1]
+    # The instance decides: it applies the change in its running workers when it can, and reloads otherwise.
+    test += argument
     sent, responses = api_caller.send_to_apis("POST", f"/reload?test={test}&read_timeout={int(read_timeout[1])}", timeout=read_timeout, response=True)
     responses = responses or {}
+    applied = log_apply_outcome(responses, LOGGER) if argument else None
     hosts = [_host_of(api) for api in api_caller.apis]
     unconfirmed = [host for host in hosts if hosts.count(host) > 1 or not _reload_succeeded(responses.get(host))]
     if sent and unconfirmed:
         LOGGER.error(f"No reload confirmation of its own from {', '.join(unconfirmed)}")
-    return bool(sent) and bool(hosts) and not unconfirmed, responses
+    ok = bool(sent) and bool(hosts) and not unconfirmed
+    if ok and applied:
+        # For the run row. Noted before the recovery copies are kept: a notice about one of them is the line that stays.
+        instance_state.note_notice(applied)
+    return ok, responses
 
 
 def _record_failover(db: Database, responses: dict, *, fleet: bool = True) -> None:
@@ -1866,6 +1921,8 @@ def _restore_from_snapshots(states: dict, instances) -> list:
                 linked.append(str(hostname))
     if restored:
         caller = _build_api_caller(restored)
+        # Never an apply: after a refused or unconfirmed reload, only a new one says for sure what the workers run.
+        caller.must_reload = True
         _all_ok, answers = _trigger_reload(caller)
         for instance, api in zip(restored, caller.apis):
             if not _reload_succeeded(answers.get(_host_of(api))):
@@ -2042,6 +2099,7 @@ capture_dir = None
 change_fingerprint = None
 # Read by the handler at the end of the main block, which can run before any of them was set.
 unrestored = False
+owed_push = None
 db = None
 states: dict = {}
 instances: list = []
@@ -2192,6 +2250,7 @@ try:
     # From the first byte sent until the candidate is confirmed, or the accepted files are back: an exception in between
     # (the handler at the end of this block) puts them back too, whatever raised it.
     unrestored = True
+    owed_push = _claim_owed_push(client)
     push_ok = _publish(api_caller, instances, rendered_path, capture_dir)
     if not push_ok:
         unreached_instances = _tolerated_push_failures(instances)
@@ -2235,7 +2294,8 @@ try:
     _record_failover(db, reload_responses, fleet=not target_hostnames and not unreached_instances and not unusable_instances)
     if reload_ok:
         unrestored = False
-        LOGGER.info("Push and reload completed successfully")
+        applied = any(isinstance(answer, dict) and answer.get("msg") == "settings applied without a reload" for answer in reload_responses.values())
+        LOGGER.info("Push completed successfully, applied without a reload" if applied else "Push and reload completed successfully")
         _forget_failed_reloads(client, change_fingerprint)
         try:
             # What each instance was SENT is what it now runs: promote the capture, per instance. That is also how an instance
@@ -2277,6 +2337,8 @@ try:
             note_deferral(reason)
         else:
             acknowledge_changes(db, metadata_snapshot, "pushed and reloaded")
+            if not target_hostnames:
+                _settle_owed_push(client, db, owed_push)
     elif _reload_not_attempted(reload_responses, api_caller):
         # No HUP was sent on at least one host (its preflight ran out of its time budget) and no host refused or stayed
         # unconfirmed: nothing was applied there and nothing was refused. Restoring would push the old tree over a

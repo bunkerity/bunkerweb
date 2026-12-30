@@ -10496,10 +10496,10 @@ msgid "settings.multiple.title"
 msgstr "Configurações Múltiplas"
 
 msgid "settings_page.alert_global"
-msgstr "As alterações se aplicam a todos os serviços que não as substituam e entram em vigor após Salvar e recarregar."
+msgstr "As alterações se aplicam a todos os serviços que não as substituam e entram em vigor após Salvar e aplicar."
 
 msgid "settings_page.alert_service"
-msgstr "As configurações deixadas vazias usam os valores globais padrão. As alterações se aplicam somente ao serviço selecionado e entram em vigor após Salvar e recarregar."
+msgstr "As configurações deixadas vazias usam os valores globais padrão. As alterações se aplicam somente ao serviço selecionado e entram em vigor após Salvar e aplicar."
 
 msgid "settings_page.back_global"
 msgstr "Voltar às configurações globais"
@@ -10538,10 +10538,10 @@ msgid "settings_page.plugin"
 msgstr "Plugin"
 
 msgid "settings_page.reload_alert_body"
-msgstr "O agendador reaplica a configuração às suas instâncias assim que você salva."
+msgstr "Depois de salvar, cada instância as aplica sem recarregar quando possível e, caso contrário, recarrega."
 
 msgid "settings_page.reload_alert_title"
-msgstr "As alterações acionam um recarregamento das instâncias."
+msgstr "As alterações são enviadas às suas instâncias."
 
 msgid "settings_page.revert"
 msgstr "Reverter"
@@ -10556,7 +10556,7 @@ msgid "settings_page.revert_title"
 msgstr "Reverter alterações"
 
 msgid "settings_page.save_reload"
-msgstr "Salvar e recarregar"
+msgstr "Salvar e aplicar"
 
 msgid "settings_page.scope"
 msgstr "Escopo"

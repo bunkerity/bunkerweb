@@ -10509,10 +10509,10 @@ msgid "settings.multiple.title"
 msgstr "Wiele ustawień"
 
 msgid "settings_page.alert_global"
-msgstr "Zmiany dotyczą każdej usługi, która ich nie nadpisuje, i zaczną obowiązywać po wybraniu Zapisz i przeładuj."
+msgstr "Zmiany dotyczą każdej usługi, która ich nie nadpisuje, i zaczną obowiązywać po wybraniu Zapisz i zastosuj."
 
 msgid "settings_page.alert_service"
-msgstr "Puste ustawienia korzystają z globalnych wartości domyślnych. Zmiany dotyczą tylko wybranej usługi i zaczną obowiązywać po wybraniu Zapisz i przeładuj."
+msgstr "Puste ustawienia korzystają z globalnych wartości domyślnych. Zmiany dotyczą tylko wybranej usługi i zaczną obowiązywać po wybraniu Zapisz i zastosuj."
 
 msgid "settings_page.back_global"
 msgstr "Powrót do ustawień globalnych"
@@ -10551,10 +10551,10 @@ msgid "settings_page.plugin"
 msgstr "Wtyczka"
 
 msgid "settings_page.reload_alert_body"
-msgstr "Po zapisaniu harmonogram ponownie zastosuje konfigurację do instancji."
+msgstr "Po zapisaniu każda instancja stosuje je bez przeładowania, gdy to możliwe, a w przeciwnym razie się przeładowuje."
 
 msgid "settings_page.reload_alert_title"
-msgstr "Zmiany powodują przeładowanie instancji."
+msgstr "Zmiany są wysyłane do instancji."
 
 msgid "settings_page.revert"
 msgstr "Cofnij"
@@ -10569,7 +10569,7 @@ msgid "settings_page.revert_title"
 msgstr "Cofnij zmiany"
 
 msgid "settings_page.save_reload"
-msgstr "Zapisz i przeładuj"
+msgstr "Zapisz i zastosuj"
 
 msgid "settings_page.scope"
 msgstr "Zakres"

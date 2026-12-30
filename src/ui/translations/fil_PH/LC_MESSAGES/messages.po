@@ -10496,10 +10496,10 @@ msgid "settings.multiple.title"
 msgstr "Maramihang Mga Setting"
 
 msgid "settings_page.alert_global"
-msgstr "Ang mga pagbabago ay para sa bawat serbisyong hindi nag-o-override sa mga ito at magkakabisa pagkatapos ng I-save at i-reload."
+msgstr "Ang mga pagbabago ay para sa bawat serbisyong hindi nag-o-override sa mga ito at magkakabisa pagkatapos ng I-save at ilapat."
 
 msgid "settings_page.alert_service"
-msgstr "Ang mga setting na iniwang walang laman ay gumagamit ng mga pangkalahatang default. Ang mga pagbabago ay para lamang sa napiling serbisyo at magkakabisa pagkatapos ng I-save at i-reload."
+msgstr "Ang mga setting na iniwang walang laman ay gumagamit ng mga pangkalahatang default. Ang mga pagbabago ay para lamang sa napiling serbisyo at magkakabisa pagkatapos ng I-save at ilapat."
 
 msgid "settings_page.back_global"
 msgstr "Bumalik sa mga pangkalahatang setting"
@@ -10538,10 +10538,10 @@ msgid "settings_page.plugin"
 msgstr "Plugin"
 
 msgid "settings_page.reload_alert_body"
-msgstr "Muling ilalapat ng scheduler ang configuration sa iyong mga instance kapag nag-save ka."
+msgstr "Pagka-save, inilalapat ng bawat instance ang mga ito nang walang reload kapag kaya, at nagre-reload kung hindi."
 
 msgid "settings_page.reload_alert_title"
-msgstr "Magti-trigger ang mga pagbabago ng pag-reload ng instance."
+msgstr "Ipinapadala ang mga pagbabago sa iyong mga instance."
 
 msgid "settings_page.revert"
 msgstr "Ibalik"
@@ -10556,7 +10556,7 @@ msgid "settings_page.revert_title"
 msgstr "Ibalik ang mga pagbabago"
 
 msgid "settings_page.save_reload"
-msgstr "I-save at i-reload"
+msgstr "I-save at ilapat"
 
 msgid "settings_page.scope"
 msgstr "Saklaw"

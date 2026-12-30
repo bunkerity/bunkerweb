@@ -1,0 +1,72 @@
+integrations:
+  - "Docker"
+
+api:
+  API_USERNAME: "admin"
+  API_PASSWORD: "P@ssw0rd"
+
+# A setting of a plugin that can take it in the running workers: nothing is downloaded and nothing else rewrites files,
+# so the only thing that changes on the instance is variables.env.
+config:
+  USE_BLACKLIST: "yes"
+  BLACKLIST_COMMUNITY_LISTS: ""
+  BLACKLIST_IP_URLS: ""
+  BLACKLIST_USER_AGENT_URLS: ""
+  USE_BAD_BEHAVIOR: "no"
+  USE_LIMIT_REQ: "no"
+  USE_LIMIT_REQ_GLOBAL: "no"
+
+actions:
+  # BLACKLIST_USER_AGENT is not in the stack's environment, so the API may write it. A reload replaces the NGINX workers:
+  # the same worker processes before and after mean that no reload happened.
+  a_setting_changes_twice_without_a_reload:
+    type: script
+    retries: 1
+    timeout: 600
+    result: "hot_reload: two changes applied, same NGINX workers"
+    script:
+      - python3
+      - -c
+      - |
+        import subprocess
+        import time
+        import requests
+
+        session = requests.Session()
+        session.trust_env = False
+        agents = ("BWHotWarmup", "BWHotFirst", "BWHotSecond")
+
+        def workers():
+            top = subprocess.run(["docker", "top", "bunkerweb", "-eo", "pid,args"], capture_output=True, text=True, check=True).stdout
+            pids = sorted(line.split()[0] for line in top.splitlines() if "nginx: worker process" in line)
+            assert pids, top
+            return pids
+
+        def statuses():
+            return {agent: session.get("http://127.0.0.1/", headers={"Host": "www.example.com", "User-Agent": agent}, timeout=10).status_code for agent in agents}
+
+        def block(agent):
+            response = session.patch("http://127.0.0.1:8888/global_settings", json={"BLACKLIST_USER_AGENT": agent}, auth=("admin", "P@ssw0rd"), timeout=30)
+            assert response.status_code == 200, response.text
+            expected = {name: 403 if name == agent else 200 for name in agents}
+            deadline = time.time() + 120
+            while True:
+                seen = statuses()
+                if seen == expected:
+                    print("blocked", agent, seen, flush=True)
+                    return
+                assert time.time() < deadline, f"{agent}: expected {expected}, got {seen}"
+                time.sleep(2)
+
+        # The first change after a start may still reload: jobs that ran since the last reload may have written files.
+        block(agents[0])
+        time.sleep(30)
+        before = workers()
+        for agent in agents[1:]:
+            block(agent)
+            assert workers() == before, f"{agent}: NGINX reloaded, workers {before} -> {workers()}"
+        # A reload owed by a job run would land after the change: give one the time to show.
+        time.sleep(90)
+        assert workers() == before, f"NGINX reloaded after the change, workers {before} -> {workers()}"
+        assert statuses()[agents[2]] == 403
+        print("hot_reload: two changes applied, same NGINX workers", flush=True)

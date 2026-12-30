@@ -6259,7 +6259,7 @@
     }
   },
   "settings_page": {
-    "save_reload": "Salvar e recarregar",
+    "save_reload": "Salvar e aplicar",
     "back_global": "Voltar às configurações globais",
     "back_service": "Voltar ao serviço",
     "plugin": "Plugin",
@@ -6277,12 +6277,12 @@
     "revert_title": "Reverter alterações",
     "revert_message": "Reverte todas as alterações não salvas nesta página para o último valor salvo.",
     "revert_confirm": "Reverter tudo",
-    "alert_service": "As configurações deixadas vazias usam os valores globais padrão. As alterações se aplicam somente ao serviço selecionado e entram em vigor após Salvar e recarregar.",
-    "alert_global": "As alterações se aplicam a todos os serviços que não as substituam e entram em vigor após Salvar e recarregar.",
+    "alert_service": "As configurações deixadas vazias usam os valores globais padrão. As alterações se aplicam somente ao serviço selecionado e entram em vigor após Salvar e aplicar.",
+    "alert_global": "As alterações se aplicam a todos os serviços que não as substituam e entram em vigor após Salvar e aplicar.",
     "groups_link": "Gerenciar grupos de recursos",
     "groups_link_hint": "Listas reutilizáveis de IPs, redes e países que as configurações deste plugin podem referenciar.",
-    "reload_alert_title": "As alterações acionam um recarregamento das instâncias.",
-    "reload_alert_body": "O agendador reaplica a configuração às suas instâncias assim que você salva.",
+    "reload_alert_title": "As alterações são enviadas às suas instâncias.",
+    "reload_alert_body": "Depois de salvar, cada instância as aplica sem recarregar quando possível e, caso contrário, recarrega.",
     "mode_desc_compose": "Ative ou desative os plugins para todos os serviços.",
     "mode_desc_raw": "Um CHAVE=valor por linha, aplicada a todos os serviços.",
     "count_one": "{{count}} configuração"

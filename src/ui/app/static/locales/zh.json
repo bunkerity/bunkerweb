@@ -6088,7 +6088,7 @@
     }
   },
   "settings_page": {
-    "save_reload": "保存并重新加载",
+    "save_reload": "保存并应用",
     "back_global": "返回全局设置",
     "back_service": "返回服务",
     "plugin": "插件",
@@ -6106,12 +6106,12 @@
     "revert_title": "还原更改",
     "revert_message": "将此页面上所有未保存的编辑还原为各自上次保存的值。",
     "revert_confirm": "全部还原",
-    "alert_service": "留空的设置将回退到全局默认值。更改仅适用于所选服务，并在保存并重新加载后生效。",
-    "alert_global": "更改适用于未覆盖这些设置的所有服务，并在保存并重新加载后生效。",
+    "alert_service": "留空的设置将回退到全局默认值。更改仅适用于所选服务，并在保存并应用后生效。",
+    "alert_global": "更改适用于未覆盖这些设置的所有服务，并在保存并应用后生效。",
     "groups_link": "管理资源组",
     "groups_link_hint": "可重复使用的 IP、网络和国家/地区列表，此插件的设置可引用这些列表。",
-    "reload_alert_title": "更改将触发实例重新加载。",
-    "reload_alert_body": "保存后，调度器会将配置重新应用到您的实例。",
+    "reload_alert_title": "更改会发送到您的实例。",
+    "reload_alert_body": "保存后，每个实例会尽可能在不重新加载的情况下应用更改，否则会重新加载。",
     "mode_desc_compose": "为所有服务启用或禁用插件。",
     "mode_desc_raw": "每行一个 KEY=value，应用到所有服务。",
     "count_one": "{{count}} 项设置"

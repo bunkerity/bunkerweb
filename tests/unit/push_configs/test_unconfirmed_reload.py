@@ -205,6 +205,8 @@ def _run_main_flow(responses, *, became_ready=False, restore_ok=True, restore_de
         states={},
         capture_dir=Path("."),
         status=0,
+        owed_push=None,
+        _settle_owed_push=calls.settle,
         unreached_instances=[],
         unusable_instances=[],
         _UNWRITTEN=[],

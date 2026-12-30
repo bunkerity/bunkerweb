@@ -5,7 +5,7 @@ from contextlib import suppress
 from copy import deepcopy
 from inspect import signature
 from io import BytesIO
-from os import sep
+from os import getenv, sep
 from os.path import join, realpath
 from sys import path as sys_path
 from tarfile import TarFile, open as tar_open
@@ -30,6 +30,39 @@ from reload_outcome import NOT_ATTEMPTED_REPLY  # type: ignore
 BUSY_STATUS = 503
 BUSY_ATTEMPTS = 3
 BUSY_RETRY_DELAY = 2
+
+# What `POST /reload?hot=yes` answers when the running workers took the change (`src/bw/lua/bunkerweb/api.lua`).
+APPLIED_WITHOUT_RELOAD = "settings applied without a reload"
+
+
+def hot_apply_argument() -> str:
+    """What the control plane adds to the reload it asks for: the instance may then take the change without reloading.
+
+    An instance that cannot reloads, and one that predates the argument ignores it. `HOT_APPLY=no` on the worker turns it off.
+    """
+    return "" if getenv("HOT_APPLY", "yes").strip().lower() == "no" else "&hot=yes"
+
+
+def log_apply_outcome(responses, logger) -> Optional[str]:
+    """Say, per instance that answered success, whether it applied the change or reloaded and why.
+
+    Returns the line for the run row when at least one instance applied it, None when every instance reloaded.
+    """
+    applied, reloaded = [], []
+    for host, answer in sorted((responses or {}).items()):
+        if not isinstance(answer, dict) or answer.get("status") != "success":
+            continue
+        if answer.get("msg") == APPLIED_WITHOUT_RELOAD:
+            applied.append(host)
+            logger.info(f"{host} applied the change without a reload")
+            continue
+        reason = " ".join(str(answer.get("reload_reason") or "").split())[:160] or "no reason given, see its log"
+        reloaded.append(f"{host} ({reason})")
+        logger.info(f"{host} reloaded: {reason}")
+    if not applied:
+        return None
+    line = f"Applied without a reload on {', '.join(applied)}"
+    return f"{line}; reloaded: {', '.join(reloaded)}" if reloaded else line
 
 
 def _worth_resending(body) -> bool:
@@ -104,6 +137,8 @@ class ApiCaller:
         # The name of the publication the caller is making (the uploads of a push, then its reload), set by push-configs and the
         # worker. An instance refuses every other reload from the first upload until this one's reload answered (api.lua).
         self.publication: Optional[str] = None
+        # Set by a caller whose next reload has to be a real one (a put-back): it then never asks for an apply.
+        self.must_reload = False
         self.__logger = getLogger("API.CALLER")
 
     def send_to_apis(

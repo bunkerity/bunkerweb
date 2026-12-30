@@ -6259,7 +6259,7 @@
     }
   },
   "settings_page": {
-    "save_reload": "Guardar e recarregar",
+    "save_reload": "Guardar e aplicar",
     "back_global": "Voltar às configurações globais",
     "back_service": "Voltar ao serviço",
     "plugin": "Extensão",
@@ -6277,12 +6277,12 @@
     "revert_title": "Reverter alterações",
     "revert_message": "Repõe todas as alterações por guardar nesta página no último valor guardado.",
     "revert_confirm": "Reverter tudo",
-    "alert_service": "As definições deixadas vazias usam os valores globais predefinidos. As alterações aplicam-se apenas ao serviço selecionado e produzem efeito após Guardar e recarregar.",
-    "alert_global": "As alterações aplicam-se a todos os serviços que não as substituam e produzem efeito após Guardar e recarregar.",
+    "alert_service": "As definições deixadas vazias usam os valores globais predefinidos. As alterações aplicam-se apenas ao serviço selecionado e produzem efeito após Guardar e aplicar.",
+    "alert_global": "As alterações aplicam-se a todos os serviços que não as substituam e produzem efeito após Guardar e aplicar.",
     "groups_link": "Gerir grupos de recursos",
     "groups_link_hint": "Listas reutilizáveis de IPs, redes e países que as definições desta extensão podem referenciar.",
-    "reload_alert_title": "As alterações desencadeiam um recarregamento das instâncias.",
-    "reload_alert_body": "O agendador reaplica a configuração às suas instâncias assim que guardar.",
+    "reload_alert_title": "As alterações são enviadas para as suas instâncias.",
+    "reload_alert_body": "Depois de guardar, cada instância aplica-as sem recarregar quando pode e, caso contrário, recarrega.",
     "mode_desc_compose": "Ative ou desative os plugins para todos os serviços.",
     "mode_desc_raw": "Um CHAVE=valor por linha, aplicada a todos os serviços.",
     "count_one": "{{count}} definição"

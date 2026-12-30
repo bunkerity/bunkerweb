@@ -6259,7 +6259,7 @@
     }
   },
   "settings_page": {
-    "save_reload": "Guardar y recargar",
+    "save_reload": "Guardar y aplicar",
     "back_global": "Volver a los ajustes globales",
     "back_service": "Volver al servicio",
     "plugin": "Plugin",
@@ -6277,12 +6277,12 @@
     "revert_title": "Revertir cambios",
     "revert_message": "Esto revierte todos los cambios sin guardar de esta página a su último valor guardado.",
     "revert_confirm": "Revertir todo",
-    "alert_service": "Los ajustes vacíos usan los valores globales predeterminados. Los cambios solo se aplican al servicio seleccionado y surten efecto después de Guardar y recargar.",
-    "alert_global": "Los cambios se aplican a todos los servicios que no los sobrescriban y surten efecto después de Guardar y recargar.",
+    "alert_service": "Los ajustes vacíos usan los valores globales predeterminados. Los cambios solo se aplican al servicio seleccionado y surten efecto después de Guardar y aplicar.",
+    "alert_global": "Los cambios se aplican a todos los servicios que no los sobrescriban y surten efecto después de Guardar y aplicar.",
     "groups_link": "Gestionar grupos de recursos",
     "groups_link_hint": "Listas reutilizables de IP, redes y países que los ajustes de este plugin pueden referenciar.",
-    "reload_alert_title": "Los cambios provocan una recarga de las instancias.",
-    "reload_alert_body": "El planificador vuelve a aplicar la configuración a sus instancias al guardar.",
+    "reload_alert_title": "Los cambios se envían a sus instancias.",
+    "reload_alert_body": "Al guardar, cada instancia los aplica sin recargar cuando puede y, en caso contrario, se recarga.",
     "mode_desc_compose": "Activa o desactiva los plugins para todos los servicios.",
     "mode_desc_raw": "Un CLAVE=valor por línea, aplicada a todos los servicios.",
     "count_one": "{{count}} ajuste"
