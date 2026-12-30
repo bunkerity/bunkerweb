@@ -1,0 +1,21 @@
+src/common/core/badbehavior/badbehavior.lua
+  s_ae299e6dfd500b::t_68a62e1cf4d48d 193-210,212-217,256,264-272,275-278,292,403,405-408,426-427,429,456-580
+tests/unit/common/test_badbehavior_ban_clears_counter.py
+  s_ae299e6dfd500b::t_0bf7b9f9831446 169,202-204,219,379,381-387,390,405-406,747-792
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5c3646f13afc164af4abdee658f5eed46be81fde",
+  "prompts": {},
+  "sessions": {
+    "s_ae299e6dfd500b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8233d8e4-7a76-4f60-8be3-98f3ff5378d2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
