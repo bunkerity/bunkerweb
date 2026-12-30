@@ -1,0 +1,25 @@
+src/bw/lua/bunkerweb/clusterstore.lua
+  s_ae299e6dfd500b::t_7dd6f1aa995352 134-135
+src/deps/misc/lua-resty-redis-connector.patch
+  s_ae299e6dfd500b::t_5ae5eef9e7d196 3-17,34,40-44,58,60,65,67-69
+src/deps/src/lua-resty-redis-connector/lib/resty/redis/connector.lua
+  s_ae299e6dfd500b::t_8387f46fd4fb09 373-379,404-408
+tests/unit/common/test_clusterstore_pool_names_lua.py
+  s_ae299e6dfd500b::t_ed430e13d27e05 1-158
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3197587a5f22dbfe31a36da636e8437c14f3d4ba",
+  "prompts": {},
+  "sessions": {
+    "s_ae299e6dfd500b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8233d8e4-7a76-4f60-8be3-98f3ff5378d2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

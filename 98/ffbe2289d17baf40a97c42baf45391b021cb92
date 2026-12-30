@@ -1,0 +1,49 @@
+CHANGELOG.md
+  s_b7171fd91a64d8::t_b0aea52ef70eaa 45
+src/bw/lua/bunkerweb/datastore.lua
+  s_ae299e6dfd500b::t_f04577481c1dcf 422-443
+src/bw/lua/bunkerweb/ratelimit.lua
+  s_ae299e6dfd500b::t_cd86cf81d9c358 43-52,54
+src/common/core/workflows/config/compiler.py
+  s_ae299e6dfd500b::t_a683863a3d31b8 75
+src/common/core/workflows/workflows.lua
+  s_ae299e6dfd500b::t_a7e05785cd3b28 159,229-232
+src/common/utils/workflow_eval.py
+  s_ae299e6dfd500b::t_a86d696f5cab81 31,80-82
+src/common/utils/workflow_schema.py
+  s_ae299e6dfd500b::t_66a52cf967689d 15-16,138-165,169-170,271-273,482-484,495-497,499
+tests/unit/common/_lua_sec_helpers.py
+  s_ae299e6dfd500b::t_f1245eea221c48 111
+tests/unit/common/test_limit_req_lock_lua.py
+  s_ae299e6dfd500b::t_c98c2273613eaa 107-112,270-273,298-299,303,496-497
+tests/unit/common/test_ratelimit_lua.py
+  s_ae299e6dfd500b::t_2a53649a198e00 44-45,47,63
+tests/unit/common/test_redis_cluster_port_lua.py
+  s_ae299e6dfd500b::t_7383a1b77c7d3b 93
+tests/unit/common/test_workflow_defects.py
+  s_ae299e6dfd500b::t_2c4114da14e5ec 1-196
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "98ffbe2289d17baf40a97c42baf45391b021cb92",
+  "prompts": {},
+  "sessions": {
+    "s_ae299e6dfd500b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8233d8e4-7a76-4f60-8be3-98f3ff5378d2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_b7171fd91a64d8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f422b2af-ccf1-46d0-96a2-e5a337e29523",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

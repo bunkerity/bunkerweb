@@ -1,0 +1,97 @@
+src/deps/deps.json
+  s_41315a30de2dab::t_2aabb74fe8a0f7 249,256
+src/deps/misc/modsecurity-live-audit-log-cc.patch
+  s_41315a30de2dab::t_4dbff28144a8b0 1-29
+src/deps/misc/modsecurity-live-audit-log-h.patch
+  s_41315a30de2dab::t_acc9f960439311 1-21
+src/deps/misc/modsecurity-live-driver-cc.patch
+  s_41315a30de2dab::t_b0b98e35af670e 1-41
+src/deps/misc/modsecurity-live-geo-lookup-cc.patch
+  s_41315a30de2dab::t_9aafc590ca6219 1-95
+src/deps/misc/modsecurity-live-https-client-cc.patch
+  s_41315a30de2dab::t_72af4a576ae697 1-44
+src/deps/misc/modsecurity-live-parallel-cc.patch
+  s_41315a30de2dab::t_e40b54c4827329 1-64
+src/deps/misc/modsecurity-live-parallel-h.patch
+  s_41315a30de2dab::t_3618fb6d50d21f 1-25
+src/deps/misc/modsecurity-live-rules-set-cc.patch
+  s_41315a30de2dab::t_8230b4e6a6a43e 1-52
+src/deps/misc/modsecurity-live-rules-set-h.patch
+  s_41315a30de2dab::t_05d4a84394784c 1-28
+src/deps/misc/modsecurity-live-seclang-scanner-cc.patch
+  s_41315a30de2dab::t_5c1275aae848be 1-37
+src/deps/misc/modsecurity-live-seclang-scanner-ll.patch
+  s_41315a30de2dab::t_2aed37b798eedd 1-36
+src/deps/misc/modsecurity-live-serial-cc.patch
+  s_41315a30de2dab::t_8b0a87bc6cee65 1-36
+src/deps/misc/modsecurity-live-serial-h.patch
+  s_41315a30de2dab::t_ff6820658970d3 1-24
+src/deps/misc/modsecurity-live-system-cc.patch
+  s_41315a30de2dab::t_875f853900ad59 1-28
+src/deps/misc/modsecurity-live-system-h.patch
+  s_41315a30de2dab::t_886617e53d8441 1-30
+src/deps/misc/modsecurity-live-writer-h.patch
+  s_41315a30de2dab::t_3c5435d2696056 1-22
+src/deps/misc/modsecurity-nginx-refuse.patch
+  s_41315a30de2dab::t_a82b5533905a36 1-102
+src/deps/misc/modsecurity-nginx-swap-h.patch
+  s_41315a30de2dab::t_bd0c2f30373c89 1-195
+src/deps/misc/modsecurity-nginx-swap.patch
+  s_41315a30de2dab::t_94c00836818700 1-978
+src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_access.c
+  s_41315a30de2dab::t_70b6fc9cbcd032 28-41,652-679,735-741
+src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_common.h
+  s_41315a30de2dab::t_c253d706cbb250 81-95,101-103,222-227,234-242,256-260,262-272,283-297,318,350-373
+src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_module.c
+  s_41315a30de2dab::t_3c34fc7f6bb0fd 41-42,578-583,681,712-714,734,737,747-750,753-757,794-824,860-865,905-910,955-960,1305-1310,1458-1482,1574-1581,1647-1657,1666-2281
+src/deps/src/modsecurity/headers/modsecurity/audit_log.h
+  s_41315a30de2dab::t_6ef8aae1689c95 171-172
+src/deps/src/modsecurity/headers/modsecurity/rules_set.h
+  s_41315a30de2dab::t_c5a7b2b7b0d793 115-124
+src/deps/src/modsecurity/src/audit_log/audit_log.cc
+  s_41315a30de2dab::t_97f240538b44b5 329-338
+src/deps/src/modsecurity/src/audit_log/writer/parallel.cc
+  s_41315a30de2dab::t_a9e3b4c7487c9f 47-63,103,111
+src/deps/src/modsecurity/src/audit_log/writer/parallel.h
+  s_41315a30de2dab::t_18768956cfd318 69-74
+src/deps/src/modsecurity/src/audit_log/writer/serial.cc
+  s_41315a30de2dab::t_9608f3496cd8be 27,32-41
+src/deps/src/modsecurity/src/audit_log/writer/serial.h
+  s_41315a30de2dab::t_99e1660266a957 50-54
+src/deps/src/modsecurity/src/audit_log/writer/writer.h
+  s_41315a30de2dab::t_d25dd308ea84c6 55-57
+src/deps/src/modsecurity/src/parser/driver.cc
+  s_41315a30de2dab::t_ad42cf2e6528ed 22,154-157
+src/deps/src/modsecurity/src/parser/seclang-scanner.cc
+  s_41315a30de2dab::t_6fca4552f3d9f3 10329-10343,10346-10349
+src/deps/src/modsecurity/src/parser/seclang-scanner.ll
+  s_41315a30de2dab::t_b553be7f2e5c7f 1422-1436,1439-1442
+src/deps/src/modsecurity/src/rules_set.cc
+  s_41315a30de2dab::t_45ab6f34ce0cf7 32,525-545
+src/deps/src/modsecurity/src/utils/geo_lookup.cc
+  s_41315a30de2dab::t_4cea348a220b44 69-73,75-76,80-81,83,88-95,99-100,102,105,107,110-112,115-116,118,120
+src/deps/src/modsecurity/src/utils/https_client.cc
+  s_41315a30de2dab::t_32dd923ba83fc6 17,69-75
+src/deps/src/modsecurity/src/utils/system.cc
+  s_41315a30de2dab::t_5d889158d3a475 174,176-181
+src/deps/src/modsecurity/src/utils/system.h
+  s_41315a30de2dab::t_68c925ab9b755f 29-39
+tests/unit/deps/test_modsecurity_swap.py
+  s_41315a30de2dab::t_9584a14a546b29 1-125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "35a513c292cb62a893756275feb0dea4fd939b1e",
+  "prompts": {},
+  "sessions": {
+    "s_41315a30de2dab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f048db8d-0246-46f7-9fbc-61c65a75791f",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

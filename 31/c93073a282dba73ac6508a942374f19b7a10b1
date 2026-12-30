@@ -1,0 +1,43 @@
+tests/api.py
+  s_ae299e6dfd500b::t_1694e7a2ea267c 17,130,132
+tests/core.py
+  s_ae299e6dfd500b::t_89d1ca7fd78f06 17,131,133
+tests/core/api.yml
+  s_ae299e6dfd500b::t_c4569130098a10 97-98
+tests/core/cors.yml
+  s_ae299e6dfd500b::t_eb6f099e1391f7 533
+tests/core/mtls.yml
+  s_ae299e6dfd500b::t_17cdd5389727cc 210
+tests/scripts/run.sh
+  s_ae299e6dfd500b::t_d52fac4ee9b591 211-213
+tests/scripts/utils.sh
+  s_ae299e6dfd500b::t_38cc374e19155d 1460,1541,2197,2235
+tests/scripts/wait.sh
+  s_ae299e6dfd500b::t_5c4dd06c028d31 5,58,208,213,277,286,296,305
+tests/ui.py
+  s_ae299e6dfd500b::t_a44f9fd8811237 18,119
+tests/ui/tests.sh
+  s_ae299e6dfd500b::t_5ed2e5a8d00c56 100-101,107
+tests/unit/tests_framework/test_apply_readiness.py
+  s_ae299e6dfd500b::t_540f651594ec30 1-52
+tests/utils/logfile.py
+  s_ae299e6dfd500b::t_bc787b2c5bc597 1,3,18-43
+tests/utils/ready.regex
+  s_ae299e6dfd500b::t_8c0f3563c0892b 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "31c93073a282dba73ac6508a942374f19b7a10b1",
+  "prompts": {},
+  "sessions": {
+    "s_ae299e6dfd500b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8233d8e4-7a76-4f60-8be3-98f3ff5378d2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

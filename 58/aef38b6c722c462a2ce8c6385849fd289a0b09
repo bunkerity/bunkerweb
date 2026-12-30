@@ -1,0 +1,61 @@
+docs/concepts.md
+  s_41315a30de2dab::t_ca9c01b042f45d 94,108-109
+docs/de/concepts.md
+  s_41315a30de2dab::t_95679618fd15ea 94,108-109
+docs/de/features.md
+  s_41315a30de2dab::t_e237a99c6910cf 5303-5316
+docs/es/concepts.md
+  s_41315a30de2dab::t_e1aafba1aeee82 93,107-108
+docs/es/features.md
+  s_41315a30de2dab::t_f383f9361b49a5 5339-5352
+docs/features.md
+  s_41315a30de2dab::t_a2cc94fa89f199 5399-5412
+docs/fr/concepts.md
+  s_41315a30de2dab::t_727436ab041ee0 90,104-105
+docs/fr/features.md
+  s_41315a30de2dab::t_7e40991d4471c9 5177-5190
+docs/zh/concepts.md
+  s_41315a30de2dab::t_487620a63e083f 90,104-105
+docs/zh/features.md
+  s_41315a30de2dab::t_e8eea73782645d 5226-5239
+src/bw/entrypoint.sh
+  s_41315a30de2dab::t_f86a2d662ad2f6 222-225
+src/bw/lua/bunkerweb/hotapply.lua
+  s_41315a30de2dab::t_aca6dfa1af04db 1-2,9-13,17,37,52-53,66-69,97-111,151-152,158-159,223-224,230,287,289-295,297,510-604,611,641-652,661-695,700-702,709-717,728-731,733-734,753-760,770,897-915,922,935-936,939-950,953-954,956,958,965-970,977-978,988-1030,1112,1116-1120,1126-1132,1137-1148,1170,1181-1182,1194-1196
+src/bw/lua/bunkerweb/modsec.lua
+  s_41315a30de2dab::t_c661aa269964ee 1-518
+src/common/core/modsecurity/README.de.md
+  s_41315a30de2dab::t_075983d1843891 230-243
+src/common/core/modsecurity/README.es.md
+  s_41315a30de2dab::t_f10de262b026ac 230-243
+src/common/core/modsecurity/README.fr.md
+  s_41315a30de2dab::t_089f19f98c4237 229-242
+src/common/core/modsecurity/README.md
+  s_41315a30de2dab::t_0c86e17fbddb39 230-243
+src/common/core/modsecurity/README.zh.md
+  s_41315a30de2dab::t_5d0bdf799e0963 230-243
+src/linux/scripts/start.sh
+  s_41315a30de2dab::t_ab0303cb876939 290-293
+tests/unit/common/test_hotapply.py
+  s_41315a30de2dab::t_e0331eda1929bf 57-64,121-122
+tests/unit/common/test_hotapply_modsec.py
+  s_41315a30de2dab::t_4460eff7e4dea7 1-656
+tests/unit/linux/test_startup_fallback.py
+  s_41315a30de2dab::t_b4d7324dd4a299 63-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "58aef38b6c722c462a2ce8c6385849fd289a0b09",
+  "prompts": {},
+  "sessions": {
+    "s_41315a30de2dab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f048db8d-0246-46f7-9fbc-61c65a75791f",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

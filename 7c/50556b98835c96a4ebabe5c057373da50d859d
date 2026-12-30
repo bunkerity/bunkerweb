@@ -1,0 +1,19 @@
+tests/core/logformat/crowdsec.py
+  s_41315a30de2dab::t_77bb7271b9ac55 151-152
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "7c50556b98835c96a4ebabe5c057373da50d859d",
+  "prompts": {},
+  "sessions": {
+    "s_41315a30de2dab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f048db8d-0246-46f7-9fbc-61c65a75791f",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

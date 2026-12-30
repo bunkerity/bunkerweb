@@ -1,0 +1,73 @@
+docs/de/plugins.md
+  s_41315a30de2dab::t_2b9e42832c9479 1240-1243
+docs/es/plugins.md
+  s_41315a30de2dab::t_5bbcf37af8344e 1243-1246
+docs/fr/plugins.md
+  s_41315a30de2dab::t_36c99642e1b889 1243-1246
+docs/plugins.md
+  s_41315a30de2dab::t_bf7792510f48c7 522-525,1245-1274
+docs/zh/plugins.md
+  s_41315a30de2dab::t_e9f8999e6f6857 1241-1244
+src/api/app/main.py
+  s_41315a30de2dab::t_c964982bd77cc1 57-64,66-67
+src/api/app/plugin_files.py
+  s_41315a30de2dab::t_d09aba119e595a 1-215
+src/api/app/routers/plugin_loader.py
+  s_41315a30de2dab::t_2fdb712faf7920 10-11,23,60-65,68,86-87
+src/api/app/routers/plugins.py
+  s_41315a30de2dab::t_9ced808c8a2ef1 14,124,130-132
+src/api/utils/gunicorn.conf.py
+  s_41315a30de2dab::t_8ddfe1cf4407d0 23,810-813,819-847
+src/common/utils/plugin_extensions.py
+  s_41315a30de2dab::t_3214208a99d970 87-98,107-113,115-116,119-124,304,318-319,335-336,340-341,348
+src/ui/app/api_client.py
+  s_41315a30de2dab::t_240483d72af098 31-35
+src/ui/app/dependencies.py
+  s_41315a30de2dab::t_5b32c46b82a84d 24,46-48
+src/ui/app/plugin_api.py
+  s_41315a30de2dab::t_f0b16e765c2f26 15,19,21-23,59-83,148-159
+src/ui/app/plugin_login.py
+  s_41315a30de2dab::t_d896584287fca6 1-89
+src/ui/app/routes/login.py
+  s_41315a30de2dab::t_5d2dde79d6dc9a 118-142,243
+tests/unit/api/test_admin_rename_api_gunicorn.py
+  s_41315a30de2dab::t_7afe7a3f3f1faf 34
+tests/unit/api/test_api_plugin_files.py
+  s_41315a30de2dab::t_921e00ca92dce4 1-368
+tests/unit/api/test_gunicorn_acl_revocation_and_key_rotation.py
+  s_41315a30de2dab::t_930c3ba1b2d568 69
+tests/unit/api/test_plugin_icon.py
+  s_41315a30de2dab::t_218f06ea2bb3ce 60
+tests/unit/api/test_plugin_loader.py
+  s_41315a30de2dab::t_eb37f56f3a9b91 29,74-75
+tests/unit/api/test_plugins_toggle.py
+  s_41315a30de2dab::t_9725ce4393955c 65
+tests/unit/api/test_plugins_upload_scratch.py
+  s_41315a30de2dab::t_e978b4c3d67110 57
+tests/unit/api/test_update_external_plugins_preserve_ids.py
+  s_41315a30de2dab::t_4750338a666725 19-20,68,91,96
+tests/unit/api_app/test_plugin_pro_type_authz.py
+  s_41315a30de2dab::t_d4a4d7edc5465a 1-77
+tests/unit/common/test_ipv6_gunicorn_listeners.py
+  s_41315a30de2dab::t_aa688f5d0db8ef 21
+tests/unit/ui/test_plugin_call_extension.py
+  s_41315a30de2dab::t_009d0402be06dd 1-99
+tests/unit/ui/test_plugin_login.py
+  s_41315a30de2dab::t_21b9b33b1c66a6 1-192
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f33497aacdcfecd11dd60fa9b43afb3df91fd739",
+  "prompts": {},
+  "sessions": {
+    "s_41315a30de2dab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f048db8d-0246-46f7-9fbc-61c65a75791f",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
