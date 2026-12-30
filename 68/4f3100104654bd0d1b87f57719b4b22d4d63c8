@@ -1,0 +1,139 @@
+src/common/confs/bw-lua/access.lua
+  s_f8d8a39e33930c::t_f8d9f5cbf76784 95-110
+src/common/core/antibot/antibot.lua
+  s_f8d8a39e33930c::t_8d6cf4f258c865 48-50,251
+src/common/core/authbasic/authbasic.lua
+  s_f8d8a39e33930c::t_c341c451489d1e 10-11,192,260-266,268,270,290,292
+src/common/core/badbehavior/badbehavior.lua
+  s_f8d8a39e33930c::t_f7e1ab220c027f 9-10
+src/common/core/blacklist/blacklist.lua
+  s_f8d8a39e33930c::t_92951a5f269542 9-10,85-86,170-171,194-208
+src/common/core/bunkernet/bunkernet.lua
+  s_f8d8a39e33930c::t_6603dda43e4353 9-11,219-240,250-254,562
+src/common/core/certificates/certificates.lua
+  s_f8d8a39e33930c::t_61b8edcff9c5a5 2,8-9,47-48,53-57,67-68,115,127-132,147-153,159,171-175,180
+src/common/core/certificates/keypair.lua
+  s_f8d8a39e33930c::t_e15bc9107028f7 1-11
+src/common/core/clientcache/clientcache.lua
+  s_f8d8a39e33930c::t_5f2694bd41326c 1-24
+src/common/core/clientcache/confs/http/client-cache.conf
+  s_f8d8a39e33930c::t_c7c6f43912c9e9 1-6,9
+src/common/core/cors/cors.lua
+  s_f8d8a39e33930c::t_ea4ec7470ad85f 7-8
+src/common/core/country/country.lua
+  s_f8d8a39e33930c::t_8918e272a53bae 8-9
+src/common/core/customcert/customcert.lua
+  s_f8d8a39e33930c::t_6484cf2e9f61c0 2,10-11,144-145,180-181,221,234-238,283-284,287-288,290-299,302-305,319-325,367-369,375,386-388,391
+src/common/core/dnsbl/dnsbl.lua
+  s_f8d8a39e33930c::t_39a7db420403f7 9-11,47,199-219
+src/common/core/errors/errors.lua
+  s_f8d8a39e33930c::t_9ceb165f95214d 22-23
+src/common/core/greylist/greylist.lua
+  s_f8d8a39e33930c::t_f389693e89a2f7 9-10,32-33,103-104,122-136
+src/common/core/grpc/confs/server-http/grpc.conf
+  s_f8d8a39e33930c::t_613ba8d9e91200 59-62,117,119-126
+src/common/core/grpc/grpc.lua
+  s_f8d8a39e33930c::t_7e87ce436db01f 1-22
+src/common/core/headers/headers.lua
+  s_f8d8a39e33930c::t_acee92b16fd616 7-8,42
+src/common/core/letsencrypt/letsencrypt.lua
+  s_f8d8a39e33930c::t_8af70e593da3c8 3,9-10,365-367,437-438,447,461-462,471-472,543-544,553,576,589-598,610,658-662,664-666,668-669,723-729,735,747-749,760,762
+src/common/core/limit/confs/http/limitconn.conf
+  s_f8d8a39e33930c::t_a5d63c2f44198c 3-10,13,19,25
+src/common/core/limit/limit.lua
+  s_f8d8a39e33930c::t_aff21989e5c74a 10-11,95-96,178-191
+src/common/core/metrics/metrics.lua
+  s_f8d8a39e33930c::t_c78d86723feb39 12-23
+src/common/core/misc/misc.lua
+  s_f8d8a39e33930c::t_88b9f2f29c49d2 7-8
+src/common/core/mtls/mtls.lua
+  s_f8d8a39e33930c::t_95f320278c59b4 7-9,387-394
+src/common/core/redirect/confs/server-http/redirect.conf
+  s_f8d8a39e33930c::t_4e1477173487af 1-2,46-48,50
+src/common/core/redirect/redirect.lua
+  s_f8d8a39e33930c::t_26ea7669451fc0 1-24
+src/common/core/reverseproxy/confs/server-http/reverse-proxy.conf
+  s_f8d8a39e33930c::t_d8bbfdbd3dbfb4 97-100,159,161-168
+src/common/core/reverseproxy/reverseproxy.lua
+  s_f8d8a39e33930c::t_2ae0127ccb57cd 1-22
+src/common/core/reverseproxy/target.lua
+  s_f8d8a39e33930c::t_3a49b77b6583c3 1-13
+src/common/core/reversescan/reversescan.lua
+  s_f8d8a39e33930c::t_c4daef0c4305e8 7-8,189-202,204,212
+src/common/core/robotstxt/robotstxt.lua
+  s_f8d8a39e33930c::t_8b5039e912786d 19-20,38,40,45,162,171-172,181-186,204-206,208,210-214
+src/common/core/securitytxt/securitytxt.lua
+  s_f8d8a39e33930c::t_7730bbe3c4a2dd 20-21,40
+src/common/core/selfsigned/selfsigned.lua
+  s_f8d8a39e33930c::t_3551aec039d57d 2,8-9,36-37,60,96,108-111,123-129,135-136,147-149,152
+src/common/core/sessions/sessions.lua
+  s_f8d8a39e33930c::t_336020b91831ef 11-21,70-73
+src/common/core/ssl/ssl.lua
+  s_f8d8a39e33930c::t_b516dd3fb0e397 6-7
+src/common/core/ui/ui.lua
+  s_f8d8a39e33930c::t_12bf7bc8bee4bc 6-7
+src/common/core/whitelist/whitelist.lua
+  s_f8d8a39e33930c::t_18ec25918fda3e 10-11,34-35,105-106,124-138,281-282,300-318,393-395,398
+src/common/core/workflows/workflows.lua
+  s_f8d8a39e33930c::t_70fd8b1273ced2 11-12,44-54,244,246,248-250,255,298,304,319,372-373,416-417,419,433
+tests/unit/certificates/test_certificate_reinit_lua.py
+  s_f8d8a39e33930c::t_2beb4745928e5e 1-234
+tests/unit/common/test_access_hot_apply_lua.py
+  s_f8d8a39e33930c::t_a03a45a585990a 1-116
+tests/unit/common/test_authbasic_behaviour_lua.py
+  s_f8d8a39e33930c::t_90b835a0a15af9 77-93
+tests/unit/common/test_customcert_empty_server_name_lua.py
+  s_f8d8a39e33930c::t_fe35eab4d8c7a1 71
+tests/unit/common/test_init_empty_server_name_guards_lua.py
+  s_f8d8a39e33930c::t_a03d30039442b2 72
+tests/unit/common/test_letsencrypt_challenge_release.py
+  s_f8d8a39e33930c::t_6dd1b67e6cb608 58
+tests/unit/common/test_letsencrypt_wildcard_sni.py
+  s_f8d8a39e33930c::t_ddb4514dffb968 60,62,64-68
+tests/unit/common/test_lua_request_path_ports.py
+  s_f8d8a39e33930c::t_6612cdf9d8956e 171
+tests/unit/common/test_move_hotapply.py
+  s_f8d8a39e33930c::t_b7f553cfdfd88d 1-88
+tests/unit/common/test_policy_decision.py
+  s_f8d8a39e33930c::t_2278f92d8af8fc 1-184
+tests/unit/common/test_public_ip_port_lua.py
+  s_f8d8a39e33930c::t_fd3176a816b524 24,43,45,47-48
+tests/unit/common/test_robotstxt_hotapply.py
+  s_f8d8a39e33930c::t_fe419937502bd6 1-55
+tests/unit/common/test_sessions_randoms_lua.py
+  s_f8d8a39e33930c::t_6480b8882b6f2d 116-133
+tests/unit/common/test_state_hot_apply_lua.py
+  s_f8d8a39e33930c::t_5a973dae25421a 1-94
+tests/unit/common/test_whitelist_cold_cache_lua.py
+  s_f8d8a39e33930c::t_54a1ce5cf3a35e 322-323,325-326,335,338-344
+tests/unit/common/test_workflow_runtime_lua.py
+  s_f8d8a39e33930c::t_5c162878644762 65-68,71,90,296-315
+tests/unit/common/test_workflow_tester_parity.py
+  s_f8d8a39e33930c::t_cb86bc049aefab 96-99,102
+tests/unit/gen/test_grpc_upstream_tls.py
+  s_f8d8a39e33930c::t_17c775c3dd003d 195
+tests/unit/gen/test_reverse_proxy_regex_location.py
+  s_f8d8a39e33930c::t_25de716a9b5728 399-401
+tests/unit/gen/test_reverseproxy_grpc_targets.py
+  s_f8d8a39e33930c::t_c9b52c98da53ec 1-66
+tests/unit/letsencrypt/test_acme_passthrough.py
+  s_f8d8a39e33930c::t_96474cc53b016d 63
+tests/unit/letsencrypt/test_fix_cert_27_no_direct_delivery.py
+  s_f8d8a39e33930c::t_4d5ed6a543c5b7 117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "684f3100104654bd0d1b87f57719b4b22d4d63c8",
+  "prompts": {},
+  "sessions": {
+    "s_f8d8a39e33930c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7d6023e1-f3a9-48a5-a66c-472bdc9c9bd3",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
