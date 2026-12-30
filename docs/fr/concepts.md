@@ -79,6 +79,38 @@ Vous pouvez également utiliser la barre de recherche et spécifier directement 
 
     La liste complète des paramètres disponibles, avec leurs descriptions et valeurs possibles, est disponible dans la section [Fonctionnalités](features.md) de la documentation.
 
+### Application d'une modification {#applying-a-change}
+
+Lorsque vous enregistrez une modification, BunkerWeb envoie la nouvelle configuration à chaque instance et lui demande de l'appliquer sans recharger NGINX : les connexions des clients restent ouvertes. Une instance qui ne peut pas l'appliquer ainsi se recharge, dans la même requête. Il en va de même après une tâche qui a modifié des fichiers, comme le téléchargement d'une liste.
+
+| Appliqué sans rechargement | Recharge NGINX |
+| --- | --- |
+| Les paramètres d'un plugin qui le permet, lorsqu'ils ne modifient aucun fichier NGINX généré, comme les listes d'IP des plugins blacklist et whitelist | Un paramètre écrit dans la configuration NGINX |
+| Les nouveaux fichiers téléchargés d'un plugin qui le permet | Un service ajouté, supprimé ou renommé |
+| | Des configurations personnalisées ou des plugins ajoutés, modifiés ou supprimés, et tout autre fichier modifié |
+| | Un paramètre d'un plugin qui ne le permet pas, ce qui inclut les plugins externes et PRO sauf s'ils le déclarent |
+| | Un rechargement que vous demandez depuis l'interface web ou l'API |
+
+Plugin par plugin, pour les plugins livrés avec BunkerWeb. Un paramètre écrit dans un fichier NGINX généré provoque un rechargement dans tous les cas.
+
+| Plugins | Modification de leurs paramètres | Nouveaux fichiers téléchargés ou générés |
+| --- | --- | --- |
+| `blacklist`, `bunkernet`, `certificates`, `customcert`, `dnsbl`, `greylist`, `letsencrypt`, `robotstxt`, `selfsigned`, `whitelist`, `workflows` | Sans rechargement | Sans rechargement |
+| `antibot`, `authbasic`, `badbehavior`, `clientcache`, `cors`, `country`, `errors`, `headers`, `limit`, `misc`, `mtls`, `redirect`, `reversescan`, `securitytxt`, `ssl`, `ui` | Sans rechargement | Rechargement |
+| `reverseproxy`, `grpc` | Sans rechargement, sauf les paramètres de certificat de confiance, de certificat client, de clé client et de CRL | Rechargement |
+| `metrics` | Sans rechargement, sauf `MAX_LRU_HISTORY`, `METRICS_COLLECT_TIMINGS`, `METRICS_SAVE_TO_REDIS` et `METRICS_REDIS_TTL` | Rechargement |
+| `sessions` | Sans rechargement, sauf `SESSIONS_SECRET`, `SESSIONS_NAME`, `SESSIONS_IDLING_TIMEOUT`, `SESSIONS_ROLLING_TIMEOUT` et `SESSIONS_ABSOLUTE_TIMEOUT` | Rechargement |
+| `backup`, `db`, `geoip`, `pro`, `templates` | Sans rechargement | Rechargement |
+| `brotli`, `crowdsec`, `gzip`, `inject`, `modsecurity`, `php`, `realip`, `redis` | Rechargement | Rechargement |
+
+Les paramètres généraux provoquent un rechargement, hormis quelques-uns lus à chaque requête ou uniquement par les tâches et le plan de contrôle, comme `DNS_FAILURE_CACHE_TIME` ou `BUNKERWEB_INSTANCES`.
+
+Les plugins PRO s'appliquent sans rechargement lorsqu'ils le déclarent : c'est le cas de `openidc`, `saml`, `ldap`, `ui_sso`, `acme`, `wildcard`, `antiddos`, `custom_pages`, `maintenance`, `monitoring`, `openapi_validator` et `prometheus_exporter`. `loadbalancer` recharge pour les modifications d'upstreams et de contrôles de santé, et `cache` recharge.
+
+Le journal du worker nomme chaque instance qui a appliqué la modification (`applied the change without a reload`) ou qui s'est rechargée (`reloaded:`), et le journal de l'instance donne la raison d'un rechargement (`reloading, settings not applied without it`). Une instance d'une version antérieure se recharge toujours.
+
+Pour que chaque modification provoque à nouveau un rechargement, définissez `HOT_APPLY=no` sur le worker : le conteneur `bw-worker`, le conteneur all-in-one, ou `/etc/bunkerweb/worker.env` sous Linux.
+
 ## Mode multisite {#multisite-mode}
 
 Comprendre le mode multisite est essentiel lors de l'utilisation de BunkerWeb. Comme notre objectif principal est la protection des applications web, notre solution est intimement liée au concept d'« hôtes virtuels » ou « vhosts » (plus d'informations [ici](https://en.wikipedia.org/wiki/Virtual_hosting)). Ces hôtes virtuels permettent de diffuser plusieurs applications Web à partir d'une seule instance ou d'un seul cluster.

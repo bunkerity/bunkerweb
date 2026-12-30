@@ -7,7 +7,7 @@ The Whitelist plugin provides a comprehensive approach to explicitly allow acces
 
 1. You define criteria for visitors who should be "whitelisted" (*IP addresses, networks, rDNS, ASN, User-Agent, or URI patterns*).
 2. When a visitor attempts to access your site, BunkerWeb checks whether they match any of these whitelist criteria.
-3. If a visitor matches any whitelist rule (and doesn't match any ignore rule), they are granted access to your site and **bypass all other security checks**.
+3. If a visitor matches any whitelist rule (and doesn't match any ignore rule), they are granted access to your site and **bypass all other security checks**. [mTLS](#mutual-tls) still requires the client certificate. A whitelisted visitor is not counted by the [connection limits](#limit) on HTTP; TCP/UDP services and visitors matched only by reverse DNS still are on their first request (on every request for a composite rule with an `rdns:` term). Body size limits (`MAX_CLIENT_SIZE`) apply to everyone.
 4. If a visitor doesn't match any whitelist criteria, they proceed through all normal security checks as usual.
 5. Whitelists can be automatically updated from external sources on a regular schedule.
 
@@ -25,7 +25,7 @@ Follow these steps to configure and use the Whitelist feature:
     When using stream mode, only IP, rDNS, and ASN checks are performed.
 
 !!! info "rDNS and the first request"
-    An rDNS match is only applied from the access phase, so when the whitelist cache is cold (after a reload or once an entry expires), the first request of an rDNS-whitelisted client can still be blocked by ModSecurity.
+    An rDNS match is only applied from the access phase, so when the whitelist cache is cold (after a reload, after a change applied without one, or once an entry expires), the first request of an rDNS-whitelisted client can still be blocked by ModSecurity.
 
 ### Configuration Settings
 

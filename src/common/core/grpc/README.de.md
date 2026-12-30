@@ -17,6 +17,9 @@ Das gRPC-Plugin ermöglicht BunkerWeb, gRPC-Dienste über HTTP/2 mit `grpc_pass`
 3. **Pfad(e) zuordnen:** Setzen Sie `GRPC_URL` pro Upstream (bei mehreren Einträgen mit passenden Suffixen).
 4. **Verhalten abstimmen:** Konfigurieren Sie bei Bedarf Timeouts, Retries, Header und TLS-SNI-Optionen.
 
+!!! info "Eine Backend-Adresse ohne Neuladen ändern"
+    Wird nur die Adresse oder der Port in `GRPC_HOST` geändert, kann dies [ohne Neuladen von NGINX wirksam werden](concepts.md#applying-a-change). Das gilt nicht für einen Wert, der eine NGINX-Variable oder einen Backslash enthält. Zwischengespeicherte DNS-Antworten bleiben bis zu ihrem Ablauf gültig. Eine Anfrage, die NGINX während der Änderung intern weiterleitet, kann das neue Backend erreichen. Änderungen an Schema, Pfad, einem Upstream-Pool oder TLS-Einstellungen laden weiterhin neu, wenn sie die erzeugte Konfiguration ändern.
+
 !!! tip "Wiederverwendbare Pools von gRPC-Backends"
     Ein `GRPC_HOST` zeigt auf ein einzelnes Backend. Um über mehrere Backends zu verteilen oder dieselben Backends zwischen Diensten zu teilen, deklarieren Sie einen **gRPC-Upstream-Pool** auf der Seite **Upstreams** (oder über die `/upstreams`-API) und hängen ihn an einen Dienst mit einem Pfad an — BunkerWeb schreibt dann `grpc://<pool>` in den passenden `GRPC_HOST` für Sie. Beachten Sie, dass gRPC- und Reverse-Proxy-`location` sich auf einem Dienst einen Pfad-Namensraum teilen: derselbe Pfad kann nicht zweimal belegt werden, gleich welches Plugin ihn bedient. Siehe den Abschnitt *Wiederverwendbare Upstreams* in der Reverse-Proxy-Dokumentation.
 

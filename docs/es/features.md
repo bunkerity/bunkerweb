@@ -2812,7 +2812,7 @@ El complemento de certificado SSL personalizado le permite usar sus propios cert
 5.  Usted tiene control total sobre la gestión de certificados, lo que le permite usar certificados de cualquier emisor que prefiera.
 
 !!! info "Monitoreo Automático de Certificados"
-    Cuando habilita SSL/TLS personalizado estableciendo `USE_CUSTOM_SSL` en `yes`, BunkerWeb monitorea automáticamente el certificado personalizado especificado en `CUSTOM_SSL_CERT`. Comprueba los cambios diariamente y recarga NGINX si se detecta alguna modificación, asegurando que el certificado más reciente esté siempre en uso.
+    Cuando habilita SSL/TLS personalizado estableciendo `USE_CUSTOM_SSL` en `yes`, BunkerWeb monitorea automáticamente el certificado personalizado especificado en `CUSTOM_SSL_CERT`. Comprueba los cambios diariamente y envía cualquier modificación a sus instancias, que [la aplican sin recargar NGINX](concepts.md#applying-a-change), asegurando que el certificado más reciente esté siempre en uso.
 
 ### Cómo usar
 
@@ -3586,6 +3586,9 @@ El plugin gRPC permite a BunkerWeb hacer proxy de servicios gRPC a través de HT
 2. **Configurar upstream(s):** Define al menos `GRPC_HOST` (y opcionalmente `GRPC_HOST_2`, `GRPC_HOST_3`, ...).
 3. **Mapear ruta(s):** Define `GRPC_URL` para cada upstream (y los sufijos correspondientes para entradas múltiples).
 4. **Ajustar comportamiento:** Configura, si hace falta, timeouts, reintentos, cabeceras y opciones TLS SNI.
+
+!!! info "Cambiar la dirección de un backend sin recarga"
+    Cambiar solo la dirección o el puerto en `GRPC_HOST` puede [surtir efecto sin recargar NGINX](concepts.md#applying-a-change). No se aplica a un valor que contenga una variable de NGINX o una barra invertida. Las respuestas DNS en caché siguen siendo válidas hasta que caducan. Una petición que NGINX redirija internamente durante el cambio puede llegar al nuevo backend. Los cambios de esquema, de ruta, de un grupo de upstreams o de ajustes TLS siguen recargando cuando modifican la configuración generada.
 
 !!! tip "Grupos reutilizables de backends gRPC"
     Un `GRPC_HOST` apunta a un único backend. Para repartir la carga entre varios backends, o compartir los mismos backends entre servicios, declare un **grupo de upstreams gRPC** en la página **Upstreams** (o a través de la API `/upstreams`) y adjúntelo a un servicio en una ruta — BunkerWeb escribirá entonces `grpc://<grupo>` en el `GRPC_HOST` correspondiente por usted. Tenga en cuenta que los `location` de gRPC y de proxy inverso comparten un único espacio de nombres de rutas en un servicio: la misma ruta no puede reclamarse dos veces, sea cual sea el complemento que la sirva. Consulte la sección *Upstreams reutilizables* de la documentación del Proxy Inverso.
@@ -6358,6 +6361,9 @@ Esto es independiente del complemento `mtls`, que autentica *a los clientes que 
 !!! warning "Un backend no resoluble hace fallar la recarga"
     NGINX resuelve las direcciones de los servidores upstream al cargar su configuración. Si un servidor de un grupo adjunto no puede resolverse, se rechaza toda la configuración y BunkerWeb conserva la última válida. Use una dirección que se resuelva en el momento de la recarga, o marque el servidor como `down` mientras no esté disponible.
 
+!!! info "Cambiar la dirección de un backend sin recarga"
+    Cambiar solo la dirección o el puerto en `REVERSE_PROXY_HOST` puede [surtir efecto sin recargar NGINX](concepts.md#applying-a-change). Los servicios TCP/UDP siguen recargando. No se aplica a un valor que contenga una variable de NGINX o una barra invertida. Las respuestas DNS en caché siguen siendo válidas hasta que caducan. Una petición que NGINX redirija internamente durante el cambio puede llegar al nuevo backend. Los cambios de esquema, de ruta, de un grupo de upstreams o de ajustes TLS siguen recargando cuando modifican la configuración generada.
+
 ### Guía de Configuración
 
 === "Configuración Básica"
@@ -6515,7 +6521,7 @@ Esto es independiente del complemento `mtls`, que autentica *a los clientes que 
           REVERSE_PROXY_READ_TIMEOUT: "300s"
           REVERSE_PROXY_SEND_TIMEOUT: "300s"
           ```
-        - Una recarga cierra las sesiones que sigan abiertas pasado `WORKER_SHUTDOWN_TIMEOUT` (por defecto `30s`). También hay recargas cuando un job programado cambia algo, como un certificado renovado o una lista actualizada. Si las sesiones largas deben sobrevivir, aumente el ajuste (por ejemplo a `4h`): cada worker antiguo conserva entonces su memoria hasta que termina su última conexión o vence el plazo, y las recargas frecuentes acumulan varios.
+        - Una recarga cierra las sesiones que sigan abiertas pasado `WORKER_SHUTDOWN_TIMEOUT` (por defecto `30s`). Hay una recarga siempre que un cambio [no puede aplicarse sin ella](concepts.md#applying-a-change), tanto si lo ha guardado usted como si lo ha hecho un job programado. Si las sesiones largas deben sobrevivir, aumente el ajuste (por ejemplo a `4h`): cada worker antiguo conserva entonces su memoria hasta que termina su última conexión o vence el plazo, y las recargas frecuentes acumulan varios.
         - NGINX registra la expiración de una conexión actualizada solo en nivel `info`: añada `ERROR_LOG_1=/var/log/bunkerweb/error-info.log` con `LOG_LEVEL_1=info` para verla. Un cierre causado por `WORKER_SHUTDOWN_TIMEOUT` solo se registra en nivel `debug`, así que compare la hora del corte con las líneas de recarga.
 
 === "Gestión de Encabezados"
@@ -7593,7 +7599,7 @@ El complemento de Lista Blanca proporciona un enfoque integral para permitir exp
 
 1.  Usted define los criterios para los visitantes que deben estar en la "lista blanca" (_direcciones IP, redes, DNS inverso, ASN, User-Agent o patrones de URI_).
 2.  Cuando un visitante intenta acceder a su sitio, BunkerWeb comprueba si coincide con alguno de estos criterios de la lista blanca.
-3.  Si un visitante coincide con alguna regla de la lista blanca (y no coincide con ninguna regla de omisión), se le concede acceso a su sitio y **omite todos los demás controles de seguridad**.
+3.  Si un visitante coincide con alguna regla de la lista blanca (y no coincide con ninguna regla de omisión), se le concede acceso a su sitio y **omite todos los demás controles de seguridad**. [mTLS](#mutual-tls) sigue exigiendo el certificado de cliente. Un visitante de la lista blanca no cuenta para los [límites de conexiones](#limit) en HTTP; en los servicios TCP/UDP sí cuenta, y un visitante reconocido solo por DNS inverso cuenta en su primera petición (en cada petición con una regla compuesta con un término `rdns:`). Los límites de tamaño del cuerpo (`MAX_CLIENT_SIZE`) se aplican a todos.
 4.  Si un visitante no coincide con ningún criterio de la lista blanca, procede a través de todos los controles de seguridad normales como de costumbre.
 5.  Las listas blancas se pueden actualizar automáticamente desde fuentes externas de forma programada.
 
@@ -7611,7 +7617,7 @@ Siga estos pasos para configurar y usar la función de Lista Blanca:
     Cuando se utiliza el modo stream, solo se realizan las comprobaciones de IP, DNS inverso y ASN.
 
 !!! info "DNS inverso y la primera solicitud"
-    Una coincidencia de DNS inverso solo se aplica desde la fase de acceso, por lo que, con la caché de la lista blanca vacía (tras una recarga o al caducar una entrada), la primera solicitud de un cliente incluido en la lista blanca por DNS inverso aún puede ser bloqueada por ModSecurity.
+    Una coincidencia de DNS inverso solo se aplica desde la fase de acceso, por lo que, con la caché de la lista blanca vacía (tras una recarga, tras un cambio aplicado sin recarga o al caducar una entrada), la primera solicitud de un cliente incluido en la lista blanca por DNS inverso aún puede ser bloqueada por ModSecurity.
 
 ### Ajustes de Configuración
 

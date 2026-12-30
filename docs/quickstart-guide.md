@@ -288,7 +288,7 @@ Help me configure BunkerWeb <version> with <integration> to protect my applicati
 
         In each case the run fails (or never finishes), the change is not acknowledged and stays pending, and the instance may show as failover on the instances page. That mark clears as soon as the instance answers a health check, so go by the log lines, not the mark.
 
-        **What to do.** Do not restart that instance yet. Save again and wait for `Push and reload completed successfully` in the worker log: the instance's disk then holds exactly what it accepted, and only then is a restart safe. The worker builds its recovery copy in a separate step that runs after that line, and the step can fail. If the worker log shows `Could not keep the confirmed state` right after it, the save succeeded and a restart is still safe, but the worker holds no recovery copy for that instance: the next refused reload has nothing to put back (the first case above) until a later save ends without that warning.
+        **What to do.** Do not restart that instance yet. Save again and wait for `Push and reload completed successfully` (or `Push completed successfully, applied without a reload`) in the worker log: the instance's disk then holds exactly what it accepted, and only then is a restart safe. The worker builds its recovery copy in a separate step that runs after that line, and the step can fail. If the worker log shows `Could not keep the confirmed state` right after it, the save succeeded and a restart is still safe, but the worker holds no recovery copy for that instance: the next refused reload has nothing to put back (the first case above) until a later save ends without that warning.
 
         **BunkerWeb restores missing copies itself.** A delivery that failed or was not confirmed can leave instances without a usable recovery copy. The worker then asks for a full push: 1 minute later, then after 5 and after 15 more minutes, until the copies are usable again. If three attempts do not restore them, it logs `stays without a recovery copy`, and a refused reload has nothing to put back on those instances until a push succeeds. An instance refuses a reload sent through its API while a push is running (see below); do not reload it another way (`systemctl reload bunkerweb`, a container `HUP`) during a push.
 
@@ -634,7 +634,7 @@ You can now log in with the administrator account you created during the setup w
         </figure>
 
         * Fill in the fields, and move between the steps with the **Next** and **Previous** buttons.
-        * Once you're done, click on the **Save & reload** button to save the configuration.
+        * Once you're done, click on the **Save & apply** button to save the configuration.
 
     === "Compose mode"
 
@@ -647,7 +647,7 @@ You can now log in with the administrator account you created during the setup w
 
         * To open the settings of a plugin, click on the arrow at the end of its row. For example, the **Reverse proxy** plugin sets the backend of your application.
         * Each setting has a small piece of information that will help you understand what it does.
-        * Once you're done, click on the **Save & reload** button to save the configuration.
+        * Once you're done, click on the **Save & apply** button to save the configuration.
 
     === "Raw mode"
 

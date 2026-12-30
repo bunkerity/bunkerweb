@@ -51,6 +51,9 @@
 !!! warning "无法解析的后端会导致重载失败"
     NGINX 在加载配置时会解析上游服务器的地址。如果已附加池中的某个服务器无法解析，整份配置都会被拒绝，BunkerWeb 会继续使用上一份有效配置。请使用在重载时可解析的地址，或在服务器不可用期间将其标记为 `down`。
 
+!!! info "无需重新加载即可更改后端地址"
+    仅更改 `REVERSE_PROXY_HOST` 中的地址或端口时，可以[无需重新加载 NGINX 即生效](concepts.md#applying-a-change)。TCP/UDP 服务仍会重新加载。包含 NGINX 变量或反斜杠的值不适用。已缓存的 DNS 应答在过期前仍然有效。在更改期间被 NGINX 内部重定向的请求可能会到达新后端。对协议、路径、上游池或 TLS 设置的更改如果改变了生成的配置，仍会重新加载。
+
 ### 配置指南
 
 === "基本配置"
@@ -208,7 +211,7 @@
           REVERSE_PROXY_READ_TIMEOUT: "300s"
           REVERSE_PROXY_SEND_TIMEOUT: "300s"
           ```
-        - 重新加载会关闭超过 `WORKER_SHUTDOWN_TIMEOUT`（默认 `30s`）仍打开的会话。当计划任务更改了某些内容（例如续期的证书或更新的列表）时也会重新加载。如果长会话必须保留，请调大该值（例如 `4h`）：此时每个旧 worker 会一直占用内存，直到最后一个连接结束或超时到期，频繁的重新加载会累积多个旧 worker。
+        - 重新加载会关闭超过 `WORKER_SHUTDOWN_TIMEOUT`（默认 `30s`）仍打开的会话。只要某项更改[无法在不重新加载的情况下应用](concepts.md#applying-a-change)，就会重新加载，无论它是你保存的还是计划任务做出的。如果长会话必须保留，请调大该值（例如 `4h`）：此时每个旧 worker 会一直占用内存，直到最后一个连接结束或超时到期，频繁的重新加载会累积多个旧 worker。
         - NGINX 仅在 `info` 级别记录升级连接的超时：添加 `ERROR_LOG_1=/var/log/bunkerweb/error-info.log` 和 `LOG_LEVEL_1=info` 即可看到。由 `WORKER_SHUTDOWN_TIMEOUT` 导致的关闭仅在 `debug` 级别记录，因此请将中断时间与重新加载日志行对照。
 
 === "标头管理"

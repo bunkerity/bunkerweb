@@ -9,7 +9,7 @@ El complemento de certificado SSL personalizado le permite usar sus propios cert
 5.  Usted tiene control total sobre la gestión de certificados, lo que le permite usar certificados de cualquier emisor que prefiera.
 
 !!! info "Monitoreo Automático de Certificados"
-    Cuando habilita SSL/TLS personalizado estableciendo `USE_CUSTOM_SSL` en `yes`, BunkerWeb monitorea automáticamente el certificado personalizado especificado en `CUSTOM_SSL_CERT`. Comprueba los cambios diariamente y recarga NGINX si se detecta alguna modificación, asegurando que el certificado más reciente esté siempre en uso.
+    Cuando habilita SSL/TLS personalizado estableciendo `USE_CUSTOM_SSL` en `yes`, BunkerWeb monitorea automáticamente el certificado personalizado especificado en `CUSTOM_SSL_CERT`. Comprueba los cambios diariamente y envía cualquier modificación a sus instancias, que [la aplican sin recargar NGINX](concepts.md#applying-a-change), asegurando que el certificado más reciente esté siempre en uso.
 
 ### Cómo usar
 

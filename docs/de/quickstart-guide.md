@@ -288,7 +288,7 @@ Helfen Sie mir, BunkerWeb <Version> mit <Integration> zum Schutz meiner Anwendun
 
         In jedem dieser Fälle schlägt der Lauf fehl (oder endet nie), die Änderung wird nicht quittiert und bleibt ausstehend, und die Instanz kann auf der Instanzseite als Failover erscheinen. Diese Markierung verschwindet, sobald die Instanz einen Health-Check beantwortet; verlassen Sie sich auf die Logzeilen, nicht auf die Markierung.
 
-        **Was zu tun ist.** Starten Sie diese Instanz noch nicht neu. Speichern Sie erneut und warten Sie im Worker-Log auf `Push and reload completed successfully`: Die Platte der Instanz enthält dann genau das, was sie akzeptiert hat, und erst danach ist ein Neustart sicher. Der Worker baut seine Wiederherstellungskopie in einem eigenen Schritt, der nach dieser Zeile läuft und fehlschlagen kann. Zeigt das Worker-Log direkt danach `Could not keep the confirmed state`, war das Speichern erfolgreich und ein Neustart bleibt sicher, der Worker hält aber keine Wiederherstellungskopie für diese Instanz: Der nächste abgelehnte Reload hat nichts zurückzuspielen (der erste Fall oben), bis ein späteres Speichern ohne diese Warnung endet.
+        **Was zu tun ist.** Starten Sie diese Instanz noch nicht neu. Speichern Sie erneut und warten Sie im Worker-Log auf `Push and reload completed successfully` (oder `Push completed successfully, applied without a reload`): Die Platte der Instanz enthält dann genau das, was sie akzeptiert hat, und erst danach ist ein Neustart sicher. Der Worker baut seine Wiederherstellungskopie in einem eigenen Schritt, der nach dieser Zeile läuft und fehlschlagen kann. Zeigt das Worker-Log direkt danach `Could not keep the confirmed state`, war das Speichern erfolgreich und ein Neustart bleibt sicher, der Worker hält aber keine Wiederherstellungskopie für diese Instanz: Der nächste abgelehnte Reload hat nichts zurückzuspielen (der erste Fall oben), bis ein späteres Speichern ohne diese Warnung endet.
 
         **BunkerWeb stellt fehlende Kopien selbst wieder her.** Eine fehlgeschlagene oder nicht bestätigte Auslieferung kann Instanzen ohne nutzbare Wiederherstellungskopie zurücklassen. Der Worker fordert dann einen vollständigen Push an: 1 Minute später, danach nach weiteren 5 und weiteren 15 Minuten, bis die Kopien wieder nutzbar sind. Stellen drei Versuche sie nicht wieder her, protokolliert er `stays without a recovery copy`, und ein abgelehnter Reload hat auf diesen Instanzen nichts zurückzuspielen, bis ein Push gelingt. Während ein Push läuft, lehnt eine Instanz einen über ihre API gesendeten Reload ab (siehe unten); laden Sie sie währenddessen auch nicht auf anderem Weg neu (`systemctl reload bunkerweb`, ein `HUP` an den Container).
 
@@ -633,7 +633,7 @@ Sie können sich nun mit dem während des Einrichtungsassistenten erstellten Adm
         </figure>
 
         * Füllen Sie die Felder aus und wechseln Sie mit den Schaltflächen **Weiter** und **Zurück** zwischen den Schritten.
-        * Wenn Sie fertig sind, klicken Sie auf die Schaltfläche **Speichern und neu laden**, um die Konfiguration zu speichern.
+        * Wenn Sie fertig sind, klicken Sie auf die Schaltfläche **Speichern und übernehmen**, um die Konfiguration zu speichern.
 
     === "Modus Verfassen"
 
@@ -646,7 +646,7 @@ Sie können sich nun mit dem während des Einrichtungsassistenten erstellten Adm
 
         * Um die Einstellungen eines Plugins zu öffnen, klicken Sie auf den Pfeil am Ende seiner Zeile. Das Plugin **Reverse-Proxy** legt zum Beispiel das Backend Ihrer Anwendung fest.
         * Jede Einstellung enthält eine kleine Information, die Ihnen hilft zu verstehen, was sie bewirkt.
-        * Wenn Sie fertig sind, klicken Sie auf die Schaltfläche **Speichern und neu laden**, um die Konfiguration zu speichern.
+        * Wenn Sie fertig sind, klicken Sie auf die Schaltfläche **Speichern und übernehmen**, um die Konfiguration zu speichern.
 
     === "Rohmodus"
 

@@ -51,6 +51,9 @@ This is independent of the `mtls` plugin, which authenticates *clients connectin
 !!! warning "Unresolvable backends fail the reload"
     NGINX resolves the addresses of upstream servers when it loads its configuration. If a server of an attached pool cannot be resolved, the whole configuration is refused and BunkerWeb keeps the last valid one. Use an address that resolves at reload time, or mark the server as `down` while it is unavailable.
 
+!!! info "Changing a backend address without a reload"
+    Changing only the address or port in `REVERSE_PROXY_HOST` can [take effect without an NGINX reload](concepts.md#applying-a-change). TCP/UDP services still reload. It does not apply to a value that holds an NGINX variable or a backslash. Cached DNS answers remain valid until they expire. A request that NGINX redirects internally during the change may reach the new backend. Changes to the scheme, the path, an upstream pool or TLS settings still reload when they change the generated configuration.
+
 ### Configuration Guide
 
 === "Basic Configuration"
@@ -208,7 +211,7 @@ This is independent of the `mtls` plugin, which authenticates *clients connectin
           REVERSE_PROXY_READ_TIMEOUT: "300s"
           REVERSE_PROXY_SEND_TIMEOUT: "300s"
           ```
-        - A reload closes the sessions still open after `WORKER_SHUTDOWN_TIMEOUT` (default `30s`). Reloads also happen when a scheduled job changes something, such as a renewed certificate or an updated list. If long sessions must survive them, raise the setting (for example to `4h`): each old worker then keeps its memory until its last connection ends or the delay expires, and frequent reloads stack several of them.
+        - A reload closes the sessions still open after `WORKER_SHUTDOWN_TIMEOUT` (default `30s`). A reload happens whenever a change [cannot be applied without one](concepts.md#applying-a-change), whether you saved it or a scheduled job made it. If long sessions must survive them, raise the setting (for example to `4h`): each old worker then keeps its memory until its last connection ends or the delay expires, and frequent reloads stack several of them.
         - NGINX logs the timeout of an upgraded connection at `info` level only: add `ERROR_LOG_1=/var/log/bunkerweb/error-info.log` with `LOG_LEVEL_1=info` to see it. A close caused by `WORKER_SHUTDOWN_TIMEOUT` is logged at `debug` level only, so match the time of the cut with the reload lines.
 
 === "Header Management"

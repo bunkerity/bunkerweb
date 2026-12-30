@@ -7,7 +7,7 @@ Le plugin Whitelist fournit une approche complète pour autoriser explicitement 
 
 1. Vous définissez les critères des visiteurs à placer en "whitelist" (*adresses IP, réseaux, rDNS, ASN, User-Agent ou motifs d'URI*).
 2. Lorsqu'un visiteur tente d'accéder à votre site, BunkerWeb vérifie s'il correspond à l'un de ces critères de whitelist.
-3. Si un visiteur correspond à une règle de whitelist (et ne correspond à aucune règle d'ignore), l'accès à votre site lui est accordé et il **contourne tous les autres contrôles de sécurité**.
+3. Si un visiteur correspond à une règle de whitelist (et ne correspond à aucune règle d'ignore), l'accès à votre site lui est accordé et il **contourne tous les autres contrôles de sécurité**. [mTLS](#mutual-tls) exige toujours le certificat client. Un visiteur placé en liste blanche n'est pas compté par les [limites de connexions](#limit) en HTTP ; les services TCP/UDP le comptent toujours, et un visiteur reconnu uniquement par DNS inverse est compté à sa première requête (à chaque requête pour une règle composite avec un terme `rdns:`). Les limites de taille de corps (`MAX_CLIENT_SIZE`) s'appliquent à tous.
 4. Si un visiteur ne correspond à aucun critère de whitelist, il passe normalement par tous les contrôles de sécurité habituels.
 5. Les whitelists peuvent être automatiquement mises à jour depuis des sources externes selon une planification régulière.
 
@@ -25,7 +25,7 @@ Suivez ces étapes pour configurer et utiliser la fonctionnalité Whitelist :
     En mode stream, seuls les contrôles IP, rDNS et ASN sont effectués.
 
 !!! info "rDNS et première requête"
-    Une correspondance rDNS n'est appliquée qu'à partir de la phase d'accès : lorsque le cache de la whitelist est vide (après un rechargement ou l'expiration d'une entrée), la première requête d'un client placé en whitelist par rDNS peut donc encore être bloquée par ModSecurity.
+    Une correspondance rDNS n'est appliquée qu'à partir de la phase d'accès : lorsque le cache de la whitelist est vide (après un rechargement, une modification appliquée sans rechargement ou l'expiration d'une entrée), la première requête d'un client placé en whitelist par rDNS peut donc encore être bloquée par ModSecurity.
 
 ### Paramètres de configuration
 

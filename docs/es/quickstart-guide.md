@@ -288,7 +288,7 @@ Ayúdame a configurar BunkerWeb <versión> con <integración> para proteger mi a
 
         En cada caso la ejecución falla (o no termina), el cambio no se confirma y sigue pendiente, y la instancia puede aparecer como failover en la página de instancias. Esa marca desaparece en cuanto la instancia responde a una comprobación de salud: guíese por las líneas del registro, no por la marca.
 
-        **Qué hacer.** No reinicie todavía esa instancia. Guarde de nuevo y espere a `Push and reload completed successfully` en el registro del worker: el disco de la instancia contiene entonces exactamente lo que aceptó, y solo entonces es seguro reiniciar. El worker construye su copia de recuperación en un paso aparte que se ejecuta después de esa línea, y ese paso puede fallar. Si el registro del worker muestra `Could not keep the confirmed state` justo después, el guardado tuvo éxito y reiniciar sigue siendo seguro, pero el worker no tiene copia de recuperación de esa instancia: la próxima recarga rechazada no tendrá nada que restituir (el primer caso de arriba) hasta que un guardado posterior termine sin esa advertencia.
+        **Qué hacer.** No reinicie todavía esa instancia. Guarde de nuevo y espere a `Push and reload completed successfully` (o `Push completed successfully, applied without a reload`) en el registro del worker: el disco de la instancia contiene entonces exactamente lo que aceptó, y solo entonces es seguro reiniciar. El worker construye su copia de recuperación en un paso aparte que se ejecuta después de esa línea, y ese paso puede fallar. Si el registro del worker muestra `Could not keep the confirmed state` justo después, el guardado tuvo éxito y reiniciar sigue siendo seguro, pero el worker no tiene copia de recuperación de esa instancia: la próxima recarga rechazada no tendrá nada que restituir (el primer caso de arriba) hasta que un guardado posterior termine sin esa advertencia.
 
         **BunkerWeb restaura por sí mismo las copias que faltan.** Una entrega fallida o no confirmada puede dejar instancias sin una copia de recuperación utilizable. El worker pide entonces un envío completo: 1 minuto después, y luego tras 5 y tras 15 minutos más, hasta que las copias vuelvan a ser utilizables. Si tres intentos no las restauran, registra `stays without a recovery copy`, y una recarga rechazada no tiene nada que restituir en esas instancias hasta que un envío tenga éxito. Mientras hay un envío en curso, una instancia rechaza las recargas enviadas a través de su API (ver más abajo); tampoco la recargues de otra forma durante un envío (`systemctl reload bunkerweb`, un `HUP` al contenedor).
 
@@ -634,7 +634,7 @@ Ahora puedes iniciar sesión con la cuenta de administrador que creaste durante 
         </figure>
 
         * Rellena los campos y muévete entre los pasos con los botones **Siguiente** y **Anterior**.
-        * Cuando termines, haz clic en el botón **Guardar y recargar** para guardar la configuración.
+        * Cuando termines, haz clic en el botón **Guardar y aplicar** para guardar la configuración.
 
     === "Modo Componer"
 
@@ -647,7 +647,7 @@ Ahora puedes iniciar sesión con la cuenta de administrador que creaste durante 
 
         * Para abrir los ajustes de un plugin, haz clic en la flecha al final de su fila. Por ejemplo, el plugin **Proxy inverso** define el backend de tu aplicación.
         * Cada configuración tiene una pequeña pieza de información que te ayudará a entender lo que hace.
-        * Cuando termines, haz clic en el botón **Guardar y recargar** para guardar la configuración.
+        * Cuando termines, haz clic en el botón **Guardar y aplicar** para guardar la configuración.
 
     === "Modo sin procesar"
 

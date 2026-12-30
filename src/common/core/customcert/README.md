@@ -9,7 +9,7 @@ The Custom SSL certificate plugin allows you to use your own SSL/TLS certificate
 5. You have full control over certificate management, allowing you to use certificates from any issuer you prefer.
 
 !!! info "Automatic Certificate Monitoring"
-    When you enable custom SSL/TLS by setting `USE_CUSTOM_SSL` to `yes`, BunkerWeb automatically monitors the custom certificate specified in `CUSTOM_SSL_CERT`. It checks for changes daily and reloads NGINX if any modifications are detected, ensuring the latest certificate is always in use.
+    When you enable custom SSL/TLS by setting `USE_CUSTOM_SSL` to `yes`, BunkerWeb automatically monitors the custom certificate specified in `CUSTOM_SSL_CERT`. It checks for changes daily and sends any modification to your instances, which [apply it without reloading NGINX](concepts.md#applying-a-change), ensuring the latest certificate is always in use.
 
 ### How to Use
 

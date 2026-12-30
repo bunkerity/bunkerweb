@@ -9,7 +9,7 @@
 5.  您可以完全控制证书管理，允许您使用来自您偏好的任何颁发机构的证书。
 
 !!! info "自动证书监控"
-    当您通过将 `USE_CUSTOM_SSL` 设置为 `yes` 来启用自定义 SSL/TLS 时，BunkerWeb 会自动监控 `CUSTOM_SSL_CERT` 中指定的自定义证书。它会每天检查更改，并在检测到任何修改时重新加载 NGINX，确保始终使用最新的证书。
+    当您通过将 `USE_CUSTOM_SSL` 设置为 `yes` 来启用自定义 SSL/TLS 时，BunkerWeb 会自动监控 `CUSTOM_SSL_CERT` 中指定的自定义证书。它会每天检查更改，并将任何修改发送到你的实例，实例会[在不重新加载 NGINX 的情况下应用](concepts.md#applying-a-change)，确保始终使用最新的证书。
 
 ### 如何使用
 

@@ -288,7 +288,7 @@ Aide-moi à configurer BunkerWeb <version> avec <intégration> pour protéger mo
 
         Dans chaque cas, l'exécution échoue (ou ne se termine pas), le changement n'est pas acquitté et reste en attente, et l'instance peut apparaître en failover sur la page des instances. Cette marque disparaît dès que l'instance répond à un contrôle de santé : fiez-vous aux lignes du journal, pas à la marque.
 
-        **Que faire.** Ne redémarrez pas encore cette instance. Enregistrez à nouveau et attendez `Push and reload completed successfully` dans le journal du worker : le disque de l'instance contient alors exactement ce qu'elle a accepté, et un redémarrage n'est sûr qu'ensuite. Le worker construit sa copie de récupération dans une étape distincte, exécutée après cette ligne, et cette étape peut échouer. Si le journal du worker affiche `Could not keep the confirmed state` juste après, l'enregistrement a réussi et un redémarrage reste sûr, mais le worker n'a aucune copie de récupération pour cette instance : le prochain rechargement refusé n'aura rien à remettre en place (le premier cas ci-dessus) jusqu'à un enregistrement ultérieur qui se termine sans cet avertissement.
+        **Que faire.** Ne redémarrez pas encore cette instance. Enregistrez à nouveau et attendez `Push and reload completed successfully` (ou `Push completed successfully, applied without a reload`) dans le journal du worker : le disque de l'instance contient alors exactement ce qu'elle a accepté, et un redémarrage n'est sûr qu'ensuite. Le worker construit sa copie de récupération dans une étape distincte, exécutée après cette ligne, et cette étape peut échouer. Si le journal du worker affiche `Could not keep the confirmed state` juste après, l'enregistrement a réussi et un redémarrage reste sûr, mais le worker n'a aucune copie de récupération pour cette instance : le prochain rechargement refusé n'aura rien à remettre en place (le premier cas ci-dessus) jusqu'à un enregistrement ultérieur qui se termine sans cet avertissement.
 
         **BunkerWeb rétablit lui-même les copies manquantes.** Une livraison échouée ou non confirmée peut laisser des instances sans copie de secours utilisable. Le worker demande alors un envoi complet : 1 minute plus tard, puis après 5 et après 15 minutes de plus, jusqu'à ce que les copies soient de nouveau utilisables. Si trois tentatives ne les rétablissent pas, il journalise `stays without a recovery copy`, et un rechargement refusé n'a rien à remettre en place sur ces instances tant qu'un envoi n'a pas réussi. Pendant un envoi, une instance refuse un rechargement demandé par son API (voir plus bas) ; ne la rechargez pas non plus par un autre moyen pendant un envoi (`systemctl reload bunkerweb`, un `HUP` au conteneur).
 
@@ -634,7 +634,7 @@ Vous pouvez maintenant vous connecter avec le compte administrateur que vous ave
         </figure>
 
         * Remplissez les champs et passez d'une étape à l'autre avec les boutons **Suivant** et **Précédent**.
-        * Une fois terminé, cliquez sur le bouton **Enregistrer et recharger** pour enregistrer la configuration.
+        * Une fois terminé, cliquez sur le bouton **Enregistrer et appliquer** pour enregistrer la configuration.
 
     === "Mode Composer"
 
@@ -647,7 +647,7 @@ Vous pouvez maintenant vous connecter avec le compte administrateur que vous ave
 
         * Pour ouvrir les paramètres d'un plugin, cliquez sur la flèche au bout de sa ligne. Par exemple, le plugin **Reverse proxy** définit le backend de votre application.
         * Chaque paramètre comporte une petite information qui vous aidera à comprendre ce qu'il fait.
-        * Une fois terminé, cliquez sur le bouton **Enregistrer et recharger** pour enregistrer la configuration.
+        * Une fois terminé, cliquez sur le bouton **Enregistrer et appliquer** pour enregistrer la configuration.
 
     === "Mode brut"
 

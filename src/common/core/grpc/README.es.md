@@ -17,6 +17,9 @@ El plugin gRPC permite a BunkerWeb hacer proxy de servicios gRPC a través de HT
 3. **Mapear ruta(s):** Define `GRPC_URL` para cada upstream (y los sufijos correspondientes para entradas múltiples).
 4. **Ajustar comportamiento:** Configura, si hace falta, timeouts, reintentos, cabeceras y opciones TLS SNI.
 
+!!! info "Cambiar la dirección de un backend sin recarga"
+    Cambiar solo la dirección o el puerto en `GRPC_HOST` puede [surtir efecto sin recargar NGINX](concepts.md#applying-a-change). No se aplica a un valor que contenga una variable de NGINX o una barra invertida. Las respuestas DNS en caché siguen siendo válidas hasta que caducan. Una petición que NGINX redirija internamente durante el cambio puede llegar al nuevo backend. Los cambios de esquema, de ruta, de un grupo de upstreams o de ajustes TLS siguen recargando cuando modifican la configuración generada.
+
 !!! tip "Grupos reutilizables de backends gRPC"
     Un `GRPC_HOST` apunta a un único backend. Para repartir la carga entre varios backends, o compartir los mismos backends entre servicios, declare un **grupo de upstreams gRPC** en la página **Upstreams** (o a través de la API `/upstreams`) y adjúntelo a un servicio en una ruta — BunkerWeb escribirá entonces `grpc://<grupo>` en el `GRPC_HOST` correspondiente por usted. Tenga en cuenta que los `location` de gRPC y de proxy inverso comparten un único espacio de nombres de rutas en un servicio: la misma ruta no puede reclamarse dos veces, sea cual sea el complemento que la sirva. Consulte la sección *Upstreams reutilizables* de la documentación del Proxy Inverso.
 

@@ -7,7 +7,7 @@ Das Whitelist-Plugin bietet einen umfassenden Ansatz, um den Zugriff auf Ihre We
 
 1.  Sie definieren Kriterien für Besucher, die auf die "Whitelist" gesetzt werden sollen (_IP-Adressen, Netzwerke, rDNS, ASN, User-Agent oder URI-Muster_).
 2.  Wenn ein Besucher versucht, auf Ihre Website zuzugreifen, prüft BunkerWeb, ob er einem dieser Whitelist-Kriterien entspricht.
-3.  Wenn ein Besucher einer Whitelist-Regel entspricht (und keiner Ignorier-Regel), wird ihm der Zugriff auf Ihre Website gewährt und er **umgeht alle anderen Sicherheitsprüfungen**.
+3.  Wenn ein Besucher einer Whitelist-Regel entspricht (und keiner Ignorier-Regel), wird ihm der Zugriff auf Ihre Website gewährt und er **umgeht alle anderen Sicherheitsprüfungen**. [mTLS](#mutual-tls) verlangt weiterhin das Client-Zertifikat. Ein Besucher auf der Whitelist wird bei HTTP nicht von den [Verbindungslimits](#limit) gezählt; TCP/UDP-Dienste zählen ihn weiterhin, und ein nur per Reverse DNS erkannter Besucher wird bei seiner ersten Anfrage gezählt (bei jeder Anfrage bei einer zusammengesetzten Regel mit einem `rdns:`-Term). Die Größenlimits für den Anfragekörper (`MAX_CLIENT_SIZE`) gelten für alle.
 4.  Wenn ein Besucher keinem Whitelist-Kriterium entspricht, durchläuft er wie gewohnt alle normalen Sicherheitsprüfungen.
 5.  Whitelists können in regelmäßigen Abständen automatisch aus externen Quellen aktualisiert werden.
 
@@ -25,7 +25,7 @@ Führen Sie die folgenden Schritte aus, um die Whitelist-Funktion zu konfigurier
     Im Stream-Modus werden nur IP-, rDNS- und ASN-Prüfungen durchgeführt.
 
 !!! info "rDNS und die erste Anfrage"
-    Ein rDNS-Treffer wird erst in der Access-Phase angewendet, daher kann bei leerem Whitelist-Cache (nach einem Reload oder Ablauf eines Eintrags) die erste Anfrage eines per rDNS auf die Whitelist gesetzten Clients noch von ModSecurity blockiert werden.
+    Ein rDNS-Treffer wird erst in der Access-Phase angewendet, daher kann bei leerem Whitelist-Cache (nach einem Reload, nach einer ohne Reload übernommenen Änderung oder nach Ablauf eines Eintrags) die erste Anfrage eines per rDNS auf die Whitelist gesetzten Clients noch von ModSecurity blockiert werden.
 
 ### Konfigurationseinstellungen
 

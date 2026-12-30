@@ -51,6 +51,9 @@ Dies ist unabhängig vom `mtls`-Plugin, das *Clients authentifiziert, die sich m
 !!! warning "Nicht auflösbare Backends lassen das Neuladen scheitern"
     NGINX löst die Adressen von Upstream-Servern beim Laden seiner Konfiguration auf. Kann ein Server eines angehängten Pools nicht aufgelöst werden, wird die gesamte Konfiguration abgelehnt und BunkerWeb behält die letzte gültige. Verwenden Sie eine Adresse, die zum Zeitpunkt des Neuladens auflösbar ist, oder markieren Sie den Server als `down`, solange er nicht verfügbar ist.
 
+!!! info "Eine Backend-Adresse ohne Neuladen ändern"
+    Wird nur die Adresse oder der Port in `REVERSE_PROXY_HOST` geändert, kann dies [ohne Neuladen von NGINX wirksam werden](concepts.md#applying-a-change). TCP/UDP-Dienste laden weiterhin neu. Das gilt nicht für einen Wert, der eine NGINX-Variable oder einen Backslash enthält. Zwischengespeicherte DNS-Antworten bleiben bis zu ihrem Ablauf gültig. Eine Anfrage, die NGINX während der Änderung intern weiterleitet, kann das neue Backend erreichen. Änderungen an Schema, Pfad, einem Upstream-Pool oder TLS-Einstellungen laden weiterhin neu, wenn sie die erzeugte Konfiguration ändern.
+
 ### Konfigurationsanleitung
 
 === "Grundlegende Konfiguration"
@@ -208,7 +211,7 @@ Dies ist unabhängig vom `mtls`-Plugin, das *Clients authentifiziert, die sich m
           REVERSE_PROXY_READ_TIMEOUT: "300s"
           REVERSE_PROXY_SEND_TIMEOUT: "300s"
           ```
-        - Ein Reload schließt die Sitzungen, die nach `WORKER_SHUTDOWN_TIMEOUT` (Standard `30s`) noch offen sind. Reloads erfolgen auch, wenn ein geplanter Job etwas ändert, etwa ein erneuertes Zertifikat oder eine aktualisierte Liste. Müssen lange Sitzungen sie überstehen, erhöhen Sie den Wert (zum Beispiel auf `4h`): Jeder alte Worker behält dann seinen Speicher, bis seine letzte Verbindung endet oder die Frist abläuft, und häufige Reloads stapeln mehrere davon.
+        - Ein Reload schließt die Sitzungen, die nach `WORKER_SHUTDOWN_TIMEOUT` (Standard `30s`) noch offen sind. Ein Reload erfolgt immer dann, wenn eine Änderung [nicht ohne ihn übernommen werden kann](concepts.md#applying-a-change), ob Sie sie gespeichert haben oder ein geplanter Job sie vorgenommen hat. Müssen lange Sitzungen sie überstehen, erhöhen Sie den Wert (zum Beispiel auf `4h`): Jeder alte Worker behält dann seinen Speicher, bis seine letzte Verbindung endet oder die Frist abläuft, und häufige Reloads stapeln mehrere davon.
         - NGINX protokolliert die Zeitüberschreitung einer Upgrade-Verbindung nur auf Stufe `info`: Ergänzen Sie `ERROR_LOG_1=/var/log/bunkerweb/error-info.log` mit `LOG_LEVEL_1=info`, um sie zu sehen. Ein durch `WORKER_SHUTDOWN_TIMEOUT` verursachtes Schließen wird nur auf Stufe `debug` protokolliert, vergleichen Sie daher den Zeitpunkt des Abbruchs mit den Reload-Zeilen.
 
 === "Header-Verwaltung"

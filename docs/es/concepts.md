@@ -82,6 +82,38 @@ También puedes usar la barra de búsqueda y especificar directamente el nombre 
 
     La lista completa de configuraciones disponibles con descripciones y posibles valores está disponible en la [sección de características](features.md) de la documentación.
 
+### Aplicación de un cambio {#applying-a-change}
+
+Cuando guarda un cambio, BunkerWeb envía la nueva configuración a cada instancia y le pide que la aplique sin recargar NGINX: las conexiones de los clientes siguen abiertas. Una instancia que no puede aplicar así el cambio se recarga, en la misma petición. Ocurre lo mismo después de un trabajo que ha modificado archivos, como la descarga de una lista.
+
+| Se aplica sin recarga | Recarga NGINX |
+| --- | --- |
+| Los ajustes de un plugin que lo admite, cuando no modifican ningún archivo NGINX generado, como las listas de IP de los plugins blacklist y whitelist | Un ajuste escrito en la configuración de NGINX |
+| Los nuevos archivos descargados de un plugin que lo admite | Un servicio añadido, eliminado o renombrado |
+| | Configuraciones personalizadas o plugins añadidos, modificados o eliminados, y cualquier otro archivo modificado |
+| | Un ajuste de un plugin que no lo admite, lo que incluye los plugins externos y PRO salvo que lo declaren |
+| | Una recarga que usted pide desde la interfaz web o la API |
+
+Plugin por plugin, para los plugins incluidos en BunkerWeb. Un ajuste escrito en un archivo NGINX generado provoca una recarga en todos los casos.
+
+| Plugins | Cambio de sus ajustes | Nuevos archivos descargados o generados |
+| --- | --- | --- |
+| `blacklist`, `bunkernet`, `certificates`, `customcert`, `dnsbl`, `greylist`, `letsencrypt`, `robotstxt`, `selfsigned`, `whitelist`, `workflows` | Sin recarga | Sin recarga |
+| `antibot`, `authbasic`, `badbehavior`, `clientcache`, `cors`, `country`, `errors`, `headers`, `limit`, `misc`, `mtls`, `redirect`, `reversescan`, `securitytxt`, `ssl`, `ui` | Sin recarga | Recarga |
+| `reverseproxy`, `grpc` | Sin recarga, salvo los ajustes de certificado de confianza, certificado de cliente, clave de cliente y CRL | Recarga |
+| `metrics` | Sin recarga, salvo `MAX_LRU_HISTORY`, `METRICS_COLLECT_TIMINGS`, `METRICS_SAVE_TO_REDIS` y `METRICS_REDIS_TTL` | Recarga |
+| `sessions` | Sin recarga, salvo `SESSIONS_SECRET`, `SESSIONS_NAME`, `SESSIONS_IDLING_TIMEOUT`, `SESSIONS_ROLLING_TIMEOUT` y `SESSIONS_ABSOLUTE_TIMEOUT` | Recarga |
+| `backup`, `db`, `geoip`, `pro`, `templates` | Sin recarga | Recarga |
+| `brotli`, `crowdsec`, `gzip`, `inject`, `modsecurity`, `php`, `realip`, `redis` | Recarga | Recarga |
+
+Los ajustes generales provocan una recarga, salvo unos pocos que se leen en cada petición o solo por los trabajos y el plano de control, como `DNS_FAILURE_CACHE_TIME` o `BUNKERWEB_INSTANCES`.
+
+Los plugins PRO se aplican sin recarga cuando lo declaran: es el caso de `openidc`, `saml`, `ldap`, `ui_sso`, `acme`, `wildcard`, `antiddos`, `custom_pages`, `maintenance`, `monitoring`, `openapi_validator` y `prometheus_exporter`. `loadbalancer` recarga con los cambios de upstreams y de comprobaciones de estado, y `cache` recarga.
+
+El registro del worker nombra cada instancia que ha aplicado el cambio (`applied the change without a reload`) o que se ha recargado (`reloaded:`), y el registro de la instancia da el motivo de una recarga (`reloading, settings not applied without it`). Una instancia de una versión anterior siempre se recarga.
+
+Para que cada cambio vuelva a provocar una recarga, defina `HOT_APPLY=no` en el worker: el contenedor `bw-worker`, el contenedor all-in-one o `/etc/bunkerweb/worker.env` en Linux.
+
 ## Modo multisitio {#multisite-mode}
 
 Comprender el modo multisitio es esencial al utilizar BunkerWeb. Como nuestro enfoque principal es proteger las aplicaciones web, nuestra solución está intrínsecamente vinculada al concepto de "hosts virtuales" o "vhosts" (más información [aquí](https://es.wikipedia.org/wiki/Alojamiento_virtual)). Estos hosts virtuales permiten servir múltiples aplicaciones web desde una única instancia o clúster.

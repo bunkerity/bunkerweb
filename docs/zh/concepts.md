@@ -79,6 +79,38 @@ USE_BROTLI=no
 
     包含描述和可能值的可用设置的完整列表可在文档的[功能部分](features.md)中找到。
 
+### 应用更改 {#applying-a-change}
+
+保存更改后，BunkerWeb 会把新配置发送到每个实例，并要求它在不重新加载 NGINX 的情况下应用更改：客户端连接保持打开。无法这样应用更改的实例会在同一请求中改为重新加载。修改了文件的作业（例如下载列表）之后也是如此。
+
+| 无需重新加载即可应用 | 会重新加载 NGINX |
+| --- | --- |
+| 支持此功能的插件的设置，且不改变任何生成的 NGINX 文件，例如 blacklist 和 whitelist 插件的 IP 列表 | 写入 NGINX 配置的设置 |
+| 支持此功能的插件新下载的文件 | 新增、删除或重命名服务 |
+| | 新增、修改或删除自定义配置和插件，以及任何其他发生变化的文件 |
+| | 不支持此功能的插件的设置，包括未声明支持的外部插件和 PRO 插件 |
+| | 你在 Web UI 或 API 中请求的重新加载 |
+
+以下按插件列出 BunkerWeb 自带的插件。写入生成的 NGINX 文件的设置在任何情况下都会重新加载。
+
+| 插件 | 修改其设置 | 新下载或生成的文件 |
+| --- | --- | --- |
+| `blacklist`、`bunkernet`、`certificates`、`customcert`、`dnsbl`、`greylist`、`letsencrypt`、`robotstxt`、`selfsigned`、`whitelist`、`workflows` | 不重新加载 | 不重新加载 |
+| `antibot`、`authbasic`、`badbehavior`、`clientcache`、`cors`、`country`、`errors`、`headers`、`limit`、`misc`、`mtls`、`redirect`、`reversescan`、`securitytxt`、`ssl`、`ui` | 不重新加载 | 重新加载 |
+| `reverseproxy`、`grpc` | 不重新加载，受信任证书、客户端证书、客户端密钥和 CRL 相关设置除外 | 重新加载 |
+| `metrics` | 不重新加载，以下设置除外：`MAX_LRU_HISTORY`、`METRICS_COLLECT_TIMINGS`、`METRICS_SAVE_TO_REDIS`和`METRICS_REDIS_TTL` | 重新加载 |
+| `sessions` | 不重新加载，以下设置除外：`SESSIONS_SECRET`、`SESSIONS_NAME`、`SESSIONS_IDLING_TIMEOUT`、`SESSIONS_ROLLING_TIMEOUT`和`SESSIONS_ABSOLUTE_TIMEOUT` | 重新加载 |
+| `backup`、`db`、`geoip`、`pro`、`templates` | 不重新加载 | 重新加载 |
+| `brotli`、`crowdsec`、`gzip`、`inject`、`modsecurity`、`php`、`realip`、`redis` | 重新加载 | 重新加载 |
+
+通用设置会重新加载，少数按请求读取或仅由作业和控制平面读取的设置除外，例如 `DNS_FAILURE_CACHE_TIME` 或 `BUNKERWEB_INSTANCES`。
+
+PRO 插件在声明支持后无需重新加载即可应用：`openidc`、`saml`、`ldap`、`ui_sso`、`acme`、`wildcard`、`antiddos`、`custom_pages`、`maintenance`、`monitoring`、`openapi_validator` 和 `prometheus_exporter` 均已支持。`loadbalancer` 在上游和健康检查变更时会重新加载，`cache` 会重新加载。
+
+Worker 日志会指出每个应用了更改（`applied the change without a reload`）或重新加载（`reloaded:`）的实例，实例日志会给出重新加载的原因（`reloading, settings not applied without it`）。旧版本的实例总是重新加载。
+
+若要让每次更改都重新加载，请在 Worker 上设置 `HOT_APPLY=no`：`bw-worker` 容器、all-in-one 容器，或 Linux 上的 `/etc/bunkerweb/worker.env`。
+
 ## 多站点模式 {#multisite-mode}
 
 在使用 BunkerWeb 时，理解多站点模式至关重要。由于我们的主要重点是保护 Web 应用程序，我们的解决方案与“虚拟主机”或“vhosts”的概念紧密相连（更多信息请参见[此处](https://en.wikipedia.org/wiki/Virtual_hosting)）。这些虚拟主机使得可以从单个实例或集群中提供多个 Web 应用程序。

@@ -2884,7 +2884,7 @@ The Custom SSL certificate plugin allows you to use your own SSL/TLS certificate
 5. You have full control over certificate management, allowing you to use certificates from any issuer you prefer.
 
 !!! info "Automatic Certificate Monitoring"
-    When you enable custom SSL/TLS by setting `USE_CUSTOM_SSL` to `yes`, BunkerWeb automatically monitors the custom certificate specified in `CUSTOM_SSL_CERT`. It checks for changes daily and reloads NGINX if any modifications are detected, ensuring the latest certificate is always in use.
+    When you enable custom SSL/TLS by setting `USE_CUSTOM_SSL` to `yes`, BunkerWeb automatically monitors the custom certificate specified in `CUSTOM_SSL_CERT`. It checks for changes daily and sends any modification to your instances, which [apply it without reloading NGINX](concepts.md#applying-a-change), ensuring the latest certificate is always in use.
 
 ### How to Use
 
@@ -3663,6 +3663,9 @@ The gRPC plugin lets BunkerWeb proxy gRPC services through HTTP/2 using `grpc_pa
 2. **Configure upstream(s):** Set at least `GRPC_HOST` (and optionally `GRPC_HOST_2`, `GRPC_HOST_3`, ...).
 3. **Map path(s):** Set `GRPC_URL` for each upstream (and matching suffixed values for multiple entries).
 4. **Tune behavior:** Configure timeouts, retries, headers, and TLS SNI options if needed.
+
+!!! info "Changing a backend address without a reload"
+    Changing only the address or port in `GRPC_HOST` can [take effect without an NGINX reload](concepts.md#applying-a-change). It does not apply to a value that holds an NGINX variable or a backslash. Cached DNS answers remain valid until they expire. A request that NGINX redirects internally during the change may reach the new backend. Changes to the scheme, the path, an upstream pool or TLS settings still reload when they change the generated configuration.
 
 !!! tip "Reusable pools of gRPC backends"
     A `GRPC_HOST` points at a single backend. To balance across several backends, or to share the same backends between services, declare a **gRPC upstream pool** on the **Upstreams** page (or through the `/upstreams` API) and attach it to a service at a path — BunkerWeb then writes `grpc://<pool>` into the matching `GRPC_HOST` for you. Note that gRPC and reverse-proxy locations share one path namespace on a service: the same path cannot be claimed twice, whichever plugin serves it. See the *Reusable Upstreams* section of the Reverse Proxy documentation.
@@ -6403,6 +6406,9 @@ This is independent of the `mtls` plugin, which authenticates *clients connectin
 !!! warning "Unresolvable backends fail the reload"
     NGINX resolves the addresses of upstream servers when it loads its configuration. If a server of an attached pool cannot be resolved, the whole configuration is refused and BunkerWeb keeps the last valid one. Use an address that resolves at reload time, or mark the server as `down` while it is unavailable.
 
+!!! info "Changing a backend address without a reload"
+    Changing only the address or port in `REVERSE_PROXY_HOST` can [take effect without an NGINX reload](concepts.md#applying-a-change). TCP/UDP services still reload. It does not apply to a value that holds an NGINX variable or a backslash. Cached DNS answers remain valid until they expire. A request that NGINX redirects internally during the change may reach the new backend. Changes to the scheme, the path, an upstream pool or TLS settings still reload when they change the generated configuration.
+
 ### Configuration Guide
 
 === "Basic Configuration"
@@ -6560,7 +6566,7 @@ This is independent of the `mtls` plugin, which authenticates *clients connectin
           REVERSE_PROXY_READ_TIMEOUT: "300s"
           REVERSE_PROXY_SEND_TIMEOUT: "300s"
           ```
-        - A reload closes the sessions still open after `WORKER_SHUTDOWN_TIMEOUT` (default `30s`). Reloads also happen when a scheduled job changes something, such as a renewed certificate or an updated list. If long sessions must survive them, raise the setting (for example to `4h`): each old worker then keeps its memory until its last connection ends or the delay expires, and frequent reloads stack several of them.
+        - A reload closes the sessions still open after `WORKER_SHUTDOWN_TIMEOUT` (default `30s`). A reload happens whenever a change [cannot be applied without one](concepts.md#applying-a-change), whether you saved it or a scheduled job made it. If long sessions must survive them, raise the setting (for example to `4h`): each old worker then keeps its memory until its last connection ends or the delay expires, and frequent reloads stack several of them.
         - NGINX logs the timeout of an upgraded connection at `info` level only: add `ERROR_LOG_1=/var/log/bunkerweb/error-info.log` with `LOG_LEVEL_1=info` to see it. A close caused by `WORKER_SHUTDOWN_TIMEOUT` is logged at `debug` level only, so match the time of the cut with the reload lines.
 
 === "Header Management"
@@ -7614,7 +7620,7 @@ The Whitelist plugin provides a comprehensive approach to explicitly allow acces
 
 1. You define criteria for visitors who should be "whitelisted" (*IP addresses, networks, rDNS, ASN, User-Agent, or URI patterns*).
 2. When a visitor attempts to access your site, BunkerWeb checks whether they match any of these whitelist criteria.
-3. If a visitor matches any whitelist rule (and doesn't match any ignore rule), they are granted access to your site and **bypass all other security checks**.
+3. If a visitor matches any whitelist rule (and doesn't match any ignore rule), they are granted access to your site and **bypass all other security checks**. [mTLS](#mutual-tls) still requires the client certificate. A whitelisted visitor is not counted by the [connection limits](#limit) on HTTP; TCP/UDP services and visitors matched only by reverse DNS still are on their first request (on every request for a composite rule with an `rdns:` term). Body size limits (`MAX_CLIENT_SIZE`) apply to everyone.
 4. If a visitor doesn't match any whitelist criteria, they proceed through all normal security checks as usual.
 5. Whitelists can be automatically updated from external sources on a regular schedule.
 
@@ -7632,7 +7638,7 @@ Follow these steps to configure and use the Whitelist feature:
     When using stream mode, only IP, rDNS, and ASN checks are performed.
 
 !!! info "rDNS and the first request"
-    An rDNS match is only applied from the access phase, so when the whitelist cache is cold (after a reload or once an entry expires), the first request of an rDNS-whitelisted client can still be blocked by ModSecurity.
+    An rDNS match is only applied from the access phase, so when the whitelist cache is cold (after a reload, after a change applied without one, or once an entry expires), the first request of an rDNS-whitelisted client can still be blocked by ModSecurity.
 
 ### Configuration Settings
 

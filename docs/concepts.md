@@ -83,6 +83,38 @@ You can also use the search bar and directly specify a setting name:
 
     The complete list of available settings with descriptions and possible values is available in the [feature section](features.md) of the documentation.
 
+### Applying a change {#applying-a-change}
+
+When you save a change, BunkerWeb sends the new configuration to every instance and asks it to apply it without reloading NGINX: client connections stay open. An instance that cannot apply the change that way reloads instead, in the same request. The same happens after a job that changed files, such as a list download.
+
+| Applied without a reload | Reloads NGINX |
+| --- | --- |
+| Settings of a plugin that supports it, when they change no generated NGINX file, such as the IP lists of the blacklist and whitelist plugins | A setting written into the NGINX configuration |
+| New downloaded files of a plugin that supports it | A service added, removed or renamed |
+| | Custom configurations and plugins added, changed or removed, and any other changed file |
+| | A setting of a plugin that does not support it, which includes external and PRO plugins unless they declare it |
+| | A reload you ask for from the web UI or the API |
+
+Plugin by plugin, for the plugins shipped with BunkerWeb. A setting that is written into a generated NGINX file reloads in every case.
+
+| Plugins | Change of their settings | New downloaded or generated files |
+| --- | --- | --- |
+| `blacklist`, `bunkernet`, `certificates`, `customcert`, `dnsbl`, `greylist`, `letsencrypt`, `robotstxt`, `selfsigned`, `whitelist`, `workflows` | No reload | No reload |
+| `antibot`, `authbasic`, `badbehavior`, `clientcache`, `cors`, `country`, `errors`, `headers`, `limit`, `misc`, `mtls`, `redirect`, `reversescan`, `securitytxt`, `ssl`, `ui` | No reload | Reload |
+| `reverseproxy`, `grpc` | No reload, except the trusted certificate, client certificate, client key and CRL settings | Reload |
+| `metrics` | No reload, except `MAX_LRU_HISTORY`, `METRICS_COLLECT_TIMINGS`, `METRICS_SAVE_TO_REDIS` and `METRICS_REDIS_TTL` | Reload |
+| `sessions` | No reload, except `SESSIONS_SECRET`, `SESSIONS_NAME`, `SESSIONS_IDLING_TIMEOUT`, `SESSIONS_ROLLING_TIMEOUT` and `SESSIONS_ABSOLUTE_TIMEOUT` | Reload |
+| `backup`, `db`, `geoip`, `pro`, `templates` | No reload | Reload |
+| `brotli`, `crowdsec`, `gzip`, `inject`, `modsecurity`, `php`, `realip`, `redis` | Reload | Reload |
+
+General settings reload, apart from a few that are read per request or only by jobs and the control plane, such as `DNS_FAILURE_CACHE_TIME` or `BUNKERWEB_INSTANCES`.
+
+PRO plugins apply live when they declare it: `openidc`, `saml`, `ldap`, `ui_sso`, `acme`, `wildcard`, `antiddos`, `custom_pages`, `maintenance`, `monitoring`, `openapi_validator` and `prometheus_exporter` do. `loadbalancer` reloads for upstream and health check changes, and `cache` reloads.
+
+The worker log names each instance that applied the change (`applied the change without a reload`) or reloaded (`reloaded:`), and the instance log gives the reason of a reload (`reloading, settings not applied without it`). An instance of an older version always reloads.
+
+To make every change reload again, set `HOT_APPLY=no` on the worker: the `bw-worker` container, the all-in-one container, or `/etc/bunkerweb/worker.env` on Linux.
+
 ## Multisite mode {#multisite-mode}
 
 Understanding the multisite mode is essential when utilizing BunkerWeb. As our primary focus is safeguarding web applications, our solution is intricately linked to the concept of "virtual hosts" or "vhosts" (more info [here](https://en.wikipedia.org/wiki/Virtual_hosting)). These virtual hosts enable the serving of multiple web applications from a single instance or cluster.

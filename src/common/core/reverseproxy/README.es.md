@@ -51,6 +51,9 @@ Esto es independiente del complemento `mtls`, que autentica *a los clientes que 
 !!! warning "Un backend no resoluble hace fallar la recarga"
     NGINX resuelve las direcciones de los servidores upstream al cargar su configuración. Si un servidor de un grupo adjunto no puede resolverse, se rechaza toda la configuración y BunkerWeb conserva la última válida. Use una dirección que se resuelva en el momento de la recarga, o marque el servidor como `down` mientras no esté disponible.
 
+!!! info "Cambiar la dirección de un backend sin recarga"
+    Cambiar solo la dirección o el puerto en `REVERSE_PROXY_HOST` puede [surtir efecto sin recargar NGINX](concepts.md#applying-a-change). Los servicios TCP/UDP siguen recargando. No se aplica a un valor que contenga una variable de NGINX o una barra invertida. Las respuestas DNS en caché siguen siendo válidas hasta que caducan. Una petición que NGINX redirija internamente durante el cambio puede llegar al nuevo backend. Los cambios de esquema, de ruta, de un grupo de upstreams o de ajustes TLS siguen recargando cuando modifican la configuración generada.
+
 ### Guía de Configuración
 
 === "Configuración Básica"
@@ -208,7 +211,7 @@ Esto es independiente del complemento `mtls`, que autentica *a los clientes que 
           REVERSE_PROXY_READ_TIMEOUT: "300s"
           REVERSE_PROXY_SEND_TIMEOUT: "300s"
           ```
-        - Una recarga cierra las sesiones que sigan abiertas pasado `WORKER_SHUTDOWN_TIMEOUT` (por defecto `30s`). También hay recargas cuando un job programado cambia algo, como un certificado renovado o una lista actualizada. Si las sesiones largas deben sobrevivir, aumente el ajuste (por ejemplo a `4h`): cada worker antiguo conserva entonces su memoria hasta que termina su última conexión o vence el plazo, y las recargas frecuentes acumulan varios.
+        - Una recarga cierra las sesiones que sigan abiertas pasado `WORKER_SHUTDOWN_TIMEOUT` (por defecto `30s`). Hay una recarga siempre que un cambio [no puede aplicarse sin ella](concepts.md#applying-a-change), tanto si lo ha guardado usted como si lo ha hecho un job programado. Si las sesiones largas deben sobrevivir, aumente el ajuste (por ejemplo a `4h`): cada worker antiguo conserva entonces su memoria hasta que termina su última conexión o vence el plazo, y las recargas frecuentes acumulan varios.
         - NGINX registra la expiración de una conexión actualizada solo en nivel `info`: añada `ERROR_LOG_1=/var/log/bunkerweb/error-info.log` con `LOG_LEVEL_1=info` para verla. Un cierre causado por `WORKER_SHUTDOWN_TIMEOUT` solo se registra en nivel `debug`, así que compare la hora del corte con las líneas de recarga.
 
 === "Gestión de Encabezados"

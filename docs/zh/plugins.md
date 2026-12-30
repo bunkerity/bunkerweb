@@ -749,11 +749,85 @@ end
 
     如果您想查看可用函数的完整列表，可以查看仓库的 [lua 目录](https://github.com/bunkerity/bunkerweb/tree/v1.7.0-alpha/src/bw/lua/bunkerweb)中存在的文件。
 
+#### 无需重新加载即可应用设置 {#applying-settings-without-a-reload}
+
+当插件支持时，BunkerWeb 可以[在不重新加载 NGINX 的情况下应用设置或作业文件的更改](concepts.md#applying-a-change)。什么都不声明的插件无需任何修改：其设置和作业的新文件会重新加载 NGINX，因此不会有过期内容（例外见本节末尾）。
+
+要支持此功能，请在插件类上设置 `hot_apply`。发生更改后，每个正在运行的 worker 会在定时器中用新设置再次调用 `init()`，然后切换到新设置。
+
+```lua
+local class = require "middleclass"
+local plugin = require "bunkerweb.plugin"
+local utils = require "bunkerweb.utils"
+
+local myplugin = class("myplugin", plugin)
+
+-- init() 可能在运行中的 worker 里用新设置再次执行
+myplugin.hot_apply = {}
+
+function myplugin:initialize(ctx)
+    plugin.initialize(self, "myplugin", ctx)
+end
+
+function myplugin:init()
+    local variables, err = utils.get_multiple_variables({ "MYPLUGIN_GREETING" })
+    if not variables then
+        return self:ret(false, err)
+    end
+    local greetings = {}
+    for scope, settings in pairs(variables) do
+        greetings[scope] = settings["MYPLUGIN_GREETING"]
+    end
+    -- worker 存储（最后一个参数）。每次都写入，即使为空。
+    local ok, set_err = self.internalstore:set("plugin_myplugin_greetings", greetings, nil, true)
+    if not ok then
+        return self:ret(false, set_err)
+    end
+    return self:ret(true, "greetings loaded")
+end
+
+function myplugin:access()
+    local greetings, err = self.internalstore:get("plugin_myplugin_greetings", true)
+    if not greetings then
+        return self:ret(false, err)
+    end
+    local greeting = greetings[self.ctx.bw.server_name] or greetings["global"]
+    self.logger:log(ngx.NOTICE, tostring(greeting))
+    return self:ret(true, "success")
+end
+
+return myplugin
+```
+
+| 字段 | 含义 |
+| --- | --- |
+| `reload = { SETTING = true }` | 插件中仍需重新加载的设置，例如被每个 worker 只构建一次的对象所保留的设置。对于 `multiple` 设置，填写不带编号的名称。 |
+| `with = { SETTING = true }` | 需要让 `init()` 再次执行的全局设置或其他插件的设置。`init()` 读取的内容会被记录，因此只有仅在部分配置下才读取的设置需要列出。 |
+| `cache = true` | `init()` 读取 `/var/cache/bunkerweb/<plugin_id>/` 下的文件：其中的新文件会让 `init()` 再次执行，而不是重新加载。仅当没有其他插件在启动时读取这些文件、也没有 NGINX 指令加载它们时才设置。 |
+
+由于此时 `init()` 在正在服务的 worker 的定时器中运行：
+
+- 它没有 `self.ctx`，也没有 cosocket（不能调用 Redis、DNS 或 HTTP），并且不得写入共享字典（最后一个参数不是 `true` 的 `set()`）；
+- 它根据设置构建的内容应保存在 worker 存储中，而不是模块变量中；
+- 每次都写入所有条目，即使为空：未写入的条目会保留原值。不要删除或清空 worker 存储中的条目，处理中的请求仍在读取它们；
+- 如果它失败，BunkerWeb 会改为重新加载 NGINX。
+
+`init_worker()` 和 `init_workers()` 不会再次执行。如果它们建立的内容依赖某个设置，请把该设置列入 `reload`，或添加 `swapped()` 方法。当插件的设置、其 `init()` 读取的设置或其缓存文件发生变化时，该方法在切换后立即在每个 worker 中运行，并像其他方法一样返回 `self:ret(...)`。它同样没有 cosocket：网络调用请使用 `ngx.timer.at(0, ...)`。此时新设置已经生效，因此失败只会记录到日志。
+
+BunkerWeb 会记录每个插件在启动时读取的设置，因此插件不会错过全局设置或其他插件设置的更改。如果是 `init()` 读取的，当插件声明了 `hot_apply` 时 `init()` 会再次执行，否则 NGINX 重新加载。如果是在 `require` 时或由 `init_worker()`/`init_workers()` 读取的，NGINX 会重新加载，除非插件有 `swapped()`。此时也要在 `init()` 中读取该设置，这样才会为它调用 `swapped()`。
+
+BunkerWeb 无法发现以下情况。请避免它们，否则无论是否声明 `hot_apply`，更改后都可能继续使用旧值：
+
+- 插件自行读取 `variables.env`；
+- 在请求或定时器中读取并保存在模块变量中的值；
+- 启动时读取其他插件的缓存文件；
+- 在 `init()` 派生的轻线程中读取的设置。
+
 ### 作业
 
 BunkerWeb 使用内部作业调度器来执行定期任务，例如使用 certbot 续订证书、下载黑名单、下载 MMDB 文件等。您可以通过将任务放入名为 **jobs** 的子文件夹中，并在 **plugin.json** 元数据文件中列出它们来添加您选择的任务。不要忘记为每个人添加执行权限，以避免用户克隆和安装您的插件时出现任何问题。
 
-任务的退出码是一种协议：`sys.exit(1)` 表示"发生了变化"，会把该任务的缓存目录（`/var/cache/bunkerweb/<plugin_id>/`）下发给各实例并要求它们重载。`sys.exit(0)` 表示任务成功且没有任何变化；`sys.exit(3)` 表示任务已经改变了某些内容但本次运行失败（例如部分证书续期成功、另一些失败）：该次运行记为失败，但缓存目录仍会被下发，重载仍会被请求；其他任何返回码都视为失败。用 return 返回一个值而不是 exit 不会产生任何效果——返回值会被丢弃，并记录为 `0`。
+任务的退出码是一种协议：`sys.exit(1)` 表示"发生了变化"，会把该任务的缓存目录（`/var/cache/bunkerweb/<plugin_id>/`）下发给各实例并要求它们应用；除非插件声明了 [`cache = true`](#applying-settings-without-a-reload)，否则会重新加载 NGINX。`sys.exit(0)` 表示任务成功且没有任何变化；`sys.exit(3)` 表示任务已经改变了某些内容但本次运行失败（例如部分证书续期成功、另一些失败）：该次运行记为失败，但缓存目录仍会被下发，重载仍会被请求；其他任何返回码都视为失败。用 return 返回一个值而不是 exit 不会产生任何效果——返回值会被丢弃，并记录为 `0`。
 
 只要实例是在**运行时**读取您的文件，下发缓存就已足够。但如果您某个 `confs/` 模板会*读取*该任务写入的内容——例如内联一份下载的列表，或用 `is_file()` 探测某个缓存证书——那么仅下发缓存就不够了：实例重载所用的配置是在您的任务运行之前渲染好的，并不会提及新内容。请在该任务上声明 `"regenerate": true`，BunkerWeb 就会重新渲染配置、下发并重载。这会带来一次完整渲染外加一次对您插件任务的额外调度开销，因此只应在某个模板确实会读取该缓存时才设置它，并确保任务在没有新内容可写时以 `0` 退出。
 

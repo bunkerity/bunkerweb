@@ -51,6 +51,9 @@ C'est indépendant du plugin `mtls`, qui authentifie *les clients qui se connect
 !!! warning "Un backend non résoluble fait échouer le rechargement"
     NGINX résout les adresses des serveurs upstream au chargement de sa configuration. Si un serveur d'un pool attaché ne peut pas être résolu, toute la configuration est refusée et BunkerWeb conserve la dernière valide. Utilisez une adresse qui se résout au moment du rechargement, ou marquez le serveur comme `down` tant qu'il est indisponible.
 
+!!! info "Changer l'adresse d'un backend sans rechargement"
+    La modification de la seule adresse ou du seul port dans `REVERSE_PROXY_HOST` peut [prendre effet sans rechargement de NGINX](concepts.md#applying-a-change). Les services TCP/UDP rechargent toujours. Cela ne s'applique pas à une valeur contenant une variable NGINX ou une barre oblique inverse. Les réponses DNS en cache restent valables jusqu'à leur expiration. Une requête que NGINX redirige en interne pendant le changement peut atteindre le nouveau backend. Les modifications du schéma, du chemin, d'un pool d'upstreams ou des paramètres TLS rechargent toujours lorsqu'elles changent la configuration générée.
+
 ### Guide de configuration
 
 === "Configuration de base"
@@ -208,7 +211,7 @@ C'est indépendant du plugin `mtls`, qui authentifie *les clients qui se connect
           REVERSE_PROXY_READ_TIMEOUT: "300s"
           REVERSE_PROXY_SEND_TIMEOUT: "300s"
           ```
-        - Un rechargement ferme les sessions encore ouvertes après `WORKER_SHUTDOWN_TIMEOUT` (`30s` par défaut). Des rechargements ont aussi lieu quand un job planifié modifie quelque chose, comme un certificat renouvelé ou une liste mise à jour. Si les longues sessions doivent y survivre, augmentez le paramètre (par exemple à `4h`) : chaque ancien worker garde alors sa mémoire jusqu'à la fin de sa dernière connexion ou l'expiration du délai, et des rechargements fréquents en empilent plusieurs.
+        - Un rechargement ferme les sessions encore ouvertes après `WORKER_SHUTDOWN_TIMEOUT` (`30s` par défaut). Un rechargement a lieu chaque fois qu'une modification [ne peut pas être appliquée sans lui](concepts.md#applying-a-change), que vous l'ayez enregistrée ou qu'un job planifié l'ait faite. Si les longues sessions doivent y survivre, augmentez le paramètre (par exemple à `4h`) : chaque ancien worker garde alors sa mémoire jusqu'à la fin de sa dernière connexion ou l'expiration du délai, et des rechargements fréquents en empilent plusieurs.
         - NGINX n'enregistre l'expiration d'une connexion mise à niveau qu'au niveau `info` : ajoutez `ERROR_LOG_1=/var/log/bunkerweb/error-info.log` avec `LOG_LEVEL_1=info` pour la voir. Une fermeture due à `WORKER_SHUTDOWN_TIMEOUT` n'est enregistrée qu'au niveau `debug` : comparez l'heure de la coupure avec les lignes de rechargement.
 
 === "Gestion des en-têtes"

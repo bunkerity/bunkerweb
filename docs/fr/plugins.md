@@ -751,11 +751,85 @@ end
 
     Si vous souhaitez voir la liste complète des fonctions disponibles, vous pouvez consulter les fichiers présents dans le [répertoire lua](https://github.com/bunkerity/bunkerweb/tree/v1.7.0-alpha/src/bw/lua/bunkerweb) du dépôt.
 
+#### Appliquer des paramètres sans rechargement {#applying-settings-without-a-reload}
+
+BunkerWeb peut [appliquer une modification de paramètres ou de fichiers de tâches sans recharger NGINX](concepts.md#applying-a-change), lorsque le plugin le permet. Un plugin qui ne déclare rien n'a rien à changer : ses paramètres et les nouveaux fichiers de ses tâches rechargent NGINX, rien ne reste donc périmé (voir les limites à la fin de cette section).
+
+Pour le permettre, définissez `hot_apply` sur la classe du plugin. Après une modification, chaque worker en cours d'exécution rappelle `init()` depuis un timer, avec les nouveaux paramètres, puis bascule sur ceux-ci.
+
+```lua
+local class = require "middleclass"
+local plugin = require "bunkerweb.plugin"
+local utils = require "bunkerweb.utils"
+
+local myplugin = class("myplugin", plugin)
+
+-- init() peut être rappelée, avec de nouveaux paramètres, dans un worker en service
+myplugin.hot_apply = {}
+
+function myplugin:initialize(ctx)
+    plugin.initialize(self, "myplugin", ctx)
+end
+
+function myplugin:init()
+    local variables, err = utils.get_multiple_variables({ "MYPLUGIN_GREETING" })
+    if not variables then
+        return self:ret(false, err)
+    end
+    local greetings = {}
+    for scope, settings in pairs(variables) do
+        greetings[scope] = settings["MYPLUGIN_GREETING"]
+    end
+    -- Stockage du worker (dernier argument). Écrit à chaque fois, même vide.
+    local ok, set_err = self.internalstore:set("plugin_myplugin_greetings", greetings, nil, true)
+    if not ok then
+        return self:ret(false, set_err)
+    end
+    return self:ret(true, "greetings loaded")
+end
+
+function myplugin:access()
+    local greetings, err = self.internalstore:get("plugin_myplugin_greetings", true)
+    if not greetings then
+        return self:ret(false, err)
+    end
+    local greeting = greetings[self.ctx.bw.server_name] or greetings["global"]
+    self.logger:log(ngx.NOTICE, tostring(greeting))
+    return self:ret(true, "success")
+end
+
+return myplugin
+```
+
+| Champ | Signification |
+| --- | --- |
+| `reload = { SETTING = true }` | Paramètres de votre plugin qui nécessitent encore un rechargement, par exemple un paramètre conservé par un objet construit une fois par worker. Pour un paramètre `multiple`, donnez le nom sans le numéro. |
+| `with = { SETTING = true }` | Paramètres globaux, ou d'un autre plugin, pour lesquels `init()` doit être rappelée. Les lectures de `init()` sont enregistrées : ce champ n'est utile que pour un paramètre lu dans certaines configurations seulement. |
+| `cache = true` | `init()` lit les fichiers sous `/var/cache/bunkerweb/<plugin_id>/` : de nouveaux fichiers à cet endroit rappellent `init()` au lieu de recharger. Ne le définissez que si aucun autre plugin ne lit ces fichiers à son démarrage et qu'aucune directive NGINX ne les charge. |
+
+Comme `init()` s'exécute alors dans un timer d'un worker en service :
+
+- elle n'a ni `self.ctx` ni cosocket (aucun appel Redis, DNS ou HTTP), et ne doit pas écrire dans un dictionnaire partagé (`set()` sans `true` en dernier argument) ;
+- conservez ce qu'elle construit à partir des paramètres dans le stockage du worker, pas dans une variable de module ;
+- écrivez chaque entrée à chaque fois, même vide : une entrée non écrite garde sa valeur précédente. Ne supprimez ni ne videz les entrées du stockage du worker, les requêtes en cours les lisent encore ;
+- si elle échoue, BunkerWeb recharge NGINX à la place.
+
+`init_worker()` et `init_workers()` ne sont pas rappelées. Lorsque ce qu'elles mettent en place dépend d'un paramètre, inscrivez ce paramètre dans `reload` ou ajoutez une méthode `swapped()`. Elle s'exécute dans chaque worker juste après la bascule, quand un paramètre du plugin, un paramètre lu par son `init()` ou ses fichiers de cache ont changé, et renvoie `self:ret(...)` comme les autres méthodes. Elle n'a pas non plus de cosocket : utilisez `ngx.timer.at(0, ...)` pour les appels réseau. Les nouveaux paramètres sont déjà en service à ce moment, un échec est donc seulement journalisé.
+
+BunkerWeb enregistre les paramètres que chaque plugin lit à son démarrage, si bien qu'un plugin ne peut pas manquer la modification d'un paramètre global ou d'un autre plugin. Si `init()` l'a lu, `init()` est rappelée quand le plugin déclare `hot_apply`, sinon NGINX est rechargé. S'il a été lu au moment du `require` ou par `init_worker()`/`init_workers()`, NGINX est rechargé sauf si le plugin a `swapped()`. Dans ce cas, lisez aussi le paramètre dans `init()`, pour que `swapped()` soit appelée pour lui.
+
+BunkerWeb ne peut pas voir les cas suivants. Évitez-les, sinon une modification peut laisser d'anciennes valeurs en service, avec ou sans `hot_apply` :
+
+- un plugin qui lit lui-même `variables.env` ;
+- une valeur lue pendant une requête ou un timer et conservée dans une variable de module ;
+- des fichiers de cache d'un autre plugin lus au démarrage ;
+- un paramètre lu depuis un thread léger lancé par `init()`.
+
 ### Emplois
 
 BunkerWeb utilise un planificateur de tâches interne pour des tâches périodiques telles que le renouvellement des certificats avec certbot, le téléchargement de listes noires, le téléchargement de fichiers MMDB, ... Vous pouvez ajouter des tâches de votre choix en les plaçant dans un sous-dossier nommé **tâches** et en les répertoriant dans le  fichier de métadonnées **plugin.json**. N'oubliez pas d'ajouter les permissions d'exécution pour tout le monde afin d'éviter tout problème lorsqu'un utilisateur clone et installe votre plugin.
 
-Le code de sortie d'un job est un protocole : `sys.exit(1)` signifie « quelque chose a changé », ce qui livre le répertoire de cache du job (`/var/cache/bunkerweb/<plugin_id>/`) aux instances et leur demande de recharger. `sys.exit(0)` signifie que le job a réussi et n'a rien changé ; `sys.exit(3)` signifie que le job a modifié quelque chose mais que l'exécution a échoué (par exemple un renouvellement réussi pour certains certificats et échoué pour d'autres) : l'exécution est enregistrée comme échouée, mais le répertoire de cache est tout de même livré et le rechargement tout de même demandé ; tout autre code est un échec. Retourner une valeur au lieu de faire exit ne fait rien — les valeurs de retour sont ignorées et enregistrées comme `0`.
+Le code de sortie d'un job est un protocole : `sys.exit(1)` signifie « quelque chose a changé », ce qui livre le répertoire de cache du job (`/var/cache/bunkerweb/<plugin_id>/`) aux instances et leur demande de l'appliquer, ce qui recharge NGINX sauf si le plugin déclare [`cache = true`](#applying-settings-without-a-reload). `sys.exit(0)` signifie que le job a réussi et n'a rien changé ; `sys.exit(3)` signifie que le job a modifié quelque chose mais que l'exécution a échoué (par exemple un renouvellement réussi pour certains certificats et échoué pour d'autres) : l'exécution est enregistrée comme échouée, mais le répertoire de cache est tout de même livré et le rechargement tout de même demandé ; tout autre code est un échec. Retourner une valeur au lieu de faire exit ne fait rien — les valeurs de retour sont ignorées et enregistrées comme `0`.
 
 Livrer le cache suffit tant que les instances lisent vos fichiers à l'**exécution**. Si l'un de vos templates `confs/` *lit* ce que le job a écrit — en insérant une liste téléchargée, ou en sondant un certificat en cache avec `is_file()` — alors cela ne suffit pas : la configuration que les instances rechargent est celle qui a été rendue avant l'exécution de votre job, et elle ne mentionne pas le nouveau contenu. Déclarez `"regenerate": true` sur ce job et BunkerWeb rend à nouveau la configuration, la livre et recharge. Cela coûte un rendu complet plus une dispatch supplémentaire des jobs de votre plugin, ne l'activez donc que lorsqu'un template lit réellement le cache, et assurez-vous que le job sorte avec `0` quand il n'a rien de nouveau à écrire.
 

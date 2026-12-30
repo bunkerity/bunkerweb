@@ -751,11 +751,85 @@ end
 
     Si quieres ver la lista completa de funciones disponibles, puedes echar un vistazo a los archivos presentes en el [directorio lua](https://github.com/bunkerity/bunkerweb/tree/v1.7.0-alpha/src/bw/lua/bunkerweb) del repositorio.
 
+#### Aplicar ajustes sin recarga {#applying-settings-without-a-reload}
+
+BunkerWeb puede [aplicar un cambio de ajustes o de archivos de jobs sin recargar NGINX](concepts.md#applying-a-change), cuando el plugin lo admite. Un plugin que no declara nada no necesita cambios: sus ajustes y los nuevos archivos de sus jobs recargan NGINX, así que nada queda obsoleto (vea los límites al final de esta sección).
+
+Para admitirlo, defina `hot_apply` en la clase del plugin. Tras un cambio, cada worker en ejecución vuelve a llamar a `init()` desde un temporizador, con los nuevos ajustes, y después pasa a usarlos.
+
+```lua
+local class = require "middleclass"
+local plugin = require "bunkerweb.plugin"
+local utils = require "bunkerweb.utils"
+
+local myplugin = class("myplugin", plugin)
+
+-- init() puede ejecutarse de nuevo, con ajustes nuevos, en un worker en marcha
+myplugin.hot_apply = {}
+
+function myplugin:initialize(ctx)
+    plugin.initialize(self, "myplugin", ctx)
+end
+
+function myplugin:init()
+    local variables, err = utils.get_multiple_variables({ "MYPLUGIN_GREETING" })
+    if not variables then
+        return self:ret(false, err)
+    end
+    local greetings = {}
+    for scope, settings in pairs(variables) do
+        greetings[scope] = settings["MYPLUGIN_GREETING"]
+    end
+    -- Almacén del worker (último argumento). Se escribe siempre, aunque esté vacío.
+    local ok, set_err = self.internalstore:set("plugin_myplugin_greetings", greetings, nil, true)
+    if not ok then
+        return self:ret(false, set_err)
+    end
+    return self:ret(true, "greetings loaded")
+end
+
+function myplugin:access()
+    local greetings, err = self.internalstore:get("plugin_myplugin_greetings", true)
+    if not greetings then
+        return self:ret(false, err)
+    end
+    local greeting = greetings[self.ctx.bw.server_name] or greetings["global"]
+    self.logger:log(ngx.NOTICE, tostring(greeting))
+    return self:ret(true, "success")
+end
+
+return myplugin
+```
+
+| Campo | Significado |
+| --- | --- |
+| `reload = { SETTING = true }` | Ajustes de su plugin que todavía necesitan una recarga, por ejemplo uno que conserva un objeto creado una vez por worker. Para un ajuste `multiple`, indique el nombre sin el número. |
+| `with = { SETTING = true }` | Ajustes globales, o de otro plugin, por los que `init()` debe ejecutarse de nuevo. Las lecturas de `init()` se registran, así que solo hace falta para un ajuste que lee únicamente en algunas configuraciones. |
+| `cache = true` | `init()` lee los archivos de `/var/cache/bunkerweb/<plugin_id>/`: los archivos nuevos ahí vuelven a ejecutar `init()` en lugar de recargar. Defínalo solo si ningún otro plugin lee esos archivos al arrancar y ninguna directiva de NGINX los carga. |
+
+Como `init()` se ejecuta entonces en un temporizador de un worker en servicio:
+
+- no tiene `self.ctx` ni cosockets (ninguna llamada Redis, DNS o HTTP), y no debe escribir en un diccionario compartido (`set()` sin `true` como último argumento);
+- guarde lo que construye a partir de los ajustes en el almacén del worker, no en una variable de módulo;
+- escriba cada entrada cada vez, aunque esté vacía: una entrada que no se escribe conserva su valor anterior. No borre ni vacíe entradas del almacén del worker, las peticiones en curso aún las leen;
+- si falla, BunkerWeb recarga NGINX en su lugar.
+
+`init_worker()` e `init_workers()` no se ejecutan de nuevo. Cuando algo que preparan depende de un ajuste, incluya ese ajuste en `reload` o añada un método `swapped()`. Se ejecuta en cada worker justo después del cambio, cuando ha cambiado un ajuste del plugin, un ajuste que lee su `init()` o sus archivos de caché, y devuelve `self:ret(...)` como los demás métodos. Tampoco tiene cosockets: use `ngx.timer.at(0, ...)` para las llamadas de red. Los nuevos ajustes ya están en uso en ese momento, así que un fallo solo se registra.
+
+BunkerWeb registra los ajustes que cada plugin lee al arrancar, de modo que un plugin no puede perderse el cambio de un ajuste global o de otro plugin. Si lo leyó `init()`, `init()` se ejecuta de nuevo cuando el plugin declara `hot_apply`, y si no, NGINX se recarga. Si se leyó en el momento del `require` o por `init_worker()`/`init_workers()`, NGINX se recarga salvo que el plugin tenga `swapped()`. En ese caso, lea el ajuste también en `init()`, para que `swapped()` se llame por él.
+
+BunkerWeb no puede ver lo siguiente. Evítelo, o un cambio puede dejar valores antiguos en uso, con o sin `hot_apply`:
+
+- un plugin que lee `variables.env` por su cuenta;
+- un valor leído durante una petición o un temporizador y guardado en una variable de módulo;
+- archivos de caché de otro plugin leídos al arrancar;
+- un ajuste leído desde un hilo ligero que lanza `init()`.
+
 ### Trabajos
 
 BunkerWeb utiliza un programador de trabajos interno para tareas periódicas como renovar certificados con certbot, descargar listas negras, descargar archivos MMDB, ... Puedes añadir tareas de tu elección colocándolas dentro de una subcarpeta llamada **jobs** y listándolas en el archivo de metadatos **plugin.json**. No olvides añadir los permisos de ejecución para todos para evitar cualquier problema cuando un usuario clone e instale tu plugin.
 
-El código de salida de un job es un protocolo: `sys.exit(1)` significa "algo cambió", lo que envía el directorio de caché del job (`/var/cache/bunkerweb/<plugin_id>/`) a las instancias y les pide que recarguen. `sys.exit(0)` significa que el job tuvo éxito y no cambió nada; `sys.exit(3)` significa que el job cambió algo pero la ejecución falló (por ejemplo una renovación que funcionó para algunos certificados y falló para otros): la ejecución se registra como fallida, pero el directorio de caché se envía igualmente y la recarga se pide igualmente; cualquier otro código es un fallo. Devolver un valor en lugar de salir no hace nada — los valores de retorno se descartan y se registran como `0`.
+El código de salida de un job es un protocolo: `sys.exit(1)` significa "algo cambió", lo que envía el directorio de caché del job (`/var/cache/bunkerweb/<plugin_id>/`) a las instancias y les pide que lo apliquen, lo que recarga NGINX salvo que el plugin declare [`cache = true`](#applying-settings-without-a-reload). `sys.exit(0)` significa que el job tuvo éxito y no cambió nada; `sys.exit(3)` significa que el job cambió algo pero la ejecución falló (por ejemplo una renovación que funcionó para algunos certificados y falló para otros): la ejecución se registra como fallida, pero el directorio de caché se envía igualmente y la recarga se pide igualmente; cualquier otro código es un fallo. Devolver un valor en lugar de salir no hace nada — los valores de retorno se descartan y se registran como `0`.
 
 Enviar la caché es suficiente mientras las instancias lean sus archivos en **tiempo de ejecución**. Si una de sus plantillas `confs/` *lee* lo que el job escribió — incrustando una lista descargada, o comprobando un certificado en caché con `is_file()` — entonces no basta: la configuración que las instancias recargan es la que se renderizó antes de que su job se ejecutara, y no menciona el nuevo material. Declare `"regenerate": true` en ese job y BunkerWeb renderiza la configuración de nuevo, la envía y recarga. Cuesta un renderizado completo más un despacho extra de los jobs de su plugin, así que actívelo solo cuando una plantilla realmente lea la caché, y asegúrese de que el job salga con `0` cuando no tenga nada nuevo que escribir.
 

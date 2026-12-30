@@ -83,6 +83,38 @@ Sie können auch die Suchleiste verwenden und direkt einen Einstellungsnamen ang
 
     Die vollständige Liste der verfügbaren Einstellungen mit Beschreibungen und möglichen Werten ist im [Feature-Abschnitt](features.md) der Dokumentation verfügbar.
 
+### Übernahme einer Änderung {#applying-a-change}
+
+Wenn Sie eine Änderung speichern, sendet BunkerWeb die neue Konfiguration an jede Instanz und bittet sie, diese ohne Neuladen von NGINX zu übernehmen: Die Verbindungen der Clients bleiben offen. Eine Instanz, die die Änderung so nicht übernehmen kann, lädt in derselben Anfrage stattdessen neu. Dasselbe geschieht nach einem Job, der Dateien geändert hat, etwa dem Download einer Liste.
+
+| Ohne Neuladen übernommen | Lädt NGINX neu |
+| --- | --- |
+| Einstellungen eines Plugins, das dies unterstützt, wenn sie keine erzeugte NGINX-Datei ändern, etwa die IP-Listen der Plugins blacklist und whitelist | Eine Einstellung, die in die NGINX-Konfiguration geschrieben wird |
+| Neu heruntergeladene Dateien eines Plugins, das dies unterstützt | Ein hinzugefügter, entfernter oder umbenannter Dienst |
+| | Hinzugefügte, geänderte oder entfernte benutzerdefinierte Konfigurationen und Plugins sowie jede andere geänderte Datei |
+| | Eine Einstellung eines Plugins, das dies nicht unterstützt, also auch externer und PRO-Plugins, sofern sie es nicht deklarieren |
+| | Ein Neuladen, das Sie über die Weboberfläche oder die API anfordern |
+
+Plugin für Plugin, für die mit BunkerWeb ausgelieferten Plugins. Eine Einstellung, die in eine erzeugte NGINX-Datei geschrieben wird, löst in jedem Fall ein Neuladen aus.
+
+| Plugins | Änderung ihrer Einstellungen | Neue heruntergeladene oder erzeugte Dateien |
+| --- | --- | --- |
+| `blacklist`, `bunkernet`, `certificates`, `customcert`, `dnsbl`, `greylist`, `letsencrypt`, `robotstxt`, `selfsigned`, `whitelist`, `workflows` | Kein Neuladen | Kein Neuladen |
+| `antibot`, `authbasic`, `badbehavior`, `clientcache`, `cors`, `country`, `errors`, `headers`, `limit`, `misc`, `mtls`, `redirect`, `reversescan`, `securitytxt`, `ssl`, `ui` | Kein Neuladen | Neuladen |
+| `reverseproxy`, `grpc` | Kein Neuladen, außer bei den Einstellungen für vertrauenswürdiges Zertifikat, Client-Zertifikat, Client-Schlüssel und CRL | Neuladen |
+| `metrics` | Kein Neuladen, außer bei `MAX_LRU_HISTORY`, `METRICS_COLLECT_TIMINGS`, `METRICS_SAVE_TO_REDIS` und `METRICS_REDIS_TTL` | Neuladen |
+| `sessions` | Kein Neuladen, außer bei `SESSIONS_SECRET`, `SESSIONS_NAME`, `SESSIONS_IDLING_TIMEOUT`, `SESSIONS_ROLLING_TIMEOUT` und `SESSIONS_ABSOLUTE_TIMEOUT` | Neuladen |
+| `backup`, `db`, `geoip`, `pro`, `templates` | Kein Neuladen | Neuladen |
+| `brotli`, `crowdsec`, `gzip`, `inject`, `modsecurity`, `php`, `realip`, `redis` | Neuladen | Neuladen |
+
+Allgemeine Einstellungen lösen ein Neuladen aus, außer einigen wenigen, die pro Anfrage oder nur von Jobs und der Steuerungsebene gelesen werden, etwa `DNS_FAILURE_CACHE_TIME` oder `BUNKERWEB_INSTANCES`.
+
+PRO-Plugins übernehmen Änderungen ohne Neuladen, wenn sie es deklarieren: `openidc`, `saml`, `ldap`, `ui_sso`, `acme`, `wildcard`, `antiddos`, `custom_pages`, `maintenance`, `monitoring`, `openapi_validator` und `prometheus_exporter` tun dies. `loadbalancer` lädt bei Änderungen an Upstreams und Health Checks neu, und `cache` lädt neu.
+
+Das Worker-Log nennt jede Instanz, die die Änderung übernommen (`applied the change without a reload`) oder neu geladen hat (`reloaded:`), und das Log der Instanz nennt den Grund eines Neuladens (`reloading, settings not applied without it`). Eine Instanz einer älteren Version lädt immer neu.
+
+Damit jede Änderung wieder ein Neuladen auslöst, setzen Sie `HOT_APPLY=no` beim Worker: im Container `bw-worker`, im All-in-One-Container oder unter Linux in `/etc/bunkerweb/worker.env`.
+
 ## Multisite-Modus {#multisite-mode}
 
 Das Verständnis des Multisite-Modus ist bei der Nutzung von BunkerWeb unerlässlich. Da unser Hauptaugenmerk auf dem Schutz von Webanwendungen liegt, ist unsere Lösung eng mit dem Konzept der "virtuellen Hosts" oder "vhosts" verbunden (weitere Informationen [hier](https://en.wikipedia.org/wiki/Virtual_hosting)). Diese virtuellen Hosts ermöglichen die Bereitstellung mehrerer Webanwendungen von einer einzigen Instanz oder einem Cluster aus.
