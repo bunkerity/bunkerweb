@@ -1,0 +1,914 @@
+-- Settings applied without a reload (POST /reload?hot=yes), when a push changed nothing but variables.env and the
+-- cache files of plugins that declare `cache`.
+--
+-- The coordinator (apply(), in the HTTP worker that holds the swap lock) loads the new variables.env and writes what
+-- differs from the last reload into `hot.target`. Every worker of this cycle, HTTP and stream, builds its tables from
+-- it and acks "ready". Only then is the file renamed to `hot.applied`, and every worker swaps. HTTP and stream are
+-- separate Lua VMs without a common shared dict, hence files. Any doubt answers false, and the caller reloads.
+local datastore = require "bunkerweb.datastore"
+local helpers = require "bunkerweb.helpers"
+local logger = require "bunkerweb.logger":new("HOTAPPLY")
+
+local ngx = ngx
+local ERR = ngx.ERR
+local WARN = ngx.WARN
+local NOTICE = ngx.NOTICE
+local subsystem = ngx.config.subsystem
+local shared = ngx.shared
+local open = io.open
+local rename = os.rename
+local remove = os.remove
+
+local hotapply = {}
+
+-- A plugin whose settings a running worker can take says so on its class: `<plugin>.hot_apply = {}`. Without it, a
+-- change of its settings reloads (external and PRO plugins included). Optional fields:
+--   reload = { SETTING = true }  settings of this plugin that still need a reload
+--   with = { SETTING = true }    settings of others (or global ones) its init() reads: init() runs again for them
+--   cache = true                 init() reads the files under /var/cache/bunkerweb/<plugin id>/, only this plugin
+--                                reads them at start and nothing NGINX loads includes them: new files there need
+--                                init() again, not a reload
+-- init() then also runs in a worker timer (no self.ctx, no cosocket, no shared dict write). An optional swapped()
+-- method runs in each worker right after the swap, for what init() cannot keep in the worker store.
+--
+-- What each plugin reads of the settings while it starts is recorded (helpers.start_reads), so nothing is taken on
+-- trust: a setting read by init() runs that init() again when the plugin declares hot_apply and reloads otherwise,
+-- one read at require or by init_worker(s) reloads unless the plugin declares hot_apply and is the setting's owner or
+-- has swapped().
+local function declaration(plugin_id)
+	local plugin_lua = helpers.require_plugin(plugin_id)
+	return plugin_lua and type(plugin_lua.hot_apply) == "table" and plugin_lua.hot_apply or nil
+end
+
+-- Settings of no Lua plugin that no running worker keeps: read per request, by jobs or the control plane only. What a
+-- template renders from them changes a file, which reloads by itself. Anything else without a declaration reloads.
+local LIVE = {}
+for name in
+	([[
+	SECURITY_MODE BANS_TLS_DROP_REASONS DNS_FAILURE_CACHE_TIME
+	KEEP_CONFIG_ON_RESTART CUSTOM_CONFIGS_DRIFT BUNKERWEB_INSTANCES USE_TEMPLATE JOBS_DAILY_TIME JOBS_WEEKLY_DAY
+	USE_BACKUP BACKUP_SCHEDULE BACKUP_ROTATION BACKUP_ROTATION_STRATEGY BACKUP_DIRECTORY
+	DATABASE_URI DATABASE_URI_READONLY DATABASE_LOG_LEVEL DATABASE_MAX_JOBS_RUNS DATABASE_MAX_SESSION_AGE_DAYS
+	DATABASE_POOL_SIZE DATABASE_POOL_MAX_OVERFLOW DATABASE_POOL_TIMEOUT DATABASE_POOL_RECYCLE DATABASE_POOL_PRE_PING
+	DATABASE_POOL_RESET_ON_RETURN DATABASE_RETRY_TIMEOUT DATABASE_CONNECT_TIMEOUT DATABASE_READ_TIMEOUT
+	DATABASE_REQUEST_RETRY_ATTEMPTS DATABASE_REQUEST_RETRY_DELAY
+	MAXMIND_LICENSE_KEY MAXMIND_ACCOUNT_ID GEOIP_CITY GEOIP_COUNTRY_MMDB GEOIP_ASN_MMDB GEOIP_CITY_MMDB
+	EXTERNAL_TEMPLATE_URLS PRO_LICENSE_KEY REAL_IP_FROM_URLS MODSECURITY_CRS_PLUGINS
+]]):gmatch("%S+")
+do
+	LIVE[name] = true
+end
+
+local DIR = "/var/tmp/bunkerweb/"
+local TARGET = DIR .. "hot.target"
+local APPLIED = DIR .. "hot.applied"
+local STARTED = DIR .. "hot.started"
+local POLL = 0.1
+-- A worker that does not answer costs a reload, not an error. Every worker has to take the new configuration up within
+-- PICKUP and to have built it within WAIT: what a refused apply takes from the caller's read budget.
+local PICKUP = 2
+local WAIT = 5
+-- The work done between two requests while a configuration is compared or built.
+local SLICE = 0.005
+local HASH_WAIT = 30
+-- The files a reload loads besides variables.env, and their fingerprint taken before the last confirmed one. The live
+-- files are read, not what an upload brings: on Linux and all-in-one the jobs write the instance's cache directory
+-- themselves, so an upload there can equal what is on disk and still not be what runs.
+local TREES = "/etc/nginx /etc/bunkerweb/configs /etc/bunkerweb/plugins /etc/bunkerweb/pro/plugins /var/cache/bunkerweb"
+local CACHE = "/var/cache/bunkerweb/"
+-- The jobs of this host write and ship the cache under it (src/common/utils/jobs.py).
+local PUBLICATION_LOCK = CACHE .. ".bw-cache-publish.lock"
+local MANIFEST = DIR .. "hot.manifest"
+
+local CYCLE = string.format("%.3f", datastore.cycle)
+
+local ffi_loaded, ffi = pcall(require, "ffi")
+if ffi_loaded then
+	-- Each may already be declared by another module, with the same meaning.
+	pcall(ffi.cdef, "int open(const char *pathname, int flags, ...);")
+	pcall(ffi.cdef, "int flock(int fd, int operation);")
+	pcall(ffi.cdef, "int close(int fd);")
+end
+
+local sliced = 0
+-- Lets the requests of this worker run once SLICE has passed, where the phase allows it. Called per line, per service
+-- and per setting read: reading the clock costs far less than what is done between two calls.
+local function rest()
+	local phase = ngx.get_phase()
+	-- The instance API runs in the access phase (confs/api.conf).
+	if phase ~= "timer" and phase ~= "access" and phase ~= "content" then
+		return
+	end
+	ngx.update_time()
+	if ngx.now() - sliced >= SLICE then
+		ngx.sleep(0)
+		ngx.update_time()
+		sliced = ngx.now()
+	end
+end
+
+local function store()
+	return datastore:new(subsystem == "http" and shared.internalstore or shared.internalstore_stream)
+end
+
+-- The fingerprint of the variables.env the tables of this cycle were loaded from (the init confs keep it).
+local function base_digest()
+	return package.loaded["bunkerweb.env_digest"] or "-"
+end
+
+-- Generation this worker serves since its cycle began, the one staged and not yet committed, the one last tried.
+local running = 0
+local staged
+local attempted = 0
+
+local function read_file(path, format)
+	local file = open(path, "r")
+	if not file then
+		return nil
+	end
+	local content = file:read(format or "*a")
+	file:close()
+	return content
+end
+
+-- `private`: the content holds settings, secrets among them, so only the nginx workers may read it, whatever their
+-- umask.
+local function write_file(path, content, private)
+	local tmp = path .. ".tmp." .. subsystem .. "." .. ngx.worker.pid()
+	local file, err = open(tmp, "w")
+	if not file then
+		return false, err
+	end
+	if private then
+		local done = os.execute("chmod 600 '" .. tmp .. "'")
+		if done ~= 0 and done ~= true then
+			file:close()
+			remove(tmp)
+			return false, "can't restrict " .. tmp
+		end
+	end
+	local written, write_err = file:write(content)
+	local closed, close_err = file:close()
+	if not written or not closed then
+		remove(tmp)
+		return false, write_err or close_err
+	end
+	return rename(tmp, path)
+end
+
+local function ack_path(sub, pid)
+	return DIR .. "hot.ack." .. sub .. "." .. pid
+end
+
+local function write_ack(generation, state, reason)
+	local ok, err = write_file(
+		ack_path(subsystem, ngx.worker.pid()),
+		CYCLE .. " " .. generation .. " " .. state .. " " .. (reason or ""):gsub("\n", " ") .. "\n"
+	)
+	if not ok then
+		logger:log(ERR, "can't write the hot apply acknowledgement : " .. tostring(err))
+	end
+end
+
+local function read_ack(sub, pid)
+	local line = read_file(ack_path(sub, pid), "*l")
+	if not line then
+		return nil
+	end
+	local cycle, generation, state, reason = line:match("^(%S+) (%d+) (%S+) ?(.*)$")
+	if not cycle then
+		return nil
+	end
+	return { cycle = cycle, generation = tonumber(generation), state = state, reason = reason }
+end
+
+-- The header of a state file, when it is meant for the workers of this cycle. `dirty`: the plugins whose cache files
+-- changed since the last reload, with the generation that last saw it.
+local function read_header(path)
+	local line = read_file(path, "*l")
+	if not line then
+		return nil
+	end
+	local generation, http, stream, digest, caches = line:match("^(%d+) (%S+) (%S+) (%S+) (%S+)$")
+	if not generation or (subsystem == "http" and http or stream) ~= CYCLE then
+		return nil
+	end
+	local dirty = {}
+	for id, seen in caches:gmatch("([^:,]+):(%d+)") do
+		dirty[id] = tonumber(seen)
+	end
+	return { generation = tonumber(generation), digest = digest, dirty = dirty }
+end
+
+-- The new variables.env against the tables of the last reload, one line per difference: "scope\tsetting\tbase64", or
+-- "scope\tsetting" for a setting it no longer has.
+local function delta_of(content)
+	local plugins, err = store():get("plugins", true)
+	local base = datastore.base("variables")
+	if not plugins or not base then
+		return nil, "can't read the running configuration : " .. tostring(err)
+	end
+	local ok, variables = helpers.load_variables(helpers.parse_variables(content, rest), plugins, rest)
+	if not ok then
+		return nil, "can't load the new variables : " .. tostring(variables)
+	end
+	for scope in pairs(base) do
+		if not variables[scope] then
+			return nil, "the list of services changed"
+		end
+	end
+	local lines = {}
+	for scope, values in pairs(variables) do
+		local old = base[scope]
+		if not old then
+			return nil, "the list of services changed"
+		end
+		for setting, value in pairs(values) do
+			if old[setting] ~= value then
+				lines[#lines + 1] = scope .. "\t" .. setting .. "\t" .. ngx.encode_base64(value) .. "\n"
+			end
+		end
+		for setting in pairs(old) do
+			if values[setting] == nil then
+				lines[#lines + 1] = scope .. "\t" .. setting .. "\n"
+			end
+		end
+		rest()
+	end
+	return table.concat(lines)
+end
+
+-- The tables of the last reload with a delta on top. A scope without a difference stays the same table.
+local function patch(delta)
+	local base = datastore.base("variables")
+	local variables, copied = {}, {}
+	for scope, values in pairs(base) do
+		variables[scope] = values
+	end
+	for line in delta:gmatch("([^\n]+)\n") do
+		local scope, setting, sep, value = line:match("^([^\t]+)\t([^\t]+)(\t?)(.*)$")
+		if not copied[scope] then
+			local copy = {}
+			for key, old in pairs(base[scope]) do
+				copy[key] = old
+			end
+			variables[scope], copied[scope] = copy, true
+		end
+		variables[scope][setting] = sep ~= "" and ngx.decode_base64(value) or nil
+		rest()
+	end
+	return variables
+end
+
+-- What require and init_worker(s) read: this VM's own record, and the one of the worker that ran init_worker().
+local function once_reads()
+	local all = {}
+	local function add(id, name)
+		all[id] = all[id] or {}
+		all[id][name] = true
+	end
+	for id, reads in pairs(helpers.start_reads.once) do
+		for name in pairs(reads) do
+			add(id, name)
+		end
+	end
+	local content = read_file(STARTED .. "." .. subsystem)
+	if content and content:match("^[^\n]*") == CYCLE then
+		for line in content:sub(#CYCLE + 2):gmatch("[^\n]+") do
+			local id = line:match("^[^\t]+")
+			for name in line:sub(#id + 2):gmatch("[^\t]+") do
+				add(id, name)
+			end
+		end
+	end
+	return all
+end
+
+-- The first of `names` a start record holds.
+local function read_one_of(reads, names)
+	for name in pairs(names) do
+		if reads[name] or reads["*"] then
+			return name
+		end
+	end
+	return nil
+end
+
+-- The plugins whose init() has to run again for this worker to run `variables`, or nil plus the reason when one
+-- difference with what it runs needs a reload.
+local function judge(variables)
+	local internalstore = store()
+	local plugins, plugins_err = internalstore:get("plugins", true)
+	local current, current_err = internalstore:get("variables", true)
+	if not plugins or not current then
+		return nil, "can't read the running configuration : " .. tostring(plugins_err or current_err)
+	end
+	local owners = {}
+	for _, plugin in ipairs(plugins) do
+		for setting, data in pairs(plugin.settings or {}) do
+			owners[setting] = { id = plugin.id, name = setting, multiple = data.multiple }
+		end
+	end
+	local changed, names = {}, {}
+	local function check(setting)
+		local owner = owners[setting]
+		if not owner then
+			local base = owners[setting:match("^(.+)_%d+$") or ""]
+			owner = base and base.multiple and base
+		end
+		local name = owner and owner.name or setting
+		if not LIVE[name] then
+			if not owner then
+				return false
+			end
+			-- The HTTP coordinator has decided for both subsystems: an HTTP-only plugin may not load in the stream one.
+			if subsystem == "http" then
+				local declared = declaration(owner.id)
+				if not declared or (declared.reload and declared.reload[name]) then
+					return false
+				end
+			end
+			changed[owner.id] = true
+		end
+		names[name], names[setting] = true, true
+		return true
+	end
+	for scope, values in pairs(variables) do
+		local old = current[scope]
+		if not old then
+			return nil, "the list of services changed"
+		end
+		if old ~= values then
+			for setting, value in pairs(values) do
+				if old[setting] ~= value and not check(setting) then
+					return nil, "setting " .. setting .. " needs a reload"
+				end
+			end
+			for setting in pairs(old) do
+				if values[setting] == nil and not check(setting) then
+					return nil, "setting " .. setting .. " needs a reload"
+				end
+			end
+		end
+		rest()
+	end
+	local once = once_reads()
+	for id, reads in pairs(once) do
+		local declared = declaration(id)
+		local swaps = declared and helpers.require_plugin(id).swapped
+		for name in pairs(names) do
+			local owned = declared and owners[name] and owners[name].id == id
+			if reads[name] or reads["*"] then
+				if swaps then
+					changed[id] = true
+				elseif not owned then
+					return nil, "setting " .. name .. " needs a reload: " .. id .. " read it when it started"
+				end
+			end
+		end
+	end
+	for id, reads in pairs(helpers.start_reads.init) do
+		local name = read_one_of(reads, names)
+		if name then
+			if not declaration(id) then
+				return nil, "setting " .. name .. " needs a reload: init() of " .. id .. " reads it"
+			end
+			changed[id] = true
+		end
+	end
+	for _, plugin in ipairs(plugins) do
+		local declared = not changed[plugin.id]
+			and (subsystem == "http" or plugin.stream ~= "no")
+			and declaration(plugin.id)
+		for setting in pairs(declared and declared.with or {}) do
+			changed[plugin.id] = changed[plugin.id] or names[setting]
+		end
+	end
+	-- A plugin that read at start what another one builds then would keep the old one.
+	local writers = {}
+	for _, records in ipairs({ helpers.start_reads.init, once }) do
+		for id, reads in pairs(records) do
+			for name in pairs(reads) do
+				if name:sub(1, 1) == ">" then
+					writers[name:sub(2)] = id
+				end
+			end
+		end
+	end
+	for _, records in ipairs({ helpers.start_reads.init, once }) do
+		for id, reads in pairs(records) do
+			for name in pairs(reads) do
+				local writer = name:sub(1, 1) == "@" and writers[name:sub(2)]
+				if writer and writer ~= id and changed[writer] then
+					return nil, id .. " reads at start what " .. writer .. " builds"
+				end
+			end
+		end
+	end
+	return changed
+end
+
+-- What a plugin keeps outside the worker store follows the swap. The settings are already live: an error is logged.
+local function run_swapped(changed)
+	for plugin_id in pairs(changed) do
+		local plugin_lua = helpers.require_plugin(plugin_id)
+		if plugin_lua and plugin_lua.swapped ~= nil then
+			local ok, plugin_obj = helpers.new_plugin(plugin_lua)
+			local called, ret = ok, plugin_obj
+			if ok then
+				called, ret = helpers.call_plugin(plugin_obj, "swapped")
+			end
+			if not called or not ret.ret then
+				logger:log(ERR, plugin_id .. ":swapped() failed : " .. tostring(called and ret.msg or ret))
+			end
+		end
+	end
+end
+
+local function run_init(changed)
+	local order, err = store():get("plugins_order", true)
+	if not order then
+		return false, "can't get the plugins order : " .. tostring(err)
+	end
+	for _, plugin_id in ipairs(order.init) do
+		if changed[plugin_id] then
+			datastore.breathe()
+			local plugin_lua, require_err = helpers.require_plugin(plugin_id)
+			if plugin_lua == false then
+				return false, require_err
+			end
+			if plugin_lua and plugin_lua.init ~= nil then
+				local ok, plugin_obj = helpers.new_plugin(plugin_lua)
+				if not ok then
+					return false, plugin_obj
+				end
+				local called, ret = helpers.call_plugin(plugin_obj, "init")
+				if not called then
+					return false, ret
+				end
+				if not ret.ret then
+					return false, plugin_id .. ":init() call failed : " .. tostring(ret.msg)
+				end
+			end
+		end
+	end
+	return true
+end
+
+-- Builds the tables of a generation beside the running ones, which stay untouched whatever happens here.
+local function build(state, delta)
+	-- The worker serves between slices of this: what it costs is worth a line.
+	ngx.update_time()
+	local started = ngx.now()
+	if state.digest ~= base_digest() then
+		return false, "this worker loaded another variables.env"
+	end
+	local variables = patch(delta)
+	local changed, reason = judge(variables)
+	if not changed then
+		return false, reason
+	end
+	for id, seen in pairs(state.dirty) do
+		if seen > running then
+			changed[id] = true
+		end
+	end
+	if subsystem == "stream" then
+		for _, plugin in ipairs(store():get("plugins", true)) do
+			if plugin.stream == "no" then
+				changed[plugin.id] = nil
+			end
+		end
+	end
+	local config = datastore.stage(state.generation, rest)
+	config.variables = variables
+	local ran, ok, err = pcall(run_init, changed)
+	datastore.unstage()
+	if not ran then
+		return false, ok
+	end
+	if not ok then
+		return false, err
+	end
+	staged = { generation = state.generation, config = config, changed = changed }
+	ngx.update_time()
+	logger:log(
+		NOTICE,
+		"generation " .. state.generation .. " loaded in " .. math.floor((ngx.now() - started) * 1000 + 0.5) .. " ms"
+	)
+	return true
+end
+
+local function body(content)
+	return content:sub(content:find("\n", 1, true) + 1)
+end
+
+local function tick_once()
+	local state = read_header(APPLIED)
+	if state and state.generation > running then
+		local generation = state.generation
+		if not staged or staged.generation ~= generation then
+			local ok, err = build(state, body(read_file(APPLIED)))
+			if not ok then
+				-- Tried again at the next tick: this worker is behind the others until it succeeds or a reload.
+				if attempted ~= generation then
+					attempted = generation
+					logger:log(ERR, "can't take the applied configuration : " .. tostring(err))
+				end
+				return
+			end
+		end
+		datastore.commit(staged.config)
+		run_swapped(staged.changed)
+		running, staged = generation, nil
+		write_ack(running, "applied")
+		return
+	end
+	state = read_header(TARGET)
+	if not state or state.generation <= running or state.generation == attempted then
+		return
+	end
+	local content = read_file(TARGET)
+	if not content then
+		return
+	end
+	attempted = state.generation
+	write_ack(attempted, "building")
+	local ok, err = build(state, body(content))
+	if not ok then
+		logger:log(WARN, "not applying without a reload : " .. tostring(err))
+	end
+	write_ack(state.generation, ok and "ready" or "failed", not ok and tostring(err) or nil)
+end
+
+local busy = false
+local function tick(premature)
+	if premature or busy then
+		return
+	end
+	busy = true
+	local ok, err = pcall(tick_once)
+	busy = false
+	if not ok then
+		datastore.unstage()
+		logger:log(ERR, "hot apply failed : " .. tostring(err))
+	end
+end
+
+-- From init_worker: a worker forked after an apply takes it before it serves, then watches for the next one.
+function hotapply.start_worker()
+	write_ack(running, "applied")
+	tick()
+	local ok, err = ngx.timer.every(POLL, tick)
+	if not ok then
+		logger:log(ERR, "can't watch for hot applies, this worker will not acknowledge them : " .. tostring(err))
+	end
+end
+
+-- From init_worker, once the init_worker() methods ran: only this worker knows what they read.
+function hotapply.started()
+	local lines = { CYCLE }
+	for id, reads in pairs(helpers.start_reads.once) do
+		local names = {}
+		for name in pairs(reads) do
+			names[#names + 1] = name
+		end
+		lines[#lines + 1] = id .. "\t" .. table.concat(names, "\t")
+	end
+	local ok, err = write_file(STARTED .. "." .. subsystem, table.concat(lines, "\n") .. "\n")
+	if not ok then
+		logger:log(ERR, "can't record what the plugins read at start, settings will reload : " .. tostring(err))
+	end
+end
+
+-- Workers of the current cycle acknowledge `generation` with one of `states`. Those of an older cycle still draining do
+-- not count.
+local function wait_for(generation, states, cycles, deadline)
+	local count = ngx.worker.count()
+	while true do
+		local missing
+		for sub, cycle in pairs(cycles) do
+			local done = 0
+			for _, pid in ipairs(ngx.worker.pids()) do
+				local ack = read_ack(sub, pid)
+				if ack and ack.cycle == cycle and ack.generation == generation then
+					if ack.state == "failed" then
+						return false, "a " .. sub .. " worker failed : " .. ack.reason
+					end
+					if states[ack.state] then
+						done = done + 1
+					end
+				end
+			end
+			if done < count then
+				missing = done .. "/" .. count .. " " .. sub .. " workers " .. (states.applied and "applied" or "ready")
+			end
+		end
+		if not missing then
+			return true
+		end
+		if ngx.now() >= deadline then
+			return false, "timed out with " .. missing
+		end
+		ngx.sleep(0.01)
+		ngx.update_time()
+	end
+end
+
+-- The stream VM of this configuration loaded its modules after the HTTP one, in the same parse.
+local function participants()
+	local cycles = { http = CYCLE }
+	local newest
+	for _, pid in ipairs(ngx.worker.pids()) do
+		local ack = read_ack("stream", pid)
+		if
+			ack
+			and tonumber(ack.cycle) >= tonumber(CYCLE)
+			and (not newest or tonumber(ack.cycle) > tonumber(newest))
+		then
+			newest = ack.cycle
+		end
+	end
+	cycles.stream = newest
+	return cycles
+end
+
+-- A configuration with a stream service or a default stream port has stream workers, and they must answer.
+local function expects_stream(variables)
+	for _, values in pairs(variables) do
+		if values.SERVER_TYPE == "stream" or (values.DEFAULT_SERVER_STREAM_PORTS or "") ~= "" then
+			return true
+		end
+	end
+	return false
+end
+
+-- Every worker that ever started left one ack file: drop those of processes that are gone.
+local function prune_acks()
+	local live = {}
+	for _, pid in ipairs(ngx.worker.pids()) do
+		live[tostring(pid)] = true
+	end
+	local files = io.popen("ls " .. DIR)
+	if not files then
+		return
+	end
+	for name in files:lines() do
+		local pid = name:match("^hot%.ack%.%a+%.(%d+)$")
+		if pid and not live[pid] then
+			remove(DIR .. name)
+		end
+	end
+	files:close()
+end
+
+-- One line per file, or nil when it cannot be told (then the change is reloaded). Left out: pushswap's own entries, the
+-- jobs' temporaries, and the generator's Jinja bytecode (jinja_cache), which nothing on an instance loads.
+local function fingerprint()
+	-- Hashing the trees takes a while, and ngx.pipe needs a patched NGINX: a background shell writes the result to a
+	-- file and the worker answers its requests until it is there.
+	local result = DIR .. "hot.fingerprint." .. ngx.worker.pid()
+	remove(result)
+	local command = "( { set --; for t in "
+		.. TREES
+		.. '; do [ -e "$t" ] && set -- "$@" "$t"; done; [ $# -gt 0 ] && '
+		.. [[files=$(find -L "$@" -type f ! -name variables.env ! -name '*.bw-tmp' ! -path '*/.bw-*' ]]
+		.. [[! -path '*/jinja_cache/*' ]]
+		.. [[-exec sha256sum {} +) && printf '%s\n' "$files" | sort > ]]
+		.. result
+		.. ".new && mv "
+		.. result
+		.. ".new "
+		.. result
+		.. "; } || : > "
+		.. result
+		.. " ) </dev/null >/dev/null 2>&1 &"
+	os.execute(command)
+	ngx.update_time()
+	local deadline = ngx.now() + HASH_WAIT
+	while ngx.now() < deadline do
+		local manifest = read_file(result)
+		if manifest then
+			remove(result)
+			return manifest ~= "" and manifest or nil
+		end
+		ngx.sleep(0.01)
+		ngx.update_time()
+	end
+	return nil
+end
+
+local function files_of(manifest)
+	local files = {}
+	for digest, path in manifest:gmatch("(%x+)  ([^\n]+)") do
+		files[path] = digest
+	end
+	return files
+end
+
+-- The plugins whose cache files differ from what was last loaded, or nil plus a file that only a reload loads.
+local function dirty_caches(known, manifest)
+	local dirty = {}
+	if known == manifest then
+		return dirty
+	end
+	local before, after = files_of(known), files_of(manifest)
+	local function judged(path)
+		if before[path] == after[path] then
+			return true
+		end
+		local id = path:sub(1, #CACHE) == CACHE and path:sub(#CACHE + 1):match("^([^/]+)/")
+		local declared = id and declaration(id)
+		if not declared or not declared.cache then
+			return false
+		end
+		dirty[id] = true
+		return true
+	end
+	for _, files in ipairs({ before, after }) do
+		for path in pairs(files) do
+			if not judged(path) then
+				return nil, path
+			end
+		end
+	end
+	return dirty
+end
+
+-- Holds the jobs' publication lock, shared: no job of this host rewrites the cache while init() reads it. Returns the
+-- function that releases it, or nil when a job keeps it.
+local function hold_cache()
+	if not ffi_loaded then
+		return function() end
+	end
+	local file, err, errno = open(PUBLICATION_LOCK, "r")
+	if not file then
+		if errno == 2 then
+			-- No job ever wrote on this host.
+			return function() end
+		end
+		return nil, "can't open " .. tostring(err)
+	end
+	file:close()
+	local fd = ffi.C.open(PUBLICATION_LOCK, 0)
+	if fd < 0 then
+		return nil, "can't open " .. PUBLICATION_LOCK
+	end
+	for _ = 1, 20 do
+		-- LOCK_SH + LOCK_NB
+		if ffi.C.flock(fd, 5) == 0 then
+			return function()
+				-- LOCK_UN: a command started meanwhile may hold a copy of the descriptor.
+				ffi.C.flock(fd, 8)
+				ffi.C.close(fd)
+			end
+		end
+		ngx.sleep(0.05)
+	end
+	ffi.C.close(fd)
+	return nil, "a job is writing the cache"
+end
+
+-- Before a reload is signalled: what changes on disk from here on is a change to the next apply. The function returned
+-- is called once the reload is confirmed. Instances whose callers never ask for a hot apply pay nothing.
+function hotapply.snapshot(asked)
+	if not asked and not read_file(MANIFEST, 1) then
+		return function() end
+	end
+	local manifest = fingerprint()
+	-- Until this reload is confirmed nothing says what runs: a request that follows has to reload.
+	remove(MANIFEST)
+	return function()
+		if not manifest or not write_file(MANIFEST, manifest) then
+			remove(MANIFEST)
+		end
+		prune_acks()
+	end
+end
+
+local PICKED = { building = true, ready = true }
+local READY = { ready = true }
+local DONE = { applied = true }
+
+local function apply_held(variables_path, known)
+	if subsystem == "http" and read_file(STARTED .. "." .. subsystem, "*l") ~= CYCLE then
+		return false, "the init_worker() methods of this configuration have not finished"
+	end
+	local content = read_file(variables_path)
+	if not content then
+		return false, "can't read " .. variables_path
+	end
+	local delta, delta_err = delta_of(content)
+	if not delta then
+		return false, delta_err
+	end
+	local variables = patch(delta)
+	local changed, reason = judge(variables)
+	if not changed then
+		return false, reason
+	end
+	local manifest = fingerprint()
+	if not manifest then
+		return false, "can't fingerprint the files"
+	end
+	local dirty, differs = dirty_caches(known, manifest)
+	if not dirty then
+		return false, "files other than variables.env differ from what was last loaded : " .. differs
+	end
+	local generation, incr_err = shared.internalstore:incr("hot_generation", 1, 0)
+	if not generation then
+		return false, "can't number the configuration : " .. tostring(incr_err)
+	end
+	local previous = read_header(APPLIED)
+	local caches = previous and previous.dirty or {}
+	for id in pairs(dirty) do
+		caches[id], changed[id] = generation, true
+	end
+	-- Whether a worker's init() is about to read cache files.
+	local reads_cache = false
+	for id in pairs(changed) do
+		local declared = declaration(id)
+		reads_cache = reads_cache or (declared and declared.cache)
+	end
+	local listed = {}
+	for id, seen in pairs(caches) do
+		listed[#listed + 1] = id .. ":" .. seen
+	end
+	local cycles = participants()
+	if expects_stream(variables) and not cycles.stream then
+		return false, "no stream worker of this configuration answers"
+	end
+	local header = table.concat({
+		generation,
+		cycles.http,
+		cycles.stream or "-",
+		base_digest(),
+		#listed > 0 and table.concat(listed, ",") or "-",
+	}, " ") .. "\n"
+	local ok, err = write_file(TARGET, header .. delta, true)
+	if not ok then
+		return false, "can't write " .. TARGET .. " : " .. tostring(err)
+	end
+	ngx.update_time()
+	local asked = ngx.now()
+	ok, err = wait_for(generation, PICKED, cycles, asked + PICKUP)
+	if ok then
+		ok, err = wait_for(generation, READY, cycles, asked + WAIT)
+	end
+	-- Each worker read the files on its own: they read the same ones only if nothing moved.
+	if ok and reads_cache and fingerprint() ~= manifest then
+		ok, err = false, "the cache files changed while they were read"
+	end
+	if not ok then
+		remove(TARGET)
+		return false, err
+	end
+	ok, err = rename(TARGET, APPLIED)
+	if not ok then
+		remove(TARGET)
+		return false, "can't commit : " .. tostring(err)
+	end
+	-- What runs from here on was read from these files.
+	if manifest ~= known and not write_file(MANIFEST, manifest) then
+		remove(MANIFEST)
+	end
+	ngx.update_time()
+	ok, err = wait_for(generation, DONE, cycles, math.max(asked + WAIT, ngx.now() + PICKUP))
+	if not ok then
+		return false, err
+	end
+	prune_acks()
+	logger:log(NOTICE, "settings applied without a reload (generation " .. generation .. ")")
+	return true
+end
+
+-- To be called with the swap lock held, so that no push and no reload runs beside it. true when every worker runs the
+-- configuration of `variables_path`; false plus the reason when the caller has to reload.
+function hotapply.apply(variables_path)
+	-- A request that queued behind a reload can run in a worker of the older cycle: it has nobody to wait for.
+	if ngx.worker.exiting() then
+		return false, "this worker is being replaced"
+	end
+	local known = read_file(MANIFEST)
+	if not known then
+		return false, "no confirmed reload has recorded the files yet"
+	end
+	-- Compared with what this worker runs now, not with what the request was pinned to when it came in: it may have
+	-- queued behind another apply.
+	local bw = ngx.ctx and ngx.ctx.bw
+	if bw then
+		bw.config = nil
+	end
+	local release, held_err = hold_cache()
+	if not release then
+		return false, held_err
+	end
+	local ran, applied, reason = pcall(apply_held, variables_path, known)
+	release()
+	if not ran then
+		return false, applied
+	end
+	return applied, reason
+end
+
+return hotapply

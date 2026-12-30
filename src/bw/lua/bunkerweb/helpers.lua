@@ -11,6 +11,7 @@ local encode = cjson.encode
 local tostring = tostring
 local get_phases = utils.get_phases
 local get_request = base.get_request
+local get_phase = ngx.get_phase
 local apply_ref = bwctx.apply_ref
 local stash_ref = bwctx.stash_ref
 local subsystem = ngx.config.subsystem
@@ -38,10 +39,37 @@ local geo_asn_warned = false
 local export_vars_warned = false
 local geo_city_warned = false
 
--- Resolved once per worker. METRICS_COLLECT_TIMINGS is a global setting and a settings
--- change goes through a reload (which restarts workers), so a per-worker memo is correct
--- and keeps call_plugin from hitting the datastore on every plugin call.
+-- Resolved once per worker and configuration: a settings change reloads (new workers) or is applied by a hot apply (new
+-- generation). The memo keeps call_plugin from hitting the datastore on every plugin call.
 local collect_timings = nil
+local timings_generation
+
+-- Settings each plugin reads while it starts (hotapply.lua). `init`: by init(), which a hot apply runs again. `once`:
+-- at require and by init_worker(s), which only a reload runs again.
+helpers.start_reads = { init = {}, once = {} }
+local START_METHODS = { init = "init", init_worker = "once", init_workers = "once" }
+-- The phases those run in. Constructors called per request or per handshake are not recorded.
+local START_PHASES = { init = true, init_worker = true, timer = true }
+
+local function reads_of(kind, id)
+	local reads = helpers.start_reads[kind][id]
+	if not reads then
+		reads = {}
+		helpers.start_reads[kind][id] = reads
+	end
+	return reads
+end
+
+-- Looked up when called: utils has loaded the datastore by then.
+local function datastore_static(name)
+	local datastore = package.loaded["bunkerweb.datastore"]
+	return datastore and datastore[name]
+end
+local function no_record() end
+local function record(into)
+	local start = datastore_static("record")
+	return start and start(into) or no_record
+end
 
 -- Phases a plugin exports under another name than the phase: ssl_client_hello is the module-level
 -- client_hello(hello) function, called once per handshake without building the plugin object
@@ -933,7 +961,9 @@ helpers.require_plugin = function(id)
 		return cached, require_messages[id]
 	end
 	-- Require call
+	local stop = record(reads_of("once", id))
 	local ok, plugin_lua = pcall(require, id .. "/" .. id)
+	stop()
 	if not ok then
 		if plugin_lua:match("not found") then
 			return nil, "plugin " .. id .. " doesn't have LUA code"
@@ -952,10 +982,16 @@ helpers.require_plugin = function(id)
 end
 
 helpers.new_plugin = function(plugin_lua, ctx)
-	-- Require call
+	-- Require call. Before a start method, call_plugin() keeps what the constructor read.
+	local reads = not ctx and START_PHASES[get_phase()] and {}
+	local stop = reads and record(reads) or no_record
 	local ok, plugin_obj = pcall(plugin_lua.new, plugin_lua, ctx)
+	stop()
 	if not ok then
 		return false, "new error for plugin " .. plugin_lua.name .. " : " .. plugin_obj
+	end
+	if reads and type(plugin_obj) == "table" then
+		plugin_obj.start_reads = reads
 	end
 	return true, plugin_obj
 end
@@ -966,6 +1002,11 @@ end
 helpers.timings_enabled = function(plugin)
 	if not (plugin.ctx and plugin.ctx.bw) then
 		return false
+	end
+	local current = datastore_static("generation")
+	local generation = current and current()
+	if timings_generation ~= generation then
+		timings_generation, collect_timings = generation, nil
 	end
 	if collect_timings == nil then
 		collect_timings = get_variable("METRICS_COLLECT_TIMINGS", false) == "yes"
@@ -988,7 +1029,17 @@ helpers.call_plugin = function(plugin, method)
 		update_time()
 		started = now()
 	end
+	local stop = no_record
+	local kind = START_METHODS[method]
+	if kind then
+		local reads = reads_of(kind, plugin:get_id())
+		for name in pairs(plugin.start_reads or {}) do
+			reads[name] = true
+		end
+		stop = record(reads)
+	end
 	local ok, ret = pcall(plugin[method], plugin)
+	stop()
 	if timed then
 		update_time()
 		-- Recorded even when the call failed: a plugin that blows up after a slow upstream
@@ -1138,6 +1189,11 @@ helpers.fill_ctx = function(no_ref)
 				data.city_ok = true
 			end
 		end
+		-- The request keeps this configuration in every phase, even when a hot apply lands in between.
+		if request then
+			local current = require("bunkerweb.datastore").current
+			data.config = current and current() or false
+		end
 		-- Fill ctx
 		ctx.bw = data
 	end
@@ -1188,7 +1244,34 @@ helpers.save_ctx = function(ctx)
 	end
 end
 
-function helpers.load_variables(all_variables, plugins)
+-- A variables.env as init-lua.conf reads it: the format marker, bw-b64: values and one "\r" per record.
+function helpers.parse_variables(content, rest)
+	local all_variables = {}
+	local first_line, decode_values = true, false
+	for line in content:gmatch("([^\n]*)\n?") do
+		if rest then
+			rest()
+		end
+		if first_line then
+			first_line = false
+			decode_values = line:gsub("\r$", "") == "#bw-env-format:2"
+		end
+		if decode_values then
+			line = line:gsub("\r$", "")
+		end
+		local variable, value = line:match("^([^=]+)=(.*)$")
+		if variable then
+			local encoded = decode_values and value:match("^bw%-b64:(.*)$")
+			if encoded then
+				value = ngx.decode_base64(encoded) or value
+			end
+			all_variables[variable] = value
+		end
+	end
+	return all_variables
+end
+
+function helpers.load_variables(all_variables, plugins, rest)
 	-- Extract settings from plugins and global ones
 	local all_settings = {}
 	for _, plugin in ipairs(plugins) do
@@ -1225,6 +1308,9 @@ function helpers.load_variables(all_variables, plugins)
 
 	-- Single pass through all_variables
 	for variable, value in pairs(all_variables) do
+		if rest then
+			rest()
+		end
 		-- Check for direct global settings first
 		if all_settings[variable] then
 			variables["global"][variable] = value

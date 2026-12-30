@@ -1004,9 +1004,32 @@ api.global.POST["^/reload"] = function(self)
 		return push_running()
 	end
 
+	-- A push that changed settings only may be taken by the running workers. Anything short of every worker
+	-- confirming it falls through to the reload below, in this same request. Loaded here and under pcall: whatever
+	-- happens to it, a reload still works.
+	local loaded, hotapply = pcall(require, "bunkerweb.hotapply")
+	local reload_reason
+	if loaded and args.hot == "yes" then
+		local ran, applied, reason = pcall(hotapply.apply, VARIABLES_PATH)
+		if ran and applied then
+			release_publication(publication)
+			release_swap_lock(token)
+			return self:response(HTTP_OK, "success", "settings applied without a reload")
+		end
+		reload_reason = tostring(ran and reason or applied)
+		logger:log(NOTICE, "reloading, settings not applied without it : " .. reload_reason)
+	end
+
 	-- pcall so an error inside the section still releases the key: leaving it held costs every
 	-- later push and reload until the TTL expires, which is now 15 minutes.
+	local snapshot_ran, confirmed = false, nil
+	if loaded then
+		snapshot_ran, confirmed = pcall(hotapply.snapshot, args.hot == "yes")
+	end
 	local ran, status, level, message, generation = pcall(reload_locked, test_arg, started, answer_budget)
+	if snapshot_ran and ran and status == HTTP_OK then
+		pcall(confirmed)
+	end
 	-- The publication's reload has answered, whatever it said. A put-back that follows claims again.
 	release_publication(publication)
 	release_swap_lock(token)
@@ -1017,6 +1040,7 @@ api.global.POST["^/reload"] = function(self)
 	local http_status, resp = self:response(status, level, message)
 	-- Named so a caller whose confirmation timed out can ask whether THIS generation became ready afterwards.
 	resp["generation"] = generation
+	resp["reload_reason"] = reload_reason and reload_reason:sub(1, 200)
 	return http_status, resp
 end
 

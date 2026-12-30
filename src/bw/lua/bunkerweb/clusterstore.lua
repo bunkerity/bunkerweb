@@ -43,11 +43,12 @@ local REDIS_SETTINGS = {
 
 -- Per-worker memo. clusterstore:new() runs at least four times per HTTP request (once
 -- per phase, from fill_ctx) plus once per is_banned / add_ban / remove_ban, and every
--- call used to re-read fifteen settings and rebuild a connector config. None of those
--- values can change without a config regeneration and an NGINX reload, which restarts
--- the worker and takes this memo with it. Keyed by the pool flag -- the only input that
--- changes the options.
+-- call used to re-read fifteen settings and rebuild a connector config. Those values
+-- change with an NGINX reload, which restarts the worker and takes this memo with it,
+-- or with a hot apply, whose generation drops it. Keyed by the pool flag -- the only
+-- input that changes the options.
 local cached_variables
+local cached_generation
 local cached_options = {}
 local cached_connectors = {}
 local cached_timer_log_level
@@ -62,7 +63,18 @@ local function get_timer_log_level()
 	return cached_timer_log_level
 end
 
+-- The generation of the hot apply this worker or request serves, nil after a reload.
+local function generation_now()
+	local datastore = package.loaded["bunkerweb.datastore"]
+	return datastore and datastore.generation and datastore.generation()
+end
+
 local function read_variables()
+	local generation = generation_now()
+	if generation ~= cached_generation then
+		cached_generation = generation
+		cached_variables, cached_options, cached_connectors, cached_timer_log_level = nil, {}, {}, nil
+	end
 	if cached_variables then
 		return cached_variables
 	end
@@ -117,6 +129,15 @@ local function build_options(variables, pool)
 	if pool then
 		options.connection_options.pool_size = tonumber(variables["REDIS_KEEPALIVE_POOL"])
 	end
+	-- A pooled socket skips AUTH and SELECT (the connector's BW edit), so after a hot apply, which keeps the worker and
+	-- its pools, the pool name carries what those sockets were opened with. After a reload it stays "host:port".
+	if generation_now() then
+		local identity = {}
+		for _, k in ipairs(REDIS_SETTINGS) do
+			identity[#identity + 1] = tostring(variables[k])
+		end
+		options.connection_options.pool = "bw:" .. ngx.md5(table.concat(identity, "\0"))
+	end
 	if variables["REDIS_SENTINEL_HOSTS"] ~= "" then
 		for sentinel_host in variables["REDIS_SENTINEL_HOSTS"]:gmatch("%S+") do
 			local shost, sport = redisendpoints.parse_endpoint(sentinel_host, 26379)
@@ -156,7 +177,8 @@ function clusterstore:initialize(pool)
 		self.pool = pool == nil or pool
 		self.cluster_mode = true
 		self.options = {
-			name = "bw",
+			-- The client keeps the slots of its nodes by name, in the module: after a hot apply, new nodes need another.
+			name = generation_now() and "bw:" .. ngx.md5(self.variables["REDIS_CLUSTER_NODES"]) or "bw",
 			serv_list = rediskeys.parse_nodes(self.variables["REDIS_CLUSTER_NODES"]),
 			dict_name = ngx.config.subsystem == "stream" and "redis_cluster_locks_stream" or "redis_cluster_locks",
 			refresh_lock_key = "bw_refresh_",

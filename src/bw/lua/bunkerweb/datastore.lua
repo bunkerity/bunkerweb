@@ -11,6 +11,8 @@ local WARN = ngx.WARN
 local subsystem = ngx.config.subsystem
 local shared = ngx.shared
 local match = string.match
+local get_phase = ngx.get_phase
+local coroutine_running = coroutine.running
 
 -- Bootstrap slot count for the per-worker LRU shared by all datastore instances, and the floor
 -- ensure_lru_sized never shrinks below. The effective size is the DATASTORE_LRU_SIZE global setting
@@ -41,6 +43,99 @@ end
 local lru, err_lru = lrucache.new(DEFAULT_DATASTORE_LRU)
 if not lru then
 	logger:log(ERR, "failed to instantiate LRU cache : " .. err_lru)
+end
+
+-- Settings applied without a reload (hotapply.lua). The keys rewritten since the last reload live in an overlay read
+-- before the worker LRU, which is never modified: a swap is one assignment, and a request that started before it keeps
+-- the table it started with. `staging` is the overlay being built, seen only by the coroutine that builds it.
+local overlay, staging, staging_co
+
+-- Stamped when the master loads this module and inherited at fork: tells these workers from those of another
+-- configuration cycle.
+datastore.static.cycle = ngx.now and ngx.now() or 0
+
+local function view()
+	if staging and coroutine_running() == staging_co then
+		return staging
+	end
+	-- nil until a first hot apply, so nothing below runs on an instance that never had one (nor in the init phase,
+	-- where ngx.ctx does not exist).
+	if not overlay or get_phase() == "init" then
+		return nil
+	end
+	local bw = ngx.ctx.bw
+	-- helpers.fill_ctx pins the request: false means "the configuration of the last reload".
+	if bw and bw.config ~= nil then
+		return bw.config or nil
+	end
+	return overlay
+end
+
+datastore.static.current = function()
+	return overlay
+end
+
+datastore.static.generation = function()
+	local config = view()
+	return config and config.generation
+end
+
+-- What a plugin's code reads and writes in the worker store while it starts, by coroutine (helpers records it): a hot
+-- apply runs init() again, or reloads, when one of those settings changes. A record holds setting names, "*" for a read
+-- of the whole table, "@key" for another store key read and ">key" for one written.
+local recording, recorders = {}, 0
+
+-- Records into `into` from here on, until the function returned is called.
+datastore.static.record = function(into)
+	local co = coroutine_running() or "main"
+	local previous = recording[co]
+	recording[co], recorders = into, recorders + 1
+	return function()
+		recording[co], recorders = previous, recorders - 1
+	end
+end
+
+local function note(name)
+	local into = recording[coroutine_running() or "main"]
+	if into then
+		into[name] = true
+	end
+end
+
+-- The settings a read of the variables table is for: one name, a list, or all of them when the caller does not say. A
+-- Lua pattern instead of a name can match any setting.
+local function note_settings(names)
+	if type(names) ~= "table" then
+		names = { names or "*" }
+	end
+	for _, name in ipairs(names) do
+		note(name:find("^[%w_]+$") and name or "*")
+	end
+end
+
+-- A hot apply's build lets requests run between two slices of its work.
+local function breathe()
+	if staging and staging.rest and coroutine_running() == staging_co then
+		staging.rest()
+	end
+end
+
+datastore.static.stage = function(generation, rest)
+	local copy = {}
+	for key, value in pairs(overlay or {}) do
+		copy[key] = value
+	end
+	copy.generation, copy.rest = generation, rest
+	staging, staging_co = copy, coroutine_running()
+	return copy
+end
+
+datastore.static.unstage = function()
+	staging, staging_co = nil, nil
+end
+
+datastore.static.commit = function(config)
+	overlay = config
 end
 
 -- Parse a count value with optional SI shorthand suffix: "1000", "1k", "10K", "1m".
@@ -150,16 +245,19 @@ local function ensure_lru_sized()
 		return
 	end
 	lru_configuring = true
+	-- The engine's own read, not one of the plugin that happens to be starting.
+	local noting = recorders
+	recorders = 0
 	-- Lazy require to avoid circular load (utils requires this module at the top).
 	local ok_utils, utils = pcall(require, "bunkerweb.utils")
 	if not ok_utils or type(utils.get_variable) ~= "function" then
-		lru_configuring = false
+		lru_configuring, recorders = false, noting
 		return
 	end
 	-- utils.get_variable reads internalstore via the worker LRU, which re-enters
 	-- this module; the lru_configuring guard short-circuits the recursion.
 	local value = utils.get_variable("DATASTORE_LRU_SIZE", false)
-	lru_configuring = false
+	lru_configuring, recorders = false, noting
 	if value == nil then
 		-- Variables not yet populated; retry on next call.
 		return
@@ -193,13 +291,35 @@ function datastore:initialize(dict)
 	self.size_setting = (self.dict and DICT_SIZE_SETTING[self.dict]) or "DATASTORE_MEMORY_SIZE"
 end
 
-function datastore:get(key, worker)
+-- The table of the last reload, whatever was applied since: what every worker of this cycle was forked with.
+datastore.static.base = function(key)
+	return lru and lru:get(key)
+end
+
+datastore.breathe = breathe
+
+-- `settings`: for the variables table, the names the caller reads out of it (see note_settings).
+function datastore:get(key, worker, settings)
 	-- luacheck: ignore 431
 	local value, err
 	if worker then
 		ensure_lru_sized()
+		if key == "variables" then
+			breathe()
+		end
+		if recorders > 0 then
+			if key == "variables" then
+				note_settings(settings)
+			else
+				note("@" .. key)
+			end
+		end
 		if not lru then
 			return nil, "lru is not instantiated"
+		end
+		local config = view()
+		if config and config[key] ~= nil then
+			return config[key], "success"
 		end
 		-- lru:get returns value, stale_value, flags : an expired entry is a miss, and its
 		-- stale value must not be returned as the error (callers concatenate it).
@@ -224,6 +344,14 @@ function datastore:set(key, value, exptime, worker)
 		ensure_lru_sized()
 		if not lru then
 			return false, "lru is not instantiated"
+		end
+		-- misc_*: values the engine memoises for whoever asks first, not something one plugin builds.
+		if recorders > 0 and not key:find("^misc_") then
+			note(">" .. key)
+		end
+		if staging and coroutine_running() == staging_co then
+			staging[key] = value
+			return true, "success"
 		end
 		-- Same convention as the shared dict below : no exptime, zero or a negative one means no
 		-- expiry. Zero has to be normalised too : the shared dict reads it as no expiry, while

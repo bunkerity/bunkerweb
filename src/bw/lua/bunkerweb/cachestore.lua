@@ -24,6 +24,14 @@ local function redis_key(key)
 	return key
 end
 
+-- A hot-applied configuration starts from an empty cache namespace, as a reload starts from a purged cache. Redis
+-- keys keep their names: they survive a reload too.
+local function local_key(key)
+	local datastore = package.loaded["bunkerweb.datastore"]
+	local generation = datastore and datastore.generation and datastore.generation()
+	return generation and ("g" .. generation .. ":" .. key) or key
+end
+
 -- Instantiate mlcache object at module level (which will be cached when running init phase)
 -- TODO : custom settings
 local shm = "cachestore"
@@ -111,15 +119,15 @@ function cachestore:get(key)
 	-- luacheck: ignore 431
 	local value, err, hit_level
 	if self.use_redis and is_cosocket_available() then
-		value, err, hit_level = cache:get(key, nil, callback, key, self.clusterstore)
+		value, err, hit_level = cache:get(local_key(key), nil, callback, key, self.clusterstore)
 	elseif is_cosocket_available() then
-		value, err, hit_level = cache:get(key, nil, callback_no_miss)
+		value, err, hit_level = cache:get(local_key(key), nil, callback_no_miss)
 	else
 		-- Phases like set_by_lua* and log_by_lua* don't support cosocket APIs
 		-- (ngx.sleep), which mlcache's resty.lock uses internally on contention.
 		-- Passing nil as callback skips the lock/callback path entirely while
 		-- still checking L1 (worker LRU) and L2 (shared dict).
-		value, err, hit_level = cache:get(key, nil, nil)
+		value, err, hit_level = cache:get(local_key(key), nil, nil)
 	end
 	if value == nil and err ~= nil then
 		return false, err
@@ -131,7 +139,7 @@ end
 -- Worker LRU and shared dict only: no callback, no lock, no IPC, never yields (safe in ssl_client_hello).
 -- luacheck: push ignore 212 431
 function cachestore:get_local_nolock(key)
-	local value, err = cache:get(key, nil, nil)
+	local value, err = cache:get(local_key(key), nil, nil)
 	if value == nil and err ~= nil then
 		return false, err
 	end
@@ -151,9 +159,9 @@ function cachestore:set(key, value, ex)
 	-- mlcache:set() only uses shared dict + IPC broadcast (no locks or ngx.sleep),
 	-- so it is safe to call in any NGINX phase including set_by_lua* and log_by_lua*.
 	if ex then
-		ok, err = cache:set(key, { ttl = ex }, value)
+		ok, err = cache:set(local_key(key), { ttl = ex }, value)
 	else
-		ok, err = cache:set(key, nil, value)
+		ok, err = cache:set(local_key(key), nil, value)
 	end
 	if not ok then
 		return false, err
@@ -188,7 +196,7 @@ function cachestore:delete(key)
 			logger:log(ERR, err)
 		end
 	end
-	ok, err = cache:delete(key)
+	ok, err = cache:delete(local_key(key))
 	if not ok then
 		return false, err
 	end

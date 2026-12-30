@@ -280,7 +280,7 @@ utils.get_variable = function(variable, site_search, ctx)
 		site_search = true
 	end
 	-- Get global value
-	local variables, err = internalstore:get("variables", true)
+	local variables, err = internalstore:get("variables", true, variable)
 	if not variables then
 		return nil, "can't access variables from internalstore : " .. err
 	end
@@ -355,7 +355,7 @@ end
 -- Costs one worker-LRU lookup (internalstore:get(..., true) is an in-process table read), whatever
 -- the length of the list.
 utils.listen_port_override = function(base_setting, server_name)
-	local variables, err = internalstore:get("variables", true)
+	local variables, err = internalstore:get("variables", true, base_setting)
 	if not variables then
 		return nil, "can't access variables from internalstore : " .. err
 	end
@@ -410,7 +410,7 @@ end
 
 utils.has_variable = function(variable, value)
 	-- Get global variable
-	local variables, err = internalstore:get("variables", true)
+	local variables, err = internalstore:get("variables", true, variable)
 	if not variables then
 		return nil, "can't access variables " .. variable .. " from internalstore : " .. err
 	end
@@ -441,7 +441,7 @@ end
 
 utils.has_not_variable = function(variable, value)
 	-- Get global variable
-	local variables, err = internalstore:get("variables", true)
+	local variables, err = internalstore:get("variables", true, variable)
 	if not variables then
 		return nil, "can't access variables " .. variable .. " from internalstore : " .. err
 	end
@@ -463,18 +463,26 @@ utils.has_not_variable = function(variable, value)
 end
 
 utils.get_multiple_variables = function(vars)
-	local variables, err = internalstore:get("variables", true)
+	local patterns = {}
+	for i, tvar in ipairs(vars) do
+		patterns[i] = "^" .. tvar .. "_?[0-9]*$"
+	end
+	local variables, err = internalstore:get("variables", true, vars)
 	if not variables then
 		return nil, "can't access variables " .. table.concat(vars, ", ") .. " from internalstore : " .. err
 	end
 	local result = {}
 	-- Loop on scoped vars
 	for scope, scoped_vars in pairs(variables) do
+		-- A hot apply's build lets requests run between two services (hotapply.lua).
+		if internalstore.breathe then
+			internalstore.breathe()
+		end
 		result[scope] = {}
 		-- Loop on vars
 		for variable, value in pairs(scoped_vars) do
-			for _, tvar in ipairs(vars) do
-				if variable:find("^" .. tvar .. "_?[0-9]*$") then
+			for _, pattern in ipairs(patterns) do
+				if variable:find(pattern) then
 					result[scope][variable] = value
 				end
 			end
@@ -712,7 +720,7 @@ utils.get_integration = function(ctx)
 	if integration then
 		return integration
 	end
-	local variables, err = internalstore:get("variables", true)
+	local variables, err = internalstore:get("variables", true, { "SWARM_MODE", "KUBERNETES_MODE", "AUTOCONF_MODE" })
 	if not variables then
 		logger:log(ERR, "can't get variables from internalstore : " .. err)
 		return "unknown"
@@ -964,7 +972,7 @@ utils.is_ip_whitelisted = function(ip, server_name, opts)
 		server_name = var.server_name
 	end
 
-	local variables, variables_err = internalstore:get("variables", true)
+	local variables, variables_err = internalstore:get("variables", true, "USE_WHITELIST")
 	if not variables then
 		return nil, "can't get variables : " .. variables_err
 	end
@@ -1081,7 +1089,7 @@ utils.get_resolvers = function()
 		return resolvers
 	end
 	-- Otherwise extract DNS_RESOLVERS variable
-	local variables, err = internalstore:get("variables", true)
+	local variables, err = internalstore:get("variables", true, "DNS_RESOLVERS")
 	if not variables then
 		logger:log(ERR, "can't get variables from internalstore : " .. err)
 		return "unknown"
@@ -1485,7 +1493,7 @@ end
 
 utils.get_deny_status = function()
 	if subsystem == "http" then
-		local variables, err = internalstore:get("variables", true)
+		local variables, err = internalstore:get("variables", true, "DENY_HTTP_STATUS")
 		if not variables then
 			logger:log(ERR, "can't get variables from internalstore : " .. err)
 			return HTTP_FORBIDDEN
