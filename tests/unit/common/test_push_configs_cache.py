@@ -95,7 +95,7 @@ def test_retired_certificate_caches_are_deleted_and_never_materialized(tmp_path)
         def __init__(self):
             self.deleted = []
 
-        def delete_job_cache(self, file_name, *, job_name):
+        def delete_job_cache(self, file_name, *, job_name, allow_sensitive=False):
             self.deleted.append((job_name, file_name))
             return ""
 
@@ -144,7 +144,7 @@ def test_retired_certificate_cache_db_failure_is_not_fatal(tmp_path):
         def __init__(self):
             self.calls = []
 
-        def delete_job_cache(self, file_name, *, job_name):
+        def delete_job_cache(self, file_name, *, job_name, allow_sensitive=False):
             self.calls.append((job_name, file_name))
             return f"{job_name} database busy"
 
@@ -174,7 +174,7 @@ def test_an_undeletable_retired_key_file_still_aborts_the_push(tmp_path, monkeyp
 
     class Database:
         @staticmethod
-        def delete_job_cache(_file_name, *, job_name):
+        def delete_job_cache(_file_name, *, job_name, allow_sensitive=False):
             return ""
 
     with pytest.raises(PermissionError):

@@ -355,6 +355,7 @@
       }
     },
     "flash": {
+      "unban_crowdsec_admin_only": "Penghapusan keputusan CrowdSec hanya untuk administrator",
       "ban_failed": "Gagal memblokir {{ip}}: {{error}}",
       "ban_success": "{{ip}} berhasil diblokir.",
       "custom_end_date_in_past": "Tanggal akhir pemblokiran khusus untuk {{ip}} harus berada di masa depan",
@@ -615,6 +616,7 @@
     "subtitle": "File cache yang dihasilkan oleh tugas terjadwal (daftar blokir, basis data GeoIP, dan lainnya) — periksa, unduh, atau hapus per layanan dan plugin.",
     "title": "File cache",
     "flash": {
+      "cache_file_restricted": "File cache {{file_name}} hanya untuk administrator",
       "error_deleting_cache_files": "Kesalahan saat menghapus file cache: {{message}}",
       "successfully_deleted_cache_file": "Berhasil menghapus {{deleted_count}} file cache",
       "successfully_deleted_cache_files": "Berhasil menghapus {{deleted_count}} file cache",

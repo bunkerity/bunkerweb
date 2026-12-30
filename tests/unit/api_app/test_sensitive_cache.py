@@ -108,6 +108,7 @@ class FakeDB:
         self.byte_fetches = []
         self.list_calls = []
         self.deletes = []
+        self.allowed = []
         # True mimics a MariaDB/MySQL `*_general_ci` column: case-insensitive and PAD SPACE (trailing spaces ignored).
         self.ci = False
 
@@ -137,8 +138,9 @@ class FakeDB:
             out.append(item)
         return out
 
-    def delete_job_cache(self, file_name, *, job_name, service_id=None, plugin_id=""):
+    def delete_job_cache(self, file_name, *, job_name, service_id=None, plugin_id="", allow_sensitive=False):
         self.deletes.append((file_name, job_name, plugin_id))
+        self.allowed.append(allow_sensitive)
         return ""
 
     def checked_changes(self, **_kwargs):
@@ -281,18 +283,45 @@ def test_authentication_failures_keep_their_original_status(client):
     assert client.get("/cache", params={"with_data": "true"}, headers=_bearer(NO_CACHE)).status_code == 403
 
 
-def test_delete_acl_is_unchanged_for_sensitive_entries(client, db):
+def _bulk_delete(client, name, plugin, job, *, token, **extra):
+    key = {"service": "global", "plugin": plugin, "jobName": job, "fileName": name}
+    return client.request("DELETE", "/cache", json={"cache_files": [key], **extra}, headers=_bearer(token))
+
+
+def test_delete_still_needs_cache_delete(client, db):
     assert client.delete("/cache/global/p/j/token.secret", headers=_bearer(READER)).status_code == 403
     assert db.deletes == []
 
-    single = client.delete("/cache/global/p/j/token.secret", headers=_bearer(DELETER))
-    bulk = client.request(
-        "DELETE", "/cache", json={"cache_files": [{"service": "global", "plugin": "p", "jobName": "j", "fileName": "secret"}]}, headers=_bearer(DELETER)
-    )
 
-    assert single.status_code == 200 and bulk.status_code == 200
-    # 1.7's delete route does not pass the plugin id to the database (the dev ownership check is another port row).
+@pytest.mark.parametrize("token", [DELETER, ADMIN_BISCUIT, ADMIN_TOKEN])
+@pytest.mark.parametrize("name,plugin,job", SENSITIVE)
+def test_a_sensitive_entry_is_not_deleted_unless_asked(client, db, name, plugin, job, token):
+    response = _bulk_delete(client, name, plugin, job, token=token)
+
+    assert response.status_code == 400 and "restricted to administrators" in response.json()["errors"][0]
+    assert db.deletes == []
+
+
+@pytest.mark.parametrize("token", [DELETER, ADMIN_BISCUIT])
+def test_a_biscuit_cannot_ask_for_sensitive_entries(client, db, token):
+    response = _bulk_delete(client, "token.secret", "p", "j", token=token, include_sensitive=True)
+
+    assert response.status_code == 400
+    assert db.deletes == []
+
+
+def test_the_api_token_deletes_sensitive_entries_when_asked(client, db):
+    assert _bulk_delete(client, "token.secret", "p", "j", token=ADMIN_TOKEN, include_sensitive=True).status_code == 200
+    assert client.delete("/cache/global/p/j/secret", params={"include_sensitive": "true"}, headers=_bearer(ADMIN_TOKEN)).status_code == 200
+    assert client.delete("/cache/global/p/j/secret", headers=_bearer(ADMIN_TOKEN)).status_code == 400
+
     assert db.deletes == [("token.secret", "j", ""), ("secret", "j", "")]
+    assert db.allowed == [True, True]
+
+
+def test_an_ordinary_entry_is_deleted_with_the_stored_rows_still_guarded(client, db):
+    assert _bulk_delete(client, "list.txt", "p", "j", token=DELETER).status_code == 200
+    assert db.allowed == [False]
 
 
 def test_a_folder_token_is_normalised_before_classification_and_lookup(client, db):

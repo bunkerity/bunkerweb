@@ -472,6 +472,9 @@ msgstr "Redis에서 차단 목록을 가져오지 못했습니다. 자세한 내
 msgid "bans.flash.skipped_challenged"
 msgstr "클라이언트가 차단되지 않고 검증 또는 리디렉션된 보고서 %(count)s건을 건너뛰었습니다."
 
+msgid "bans.flash.unban_crowdsec_admin_only"
+msgstr "CrowdSec 결정 제거는 관리자만 할 수 있습니다"
+
 msgid "bans.flash.unban_crowdsec_forbidden"
 msgstr "권한이 거부되었습니다. CrowdSec 차단을 해제하려면 관련된 모든 CrowdSec 연결에 ban_delete 및 crowdsec_delete 권한이 필요합니다."
 
@@ -1161,6 +1164,9 @@ msgstr "작업 %(job_name)s, 플러그인 %(plugin_id)s의 캐시 파일 %(file_
 
 msgid "cache.flash.cache_file_job_plugin_not_found_service"
 msgstr "작업 %(job_name)s, 플러그인 %(plugin_id)s, 서비스 %(service)s의 캐시 파일 %(file_name)s을(를) 찾을 수 없습니다"
+
+msgid "cache.flash.cache_file_restricted"
+msgstr "캐시 파일 %(file_name)s은(는) 관리자 전용입니다"
 
 msgid "cache.flash.deleted_files_errors"
 msgstr "%(deleted_count)s개 파일 삭제됨, %(len)s개 오류 발생: %(value)s"

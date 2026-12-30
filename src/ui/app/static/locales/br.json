@@ -355,6 +355,7 @@
       }
     },
     "flash": {
+      "unban_crowdsec_admin_only": "A remoção de decisões do CrowdSec é restrita a administradores",
       "ban_failed": "Falha ao banir {{ip}}: {{error}}",
       "ban_success": "{{ip}} banido com sucesso.",
       "custom_end_date_in_past": "A data de término de banimento personalizada para {{ip}} deve ser futura",
@@ -615,6 +616,7 @@
     "subtitle": "Arquivos de cache gerados por tarefas agendadas (listas de bloqueio, bancos de dados GeoIP e muito mais) — inspecione, baixe ou exclua-os por serviço e plugin.",
     "title": "Arquivos em cache",
     "flash": {
+      "cache_file_restricted": "O arquivo de cache {{file_name}} é restrito a administradores",
       "error_deleting_cache_files": "Erro ao excluir os arquivos de cache: {{message}}",
       "successfully_deleted_cache_file": "{{deleted_count}} arquivo de cache excluído com sucesso",
       "successfully_deleted_cache_files": "{{deleted_count}} arquivos de cache excluídos com sucesso",

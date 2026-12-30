@@ -58,7 +58,7 @@ class MemoryDb:
             self.rows[(entry["service_id"] or "", entry["file_name"])] = entry["data"]
         return ""
 
-    def delete_job_cache(self, name, *, job_name=None, service_id=None):
+    def delete_job_cache(self, name, *, job_name=None, service_id=None, allow_sensitive=False):
         self.rows.pop((service_id or "", name), None)
         return ""
 

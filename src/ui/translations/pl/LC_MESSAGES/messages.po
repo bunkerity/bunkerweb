@@ -472,6 +472,9 @@ msgstr "Nie udało się pobrać blokad z Redis, więcej informacji znajdziesz w 
 msgid "bans.flash.skipped_challenged"
 msgstr "Pominięto %(count)s zgłoszenie/zgłoszeń, których klient został zweryfikowany lub przekierowany zamiast zablokowany."
 
+msgid "bans.flash.unban_crowdsec_admin_only"
+msgstr "Usuwanie decyzji CrowdSec jest dostępne tylko dla administratorów"
+
 msgid "bans.flash.unban_crowdsec_forbidden"
 msgstr "Odmowa dostępu. Odbanowanie blokady CrowdSec wymaga ban_delete i crowdsec_delete w każdym zaangażowanym połączeniu CrowdSec."
 
@@ -1161,6 +1164,9 @@ msgstr "Nie znaleziono pliku pamięci podręcznej %(file_name)s z zadania %(job_
 
 msgid "cache.flash.cache_file_job_plugin_not_found_service"
 msgstr "Nie znaleziono pliku pamięci podręcznej %(file_name)s z zadania %(job_name)s, wtyczka %(plugin_id)s, usługa %(service)s"
+
+msgid "cache.flash.cache_file_restricted"
+msgstr "Plik pamięci podręcznej %(file_name)s jest dostępny tylko dla administratorów"
 
 msgid "cache.flash.deleted_files_errors"
 msgstr "Usunięto %(deleted_count)s plików z %(len)s błędami: %(value)s"

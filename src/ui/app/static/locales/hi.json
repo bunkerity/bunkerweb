@@ -355,6 +355,7 @@
       }
     },
     "flash": {
+      "unban_crowdsec_admin_only": "CrowdSec निर्णय हटाना केवल व्यवस्थापकों तक सीमित है",
       "ban_failed": "{{ip}} को प्रतिबंधित करने में विफल: {{error}}",
       "ban_success": "{{ip}} को सफलतापूर्वक प्रतिबंधित किया गया।",
       "custom_end_date_in_past": "{{ip}} के लिए कस्टम बैन समाप्ति तिथि भविष्य में होनी चाहिए",
@@ -615,6 +616,7 @@
     "subtitle": "अनुसूचित कार्यों द्वारा उत्पन्न कैश फ़ाइलें (ब्लॉकलिस्ट, GeoIP डेटाबेस, और अन्य) — प्रति सेवा और प्लगइन के लिए जांचें, डाउनलोड करें, या हटाएं।",
     "title": "कैश फ़ाइलें",
     "flash": {
+      "cache_file_restricted": "कैश फ़ाइल {{file_name}} केवल व्यवस्थापकों तक सीमित है",
       "error_deleting_cache_files": "कैश फ़ाइलें हटाने में त्रुटि: {{message}}",
       "successfully_deleted_cache_file": "{{deleted_count}} कैश फ़ाइल सफलतापूर्वक हटाई गई",
       "successfully_deleted_cache_files": "{{deleted_count}} कैश फ़ाइलें सफलतापूर्वक हटाई गईं",

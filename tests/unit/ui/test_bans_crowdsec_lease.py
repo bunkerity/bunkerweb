@@ -16,7 +16,7 @@ Route loading follows ``test_bans_stats.py``'s module-loader pattern.
 import importlib.util
 import sys
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from unittest.mock import Mock, patch
 
 import pytest
@@ -66,6 +66,7 @@ def _a_writing_session(bans_route, monkeypatch):
     bans_route.API_CLIENT.reset_mock(side_effect=True, return_value=True)
     bans_route.BW_CONFIG.reset_mock(side_effect=True, return_value=True)
     bans_route.API_CLIENT.readonly = False
+    monkeypatch.setattr(bans_route, "current_user", SimpleNamespace(admin=True), raising=False)
 
 
 @pytest.fixture
@@ -567,6 +568,15 @@ def _reply(status, body):
     return response
 
 
+@pytest.mark.parametrize("kwargs,sent", [({}, False), ({"include_sensitive": True}, True)])
+def test_the_client_sends_whether_sensitive_cache_files_may_be_deleted(api_client, kwargs, sent):
+    api_client.session.request = Mock(return_value=_reply(200, {"status": "success"}))
+
+    api_client.delete_cache_files([{"fileName": "a"}], **kwargs)
+
+    assert api_client.session.request.call_args.kwargs["json"] == {"cache_files": [{"fileName": "a"}], "include_sensitive": sent}
+
+
 @pytest.mark.parametrize("status", [200, 403, 409, 502])
 def test_the_client_returns_status_and_body_for_the_statuses_that_carry_a_result(api_client, status):
     body = {"status": "error" if status != 200 else "success", "preview": PREVIEW}
@@ -641,3 +651,61 @@ def test_the_modal_exists_beside_the_other_bans_modals():
 
     assert 'id="modal-crowdsec-unban"' in template
     assert "data-i18n" not in template.split('id="modal-crowdsec-unban"', 1)[1].split("modal-update-duration", 1)[0]
+
+
+# ---------------------------------------------------------------------------------------------
+# CrowdSec decisions belong to the super administrator, as on 1.6: a `write` user only unbans
+# ---------------------------------------------------------------------------------------------
+
+
+@pytest.fixture
+def writer(route_app, monkeypatch):
+    module, app = route_app
+    monkeypatch.setattr(module, "current_user", SimpleNamespace(admin=False), raising=False)
+    return module, app
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [{"remove_crowdsec_decisions": True}, {"confirmed": True}, {"decision_keys": ["conn:7"]}, {"decision_keys": []}],
+)
+def test_a_non_owner_cannot_remove_crowdsec_decisions(writer, extra):
+    module, app = writer
+
+    status, body = _unban(module, app, [{"ip": "203.0.113.7", **extra}])
+
+    assert status == 403
+    assert "administrators" in body["message"]
+    module.API_CLIENT.unban_crowdsec.assert_not_called()
+
+
+@pytest.mark.parametrize("key", ["preview", "previews"])
+def test_a_non_owner_never_sees_the_decision_preview(writer, key):
+    module, app = writer
+    preview = PREVIEW if key == "preview" else [{"ip": "203.0.113.7", "preview": PREVIEW}]
+    module.API_CLIENT.unban_crowdsec.return_value = (409, {"status": "error", "message": "review", key: preview})
+
+    status, body = _unban(module, app, [{"ip": "203.0.113.7"}])
+
+    assert status == 403
+    assert set(body) == {"status", "message"}
+    assert "crowdsecurity/ssh-bf" not in str(body)
+
+
+def test_a_non_owner_keeps_the_plain_unban(writer):
+    module, app = writer
+    module.API_CLIENT.unban_crowdsec.return_value = (200, {"status": "success"})
+
+    status, body = _unban(module, app, [{"ip": "198.51.100.9", "remove_crowdsec_decisions": False, "confirmed": False}])
+
+    assert status == 200 and body["status"] == "success"
+    module.API_CLIENT.unban_crowdsec.assert_called_once()
+
+
+def test_the_form_route_tells_a_non_owner_the_ban_is_restricted(writer):
+    module, app = writer
+    module.API_CLIENT.unban.side_effect = module.ApiClientError("This IP is blocked by a CrowdSec ban.", status_code=409)
+
+    messages = _form_unban(module, app, '[{"ip": "203.0.113.7"}]')
+
+    assert len(messages) == 1 and "restricted to administrators" in messages[0][1]

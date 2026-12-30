@@ -472,6 +472,9 @@ msgstr "無法從 Redis 取得封鎖紀錄，詳情請查看日誌。"
 msgid "bans.flash.skipped_challenged"
 msgstr "已略過 %(count)s 筆報告，其用戶端遭到質詢或重新導向而非封鎖。"
 
+msgid "bans.flash.unban_crowdsec_admin_only"
+msgstr "僅限管理員移除 CrowdSec 決策"
+
 msgid "bans.flash.unban_crowdsec_forbidden"
 msgstr "權限被拒絕。解除 CrowdSec 封鎖需要在每個相關的 CrowdSec 連線上擁有 ban_delete 與 crowdsec_delete 權限。"
 
@@ -1161,6 +1164,9 @@ msgstr "找不到來自任務 %(job_name)s、外掛程式 %(plugin_id)s 的快�
 
 msgid "cache.flash.cache_file_job_plugin_not_found_service"
 msgstr "找不到來自任務 %(job_name)s、外掛程式 %(plugin_id)s、服務 %(service)s 的快取檔案 %(file_name)s"
+
+msgid "cache.flash.cache_file_restricted"
+msgstr "快取檔案 %(file_name)s 僅限管理員"
 
 msgid "cache.flash.deleted_files_errors"
 msgstr "已刪除 %(deleted_count)s 個檔案，有 %(len)s 個錯誤：%(value)s"

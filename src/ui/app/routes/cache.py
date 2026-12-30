@@ -115,10 +115,28 @@ def cache_delete_bulk():
     if not cache_files:
         return Response(translated("cache.flash.no_cache_files_selected") or "No cache files selected", status=400)
 
+    if not isinstance(cache_files, list) or not all(
+        isinstance(item, dict) and all(isinstance(item.get(key, ""), str) for key in ("fileName", "jobName", "plugin")) for item in cache_files
+    ):
+        return Response(translated("cache.flash.invalid_cache_files_parameter") or "Invalid cache files parameter", status=400)
+
+    # Sensitive files are deleted by super administrators only, as on 1.6: the names the request sent are checked here, the
+    # stored rows by the API (`include_sensitive`), since the database collation can match other spellings.
+    super_admin = bool(current_user.admin)
+    allowed, restricted = [], []
+    for item in cache_files:
+        file_name = item.get("fileName", "")
+        if file_name.startswith("folder:"):
+            file_name = file_name.replace("_", "/")
+        if not super_admin and is_sensitive_job_cache_file(file_name, item.get("plugin", ""), item.get("jobName", "")):
+            restricted.append(translated("cache.flash.cache_file_restricted", file_name=file_name) or f"Cache file {file_name} is restricted to administrators")
+        else:
+            allowed.append(item)
+
     try:
-        result = API_CLIENT.delete_cache_files(cache_files)
+        result = API_CLIENT.delete_cache_files(allowed, include_sensitive=super_admin) if allowed else {}
         deleted_count = result.get("deleted", 0)
-        errors = result.get("errors", [])
+        errors = restricted + result.get("errors", [])
 
         if errors:
             flash(

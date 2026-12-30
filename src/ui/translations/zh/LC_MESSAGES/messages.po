@@ -472,6 +472,9 @@ msgstr "无法从 Redis 获取封禁记录，详情请查看日志。"
 msgid "bans.flash.skipped_challenged"
 msgstr "已跳过 %(count)s 条报告，其客户端被质询或重定向而非被拦截。"
 
+msgid "bans.flash.unban_crowdsec_admin_only"
+msgstr "仅限管理员删除 CrowdSec 决策"
+
 msgid "bans.flash.unban_crowdsec_forbidden"
 msgstr "权限被拒绝。解除 CrowdSec 封禁需要在每个相关的 CrowdSec 连接上拥有 ban_delete 和 crowdsec_delete 权限。"
 
@@ -1161,6 +1164,9 @@ msgstr "未找到来自任务 %(job_name)s、插件 %(plugin_id)s 的缓存文�
 
 msgid "cache.flash.cache_file_job_plugin_not_found_service"
 msgstr "未找到来自任务 %(job_name)s、插件 %(plugin_id)s、服务 %(service)s 的缓存文件 %(file_name)s"
+
+msgid "cache.flash.cache_file_restricted"
+msgstr "缓存文件 %(file_name)s 仅限管理员操作"
 
 msgid "cache.flash.deleted_files_errors"
 msgstr "已删除 %(deleted_count)s 个文件，有 %(len)s 个错误：%(value)s"

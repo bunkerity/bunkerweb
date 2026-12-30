@@ -9,7 +9,7 @@ from traceback import format_exc
 from html import escape, unescape
 
 from flask import Blueprint, Response, jsonify, redirect, render_template, request, send_file, url_for
-from flask_login import login_required
+from flask_login import current_user, login_required
 
 from common_utils import parse_duration_int  # type: ignore
 from db_methods.bans import KIND_BAN, KIND_LEASE, ban_kind  # type: ignore
@@ -862,6 +862,10 @@ def _api_ban(ip: str, exp, reason: str, service: str, ban_scope: str) -> str:
     return ""
 
 
+def _crowdsec_admin_only() -> str:
+    return translated("bans.flash.unban_crowdsec_admin_only") or "CrowdSec decision removal is restricted to administrators"
+
+
 def _api_unban(ip: str, service, ban_scope: str) -> str:
     """Unban through the API (durable revoke + fan-out). Returns "" on success."""
     payload = {"ip": ip}
@@ -871,6 +875,8 @@ def _api_unban(ip: str, service, ban_scope: str) -> str:
         API_CLIENT.unban([payload])
     except ApiClientError as e:
         if e.status_code == 409:
+            if not current_user.admin:
+                return _crowdsec_admin_only()
             # The API answers a CrowdSec ban with its preview, which this form flow cannot show
             return translated("bans.flash.unban_crowdsec_needs_review") or (
                 "this IP is blocked by a CrowdSec ban. Unban it from its row in the table, which shows the CrowdSec decisions that will be deleted."
@@ -1117,6 +1123,12 @@ def bans_crowdsec_unban():
             payload["decision_keys"] = keys
         payloads.append(payload)
 
+    # As on 1.6, the CrowdSec decisions (their preview and their removal) are for super administrators (`admin`, not an
+    # assigned admin role). The UI reaches the API with the admin API_TOKEN, so the API cannot tell who is asking.
+    super_admin = bool(current_user.admin)
+    if not super_admin and any(p.get("remove_crowdsec_decisions") or p.get("confirmed") or "decision_keys" in p for p in payloads):
+        return _json_error(_crowdsec_admin_only(), 403)
+
     try:
         status, answer = API_CLIENT.unban_crowdsec(payloads)
     except ApiClientError as e:
@@ -1127,6 +1139,8 @@ def bans_crowdsec_unban():
     message = answer.get("message") if isinstance(answer.get("message"), str) else ""
     if status == 200:
         return jsonify({"status": "success", "results": answer.get("results", [])})
+    if not super_admin and ("preview" in answer or "previews" in answer):
+        return _json_error(_crowdsec_admin_only(), 403)
     if status == 403:
         return _json(
             {

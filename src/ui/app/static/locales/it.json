@@ -355,6 +355,7 @@
       }
     },
     "flash": {
+      "unban_crowdsec_admin_only": "La rimozione delle decisioni CrowdSec è riservata agli amministratori",
       "ban_failed": "Impossibile bannare {{ip}}: {{error}}",
       "ban_success": "{{ip}} bannato con successo.",
       "custom_end_date_in_past": "La data di fine ban personalizzata per {{ip}} deve essere futura",
@@ -615,6 +616,7 @@
     "subtitle": "File di cache generati da attività programmate (liste di blocco, database GeoIP e altro) — ispeziona, scarica o eliminali per servizio e plugin.",
     "title": "File nella cache",
     "flash": {
+      "cache_file_restricted": "Il file di cache {{file_name}} è riservato agli amministratori",
       "error_deleting_cache_files": "Errore durante l'eliminazione dei file di cache: {{message}}",
       "successfully_deleted_cache_file": "{{deleted_count}} file di cache eliminato con successo",
       "successfully_deleted_cache_files": "{{deleted_count}} file di cache eliminati con successo",

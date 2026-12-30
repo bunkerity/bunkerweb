@@ -355,6 +355,7 @@
       }
     },
     "flash": {
+      "unban_crowdsec_admin_only": "仅限管理员删除 CrowdSec 决策",
       "ban_failed": "封禁 {{ip}} 失败：{{error}}",
       "ban_success": "已成功封禁 {{ip}}。",
       "custom_end_date_in_past": "{{ip}} 的自定义封禁结束日期必须在未来",
@@ -615,6 +616,7 @@
     "subtitle": "由计划任务生成的缓存文件（黑名单、GeoIP 数据库等） — 针对每个服务和插件进行检查、下载或删除。",
     "title": "缓存文件",
     "flash": {
+      "cache_file_restricted": "缓存文件 {{file_name}} 仅限管理员操作",
       "error_deleting_cache_files": "删除缓存文件时出错：{{message}}",
       "successfully_deleted_cache_file": "已成功删除 {{deleted_count}} 个缓存文件",
       "successfully_deleted_cache_files": "已成功删除 {{deleted_count}} 个缓存文件",

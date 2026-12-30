@@ -162,13 +162,15 @@ def fetch_cache_file(
 
 
 @router.delete("", dependencies=[Depends(guard)])
-def delete_cache_files(payload: CacheFilesDeleteRequest) -> JSONResponse:
+def delete_cache_files(payload: CacheFilesDeleteRequest, request: Request) -> JSONResponse:
     """Delete multiple cache files.
 
     Args:
-        payload: Request containing list of cache files to delete
+        payload: Request containing list of cache files to delete, and whether sensitive entries may go too
     """
     items = payload.cache_files
+    # Same callers as the sensitive read (Basic admin and API_TOKEN, never a Biscuit), and only when they ask for it.
+    allow_sensitive = payload.include_sensitive and getattr(request.state, "auth_admin", False) is True
 
     db = get_db()
     deleted = 0
@@ -181,7 +183,12 @@ def delete_cache_files(payload: CacheFilesDeleteRequest) -> JSONResponse:
         plug = it.plugin
         if not fname or not job:
             continue
-        err = db.delete_job_cache(fname, job_name=job, service_id=svc)
+        # The requested name first, so an absent sensitive name answers like a stored one; the database method then
+        # decides on the stored rows.
+        if not allow_sensitive and is_sensitive_job_cache_file(fname, plug, job):
+            errors.append(f"{fname}: restricted to administrators")
+            continue
+        err = db.delete_job_cache(fname, job_name=job, service_id=svc, allow_sensitive=allow_sensitive)
         if err:
             errors.append(f"{fname}: {err}")
         else:
@@ -201,7 +208,7 @@ def delete_cache_files(payload: CacheFilesDeleteRequest) -> JSONResponse:
 
 
 @router.delete("/{service}/{plugin_id}/{job_name}/{file_name}", dependencies=[Depends(guard)])
-def delete_cache_file(service: str, plugin_id: str, job_name: str, file_name: str) -> JSONResponse:
+def delete_cache_file(request: Request, service: str, plugin_id: str, job_name: str, file_name: str, include_sensitive: bool = False) -> JSONResponse:
     """Delete a specific cache file.
 
     Args:
@@ -209,6 +216,9 @@ def delete_cache_file(service: str, plugin_id: str, job_name: str, file_name: st
         plugin_id: Plugin ID
         job_name: Job name
         file_name: File name
+        include_sensitive: Delete it even if it is a sensitive entry (Basic API admin or API_TOKEN only)
     """
-    req = CacheFilesDeleteRequest(cache_files=[CacheFileKey(service=service, plugin=plugin_id, jobName=job_name, fileName=file_name)])
-    return delete_cache_files(req)
+    req = CacheFilesDeleteRequest(
+        cache_files=[CacheFileKey(service=service, plugin=plugin_id, jobName=job_name, fileName=file_name)], include_sensitive=include_sensitive
+    )
+    return delete_cache_files(req, request)

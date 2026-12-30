@@ -47,7 +47,7 @@ def test_success_removes_file_row_and_empty_directory(job):
     target = _seed(job, "svc.example")
     assert job.del_cache("list.list", service_id="svc.example", db_first=True) == (True, "")
     assert not target.exists() and not target.parent.exists()
-    job.db.delete_job_cache.assert_called_once_with("list.list", job_name="feed-download", service_id="svc.example")
+    job.db.delete_job_cache.assert_called_once_with("list.list", job_name="feed-download", service_id="svc.example", allow_sensitive=True)
 
 
 def test_missing_file_still_deletes_the_row(job):

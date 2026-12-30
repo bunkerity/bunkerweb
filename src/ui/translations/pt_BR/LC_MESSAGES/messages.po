@@ -472,6 +472,9 @@ msgstr "Falha ao buscar os banimentos no Redis, consulte os logs para mais infor
 msgid "bans.flash.skipped_challenged"
 msgstr "Relatórios ignorados porque o cliente recebeu um desafio ou foi redirecionado em vez de bloqueado: %(count)s."
 
+msgid "bans.flash.unban_crowdsec_admin_only"
+msgstr "A remoção de decisões do CrowdSec é restrita a administradores"
+
 msgid "bans.flash.unban_crowdsec_forbidden"
 msgstr "Permissão negada. Desbanir um bloqueio do CrowdSec exige ban_delete e crowdsec_delete em cada conexão CrowdSec envolvida."
 
@@ -1161,6 +1164,9 @@ msgstr "Arquivo de cache %(file_name)s da tarefa %(job_name)s, plugin %(plugin_i
 
 msgid "cache.flash.cache_file_job_plugin_not_found_service"
 msgstr "Arquivo de cache %(file_name)s da tarefa %(job_name)s, plugin %(plugin_id)s, serviço %(service)s não encontrado"
+
+msgid "cache.flash.cache_file_restricted"
+msgstr "O arquivo de cache %(file_name)s é restrito a administradores"
 
 msgid "cache.flash.deleted_files_errors"
 msgstr "%(deleted_count)s arquivos excluídos com %(len)s erros: %(value)s"

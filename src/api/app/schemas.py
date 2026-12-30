@@ -365,6 +365,7 @@ class CacheFileKey(BaseModel):
 
 class CacheFilesDeleteRequest(BaseModel):
     cache_files: List[CacheFileKey] = Field(..., min_length=1)
+    include_sensitive: bool = Field(False, description="Also delete sensitive entries (keys, secrets); Basic API admin or API_TOKEN only")
 
 
 # Web cache (proxy_cache) management

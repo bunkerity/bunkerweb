@@ -355,6 +355,7 @@
       }
     },
     "flash": {
+      "unban_crowdsec_admin_only": "La suppression des décisions CrowdSec est réservée aux administrateurs",
       "ban_failed": "Échec du bannissement de {{ip}} : {{error}}",
       "ban_success": "{{ip}} banni avec succès.",
       "custom_end_date_in_past": "La date de fin de bannissement personnalisée pour {{ip}} doit être future",
@@ -615,6 +616,7 @@
     "subtitle": "Fichiers de cache générés par les tâches planifiées (listes noires, bases de données GeoIP, etc.) — inspectez, téléchargez ou supprimez-les par service et plugin.",
     "title": "Fichiers en cache",
     "flash": {
+      "cache_file_restricted": "Le fichier de cache {{file_name}} est réservé aux administrateurs",
       "error_deleting_cache_files": "Erreur lors de la suppression des fichiers de cache : {{message}}",
       "successfully_deleted_cache_file": "{{deleted_count}} fichier de cache supprimé avec succès",
       "successfully_deleted_cache_files": "{{deleted_count}} fichiers de cache supprimés avec succès",

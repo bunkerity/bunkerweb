@@ -355,6 +355,7 @@
       }
     },
     "flash": {
+      "unban_crowdsec_admin_only": "Удаление решений CrowdSec доступно только администраторам",
       "ban_failed": "Не удалось заблокировать {{ip}}: {{error}}",
       "ban_success": "{{ip}} успешно заблокирован.",
       "custom_end_date_in_past": "Пользовательская дата окончания блокировки для {{ip}} должна быть в будущем",
@@ -615,6 +616,7 @@
     "subtitle": "Кэшированные файлы, созданные запланированными задачами (блоки, базы данных GeoIP и т.д.) — просматривайте, скачивайте или удаляйте их для каждого сервиса и плагина.",
     "title": "Файлы кэша",
     "flash": {
+      "cache_file_restricted": "Файл кэша {{file_name}} доступен только администраторам",
       "error_deleting_cache_files": "Ошибка при удалении файлов кэша: {{message}}",
       "successfully_deleted_cache_file": "Успешно удален файл кэша: {{deleted_count}}",
       "successfully_deleted_cache_files": "Успешно удалено файлов кэша: {{deleted_count}}",

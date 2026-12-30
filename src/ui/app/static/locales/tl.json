@@ -355,6 +355,7 @@
       }
     },
     "flash": {
+      "unban_crowdsec_admin_only": "Ang pag-alis ng mga desisyon ng CrowdSec ay para lamang sa mga administrator",
       "ban_failed": "Nabigong i-ban ang {{ip}}: {{error}}",
       "ban_success": "Matagumpay na na-ban ang {{ip}}.",
       "custom_end_date_in_past": "Ang custom na petsa ng pagtatapos ng ban para sa {{ip}} ay dapat nasa hinaharap",
@@ -615,6 +616,7 @@
     "subtitle": "Mga file ng cache na nabuo ng mga naka-iskedyul na gawain (blocklists, GeoIP databases, at iba pa) — suriin, i-download, o burahin ang mga ito bawat serbisyo at plugin.",
     "title": "Mga cache file",
     "flash": {
+      "cache_file_restricted": "Ang cache file na {{file_name}} ay para lamang sa mga administrator",
       "error_deleting_cache_files": "Error habang tinatanggal ang mga cache file: {{message}}",
       "successfully_deleted_cache_file": "Matagumpay na na-delete ang {{deleted_count}} cache file",
       "successfully_deleted_cache_files": "Matagumpay na na-delete ang {{deleted_count}} cache file",

@@ -472,6 +472,9 @@ msgstr "Redis থেকে নিষেধাজ্ঞা আনা যায়
 msgid "bans.flash.skipped_challenged"
 msgstr "%(count)s টি প্রতিবেদন বাদ দেওয়া হয়েছে যাদের ক্লায়েন্টকে ব্লক না করে চ্যালেঞ্জ বা রিডাইরেক্ট করা হয়েছে।"
 
+msgid "bans.flash.unban_crowdsec_admin_only"
+msgstr "CrowdSec সিদ্ধান্ত অপসারণ শুধুমাত্র প্রশাসকদের জন্য সীমাবদ্ধ"
+
 msgid "bans.flash.unban_crowdsec_forbidden"
 msgstr "অনুমতি প্রত্যাখ্যাত। CrowdSec ব্লক তুলতে সংশ্লিষ্ট প্রতিটি CrowdSec সংযোগে ban_delete ও crowdsec_delete প্রয়োজন।"
 
@@ -1161,6 +1164,9 @@ msgstr "ক্যাশ ফাইল %(file_name)s (কার্য %(job_name)s
 
 msgid "cache.flash.cache_file_job_plugin_not_found_service"
 msgstr "ক্যাশ ফাইল %(file_name)s (কার্য %(job_name)s, প্লাগইন %(plugin_id)s, পরিষেবা %(service)s) পাওয়া যায়নি"
+
+msgid "cache.flash.cache_file_restricted"
+msgstr "ক্যাশ ফাইল %(file_name)s শুধুমাত্র প্রশাসকদের জন্য সীমাবদ্ধ"
 
 msgid "cache.flash.deleted_files_errors"
 msgstr "%(deleted_count)sটি ফাইল মুছে ফেলা হয়েছে, %(len)sটি ত্রুটিসহ: %(value)s"

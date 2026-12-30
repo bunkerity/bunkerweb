@@ -4,12 +4,14 @@ Jobs_runs/Jobs_cache carry FKs to Jobs.name (and Jobs -> Plugins), so ``seed_min
 (which creates plugin ``general`` + job ``testjob``) is required for PG/MariaDB.
 """
 
+import re
 from datetime import datetime, timedelta, timezone
 
 import pytest
 
 from db_methods.jobs import JOB_RUN_ERROR_MAX_LENGTH  # type: ignore
-from fixtures.seed import seed_minimal
+from fixtures.seed import seed_minimal, session
+from model import Jobs, Plugins  # type: ignore
 
 DT = datetime(2024, 1, 1, tzinfo=timezone.utc)
 
@@ -118,6 +120,39 @@ class TestJobCache:
         jdb.upsert_job_cache(None, "f.txt", b"v1", job_name="testjob", checksum="c1")
         assert jdb.delete_job_cache("f.txt", job_name="testjob") == ""
         assert jdb.get_job_cache_file("testjob", "f.txt") is None
+
+    def test_delete_keeps_a_sensitive_row_a_case_insensitive_collation_matches(self, jdb):
+        """MariaDB/MySQL match other spellings than the request: the STORED name decides, in the deleting transaction."""
+        if jdb.sql_engine.dialect.name != "sqlite":
+            pytest.skip("the collation is forced by rebuilding the SQLite table")
+        with jdb.sql_engine.begin() as connection:
+            ddl = connection.exec_driver_sql("SELECT sql FROM sqlite_master WHERE name = 'bw_jobs_cache'").scalar()
+            ci = re.sub(r"(file_name VARCHAR\(\d+\))", r"\1 COLLATE NOCASE", ddl)
+            assert ci != ddl
+            connection.exec_driver_sql("DROP TABLE bw_jobs_cache")
+            connection.exec_driver_sql(ci)
+        jdb.upsert_job_cache(None, "token.secret", b"v1", job_name="testjob", checksum="c1")
+        assert jdb.get_job_cache_file("testjob", "TOKEN.SECRET") == b"v1"  # the collation is in force
+
+        assert "restricted" in jdb.delete_job_cache("TOKEN.SECRET", job_name="testjob")
+        assert jdb.get_job_cache_file("testjob", "token.secret") == b"v1"
+
+        assert jdb.delete_job_cache("TOKEN.SECRET", job_name="testjob", allow_sensitive=True) == ""
+        assert jdb.get_job_cache_file("testjob", "token.secret") is None
+
+    def test_delete_reads_the_plugin_of_the_stored_job(self, jdb):
+        """The core mapping is by plugin and job: the plugin is the stored one, whatever the caller names."""
+        with session(jdb) as s:
+            s.add(Plugins(id="customcert", name="Custom cert", description="d", version="1.0"))
+            s.flush()
+            s.add(Jobs(name="custom-cert", plugin_id="customcert", file_name="custom-cert.py", every="day"))
+        jdb.upsert_job_cache("app1.example.com", "key.pem", b"k", job_name="custom-cert", checksum="c1")
+        jdb.upsert_job_cache("app1.example.com", "cert.pem", b"c", job_name="custom-cert", checksum="c2")
+
+        assert "restricted" in jdb.delete_job_cache("key.pem", job_name="custom-cert", service_id="app1.example.com")
+        assert jdb.delete_job_cache("cert.pem", job_name="custom-cert", service_id="app1.example.com") == ""
+
+        assert [f["file_name"] for f in jdb.get_jobs_cache_files(job_name="custom-cert")] == ["key.pem"]
 
     def test_get_jobs_cache_files(self, jdb):
         jdb.upsert_job_cache(None, "f.txt", b"v1", job_name="testjob", checksum="c1")

@@ -36,7 +36,7 @@ class LossyDb(RestoringDb):
             raise RuntimeError("connection lost")
         return ERROR
 
-    def delete_job_cache(self, name, *, job_name="", service_id=""):
+    def delete_job_cache(self, name, *, job_name="", service_id="", allow_sensitive=False):
         if self.commit:
             self.rows.pop((service_id or "", name), None)
         if self.raises:

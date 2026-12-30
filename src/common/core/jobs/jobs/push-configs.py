@@ -906,7 +906,7 @@ def _purge_retired_caches(db: Database) -> None:
         )
     errors = []
     for job_name, file_name in RETIRED_CACHE_ROWS:
-        error = db.delete_job_cache(file_name, job_name=job_name)
+        error = db.delete_job_cache(file_name, job_name=job_name, allow_sensitive=True)
         if error:
             errors.append(f"{job_name}/{file_name}: {error}")
 

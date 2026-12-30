@@ -97,7 +97,7 @@ class _FakeDB:
         self.stored = stored
         self.calls = []
 
-    def delete_job_cache(self, file_name, *, job_name, service_id=""):
+    def delete_job_cache(self, file_name, *, job_name, service_id="", allow_sensitive=False):
         # Same exact-match miss semantics as `Jobs_cache` delete (`db_methods/jobs.py:104-122`):
         # a miss deletes nothing and returns "" -- the caller cannot tell the difference.
         self.calls.append({"op": "delete", "job_name": job_name, "file_name": file_name, "service_id": service_id})
@@ -168,9 +168,11 @@ def test_delete_cache_files_reaches_the_db_with_the_stored_name(monkeypatch):
     # deleted nothing while the UI still reported success.
     db = _FakeDB({STORED_NAME: b"tarball-bytes"})
     monkeypatch.setattr(ROUTER, "get_db", lambda: db)
-    payload = schemas.CacheFilesDeleteRequest(cache_files=[{"service": "global", "plugin": "letsencrypt", "jobName": "certbot-renew", "fileName": STORED_NAME}])
+    payload = schemas.CacheFilesDeleteRequest(
+        cache_files=[{"service": "global", "plugin": "letsencrypt", "jobName": "certbot-renew", "fileName": STORED_NAME}], include_sensitive=True
+    )
 
-    response = ROUTER.delete_cache_files(payload)
+    response = ROUTER.delete_cache_files(payload, SimpleNamespace(state=SimpleNamespace(auth_admin=True)))
 
     assert response.status_code == 200
     assert response.content["deleted"] == 1

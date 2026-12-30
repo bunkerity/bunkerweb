@@ -274,8 +274,8 @@ class ApiClient(BaseApiClient):
             return self._raw_request("GET", path, params=params)
         return self._get(path, params=params)
 
-    def delete_cache_files(self, cache_files: list):
-        return self._delete("/cache", json={"cache_files": cache_files})
+    def delete_cache_files(self, cache_files: list, include_sensitive: bool = False):
+        return self._delete("/cache", json={"cache_files": cache_files, "include_sensitive": include_sensitive})
 
     def delete_cache_file(self, service, plugin, job, filename):
         path = f"/cache/{service or 'global'}/{plugin}/{job}/{filename}"

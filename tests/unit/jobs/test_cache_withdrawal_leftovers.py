@@ -44,7 +44,7 @@ class FakeDb:
             self.after_commit()
         return ""
 
-    def delete_job_cache(self, file_name, *, job_name=None, service_id=None):
+    def delete_job_cache(self, file_name, *, job_name=None, service_id=None, allow_sensitive=False):
         self.rows.pop((service_id or "", file_name), None)
         return ""
 

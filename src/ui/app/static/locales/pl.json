@@ -355,6 +355,7 @@
       }
     },
     "flash": {
+      "unban_crowdsec_admin_only": "Usuwanie decyzji CrowdSec jest dostępne tylko dla administratorów",
       "ban_failed": "Nie udało się zablokować {{ip}}: {{error}}",
       "ban_success": "Pomyślnie zablokowano {{ip}}.",
       "custom_end_date_in_past": "Niestandardowa data zakończenia blokady dla {{ip}} musi być w przyszłości",
@@ -615,6 +616,7 @@
     "subtitle": "Pliki cache generowane przez zadania zaplanowane (listy blokujące, bazy GeoIP i inne) — sprawdzaj, pobieraj lub usuwaj je dla każdego serwisu i wtyczki.",
     "title": "Pliki pamięci podręcznej",
     "flash": {
+      "cache_file_restricted": "Plik pamięci podręcznej {{file_name}} jest dostępny tylko dla administratorów",
       "error_deleting_cache_files": "Błąd podczas usuwania plików pamięci podręcznej: {{message}}",
       "successfully_deleted_cache_file": "Pomyślnie usunięto plik pamięci podręcznej: {{deleted_count}}",
       "successfully_deleted_cache_files": "Pomyślnie usunięto pliki pamięci podręcznej: {{deleted_count}}",

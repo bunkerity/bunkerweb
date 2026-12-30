@@ -355,6 +355,7 @@
       }
     },
     "flash": {
+      "unban_crowdsec_admin_only": "إزالة قرارات CrowdSec مقتصرة على المسؤولين",
       "ban_failed": "تعذر حظر {{ip}}: {{error}}",
       "ban_success": "تم حظر {{ip}} بنجاح.",
       "custom_end_date_in_past": "يجب أن يكون تاريخ انتهاء الحظر المخصص لـ {{ip}} في المستقبل",
@@ -615,6 +616,7 @@
     "subtitle": "ملفات التخزين المؤقت التي تم إنشاؤها بواسطة المهام المجدولة (قوائم الحظر وقواعد GeoIP وما إلى ذلك) — تفحصها أو قم بتنزيلها أو حذفها لكل خدمة وإضافة.",
     "title": "ملفات الذاكرة المؤقتة",
     "flash": {
+      "cache_file_restricted": "ملف التخزين المؤقت {{file_name}} مقتصر على المسؤولين",
       "error_deleting_cache_files": "خطأ في حذف ملفات ذاكرة التخزين المؤقت: {{message}}",
       "successfully_deleted_cache_file": "تم حذف ملف الذاكرة المؤقتة {{deleted_count}} بنجاح",
       "successfully_deleted_cache_files": "تم حذف {{deleted_count}} من ملفات الذاكرة المؤقتة بنجاح",

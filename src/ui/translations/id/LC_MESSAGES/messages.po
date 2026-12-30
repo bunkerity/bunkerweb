@@ -472,6 +472,9 @@ msgstr "Gagal mengambil daftar blokir dari Redis, lihat log untuk informasi lebi
 msgid "bans.flash.skipped_challenged"
 msgstr "Melewati %(count)s laporan yang kliennya ditantang atau dialihkan alih-alih diblokir."
 
+msgid "bans.flash.unban_crowdsec_admin_only"
+msgstr "Penghapusan keputusan CrowdSec hanya untuk administrator"
+
 msgid "bans.flash.unban_crowdsec_forbidden"
 msgstr "Izin ditolak. Membatalkan blokir CrowdSec memerlukan ban_delete dan crowdsec_delete pada setiap koneksi CrowdSec yang terlibat."
 
@@ -1161,6 +1164,9 @@ msgstr "File cache %(file_name)s dari pekerjaan %(job_name)s, plugin %(plugin_id
 
 msgid "cache.flash.cache_file_job_plugin_not_found_service"
 msgstr "File cache %(file_name)s dari pekerjaan %(job_name)s, plugin %(plugin_id)s, layanan %(service)s tidak ditemukan"
+
+msgid "cache.flash.cache_file_restricted"
+msgstr "File cache %(file_name)s hanya untuk administrator"
 
 msgid "cache.flash.deleted_files_errors"
 msgstr "Menghapus %(deleted_count)s file dengan %(len)s kesalahan: %(value)s"

@@ -472,6 +472,9 @@ msgstr "Redis سے پابندیاں حاصل کرنے میں ناکامی، مز
 msgid "bans.flash.skipped_challenged"
 msgstr "نظر انداز کی گئی رپورٹیں جن کے کلائنٹ کو بلاک کرنے کے بجائے چیلنج یا ری ڈائریکٹ کیا گیا: %(count)s۔"
 
+msgid "bans.flash.unban_crowdsec_admin_only"
+msgstr "CrowdSec فیصلے ہٹانا صرف منتظمین تک محدود ہے"
+
 msgid "bans.flash.unban_crowdsec_forbidden"
 msgstr "اجازت مسترد۔ CrowdSec بلاک ہٹانے کے لیے متعلقہ ہر CrowdSec کنکشن پر ban_delete اور crowdsec_delete درکار ہیں۔"
 
@@ -1161,6 +1164,9 @@ msgstr "کیشے فائل %(file_name)s (جاب %(job_name)s، پلگ ان %(plu
 
 msgid "cache.flash.cache_file_job_plugin_not_found_service"
 msgstr "کیشے فائل %(file_name)s (جاب %(job_name)s، پلگ ان %(plugin_id)s، سروس %(service)s) نہیں ملی"
+
+msgid "cache.flash.cache_file_restricted"
+msgstr "کیش فائل %(file_name)s صرف منتظمین تک محدود ہے"
 
 msgid "cache.flash.deleted_files_errors"
 msgstr "%(deleted_count)s فائلیں حذف کر دی گئیں، %(len)s خرابیوں کے ساتھ: %(value)s"

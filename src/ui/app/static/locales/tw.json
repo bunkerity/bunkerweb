@@ -355,6 +355,7 @@
       }
     },
     "flash": {
+      "unban_crowdsec_admin_only": "僅限管理員移除 CrowdSec 決策",
       "ban_failed": "封鎖 {{ip}} 失敗：{{error}}",
       "ban_success": "已成功封鎖 {{ip}}。",
       "custom_end_date_in_past": "{{ip}} 的自訂封鎖結束日期必須在未來",
@@ -615,6 +616,7 @@
     "subtitle": "由排程工作產生的快取檔案（封鎖清單、GeoIP 資料庫等）— 可依服務與外掛程式檢視、下載或刪除。",
     "title": "快取檔案",
     "flash": {
+      "cache_file_restricted": "快取檔案 {{file_name}} 僅限管理員",
       "error_deleting_cache_files": "刪除快取檔案時發生錯誤：{{message}}",
       "successfully_deleted_cache_file": "已成功刪除 {{deleted_count}} 個快取檔案",
       "successfully_deleted_cache_files": "已成功刪除 {{deleted_count}} 個快取檔案",

@@ -355,6 +355,7 @@
       }
     },
     "flash": {
+      "unban_crowdsec_admin_only": "CrowdSec kararlarının kaldırılması yöneticilerle sınırlıdır",
       "ban_failed": "{{ip}} yasaklanamadı: {{error}}",
       "ban_success": "{{ip}} başarıyla yasaklandı.",
       "custom_end_date_in_past": "{{ip}} için özel yasaklama bitiş tarihi gelecekte olmalıdır",
@@ -615,6 +616,7 @@
     "subtitle": "Planlı işler tarafından oluşturulan önbellek dosyaları (blok listeleri, GeoIP veritabanları ve daha fazlası) — hizmet ve eklenti başına inceleyin, indirin veya silin.",
     "title": "Önbellek dosyaları",
     "flash": {
+      "cache_file_restricted": "{{file_name}} önbellek dosyası yöneticilerle sınırlıdır",
       "error_deleting_cache_files": "Önbellek dosyaları silinirken hata oluştu: {{message}}",
       "successfully_deleted_cache_file": "{{deleted_count}} önbellek dosyası başarıyla silindi",
       "successfully_deleted_cache_files": "{{deleted_count}} önbellek dosyası başarıyla silindi",

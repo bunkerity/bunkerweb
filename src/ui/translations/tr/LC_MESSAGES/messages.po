@@ -472,6 +472,9 @@ msgstr "Yasaklar Redis'ten alınamadı, daha fazla bilgi için günlüklere bak�
 msgid "bans.flash.skipped_challenged"
 msgstr "İstemcisi engellenmek yerine doğrulamaya tabi tutulan veya yönlendirilen %(count)s rapor atlandı."
 
+msgid "bans.flash.unban_crowdsec_admin_only"
+msgstr "CrowdSec kararlarının kaldırılması yöneticilerle sınırlıdır"
+
 msgid "bans.flash.unban_crowdsec_forbidden"
 msgstr "İzin reddedildi. Bir CrowdSec engelini kaldırmak, ilgili her CrowdSec bağlantısında ban_delete ve crowdsec_delete gerektirir."
 
@@ -1161,6 +1164,9 @@ msgstr "%(job_name)s işinin %(file_name)s önbellek dosyası, %(plugin_id)s ekl
 
 msgid "cache.flash.cache_file_job_plugin_not_found_service"
 msgstr "%(job_name)s işinin %(file_name)s önbellek dosyası, %(plugin_id)s eklentisi, %(service)s servisi bulunamadı"
+
+msgid "cache.flash.cache_file_restricted"
+msgstr "%(file_name)s önbellek dosyası yöneticilerle sınırlıdır"
 
 msgid "cache.flash.deleted_files_errors"
 msgstr "%(deleted_count)s dosya silindi, %(len)s hata ile: %(value)s"

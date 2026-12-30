@@ -472,6 +472,9 @@ msgstr "Не удалось получить блокировки из Redis, п
 msgid "bans.flash.skipped_challenged"
 msgstr "Пропущено отчётов: %(count)s — их клиент прошёл проверку или был перенаправлен, а не заблокирован."
 
+msgid "bans.flash.unban_crowdsec_admin_only"
+msgstr "Удаление решений CrowdSec доступно только администраторам"
+
 msgid "bans.flash.unban_crowdsec_forbidden"
 msgstr "Доступ запрещён. Для снятия блокировки CrowdSec нужны ban_delete и crowdsec_delete для каждого затронутого подключения CrowdSec."
 
@@ -1161,6 +1164,9 @@ msgstr "Файл кэша %(file_name)s задачи %(job_name)s, плагин 
 
 msgid "cache.flash.cache_file_job_plugin_not_found_service"
 msgstr "Файл кэша %(file_name)s задачи %(job_name)s, плагин %(plugin_id)s, сервис %(service)s не найден"
+
+msgid "cache.flash.cache_file_restricted"
+msgstr "Файл кэша %(file_name)s доступен только администраторам"
 
 msgid "cache.flash.deleted_files_errors"
 msgstr "Удалено файлов: %(deleted_count)s, ошибок: %(len)s: %(value)s"

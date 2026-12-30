@@ -911,7 +911,7 @@ class Job:
 
         def delete_row() -> str:
             try:
-                return self.db.delete_job_cache(name, job_name=job_name, service_id=service_id)  # type: ignore
+                return self.db.delete_job_cache(name, job_name=job_name, service_id=service_id, allow_sensitive=True)  # type: ignore
             except:
                 return f"exception :\n{format_exc()}"
 

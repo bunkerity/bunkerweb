@@ -355,6 +355,7 @@
       }
     },
     "flash": {
+      "unban_crowdsec_admin_only": "Das Entfernen von CrowdSec-Entscheidungen ist Administratoren vorbehalten",
       "ban_failed": "{{ip}} konnte nicht gesperrt werden: {{error}}",
       "ban_success": "{{ip}} erfolgreich gesperrt.",
       "custom_end_date_in_past": "Das benutzerdefinierte Sperr-Enddatum für {{ip}} muss in der Zukunft liegen",
@@ -615,6 +616,7 @@
     "subtitle": "Cache-Dateien, die von geplanten Jobs generiert wurden (Blocklisten, GeoIP-Datenbanken usw.) — prüfen, herunterladen oder löschen Sie diese pro Service und Plugin.",
     "title": "Cache-Dateien",
     "flash": {
+      "cache_file_restricted": "Die Cache-Datei {{file_name}} ist Administratoren vorbehalten",
       "error_deleting_cache_files": "Fehler beim Löschen der Cache-Dateien: {{message}}",
       "successfully_deleted_cache_file": "{{deleted_count}} Cache-Datei erfolgreich gelöscht",
       "successfully_deleted_cache_files": "{{deleted_count}} Cache-Dateien erfolgreich gelöscht",

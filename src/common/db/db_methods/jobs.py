@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Optional, Sequence, Union
 
 from sqlalchemy import bindparam, case, delete, func, or_, select, update
 
+from common_utils import is_sensitive_job_cache_file  # type: ignore
 from model import Jobs, Jobs_cache, Jobs_runs  # type: ignore
 
 from .blobs import blob_load, blob_store, blob_sweep
@@ -179,7 +180,8 @@ class DatabaseJobsMixin(DatabaseMixinBase):
                     return str(e)
         return f"Removed {result} excess jobs runs"
 
-    def delete_job_cache(self, file_name: str, *, job_name: Optional[str] = None, service_id: Optional[str] = None) -> str:
+    def delete_job_cache(self, file_name: str, *, job_name: Optional[str] = None, service_id: Optional[str] = None, allow_sensitive: bool = False) -> str:
+        """Delete the cache rows a name matches. A sensitive row (`is_sensitive_job_cache_file`) is refused unless `allow_sensitive`."""
         job_name = job_name or argv[0].replace(".py", "")
         filters = {"file_name": file_name, "service_id": service_id or None}
         if job_name:
@@ -196,7 +198,19 @@ class DatabaseJobsMixin(DatabaseMixinBase):
                 # table, dead connection) raised straight past all of them: the API purge 500s the
                 # whole batch instead of reporting one file, and push-configs aborted the entire
                 # configuration push over a cache row.
-                session.execute(delete(Jobs_cache).filter_by(**filters), execution_options={"synchronize_session": False})
+                if allow_sensitive:
+                    targets = [filters]
+                else:
+                    # The lookup follows the database collation, so it can match rows the caller did not spell: decide on the
+                    # stored names, then delete exactly the rows that were checked, by id and name.
+                    targets = []
+                    for row in session.execute(select(Jobs_cache.id, Jobs_cache.file_name, Jobs_cache.job_name).filter_by(**filters)).all():
+                        plugin_id = session.scalar(select(Jobs.plugin_id).filter_by(name=row.job_name)) or ""
+                        if is_sensitive_job_cache_file(row.file_name, plugin_id, row.job_name):
+                            return "restricted to administrators"
+                        targets.append({"id": row.id, "file_name": row.file_name, "job_name": row.job_name})
+                for target in targets:
+                    session.execute(delete(Jobs_cache).filter_by(**target), execution_options={"synchronize_session": False})
                 blob_sweep(session)
                 session.commit()
             except BaseException as e:
