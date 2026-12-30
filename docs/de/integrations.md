@@ -1425,6 +1425,8 @@ Details zu Authentifizierung, Berechtigungen (ACL), Ratenbegrenzung, TLS und Kon
 
 ### Zugriff auf den Einrichtungsassistenten
 
+Solange kein Administrator existiert, kann jeder, der `/setup` erreicht, dieses Konto anlegen: siehe [Einrichtungsassistenten absichern](quickstart-guide.md#protect-the-setup-wizard).
+
 Standardmäßig wird der Einrichtungsassistent automatisch gestartet, wenn Sie den AIO-Container zum ersten Mal ausführen. Um darauf zuzugreifen, führen Sie die folgenden Schritte aus:
 
 1. **Starten Sie den AIO-Container** wie [oben](#deployment) beschrieben und stellen Sie sicher, dass `SERVICE_UI=yes` (Standard) ist.
@@ -2606,6 +2608,8 @@ Sobald die Installation abgeschlossen ist, zeigt das Skript modusspezifische nä
 | Nur API        | Externe API                | API (8888)                                                                         | `/etc/bunkerweb/api.env`                                                                                                    |
 
 **Mit aktiviertem Einrichtungsassistenten (nur Full Stack):**
+
+Solange kein Administrator existiert, kann jeder, der `/setup` erreicht, dieses Konto anlegen: siehe [Einrichtungsassistenten absichern](quickstart-guide.md#protect-the-setup-wizard).
 
 1. Greifen Sie auf den Einrichtungsassistenten unter `https://ihre-server-ip/setup` zu
 2. Befolgen Sie die geführte Konfiguration, um Ihren ersten geschützten Dienst einzurichten
@@ -4290,7 +4294,7 @@ spec:
               number: 443
 ```
 
-Und Sie können nun zum Einrichtungsassistenten gehen, indem Sie zu `https://bunkerweb.example.com/setup` navigieren.
+Und Sie können nun zum Einrichtungsassistenten gehen, indem Sie zu `https://bunkerweb.example.com/setup` navigieren. Solange kein Administrator existiert, kann jeder, der `/setup` erreicht, dieses Konto anlegen: siehe [Einrichtungsassistenten absichern](quickstart-guide.md#protect-the-setup-wizard).
 
 **Schutz einer bestehenden Anwendung**
 
@@ -5486,4 +5490,4 @@ Sie können BunkerWeb auf verschiedene Weisen einfach in Ihrem Azure-Abonnement 
 
     Sie können auch über den [Marketplace](https://azuremarketplace.microsoft.com/fr-fr/marketplace/apps/bunkerity.bunkerweb?tab=Overview){:target="_blank"} gehen.
 
-Sie können auf den Einrichtungsassistenten zugreifen, indem Sie die URI `https://ihre-ip-adresse/setup` Ihrer virtuellen Maschine aufrufen.
+Sie können auf den Einrichtungsassistenten zugreifen, indem Sie die URI `https://ihre-ip-adresse/setup` Ihrer virtuellen Maschine aufrufen. Solange kein Administrator existiert, kann jeder, der `/setup` erreicht, dieses Konto anlegen: siehe [Einrichtungsassistenten absichern](quickstart-guide.md#protect-the-setup-wizard).

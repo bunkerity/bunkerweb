@@ -524,7 +524,7 @@ Aide-moi à configurer BunkerWeb <version> avec <intégration> pour protéger mo
 
 !!! tip "Accès à l'assistant de configuration"
 
-    You can access the setup wizard by browsing the `https://your-fqdn-or-ip-addresss/setup` URI of your server.
+    Vous pouvez accéder à l'assistant de configuration en ouvrant l'URI `https://your-fqdn-or-ip-addresss/setup` de votre serveur.
 
 ### Créer un compte administrateur
 

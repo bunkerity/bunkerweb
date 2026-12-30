@@ -1425,6 +1425,8 @@ Details about authentication, permissions (ACL), rate limiting, TLS, and configu
 
 ### Accessing the Setup wizard
 
+Until an administrator exists, anyone who reaches `/setup` can create that account: see [how to protect the setup wizard](quickstart-guide.md#protect-the-setup-wizard).
+
 By default, the setup wizard is automagically launched when you run the AIO container for the first time. To access it, follow these steps:
 
 1. **Start the AIO container** as [above](#deployment), ensuring `SERVICE_UI=yes` (default).
@@ -2586,6 +2588,8 @@ Once installation is complete, the script provides mode-specific next steps to h
 | API Only       | External API               | API (8888)                                                                         | `/etc/bunkerweb/api.env`                                                                                                    |
 
 **With setup wizard enabled (Full Stack only):**
+
+Until an administrator exists, anyone who reaches `/setup` can create that account: see [how to protect the setup wizard](quickstart-guide.md#protect-the-setup-wizard).
 
 1. Access the setup wizard at: `https://your-server-ip/setup`
 2. Follow the guided configuration to set up your first protected service
@@ -4268,7 +4272,7 @@ spec:
               number: 443
 ```
 
-And you can now proceed to the setup wizard by browsing to `https://bunkerweb.example.com/setup`.
+And you can now proceed to the setup wizard by browsing to `https://bunkerweb.example.com/setup`. Until an administrator exists, anyone who reaches `/setup` can create that account: see [how to protect the setup wizard](quickstart-guide.md#protect-the-setup-wizard).
 
 **Protecting existing application**
 
@@ -5462,4 +5466,4 @@ You can easily deploy BunkerWeb on your Azure subscription in several ways:
 
     You can also go through the [Marketplace](https://azuremarketplace.microsoft.com/fr-fr/marketplace/apps/bunkerity.bunkerweb?tab=Overview){:target="_blank"}.
 
-You can access the setup wizard by browsing the `https://your-ip-address/setup` URI of your virtual machine.
+You can access the setup wizard by browsing the `https://your-ip-address/setup` URI of your virtual machine. Until an administrator exists, anyone who reaches `/setup` can create that account: see [how to protect the setup wizard](quickstart-guide.md#protect-the-setup-wizard).

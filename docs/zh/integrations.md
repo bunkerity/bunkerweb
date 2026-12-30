@@ -1426,6 +1426,8 @@ networks:
 
 ### 访问设置向导
 
+在创建管理员之前，任何能访问 `/setup` 的人都可以创建该账户：请参阅[如何保护设置向导](quickstart-guide.md#protect-the-setup-wizard)。
+
 默认情况下，当您首次运行 AIO 容器时，设置向导会自动启动。要访问它，请按照以下步骤操作：
 
 1.  **启动 AIO 容器**，如[上文](#deployment)所述，确保 `SERVICE_UI=yes` (默认)。
@@ -2572,6 +2574,8 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
 | 仅 API     | 外部 API                   | API (8888)                                                               | `/etc/bunkerweb/api.env`                                                                                                  |
 
 **启用设置向导（仅完整堆栈）：**
+
+在创建管理员之前，任何能访问 `/setup` 的人都可以创建该账户：请参阅[如何保护设置向导](quickstart-guide.md#protect-the-setup-wizard)。
 
 1.  在以下地址访问设置向导：`https://your-server-ip/setup`
 2.  按照引导配置来设置您的第一个受保护的服务
@@ -4214,7 +4218,7 @@ spec:
               number: 443
 ```
 
-现在您可以通过浏览 `https://bunkerweb.example.com/setup` 进入设置向导。
+现在您可以通过浏览 `https://bunkerweb.example.com/setup` 进入设置向导。在创建管理员之前，任何能访问 `/setup` 的人都可以创建该账户：请参阅[如何保护设置向导](quickstart-guide.md#protect-the-setup-wizard)。
 
 **保护现有应用程序**
 
@@ -5410,4 +5414,4 @@ output "api_service_id" {
 
     您也可以通过 [Marketplace](https://azuremarketplace.microsoft.com/fr-fr/marketplace/apps/bunkerity.bunkerweb?tab=Overview){:target="_blank"}。
 
-您可以通过浏览虚拟机的 `https://your-ip-address/setup` URI 来访问设置向导。
+您可以通过浏览虚拟机的 `https://your-ip-address/setup` URI 来访问设置向导。在创建管理员之前，任何能访问 `/setup` 的人都可以创建该账户：请参阅[如何保护设置向导](quickstart-guide.md#protect-the-setup-wizard)。
