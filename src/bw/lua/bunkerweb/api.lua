@@ -2,6 +2,11 @@ local ngx = ngx
 local ngx_req = ngx.req
 local shared = ngx.shared
 local bit = require "bit"
+local ffi_loaded, ffi = pcall(require, "ffi")
+if ffi_loaded then
+	-- May already be declared by another module, with the same meaning.
+	pcall(ffi.cdef, "int kill(int pid, int sig);")
+end
 local cdatastore = require "bunkerweb.datastore"
 local cjson = require "cjson"
 local class = require "middleclass"
@@ -46,7 +51,8 @@ local HTTP_SERVICE_UNAVAILABLE = ngx.HTTP_SERVICE_UNAVAILABLE
 -- `rm -rf dest/* && cp -R staging/. dest/`, so a reload landing in the middle of it makes NGINX
 -- read a half-written tree.
 local SWAP_LOCK_KEY = "api_swap_in_progress"
--- The TTL is the backstop for a worker killed mid-swap, and since a push now TAKES this key it is
+-- A worker killed while holding it is noticed by the next caller (free_dead_swap_lock); the TTL is the backstop for
+-- what that cannot tell (its pid reused), and since a push now TAKES this key it is
 -- also the ceiling on how long exclusivity lasts: the critical section is a `cp -R` of the whole
 -- destination, a `tar xzf` and a rename sequence, and on the first push after a container start a
 -- copy of whatever overlayfs refuses to rename out of the image layer. A `/var/cache/bunkerweb`
@@ -173,6 +179,61 @@ local function new_swap_token()
 	return tostring(ngx.worker.pid()) .. ":" .. tostring(swap_lock_seq) .. ":" .. tostring(ngx.now())
 end
 
+local function read_reload_marker()
+	local file = open("/var/tmp/bunkerweb/reloading", "r")
+	if not file then
+		return nil
+	end
+	local token = file:read("*a")
+	file:close()
+	return token
+end
+
+-- A worker killed while it held the swap key never releases it. Its token starts with its pid and only NGINX workers
+-- take the key, so once no process has that pid nobody will. A pid taken by another process reads as alive (EPERM
+-- included) and the TTL stays. Two things outlive the worker and keep the key held until they end:
+--  * the shell commands of a push (cp, tar, rm), which would write under the next one;
+--  * a reload it signalled, which is still reading the tree: its marker, for as long as the worker itself would have
+--    waited for it.
+-- One caller per dead token deletes the key (safe_add on a name made of the token), so a key taken since is safe.
+local function free_dead_swap_lock()
+	-- Without ffi nothing tells whether a process exists: the TTL stays.
+	if not ffi_loaded then
+		return
+	end
+	local token = shared.internalstore:get(SWAP_LOCK_KEY)
+	local pid = type(token) == "string" and token:match("^(%d+):")
+	-- 3: ESRCH
+	if not pid or ffi.C.kill(tonumber(pid), 0) == 0 or ffi.errno() ~= 3 then
+		return
+	end
+	local signaller, signalled = (read_reload_marker() or ""):match("^(%d+):%d+:([%d.]+)$")
+	if signaller == pid and ngx.now() - tonumber(signalled) < RELOAD_CONFIRM_TIMEOUT then
+		return
+	end
+	-- The brackets keep the search from finding itself. /proc on Linux, pgrep where there is none (FreeBSD).
+	local found = execute(
+		"p='/var/tmp/bunkerweb/(api|backup)[_]|/[.]bw-(staging|trash|rescue)'; "
+			.. 'grep -qsE "$p" /proc/[0-9]*/cmdline || pgrep -f "$p" >/dev/null 2>&1'
+	)
+	if found == 0 then
+		return
+	end
+	local freed, err = shared.internalstore:safe_add(SWAP_LOCK_KEY .. ":" .. token, true, SWAP_LOCK_TTL)
+	if freed then
+		logger:log(ERR, "the worker holding the swap lock is gone (pid " .. pid .. "), releasing it")
+		internalstore:delete(SWAP_LOCK_KEY)
+	elseif err ~= "exists" then
+		logger:log(ERR, "can't release the swap lock of a dead worker : " .. tostring(err))
+	end
+end
+
+-- Whether a push never finished on some destination (POST /confs names its backup so while it swaps): that tree may be
+-- half applied and must not be loaded. A check that cannot run answers yes.
+local function half_swapped()
+	return execute('set -- /var/tmp/bunkerweb/backup_*.unfinished; test ! -e "$1"') ~= 0
+end
+
 -- Returns: token           the key is ours -- hand it to release_swap_lock(), never delete blind
 --          nil, "held"     another swap held the key for the whole wait: the caller answers 503
 --          nil, "memory", err  the zone could not hold the key at all (see below)
@@ -192,6 +253,7 @@ local function take_swap_lock(wait)
 		if err ~= "exists" then
 			return nil, "memory", err
 		end
+		free_dead_swap_lock()
 		if ngx.now() >= deadline then
 			return nil, "held"
 		end
@@ -364,16 +426,6 @@ local function test_nginx_conf(seconds)
 		return true, result
 	end
 	return false, result
-end
-
-local function read_reload_marker()
-	local file = open("/var/tmp/bunkerweb/reloading", "r")
-	if not file then
-		return nil
-	end
-	local token = file:read("*a")
-	file:close()
-	return token
 end
 
 local function clear_reload_marker(token)
@@ -1002,6 +1054,19 @@ api.global.POST["^/reload"] = function(self)
 	if held_by_another(publication) then
 		release_swap_lock(token)
 		return push_running()
+	end
+
+	-- Under the lock no push is running, so a backup still named unfinished is a swap that was cut short. A new push to
+	-- that destination repairs it.
+	if half_swapped() then
+		release_publication(publication)
+		release_swap_lock(token)
+		logger:log(ERR, "reload not attempted : a configuration push never finished, push the configuration again")
+		return self:response(
+			HTTP_SERVICE_UNAVAILABLE,
+			"error",
+			"reload not attempted: a configuration push never finished, push the configuration again"
+		)
 	end
 
 	-- A push that changed settings only may be taken by the running workers. Anything short of every worker

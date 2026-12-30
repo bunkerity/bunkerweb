@@ -73,6 +73,10 @@ local function run(cmd)
 	return ok == true
 end
 
+-- api.lua free_dead_swap_lock sees the commands of a dead worker by the push trees they name, and the shell replaces
+-- itself with `rm`. An entry of the destination names none: `rm -f` gets this second operand, which never exists.
+local SEEN_BY_LOCK = " /var/tmp/bunkerweb/backup_.removal"
+
 -- Remove a tree that may hold a directory without write permission: a push keeps the modes of the archive (a
 -- skipped entry stays in staging with them, a failed push leaves all of it there, a copy or a parked original
 -- carries them), and rm cannot empty such a directory, so the owner gets write permission back first.
@@ -80,7 +84,8 @@ end
 -- can share its inode with a published one (hard link), so chmod -R would change the published file's mode.
 -- find does not follow symlinks, and chmod never sees a file or a link here.
 local function remove_tree(path)
-	return run("find " .. quote(path) .. " -type d -exec chmod u+rwx {} \\; 2>/dev/null; rm -rf " .. quote(path))
+	local chmod = "find " .. quote(path) .. " -type d -exec chmod u+rwx {} \\; 2>/dev/null; "
+	return run(chmod .. "rm -rf " .. quote(path) .. SEEN_BY_LOCK)
 end
 pushswap.remove_tree = remove_tree
 
@@ -121,7 +126,7 @@ local function move_entry(from, to)
 		remove_tree(to)
 		return false, err
 	end
-	if not run("rm -rf " .. quote(from)) then
+	if not run("rm -rf " .. quote(from) .. SEEN_BY_LOCK) then
 		return false, err
 	end
 	return true
@@ -145,7 +150,7 @@ function pushswap.clear(destination)
 	for _, name in ipairs(names) do
 		if not is_reserved(name) then
 			local entry = destination .. "/" .. name
-			if not run("rm -rf " .. quote(entry)) then
+			if not run("rm -rf " .. quote(entry) .. SEEN_BY_LOCK) then
 				return false, "cannot remove " .. name
 			end
 		end

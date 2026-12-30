@@ -61,13 +61,15 @@ def _lua_local(declaration: str) -> str:
 
 
 def _lock_primitives() -> str:
-    """The three functions the lock is made of. PS-1 split the acquisition into a token minter, so
+    """The functions the lock is made of. PS-1 split the acquisition into a token minter, so
     splicing `take_swap_lock` alone would leave the harness calling a global that does not exist --
     which is a loud failure, not a silent pass, and is why they are spliced together."""
     return "\n".join(
         (
             _lua_local("local swap_lock_seq = 0"),
             _lua_function_source("new_swap_token"),
+            # Left without ffi here, so it does nothing: test_api_dead_swap_lock_lua.py is where it is judged.
+            _lua_function_source("free_dead_swap_lock", r"\(\)"),
             _lua_function_source("take_swap_lock", r"\(wait\)"),
             _lua_function_source("release_swap_lock", r"\(token\)"),
         )
@@ -255,6 +257,7 @@ SWAP_LOCK_KEY, SWAP_LOCK_TTL, SWAP_WAIT_TIMEOUT = "api_swap_in_progress", 900, %
 -- The body under test is the WRAPPER: reload_locked is faked so the assertion is about what the
 -- wrapper holds while the body runs, not about reloading nginx.
 declared_answer_budget = function() return 25 end
+half_swapped = function() return false end
 reload_locked = function()
     body_saw_key = key_value ~= nil
     %s
