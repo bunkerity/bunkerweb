@@ -1,0 +1,33 @@
+CHANGELOG.md
+  s_b7171fd91a64d8::t_278dd680ed73ae 12
+docs/features.md
+  s_b7171fd91a64d8::t_d9e3753196becb 4301,4310-4320
+src/common/core/letsencrypt/README.md
+  s_b7171fd91a64d8::t_8bc49caa18a73c 127,136-146
+src/common/core/letsencrypt/jobs/certbot-new.py
+  s_b7171fd91a64d8::t_9d09819778211a 654,670,720,824,827-836,838-840,1350-1353
+src/common/core/letsencrypt/jobs/letsencrypt_providers.py
+  s_b7171fd91a64d8::t_b4e4b694343cc0 139-145,270-285
+src/common/core/letsencrypt/jobs/letsencrypt_utils.py
+  s_b7171fd91a64d8::t_a73303410e50d8 125-126
+tests/unit/letsencrypt/test_providers.py
+  s_b7171fd91a64d8::t_22ab28d7387d10 264
+tests/unit/letsencrypt/test_rfc2136.py
+  s_b7171fd91a64d8::t_c49cd72698e348 1-152
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "7ec9a5441252459e8999a6f817919d7b6f81a2f4",
+  "prompts": {},
+  "sessions": {
+    "s_b7171fd91a64d8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f422b2af-ccf1-46d0-96a2-e5a337e29523",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
