@@ -519,6 +519,10 @@ The file named by `module` must expose `router = APIRouter(...)` (FastAPI). The 
 
 The core `bunkernet`, `customcert`, `letsencrypt`, `selfsigned` and `workflows` plugins use this mechanism, which is why their routes appear under their own prefix in the [capability map](api.md#api-surface-capability-map).
 
+A PRO or external router is mounted on every integration. The API does not read the scheduler's plugin folders: it extracts its own copy of the stored plugins, so a router reaches its plugin's other files with relative imports (or paths built from `__file__`), never through `/etc/bunkerweb/...`. When a PRO or external plugin is installed, updated, disabled or removed, the API notices within about ten seconds and replaces its own workers; no restart is needed, and the route answers `404` during the first seconds after an install. An external router also needs `PLUGIN_API_EXTENSIONS_ALLOW_EXTERNAL=yes` on the API.
+
+The injected guard authenticates the caller and applies the API's permissions: the shared `API_TOKEN` and an API admin reach every route, another API user only with a permission on the plugin's resource. A route meant for the web UI alone must check that itself, with `is_ui_caller(request)` from `app.routers.ui_caller`.
+
 #### `db`
 
 `models` names a module declaring SQLAlchemy tables on the shared `Base`; `methods` optionally names a module with a database mixin. Tables must be named with the prefix `bw_<plugin id>_`, with `-` and `.` in the id replaced by `_`. The prefix is computed from the id: `table_prefix` is optional and, when present, must equal it, and a module that registers a table outside it is refused. Two plugins whose ids collapse to the same prefix (`a-b` and `a_b`) are both refused.
@@ -1238,6 +1242,36 @@ These methods are the compatibility promise between minor versions; other UI-cli
 | `get_cache_files(service=None, plugin=None, job_name=None, with_data=False)` / `get_cache_file(service, plugin, job, filename, download=False)` | Job cache entries. |
 | `get_jobs()` / `get_last_job_run(name)` | Registered jobs and last run. |
 | `readonly` | `True` when the database is read-only. |
+| `call_extension(plugin_id, method, path, json=None, params=None)` | The decoded JSON body of `/<plugin_id>/<path>`, a route of a plugin's own [API router](#api). |
+
+#### Calling a plugin's API routes
+
+```python
+from app.api_client import ApiClientError, ApiUnavailableError
+
+answer = PLUGIN_API.call_extension("myplugin", "POST", "items", json={"name": name})
+```
+
+`plugin_id` must be an installed plugin declaring `extensions.api`, and `method` one of `GET`, `POST`, `PATCH`, `DELETE`. `path` stays under the plugin's prefix: `..`, `.`, empty segments (`//`, a trailing slash), `%`, `?`, `#`, backslashes, control characters and a `:` in the first segment are refused with `ApiClientError`, so pass query values in `params` and arbitrary text in `json`. Each segment is URL-encoded for you. Put secrets in `json` only: paths and `params` appear in logs.
+
+#### Signing a user in
+
+A plugin that has verified an identity itself (single sign-on) opens a web UI session with `PLUGIN_LOGIN`:
+
+```python
+from flask import redirect, url_for
+
+from app.dependencies import PLUGIN_LOGIN
+
+
+def callback():
+    username = verify_identity()  # your code: the only thing core trusts you for
+    if not PLUGIN_LOGIN.sign_in(username, remember_me=False):
+        return refuse()
+    return redirect(url_for("loading", next=url_for("home.home_page")))
+```
+
+`sign_in` returns `False` without opening a session if the username does not match exactly, a user is already signed in, setup is incomplete or the API cannot load the user. A password lock on the account or address does not block plugin sign-in. Signing in through a plugin leaves failed password attempts unchanged. Users with two-factor authentication must still pass the TOTP page, which checks the lock. The user takes effect from the **next** request (`current_user` stays anonymous until then), so always answer with a redirect. Protecting your own callback against forged requests (an OIDC `state`, CSRF) is the plugin's job.
 
 Settings are not written through `PLUGIN_API`: use `BW_CONFIG.edit_global_conf()` or `BW_CONFIG.edit_service()`, which validate them first.
 

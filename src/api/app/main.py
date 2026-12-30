@@ -54,7 +54,17 @@ async def lifespan(_app: FastAPI):
             LOGGER.warning(f"Unable to seed the reserved default-server service: {error}")
     except Exception as exc:
         LOGGER.warning(f"Unable to seed the reserved default-server service: {exc}")
+    watcher = None
+    try:
+        from .plugin_files import start_watcher
+        from .utils import get_db
+
+        watcher = start_watcher(get_db, LOGGER)
+    except Exception as exc:
+        LOGGER.error(f"Unable to watch the stored plugins, a plugin change needs an API restart: {exc}")
     yield
+    if watcher is not None:
+        watcher.set()
     from .utils import _DB_INSTANCE, _API_DB_INSTANCE
 
     for db in (_DB_INSTANCE, _API_DB_INSTANCE):

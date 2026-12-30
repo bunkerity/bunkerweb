@@ -21,6 +21,7 @@ from app.models.config import Config
 from app.models.instance import InstancesUtils
 from app.models.ui_data import UIData
 from app.plugin_api import PluginApi, RetiredDB
+from app.plugin_login import PluginLogin
 
 # The UI holds no database connection since 1.7; `DB` only still exists because 1.6 plugins import
 # it. It is a proxy, not None, so the first use raises a RuntimeError naming the plugin and
@@ -41,6 +42,9 @@ API_CLIENT.observer = record_api_call
 # The supported data surface for plugin blueprints, `ui/actions.py` and `ui/hooks.py`: a subset of
 # API_CLIENT with the user/session/admin methods left out. See `app/plugin_api.py`.
 PLUGIN_API = PluginApi(API_CLIENT)
+
+# How a plugin that verified an identity itself (single sign-on) opens a session. UI process only, never a route of core.
+PLUGIN_LOGIN = PluginLogin()
 
 BW_CONFIG = Config(data=DATA, api_client=API_CLIENT)
 BW_INSTANCES_UTILS = InstancesUtils(api_client=API_CLIENT)

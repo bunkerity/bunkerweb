@@ -66,7 +66,7 @@ class _Hook:
 @pytest.fixture
 def hook(monkeypatch, tmp_path, api_db):
     monkeypatch.setattr(sys, "path", sys.path.copy())
-    for name in ("app.models.api_database", "app.utils", "app", "app.models"):
+    for name in ("app.models.api_database", "app.utils", "app", "app.models", "app.plugin_files"):
         monkeypatch.setitem(sys.modules, name, MagicMock())
     logger_module = MagicMock()
     logger_module.log_types = {}

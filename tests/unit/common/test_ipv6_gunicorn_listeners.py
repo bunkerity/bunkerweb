@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[3]
 @pytest.mark.parametrize("legacy", [False, True])
 def test_gunicorn_bind_brackets_ipv6(monkeypatch, config, component, port, host, legacy):
     monkeypatch.setattr(sys, "path", sys.path.copy())
-    for name in ("app.models.ui_database", "app.models.api_database", "app.dependencies", "app.utils", "biscuit_auth", "passlib.totp"):
+    for name in ("app.models.ui_database", "app.models.api_database", "app.dependencies", "app.utils", "app.plugin_files", "biscuit_auth", "passlib.totp"):
         monkeypatch.setitem(sys.modules, name, MagicMock())
     logger = MagicMock()
     logger.log_types = {}

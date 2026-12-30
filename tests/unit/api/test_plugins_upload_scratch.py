@@ -54,6 +54,7 @@ def _load_router():
     names["fastapi"].File = lambda *a, **k: None
     names["fastapi"].Form = lambda *a, **k: None
     names["fastapi"].UploadFile = object
+    names["fastapi"].Request = object
     names["fastapi.responses"].JSONResponse = _Response
     for package in ("bw_upload", "bw_upload.routers", "bw_upload.auth"):
         names[package].__path__ = []

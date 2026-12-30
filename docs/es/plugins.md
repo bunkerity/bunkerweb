@@ -1240,6 +1240,10 @@ Estos métodos son la promesa de compatibilidad entre versiones menores; el rest
 | `get_jobs()` / `get_last_job_run(name)` | Los trabajos registrados y su última ejecución. |
 | `readonly` | `True` cuando la base de datos está en solo lectura. |
 
+En todas las integraciones, los plugins de la interfaz web pueden llamar a las rutas de la API de los plugins PRO y externos autorizados mediante `PLUGIN_API.call_extension`.
+
+Tras verificar la identidad del usuario, un plugin puede iniciar su sesión con `PLUGIN_LOGIN.sign_in(username)`. El bloqueo del nombre de usuario o de la dirección IP por contraseñas incorrectas no impide este inicio de sesión. El contador de intentos fallidos no cambia. Si la operación tiene éxito, redirija al usuario, ya que la sesión surte efecto en la siguiente solicitud. La página TOTP sigue comprobando el bloqueo y exige el segundo factor si está habilitado.
+
 Los ajustes no se escriben a través de `PLUGIN_API`: use `BW_CONFIG.edit_global_conf()` o `BW_CONFIG.edit_service()`, que los validan primero.
 
 **Migración desde la 1.6.** `app.dependencies.DB` está retirado; usarlo lanza un `RuntimeError` que nombra al plugin. Reemplace `DB.get_config(...)` por `PLUGIN_API.get_global_settings(...)` o `PLUGIN_API.get_service(...)`, las llamadas de configuración personalizada por los métodos `get_config*` / de escritura de configuración correspondientes, las llamadas de caché de trabajos por `get_cache_files(..., with_data=True)`, y `kwargs["db"]` en `ui/actions.py` por `kwargs["api_client"]`. `DB._db_session()` no tiene reemplazo: la UI no tiene sesión de base de datos. `DB` es falsy, así que reemplace `if DB is not None:` por `if DB:` antes de acceder a él.

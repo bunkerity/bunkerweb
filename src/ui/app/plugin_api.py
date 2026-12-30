@@ -12,10 +12,15 @@ first dereference raises an actionable ``RuntimeError`` naming the plugin instea
 ``AttributeError: 'NoneType' object has no attribute 'get_config'`` a stack frame deeper.
 """
 
+from collections.abc import Mapping
 from logging import getLogger
 from os import sep
 from pathlib import Path
+from re import fullmatch
 from sys import _getframe
+from urllib.parse import quote
+
+from plugin_extensions import iter_extension_plugins  # type: ignore
 
 from app.api_client import ApiClientError
 
@@ -50,6 +55,31 @@ PLUGIN_API_METHODS = frozenset(
         "readonly",
     }
 )
+
+#: Methods ``PLUGIN_API.call_extension`` sends.
+EXTENSION_METHODS = ("GET", "POST", "PATCH", "DELETE")
+
+
+def _extension_path(plugin_id, path) -> str:
+    """``/<plugin_id>/<path>``, or ``ApiClientError`` when the result could leave the plugin's own prefix."""
+    if not isinstance(plugin_id, str) or not fullmatch(r"(?!\.)[\w.-]{1,64}", plugin_id):
+        raise ApiClientError(f"Invalid plugin id {plugin_id!r}", status_code=400)
+    if not any(ext.plugin_id == plugin_id and ext.api and ext.api.get("module") for ext in iter_extension_plugins()):
+        raise ApiClientError(f"Plugin {plugin_id!r} declares no API extension", status_code=404)
+
+    # The path is never echoed: it may carry a code or a token
+    refused = ApiClientError(f"Invalid path for the API of plugin {plugin_id!r}", status_code=400)
+    if not isinstance(path, str):
+        raise refused
+    path = path.removeprefix("/")
+    if any(char in "%?#\\" or not char.isprintable() for char in path):
+        raise refused
+    segments = path.split("/")
+    # An empty segment covers "//" and a trailing slash, ":" in the first one a scheme
+    if any(segment in ("", ".", "..") for segment in segments) or ":" in segments[0]:
+        raise refused
+    return f"/{plugin_id}/" + "/".join(quote(segment, safe="") for segment in segments)
+
 
 _PLUGIN_ROOTS = (
     Path(sep, "etc", "bunkerweb", "pro", "plugins"),
@@ -114,6 +144,18 @@ class PluginApi:
                 return None
             raise
         return result.content if download else result
+
+    def call_extension(self, plugin_id, method, path, json=None, params=None):
+        """Call a route of a plugin's own API router (``/<plugin_id>/<path>``) and return the decoded JSON body.
+
+        Errors are the client's ``ApiClientError`` / ``ApiUnavailableError``. Put secrets in ``json``: the path and
+        ``params`` show up in logs.
+        """
+        if method not in EXTENSION_METHODS:
+            raise ApiClientError(f"Unsupported method {method!r}, use one of {', '.join(EXTENSION_METHODS)}", status_code=400)
+        if params is not None and not isinstance(params, Mapping):
+            raise ApiClientError("params must be a mapping", status_code=400)
+        return self._api_client.call_extension(method, _extension_path(plugin_id, path), json=json, params=params)
 
     def __getattr__(self, name: str):
         if name not in PLUGIN_API_METHODS:

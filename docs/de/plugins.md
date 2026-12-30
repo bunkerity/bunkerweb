@@ -1237,6 +1237,10 @@ Diese Methoden sind das Kompatibilitätsversprechen zwischen Minor-Versionen; an
 | `get_jobs()` / `get_last_job_run(name)` | Registrierte Jobs und ihr letzter Lauf. |
 | `readonly` | `True`, wenn die Datenbank schreibgeschützt ist. |
 
+UI-Plugins können mit `PLUGIN_API.call_extension` die API-Routen von PRO-Plugins und zugelassenen externen Plugins in jeder Integration aufrufen.
+
+Nach der Identitätsprüfung kann ein Plugin den Benutzer mit `PLUGIN_LOGIN.sign_in(username)` anmelden. Eine Passwortsperre für den Benutzernamen oder die IP-Adresse verhindert diese Anmeldung nicht. Der Zähler für fehlgeschlagene Passwortversuche bleibt unverändert. Leiten Sie den Benutzer nach erfolgreicher Anmeldung weiter, da die Sitzung erst ab der nächsten Anfrage gilt. Die TOTP-Seite prüft die Sperre weiterhin und verlangt bei aktivierter Zwei-Faktor-Authentifizierung den zweiten Faktor.
+
 Einstellungen werden nicht über `PLUGIN_API` geschrieben: Verwenden Sie `BW_CONFIG.edit_global_conf()` oder `BW_CONFIG.edit_service()`, die sie zuerst validieren.
 
 **Migration von 1.6.** `app.dependencies.DB` ist stillgelegt; die Verwendung löst einen `RuntimeError` aus, der das Plugin nennt. Ersetzen Sie `DB.get_config(...)` durch `PLUGIN_API.get_global_settings(...)` oder `PLUGIN_API.get_service(...)`, Aufrufe für benutzerdefinierte Konfigurationen durch die passenden `get_config*`- / Schreibmethoden, Job-Cache-Aufrufe durch `get_cache_files(..., with_data=True)`, und `kwargs["db"]` in `ui/actions.py` durch `kwargs["api_client"]`. Für `DB._db_session()` gibt es keinen Ersatz: Die UI hat keine Datenbank-Sitzung. `DB` ist falsy, ersetzen Sie also `if DB is not None:` durch `if DB:`, bevor Sie darauf zugreifen.

@@ -16,6 +16,8 @@ from pydantic import ValidationError
 import schemas  # type: ignore  (src/api/app on sys.path)
 
 ROOT = Path(__file__).resolve().parents[3]
+# What the guard leaves on the request of the shared API_TOKEN, the only kind of caller that may write pro plugins
+ADMIN = SimpleNamespace(state=SimpleNamespace(auth_admin=True))
 
 
 class TestRequestModel:
@@ -63,6 +65,7 @@ class TestRouter:
         names["fastapi"].File = lambda *a, **k: None
         names["fastapi"].Form = lambda *a, **k: None
         names["fastapi"].UploadFile = object
+        names["fastapi"].Request = object
         names["fastapi.responses"].JSONResponse = lambda *, status_code, content: SimpleNamespace(status_code=status_code, content=content)
         for package in ("bw_plugins", "bw_plugins.routers", "bw_plugins.auth"):
             names[package].__path__ = []
@@ -85,10 +88,10 @@ class TestRouter:
 
     def test_the_ids_reach_the_database_as_a_set(self, router):
         payload = SimpleNamespace(plugins=[], plugin_type="external", delete_missing=True, preserve_ids=["quiet", "url"])
-        assert router.update_external_plugins(payload).status_code == 200
+        assert router.update_external_plugins(payload, ADMIN).status_code == 200
         router.db.update_external_plugins.assert_called_once_with([], _type="external", delete_missing=True, preserve_ids={"quiet", "url"})
 
     def test_an_empty_field_preserves_nothing(self, router):
         payload = SimpleNamespace(plugins=[], plugin_type="pro", delete_missing=False, preserve_ids=[])
-        router.update_external_plugins(payload)
+        router.update_external_plugins(payload, ADMIN)
         router.db.update_external_plugins.assert_called_once_with([], _type="pro", delete_missing=False, preserve_ids=set())

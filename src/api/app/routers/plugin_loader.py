@@ -7,6 +7,8 @@ checksum verification for pro/external), its ``api/router.py`` is imported and
 mounted at ``/<plugin_id>`` with the standard auth guard + rate limiter injected at
 mount time — so a plugin author can never forget authentication.
 
+PRO and external plugins are read from the API's own copy of the stored archives (``plugin_files``).
+
 Defenses:
 - Tier/integrity gate (``plugin_extensions.extension_allowed``) runs before the
   plugin's Python is imported.
@@ -18,6 +20,7 @@ Defenses:
 
 from fastapi import Depends, FastAPI
 
+from .. import plugin_files
 from ..auth.guard import guard
 from ..rate_limit import limiter_dep_dynamic
 from ..utils import LOGGER
@@ -54,10 +57,15 @@ def discover_plugin_routers(app: FastAPI) -> None:
 
     existing_prefixes = _existing_top_prefixes(app)
 
-    for ext in iter_extension_plugins(logger=LOGGER):
+    try:
+        plugin_files.use_current()
+    except Exception as e:
+        LOGGER.error(f"Couldn't read the extracted plugins: {e}")
+
+    for ext in iter_extension_plugins(logger=LOGGER, on_error=plugin_files.mark_incomplete):
         if not ext.api or not ext.api.get("module"):
             continue
-        if not extension_allowed(ext, db, LOGGER):
+        if not extension_allowed(ext, db, LOGGER, on_error=plugin_files.mark_incomplete):
             continue
 
         prefix = effective_api_prefix(ext)
@@ -75,3 +83,5 @@ def discover_plugin_routers(app: FastAPI) -> None:
             LOGGER.info(f"Mounted API extension for plugin {ext.plugin_id} ({ext.plugin_type}) at {prefix}")
         except Exception as e:
             LOGGER.error(f"Failed to mount API extension for plugin {ext.plugin_id}: {e}")
+            if isinstance(e, OSError) and not isinstance(e, FileNotFoundError):
+                plugin_files.mark_incomplete()

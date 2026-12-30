@@ -1238,6 +1238,10 @@ def pre_render(**kwargs):
 | `get_jobs()` / `get_last_job_run(name)` | 已注册的作业及其最近一次运行记录。 |
 | `readonly` | 数据库为只读时为 `True`。 |
 
+在所有集成环境中，Web 界面插件都可以通过 `PLUGIN_API.call_extension` 调用 PRO 插件和已获授权的外部插件的 API 路由。
+
+插件验证用户身份后，可以调用 `PLUGIN_LOGIN.sign_in(username)` 为用户登录。即使用户名或 IP 地址因密码错误而被锁定，插件仍可登录，密码验证失败次数保持不变。登录成功后请重定向用户，因为会话从下一次请求起生效。启用双因素认证时，TOTP 页面仍会检查锁定状态并要求验证第二个因素。
+
 设置项不会通过 `PLUGIN_API` 写入：请使用会先进行校验的 `BW_CONFIG.edit_global_conf()` 或 `BW_CONFIG.edit_service()`。
 
 **从 1.6 迁移。** `app.dependencies.DB` 已退役；使用它会抛出一个指明插件名称的 `RuntimeError`。请将 `DB.get_config(...)` 替换为 `PLUGIN_API.get_global_settings(...)` 或 `PLUGIN_API.get_service(...)`，将自定义配置相关调用替换为对应的 `get_config*` / 配置写入方法，将作业缓存相关调用替换为 `get_cache_files(..., with_data=True)`，并将 `ui/actions.py` 中的 `kwargs["db"]` 替换为 `kwargs["api_client"]`。`DB._db_session()` 没有替代方案：UI 没有数据库会话。`DB` 本身为 falsy，因此在访问它之前，请将 `if DB is not None:` 替换为 `if DB:`。

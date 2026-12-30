@@ -20,6 +20,7 @@ from biscuit_auth import KeyPair, PublicKey, PrivateKey
 from common_utils import effective_cpu_count, getenv_bool, handle_docker_secrets  # type: ignore
 from logger import getLogger, log_types  # type: ignore
 
+from app.plugin_files import clear as clear_plugin_files, current as current_plugin_files, mark_incomplete, publish as publish_plugin_files, publish_empty
 from app.models.api_database import APIDatabase
 from app.utils import (
     BISCUIT_PRIVATE_KEY_FILE,
@@ -806,9 +807,42 @@ def on_starting(server):
         LOGGER.critical("No authentication configured: no Biscuit keys provided (ACL), no admin API user, and no API_TOKEN. Exiting.")
         exit(1)
 
+    # Plugin files the workers load their extensions from (see app/plugin_files.py)
+    clear_plugin_files()
+    _publish_plugin_files(DB, LOGGER)
+
     LOGGER.info("API is ready")
 
     DB.close()  # Close local DB connections before fork to prevent fd leaks
+
+
+def _publish_plugin_files(db, logger):
+    try:
+        publish_plugin_files(db, logger)
+    except Exception as e:
+        mark_incomplete()
+        logger.error(f"Couldn't extract the stored plugins, the workers will request another attempt: {e}")
+        if current_plugin_files() is None:
+            try:
+                publish_empty()
+            except Exception as error:
+                logger.error(f"Couldn't prepare the plugin folder: {error}")
+
+
+def on_reload(server):
+    """A worker saw the stored plugins change (or an operator sent HUP): extract them again before the new workers start."""
+    logger = getLogger("API")
+    db = None
+    try:
+        # exit_on_error=False: an unreachable database must not take the master, and with it the running API, down
+        db = APIDatabase(logger, exit_on_error=False, retry_timeout=5)
+        _publish_plugin_files(db, logger)
+    except Exception as e:
+        mark_incomplete()
+        logger.error(f"Couldn't read the stored plugins, keeping the ones already extracted: {e}")
+    finally:
+        if db is not None:
+            db.close()
 
 
 def when_ready(server):

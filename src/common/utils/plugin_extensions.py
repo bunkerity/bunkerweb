@@ -84,7 +84,18 @@ def _roots(paths=None):
     ]
 
 
-def iter_extension_plugins(paths=None, logger=None) -> List[PluginExtension]:
+# Where this process looks for code extensions (api/db/config) instead of the canonical roots. Only the API sets it, to the
+# folder it extracts the stored plugins into. Set from code, never from the environment; the declarative scans ignore it.
+_extension_roots: Optional[list] = None
+
+
+def set_extension_roots(roots: Optional[list]) -> None:
+    """Point extension discovery of this process at ``[(directory, plugin_type), ...]``."""
+    global _extension_roots
+    _extension_roots = roots
+
+
+def iter_extension_plugins(paths=None, logger=None, *, on_error=None) -> List[PluginExtension]:
     """Scan plugin roots and return every plugin declaring an ``extensions`` block.
 
     Plugins whose ids collapse to the same id-derived table namespace (e.g. ``a-b``,
@@ -93,12 +104,24 @@ def iter_extension_plugins(paths=None, logger=None) -> List[PluginExtension]:
     first-loaded win would let one plugin claim another's tables.
     """
     out: List[PluginExtension] = []
-    for base, ptype in _roots(paths):
-        if not base.is_dir():
+    for base, ptype in _roots(paths if paths is not None else _extension_roots):
+        # glob suppresses directory I/O errors. An API generation lists only roots that were actually published.
+        try:
+            entries = sorted(base.iterdir())
+        except OSError as error:
+            if on_error is not None and (ptype != "core" or not isinstance(error, FileNotFoundError)):
+                on_error()
             continue
-        for plugin_json in sorted(base.glob("*/plugin.json")):
+        for entry in entries:
+            plugin_json = entry / "plugin.json"
             try:
                 manifest = loads(plugin_json.read_text(encoding="utf-8"))
+            except (FileNotFoundError, NotADirectoryError, IsADirectoryError):
+                continue
+            except OSError:
+                if on_error is not None:
+                    on_error()
+                continue
             except Exception:
                 continue
             if not isinstance(manifest, dict):
@@ -278,7 +301,7 @@ def _stored_plugin_checksum(db, plugin_id: str) -> Optional[str]:
     return row[0] if row else None
 
 
-def verify_plugin_integrity(ext: "PluginExtension", db, logger: Logger) -> bool:
+def verify_plugin_integrity(ext: "PluginExtension", db, logger: Logger, *, on_error=None) -> bool:
     """Tamper check (second line of defense).
 
     ``core`` plugins ship with the image and have no DB checksum — trusted as-is.
@@ -292,6 +315,8 @@ def verify_plugin_integrity(ext: "PluginExtension", db, logger: Logger) -> bool:
         return True
     if db is None:
         logger.error(f"Cannot verify integrity of {ext.plugin_type} plugin {ext.plugin_id} without a DB handle; refusing its extension")
+        if on_error is not None:
+            on_error()
         return False
     try:
         from common_utils import bytes_hash, create_plugin_tar_gz  # type: ignore
@@ -307,18 +332,20 @@ def verify_plugin_integrity(ext: "PluginExtension", db, logger: Logger) -> bool:
         return True
     except Exception as e:
         logger.error(f"Integrity verification failed for plugin {ext.plugin_id}: {e}")
+        if on_error is not None:
+            on_error()
         return False
 
 
-def extension_allowed(ext: "PluginExtension", db, logger: Logger) -> bool:
-    """Single security gate: tier trust + integrity. Used by every loader path."""
+def extension_allowed(ext: "PluginExtension", db, logger: Logger, *, on_error=None) -> bool:
+    """Single security gate: tier trust + integrity. Only an unavailable check calls on_error, never a completed refusal."""
     if not is_trusted(ext.plugin_type):
         logger.warning(
             f"Skipping extension of untrusted plugin {ext.plugin_id} ({ext.plugin_type}); "
             "set PLUGIN_API_EXTENSIONS_ALLOW_EXTERNAL=yes to enable external plugin API/DB extensions"
         )
         return False
-    return verify_plugin_integrity(ext, db, logger)
+    return verify_plugin_integrity(ext, db, logger, on_error=on_error)
 
 
 def effective_api_prefix(ext: "PluginExtension") -> str:

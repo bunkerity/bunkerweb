@@ -11,7 +11,7 @@ from tempfile import mkdtemp
 from typing import Any, Dict, List, Optional
 from zipfile import ZipFile, BadZipFile
 
-from fastapi import APIRouter, Depends, File, Form, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import JSONResponse
 
 from ..auth.guard import guard
@@ -121,12 +121,15 @@ def _find_plugin_roots_in_zip(zipf: ZipFile) -> List[str]:
 
 
 @router.put("/external", dependencies=[Depends(guard)])
-def update_external_plugins(payload: UpdateExternalPluginsRequest) -> JSONResponse:
+def update_external_plugins(payload: UpdateExternalPluginsRequest, request: Request) -> JSONResponse:
     """Bulk update external/pro plugins in the database.
 
     Args:
         payload: Plugin list, type, delete_missing flag and the ids delete_missing must spare
     """
+    # The API loads a pro plugin's extensions whatever PLUGIN_API_EXTENSIONS_ALLOW_EXTERNAL says: `plugin_create` alone never picks that type.
+    if payload.plugin_type == "pro" and getattr(request.state, "auth_admin", False) is not True:
+        return JSONResponse(status_code=403, content={"status": "error", "message": "Only an admin can write pro plugins"})
     # The removal marker is internal: a caller-supplied checksum may not be the reserved value (the DB layer refuses it too).
     for plugin in payload.plugins:
         if isinstance(plugin, dict) and is_reserved_plugin_checksum(plugin.get("checksum")):

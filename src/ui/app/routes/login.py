@@ -115,6 +115,31 @@ def _user_from_auth_data(user_data: dict) -> UiUsers:
     )
 
 
+def _remind_mfa(ui_user: UiUsers) -> None:
+    """Flash the 2FA reminder of a sign-in, unless this user dismissed it."""
+    # The 2FA reminder repeats on EVERY login until it is set up, with no way to say
+    # "I know" -- an interface on an isolated network behind a bastion is a legitimate
+    # reason not to (#3820). Dismissing is per user and does not disable anything: the
+    # MFA state stays visible in the profile and in the guided walkthrough.
+    if not dismissed_notices(ui_user.username).get("mfa"):
+        # This request's locale was resolved before `login_user`, from Accept-Language in
+        # a fresh browser, and Flask-Babel caches it: speak the user's own language (Q6-M3).
+        language = ui_user.language if ui_user.language in SUPPORTED_LANGUAGE_CODES else DEFAULT_LANGUAGE
+        with force_locale(babel_locale(language)):
+            dismiss_label = translated("notice.dismiss_mfa") or "Don't remind me again"
+            profile_url = url_for("profile.profile_page", _anchor="security")
+            mfa_message = translated("notice.enable_mfa", url=profile_url) or (
+                f'Please enable two-factor authentication to secure your account <a href="{profile_url}">here</a>'
+            )
+        # The catalog string carries its own link; the catalogs ship with the UI, so it is
+        # trusted markup (flash() escapes anything that is not `Markup`). The dismiss link
+        # goes on its own line: after the message's own "here" link the two read as one.
+        flash(
+            Markup('{}<br /><a href="#" class="alert-link" data-dismiss-notice="mfa">{}</a>').format(Markup(mfa_message), dismiss_label),
+            "warning",
+        )
+
+
 def _remember_me_requested() -> bool:
     always_remember = getenv("ALWAYS_REMEMBER", "no").lower() == "yes"
     if always_remember:
@@ -214,28 +239,8 @@ def login_page():
 
             LOGGER.info(f"User {ui_user.username} logged in successfully" + (" with remember me" if request.form.get("remember-me") == "on" else ""))
 
-            # The 2FA reminder repeats on EVERY login until it is set up, with no way to say
-            # "I know" -- an interface on an isolated network behind a bastion is a legitimate
-            # reason not to (#3820). Dismissing is per user and does not disable anything: the
-            # MFA state stays visible in the profile and in the guided walkthrough.
             if not user_data.get("totp_secret") and not user_data.get("webauthn_credentials_count"):
-                if not dismissed_notices(ui_user.username).get("mfa"):
-                    # This request's locale was resolved before `login_user`, from Accept-Language in
-                    # a fresh browser, and Flask-Babel caches it: speak the user's own language (Q6-M3).
-                    language = ui_user.language if ui_user.language in SUPPORTED_LANGUAGE_CODES else DEFAULT_LANGUAGE
-                    with force_locale(babel_locale(language)):
-                        dismiss_label = translated("notice.dismiss_mfa") or "Don't remind me again"
-                        profile_url = url_for("profile.profile_page", _anchor="security")
-                        mfa_message = translated("notice.enable_mfa", url=profile_url) or (
-                            f'Please enable two-factor authentication to secure your account <a href="{profile_url}">here</a>'
-                        )
-                    # The catalog string carries its own link; the catalogs ship with the UI, so it is
-                    # trusted markup (flash() escapes anything that is not `Markup`). The dismiss link
-                    # goes on its own line: after the message's own "here" link the two read as one.
-                    flash(
-                        Markup('{}<br /><a href="#" class="alert-link" data-dismiss-notice="mfa">{}</a>').format(Markup(mfa_message), dismiss_label),
-                        "warning",
-                    )
+                _remind_mfa(ui_user)
 
             # Only when no second factor is owed: otherwise the next stop is the TOTP prompt, not
             # the loading page, and "signed in" would be premature.

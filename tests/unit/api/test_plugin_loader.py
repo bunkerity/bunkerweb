@@ -26,6 +26,7 @@ def _load_module():
     modules["fastapi"].Depends = lambda dependency: ("depends", dependency)
     modules["fastapi"].FastAPI = _AppType
     modules["bw_plugin_loader"].__path__ = []
+    modules["bw_plugin_loader"].plugin_files = Mock()
     modules["bw_plugin_loader.routers"].__path__ = []
     modules["bw_plugin_loader.auth"].__path__ = []
     modules["bw_plugin_loader.auth.guard"].guard = "guard"
@@ -70,8 +71,8 @@ def test_discovers_only_valid_non_colliding_router(monkeypatch):
         _extension("good"),
     ]
     plugin_extensions = ModuleType("plugin_extensions")
-    plugin_extensions.iter_extension_plugins = lambda logger: extensions
-    plugin_extensions.extension_allowed = lambda ext, db, logger: (ext.plugin_id != "untrusted")
+    plugin_extensions.iter_extension_plugins = lambda logger, on_error: extensions
+    plugin_extensions.extension_allowed = lambda ext, db, logger, on_error: (ext.plugin_id != "untrusted")
     plugin_extensions.effective_api_prefix = lambda ext: f"/{ext.plugin_id}"
 
     def import_router(plugin_id, _directory, _module):

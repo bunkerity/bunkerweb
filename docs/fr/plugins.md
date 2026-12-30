@@ -1240,6 +1240,10 @@ Ces méthodes constituent la promesse de compatibilité entre versions mineures 
 | `get_jobs()` / `get_last_job_run(name)` | Les jobs enregistrés et leur dernière exécution. |
 | `readonly` | `True` lorsque la base de données est en lecture seule. |
 
+Dans toutes les intégrations, les plugins de l’interface web peuvent appeler les routes API des plugins PRO et des plugins externes autorisés avec `PLUGIN_API.call_extension`.
+
+Après avoir vérifié l’identité de l’utilisateur, un plugin peut ouvrir sa session avec `PLUGIN_LOGIN.sign_in(username)`. Un blocage du compte ou de l’adresse IP après des erreurs de mot de passe n’empêche pas cette connexion. Le compteur d’échecs reste inchangé. En cas de succès, redirigez l’utilisateur, car la session prend effet à la requête suivante. La page TOTP continue de vérifier le blocage et exige le second facteur s’il est activé.
+
 Les paramètres ne sont pas écrits via `PLUGIN_API` : utilisez `BW_CONFIG.edit_global_conf()` ou `BW_CONFIG.edit_service()`, qui les valident d'abord.
 
 **Migration depuis la 1.6.** `app.dependencies.DB` est retiré ; l'utiliser lève une `RuntimeError` nommant le plugin. Remplacez `DB.get_config(...)` par `PLUGIN_API.get_global_settings(...)` ou `PLUGIN_API.get_service(...)`, les appels de configurations personnalisées par les méthodes `get_config*` / d'écriture de configuration correspondantes, les appels de cache de job par `get_cache_files(..., with_data=True)`, et `kwargs["db"]` dans `ui/actions.py` par `kwargs["api_client"]`. `DB._db_session()` n'a pas de remplacement : l'UI n'a pas de session de base de données. `DB` est falsy, remplacez donc `if DB is not None:` par `if DB:` avant d'y accéder.

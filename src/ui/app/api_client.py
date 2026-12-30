@@ -28,6 +28,11 @@ class ApiClient(BaseApiClient):
     def __init__(self, base_url: str, api_token: str, timeout=(3, 10)):
         super().__init__(base_url, api_token, timeout=timeout, logger_name="UI")
 
+    def call_extension(self, method: str, path: str, json=None, params=None):
+        """A plugin router route. ``path`` is checked and encoded by ``PluginApi.call_extension``, the only intended caller."""
+        kwargs = {key: value for key, value in (("json", json), ("params", params)) if value is not None}
+        return self._request(method, path, **kwargs)
+
     def checked_changes(self, changes, plugins_changes=None, value=False):
         """Mark changes as checked/pending."""
         payload = {"changes": changes, "value": value}

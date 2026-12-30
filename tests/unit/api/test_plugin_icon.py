@@ -57,6 +57,7 @@ _FASTAPI.Depends = lambda dependency: dependency
 _FASTAPI.File = lambda *a, **k: None
 _FASTAPI.Form = lambda *a, **k: None
 _FASTAPI.UploadFile = object
+_FASTAPI.Request = object
 _FASTAPI_RESPONSES = ModuleType("fastapi.responses")
 _FASTAPI_RESPONSES.JSONResponse = _JSONResponse
 _FASTAPI_RESPONSES.Response = _BinResponse
