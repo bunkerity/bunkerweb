@@ -1,0 +1,29 @@
+docs/de/integrations.md
+  s_c662d74eec92c8::t_87caac7aae1a5d 1428-1429,2612-2613,4297,5493
+docs/es/integrations.md
+  s_c662d74eec92c8::t_dc95ba740bd43e 1429-1430,2603-2604,4273,5469
+docs/fr/integrations.md
+  s_c662d74eec92c8::t_8500ab3272c1f8 1428-1429,2578-2579,4240,5434
+docs/fr/quickstart-guide.md
+  s_c662d74eec92c8::t_6dd7ac391c7e05 527
+docs/integrations.md
+  s_c662d74eec92c8::t_42ca1a3f9569e0 1428-1429,2592-2593,4275,5469
+docs/zh/integrations.md
+  s_c662d74eec92c8::t_534efaa6e6616c 1429-1430,2578-2579,4221,5417
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "00ce6484f459de06d32c1af5dbf13db75c5ebdda",
+  "prompts": {},
+  "sessions": {
+    "s_c662d74eec92c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "798202f6-988d-4f51-9834-5f6d1ce612bb",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

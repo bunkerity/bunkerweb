@@ -1,0 +1,143 @@
+docs/api.md
+  s_f8d8a39e33930c::t_757b89e2ad4981 512
+docs/plugins.md
+  s_f8d8a39e33930c::t_6a366f84b82ac0 852
+src/api/app/routers/cache.py
+  s_f8d8a39e33930c::t_d8ef0257aad91d 165,169,172-173,186-191,211,219,221-224
+src/api/app/schemas.py
+  s_f8d8a39e33930c::t_1e1306cf9d0350 368
+src/common/core/jobs/jobs/push-configs.py
+  s_45298d7673cee7::t_e8a422ac53a4b9 909
+src/common/db/db_methods/jobs.py
+  s_f8d8a39e33930c::t_9a8f5a63379b3e 9,183-184,201-213
+src/common/utils/jobs.py
+  s_f8d8a39e33930c::t_2d92378e3eea0d 914
+src/ui/app/api_client.py
+  s_f8d8a39e33930c::t_004a134b474bfe 277-278
+src/ui/app/routes/bans.py
+  s_f8d8a39e33930c::t_7c8ee6ee951591 12,865-868,878-879,1126-1131,1142-1143
+src/ui/app/routes/cache.py
+  s_f8d8a39e33930c::t_78bea033117c6b 118-135,137,139
+src/ui/app/static/locales/ar.json
+  s_f8d8a39e33930c::t_128599b9a70aa5 358,619
+src/ui/app/static/locales/bn.json
+  s_f8d8a39e33930c::t_6f87e9b31c4798 358,619
+src/ui/app/static/locales/br.json
+  s_f8d8a39e33930c::t_989eb43584a333 358,619
+src/ui/app/static/locales/de.json
+  s_f8d8a39e33930c::t_6f686b883fb80d 358,619
+src/ui/app/static/locales/en.json
+  s_f8d8a39e33930c::t_f659e4e81ad810 358,619
+src/ui/app/static/locales/es.json
+  s_f8d8a39e33930c::t_9b143e457c3a13 358,619
+src/ui/app/static/locales/fr.json
+  s_f8d8a39e33930c::t_0e16f9063ae05b 358,619
+src/ui/app/static/locales/hi.json
+  s_f8d8a39e33930c::t_fa0adb36cf9ae3 358,619
+src/ui/app/static/locales/id.json
+  s_f8d8a39e33930c::t_77b2963e39fa4a 358,619
+src/ui/app/static/locales/it.json
+  s_f8d8a39e33930c::t_b69e9b8f377c2e 358,619
+src/ui/app/static/locales/ko.json
+  s_f8d8a39e33930c::t_23f7f5e70a037c 358,619
+src/ui/app/static/locales/pl.json
+  s_f8d8a39e33930c::t_d4875dcfff0d95 358,619
+src/ui/app/static/locales/pt.json
+  s_f8d8a39e33930c::t_eaca92b734dbdc 358,619
+src/ui/app/static/locales/ru.json
+  s_f8d8a39e33930c::t_ad9816cee3f673 358,619
+src/ui/app/static/locales/tl.json
+  s_f8d8a39e33930c::t_b57667c5f93d02 358,619
+src/ui/app/static/locales/tr.json
+  s_f8d8a39e33930c::t_69fc5a6e24515a 358,619
+src/ui/app/static/locales/tw.json
+  s_f8d8a39e33930c::t_6801bc877fa074 358,619
+src/ui/app/static/locales/ur.json
+  s_f8d8a39e33930c::t_7604b167f2a411 358,619
+src/ui/app/static/locales/zh.json
+  s_f8d8a39e33930c::t_63195d13a3689f 358,619
+src/ui/translations/ar/LC_MESSAGES/messages.po
+  s_f8d8a39e33930c::t_b5fd6005a61fc0 475-477,1168-1170
+src/ui/translations/bn/LC_MESSAGES/messages.po
+  s_f8d8a39e33930c::t_c83a22e40c9106 475-477,1168-1170
+src/ui/translations/de/LC_MESSAGES/messages.po
+  s_f8d8a39e33930c::t_2bf19ccb260ece 475-477,1168-1170
+src/ui/translations/en/LC_MESSAGES/messages.po
+  s_f8d8a39e33930c::t_c5881806f2debf 475-477,1168-1170
+src/ui/translations/es/LC_MESSAGES/messages.po
+  s_f8d8a39e33930c::t_aef20a928a15c7 475-477,1168-1170
+src/ui/translations/fil_PH/LC_MESSAGES/messages.po
+  s_f8d8a39e33930c::t_de8d792bcf7600 475-477,1168-1170
+src/ui/translations/fr/LC_MESSAGES/messages.po
+  s_f8d8a39e33930c::t_ebd038a7b07543 475-477,1168-1170
+src/ui/translations/hi/LC_MESSAGES/messages.po
+  s_f8d8a39e33930c::t_0eb4d2acea5518 475-477,1168-1170
+src/ui/translations/id/LC_MESSAGES/messages.po
+  s_f8d8a39e33930c::t_15781efdce301d 475-477,1168-1170
+src/ui/translations/it/LC_MESSAGES/messages.po
+  s_f8d8a39e33930c::t_e3af307457288c 475-477,1168-1170
+src/ui/translations/ko/LC_MESSAGES/messages.po
+  s_f8d8a39e33930c::t_b0efcff3c6239a 475-477,1168-1170
+src/ui/translations/pl/LC_MESSAGES/messages.po
+  s_f8d8a39e33930c::t_19098f258d7f6f 475-477,1168-1170
+src/ui/translations/pt/LC_MESSAGES/messages.po
+  s_f8d8a39e33930c::t_e7dc2d95fc18e1 475-477,1168-1170
+src/ui/translations/pt_BR/LC_MESSAGES/messages.po
+  s_f8d8a39e33930c::t_4bfc182d9409e0 475-477,1168-1170
+src/ui/translations/ru/LC_MESSAGES/messages.po
+  s_f8d8a39e33930c::t_9af468b29ab232 475-477,1168-1170
+src/ui/translations/tr/LC_MESSAGES/messages.po
+  s_f8d8a39e33930c::t_cf4620945c4806 475-477,1168-1170
+src/ui/translations/ur/LC_MESSAGES/messages.po
+  s_f8d8a39e33930c::t_28062dbd9beaf3 475-477,1168-1170
+src/ui/translations/zh/LC_MESSAGES/messages.po
+  s_f8d8a39e33930c::t_a4ad29599cea64 475-477,1168-1170
+src/ui/translations/zh_Hant/LC_MESSAGES/messages.po
+  s_f8d8a39e33930c::t_0e4c2dfb28734b 475-477,1168-1170
+tests/unit/api/test_cache_router_folder_names.py
+  s_f8d8a39e33930c::t_f741551614217c 100,171-173,175
+tests/unit/api_app/test_sensitive_cache.py
+  s_f8d8a39e33930c::t_5a86463faa026d 111,141,143,286-291,296-317,319-324
+tests/unit/certificates/test_cert_pair_publication.py
+  s_f8d8a39e33930c::t_fdb7aa679911ad 61
+tests/unit/common/test_push_configs_cache.py
+  s_f8d8a39e33930c::t_90bfd6847328b3 98,147,177
+tests/unit/db/test_jobs.py
+  s_f8d8a39e33930c::t_88ed9d15386c97 7,13-14,124-156
+tests/unit/jobs/test_cache_row_truth.py
+  s_f8d8a39e33930c::t_9bc4aeac2ab98f 39
+tests/unit/jobs/test_cache_withdrawal_leftovers.py
+  s_f8d8a39e33930c::t_47ecc365d493fa 47
+tests/unit/jobs/test_job_del_cache_db_first.py
+  s_f8d8a39e33930c::t_67630eecdaa253 50
+tests/unit/ui/test_bans_crowdsec_lease.py
+  s_f8d8a39e33930c::t_fa35e4ef38bbf8 19,69,571-579,654-711
+tests/unit/ui/test_cache_delete_flash.py
+  s_f8d8a39e33930c::t_37eb0171c0f4da 12,14,44,57,73,78-138
+tests/unit/ui/test_i18n_catalogs.py
+  s_f8d8a39e33930c::t_df9e7c3308ad2f 249
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "eb2155d91839c8cec80b9b27e3678ed4b5607e17",
+  "prompts": {},
+  "sessions": {
+    "s_45298d7673cee7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7305bf68-5186-4b70-80dc-a433b8b5aaa5",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_f8d8a39e33930c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7d6023e1-f3a9-48a5-a66c-472bdc9c9bd3",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

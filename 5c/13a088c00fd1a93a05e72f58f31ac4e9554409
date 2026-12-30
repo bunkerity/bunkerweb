@@ -1,0 +1,61 @@
+src/common/core/jobs/jobs/push-configs.py
+  s_45298d7673cee7::t_99db4d2c99d1e0 1256-1257,1273,1278-1281,1284-1286,1308-1310
+src/common/gen/README.md
+  s_40273e4d1c70a2::t_af9a6a5ea7d431 5-7,18-22,24-39
+src/common/gen/Templator.py
+  s_40273e4d1c70a2::t_b3882da97c2f73 630-631,648,682,1113-1115,1117-1118,1129,1131-1148,1185
+src/common/gen/main.py
+  s_40273e4d1c70a2::t_bfb972c729db8d 262-264
+src/common/gen/render_cache.py
+  s_40273e4d1c70a2::t_38a45c151805bc 13,15,22-79,87-193,197,200-201,204-209,217-218,249-250,252,256-257,269-270,272-273,275-280,282-284,297,312-313,326-335,339-340
+src/common/utils/ApiCaller.py
+  s_40273e4d1c70a2::t_afbe4476391327 244,266-267,273-281
+src/common/utils/instance_state.py
+  s_40273e4d1c70a2::t_10aacc0456c947 25,47,52,314-315,319-327,329,331-335,337-341,472,548,552,683-699,767,779-780,794-798,802-803,806,815-817,823-847,923-924,947-962,1011,1060-1064
+src/worker/tasks.py
+  s_40273e4d1c70a2::t_98d02da0173a64 97,107-108,121,2072
+tests/unit/common/test_pinned_state_archive.py
+  s_40273e4d1c70a2::t_d5bcdffbac8bfd 102-120
+tests/unit/gen/test_render_cache.py
+  s_40273e4d1c70a2::t_aa5a5bf73c5528 8,53,80-81,145,150-153,158-167,172-173,207-375
+tests/unit/push_configs/test_capture_pinned_on_send.py
+  s_40273e4d1c70a2::t_462fef1fb4bcf4 147-243
+tests/unit/worker/test_coldboot_reload_deferral.py
+  s_40273e4d1c70a2::t_88257e5d870344 44
+tests/unit/worker/test_delivery_guarantees.py
+  s_40273e4d1c70a2::t_0775de3cff0ae6 297
+tests/unit/worker/test_execute_job_deferral_reason.py
+  s_40273e4d1c70a2::t_3bb166dcb04b3a 86
+tests/unit/worker/test_job_chain.py
+  s_40273e4d1c70a2::t_7083d2c35303cc 57
+tests/unit/worker/test_job_env_forwarded.py
+  s_40273e4d1c70a2::t_c399cc542ed6bc 34
+tests/unit/worker/test_job_environment.py
+  s_40273e4d1c70a2::t_e00abbe91547e8 137,150-183
+tests/unit/worker/test_job_regenerate.py
+  s_40273e4d1c70a2::t_f17927fec10ce4 75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5c13a088c00fd1a93a05e72f58f31ac4e9554409",
+  "prompts": {},
+  "sessions": {
+    "s_40273e4d1c70a2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "848a73d7-0b31-4ded-922f-3c4e82101d14",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_45298d7673cee7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7305bf68-5186-4b70-80dc-a433b8b5aaa5",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

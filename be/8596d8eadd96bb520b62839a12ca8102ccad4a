@@ -1,0 +1,25 @@
+src/common/core/clientcache/clientcache.lua
+  s_40273e4d1c70a2::t_5fc987539b0196 16-18
+src/common/core/clientcache/confs/http/client-cache.conf
+  s_40273e4d1c70a2::t_c28b65203172bf 1-3
+src/common/core/redirect/confs/server-http/redirect.conf
+  s_40273e4d1c70a2::t_0467c1d9a7e03a 3-4,49
+tests/unit/common/test_move_hotapply.py
+  s_40273e4d1c70a2::t_2cf591410e24fc 89-120
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "be8596d8eadd96bb520b62839a12ca8102ccad4a",
+  "prompts": {},
+  "sessions": {
+    "s_40273e4d1c70a2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "848a73d7-0b31-4ded-922f-3c4e82101d14",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

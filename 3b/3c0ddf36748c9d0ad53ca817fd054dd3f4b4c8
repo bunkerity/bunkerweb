@@ -1,0 +1,47 @@
+src/common/core/jobs/jobs/push-configs.py
+  s_45298d7673cee7::t_d35cd314445150 79,135,137,142-146,253-254,256-257,259-260,263-271,1121,1129-1134,1160,2045,2048-2050,2052-2054,2060-2061,2138-2140,2147,2445-2446
+src/common/utils/push_lease.py
+  s_40273e4d1c70a2::t_f628d9eba135d5 1-142
+src/worker/AGENTS.md
+  s_45298d7673cee7::t_85f2767376bd2f 126
+src/worker/tasks.py
+  s_40273e4d1c70a2::t_9cff355ba3bde1 1464
+tests/unit/jobs/test_push_configs_materialize_lock.py
+  s_40273e4d1c70a2::t_8de2c86828c32f 48
+tests/unit/push_configs/test_fix_gen_21_state.py
+  s_40273e4d1c70a2::t_e2e018901979bf 144
+tests/unit/push_configs/test_lease.py
+  s_40273e4d1c70a2::t_5a2d76a7d36df8 4-5,20-23,58-68,70,76-77,86-96,101-102,109,117,124-126,136,141-142,147-149,154-155,159-160,162
+tests/unit/push_configs/test_lease_renewal.py
+  s_40273e4d1c70a2::t_c7fd0d4bc93d10 1-276
+tests/unit/push_configs/test_snapshot_all_kinds.py
+  s_40273e4d1c70a2::t_6659fee78cd560 103-104
+tests/unit/push_configs/test_staged_publication.py
+  s_40273e4d1c70a2::t_7b279265bda200 130,136,143
+tests/unit/push_configs/test_state_root_symlink.py
+  s_40273e4d1c70a2::t_4e8a301a7a54e7 25,482-486,500,514
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3b3c0ddf36748c9d0ad53ca817fd054dd3f4b4c8",
+  "prompts": {},
+  "sessions": {
+    "s_40273e4d1c70a2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "848a73d7-0b31-4ded-922f-3c4e82101d14",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_45298d7673cee7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7305bf68-5186-4b70-80dc-a433b8b5aaa5",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
