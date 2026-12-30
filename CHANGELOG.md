@@ -42,6 +42,7 @@
 - [MISC] `worker`: changing one service generates again only the files that depend on the change, and instances that receive the same files share one compressed archive. In our test with 1,000 services, generating the configuration went from about 36 to 10 seconds.
 - [MISC] `api`: `DELETE /cache` and `DELETE /cache/{service}/{plugin}/{job}/{file}` refuse a sensitive cache entry (key, secret) unless the request sets `include_sensitive`, which only a Basic administrator or `API_TOKEN` may use.
 - [BUGFIX] `limit`: `USE_LIMIT_REQ=no` is honoured when `USE_LIMIT_REQ_GLOBAL=yes`: the global default URL rules no longer limit a service that turned them off.
+- [BUGFIX] `limit`: without Redis, a `LIMIT_REQ_GLOBAL_RATE` above 100 requests per window counts every request. NGINX workers counting at the same time lost some, so a service could let through more than its rate.
 - [BUGFIX] `securitytxt`: the access phase no longer ends for services that serve no `security.txt`, so the plugins after it run.
 - [BUGFIX] Every custom configuration file BunkerWeb writes now ends with a newline, so a ModSecurity rule saved without one no longer breaks the file read after it. The stored configuration is unchanged. (Fixes #4263)
 - [BUGFIX] `crowdsec`: an invalid AppSec URL disables only AppSec, with an error that names the configuration file, and an error while initializing the bouncer of one service skips only that service.

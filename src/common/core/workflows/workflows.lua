@@ -156,7 +156,7 @@ local KIND_PREDICATES = {
 
 -- Compilation state for one plan build.
 local function new_state(logger, budget)
-	return { logger = logger, budget = budget, regexes = 0, dropped = 0 }
+	return { logger = logger, budget = budget, regexes = 0, dropped = 0, predicates = {} }
 end
 
 local function uri_predicate(node, state)
@@ -226,7 +226,10 @@ local function compile_node(node, groups, state)
 			state.logger:log(ERR, "workflow rule references an unusable group, it will never match")
 			return { f = always(U) }
 		end
-		return { f = builder(group[node.kind] or {}, state.logger) }
+		-- Built once and shared by every leaf naming it : a list holds up to 5000 entries.
+		local key = node.kind .. "/" .. node.group_id
+		state.predicates[key] = state.predicates[key] or builder(group[node.kind] or {}, state.logger)
+		return { f = state.predicates[key] }
 	end
 	local builder = KIND_PREDICATES[op]
 	if not builder then

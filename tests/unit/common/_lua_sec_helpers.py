@@ -108,6 +108,7 @@ package.loaded["bunkerweb.plugin"] = {
                 return value, "success"
             end,
             set_with_retries = function(_, key, value) DS[key] = value return true end,
+            incr_with_retries = function(_, key) DS[key] = (DS[key] or 0) + 1 return DS[key] end,
         }
         self.cachestore_local = {
             get = function(_, key)

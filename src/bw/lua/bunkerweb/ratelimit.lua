@@ -40,17 +40,18 @@ end
 
 ratelimit.incr_local = function(owner, prefix, window)
 	local key = window_key(prefix, window)
-	local value, err = owner.datastore:get(key)
-	if not value and err ~= "not found" then
-		return nil, err
+	local count, err = owner.datastore:incr_with_retries(key, window)
+	if not count and err == "not a number" then
+		-- A string written by a worker of the previous configuration (the dict survives a reload) : store it back as
+		-- a number. Hits counted between this read and this write can be lost, in that one window only.
+		local ok
+		count = (tonumber((owner.datastore:get(key))) or 0) + 1
+		ok, err = owner.datastore:set_with_retries(key, count, window)
+		if not ok then
+			count = nil
+		end
 	end
-	local count = 1
-	if value then
-		count = tonumber(value) + 1
-	end
-	-- luacheck: ignore 421
-	local ok, err = owner.datastore:set_with_retries(key, tostring(count), window)
-	if not ok then
+	if not count then
 		return nil, err
 	end
 	return count, "success"

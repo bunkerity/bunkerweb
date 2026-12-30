@@ -104,6 +104,12 @@ package.loaded["bunkerweb.plugin"] = {
                 WRITES[#WRITES + 1] = tostring(ttl) .. "=" .. value
                 return true, "success"
             end,
+            -- the aggregate counter: one atomic step, no worker can run inside it
+            incr_with_retries = function(_, key, ttl)
+                DS[key] = (DS[key] or 0) + 1
+                WRITES[#WRITES + 1] = tostring(ttl) .. "=" .. DS[key]
+                return DS[key], "success"
+            end,
         }
         self.clusterstore = {
             connect = function() if REDIS_DOWN then return nil, REDIS_DOWN end return true end,
@@ -261,7 +267,10 @@ class TestConcurrentWorkers:
     def test_without_the_lock_workers_do_let_more_through(self, scope):
         """The scenario really is racy: with no lock library the same interleaving over-admits (the fallback path)."""
         out = run('emit("admitted", schedule(4, 5))', lock=False, **scope_args(scope, 3))
-        assert int(out["admitted"]) > 3
+        if scope == "global":  # an atomic counter: the rate holds with no lock library too
+            assert out["admitted"] == "3"
+        else:
+            assert int(out["admitted"]) > 3
 
     def test_clients_do_not_wait_for_each_others_lock(self):
         out = run(r"""
@@ -286,10 +295,12 @@ local function held() for _ in pairs(HELD) do return true end return false end
 local get, set = p.datastore.get, p.datastore.set_with_retries
 p.datastore.get = function(...) seen[#seen + 1] = "get:" .. tostring(held()); return get(...) end
 p.datastore.set_with_retries = function(...) seen[#seen + 1] = "set:" .. tostring(held()); return set(...) end
+local incr = p.datastore.incr_with_retries
+p.datastore.incr_with_retries = function(...) seen[#seen + 1] = "incr:" .. tostring(held()); return incr(...) end
 if SCOPE == "global" then p:limit_req_global_local(2, "s") else p:limit_req_local(2, "s") end
 emit("seen", table.concat(seen, ",")) emit("after", tostring(held())) emit("lock_calls", LOCK_CALLS)
 """.replace("SCOPE", f'"{scope}"'))
-        assert out["seen"] == "get:true,set:true"
+        assert out["seen"] == ("incr:true" if scope == "global" else "get:true,set:true")
         assert out["after"] == "false"
         assert out["lock_calls"] == "1"
 
@@ -482,6 +493,8 @@ class TestRelease:
             "read_error": 'p.datastore.get = function() return nil, "broken" end',
             "write_error": 'p.datastore.set_with_retries = function() return nil, "broken" end',
         }[failure]
+        if scope == "global":  # the aggregate counter has a single datastore call
+            broken = broken.replace("p.datastore.get ", "p.datastore.incr_with_retries ").replace("set_with_retries", "incr_with_retries")
         out = run(
             f"""
 local p = PLUGIN:new(ctx())

@@ -41,10 +41,10 @@ local function new_owner(opts)
                 if store[key] then return store[key] end
                 return nil, "not found"
             end,
-            set_with_retries = function(_, key, value, ttl)
-                store[key] = value
+            incr_with_retries = function(_, key, ttl)
+                store[key] = (store[key] or 0) + 1
                 store[key .. "#ttl"] = ttl
-                return true
+                return store[key]
             end,
         },
         logger = { log = function(_, _, message) logged[#logged + 1] = message end },
@@ -60,7 +60,7 @@ local owner = new_owner()
 local prefix = "plugin_limit_global_app.example.com"
 local count = ratelimit.incr(owner, prefix, 60)
 assert(count == 1, "first request should count 1, got " .. tostring(count))
-assert(owner.store[expected_key(prefix, 60)] == "1", "unexpected key: " .. tostring(next(owner.store)))
+assert(owner.store[expected_key(prefix, 60)] == 1, "unexpected key: " .. tostring(next(owner.store)))
 
 -- 2. The counter accumulates inside the window and expires with it.
 assert(ratelimit.incr(owner, prefix, 60) == 2, "second request should count 2")

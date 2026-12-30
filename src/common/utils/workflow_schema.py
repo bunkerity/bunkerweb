@@ -12,6 +12,8 @@ action. Evaluation is three-valued (see ``eval.lua``): a rule matches only when 
 resolves to TRUE **and**, when it carries a threshold, the counter is over the limit.
 """
 
+from ctypes import CDLL, byref, c_char_p, c_int, c_size_t, c_uint32, c_void_p, create_string_buffer
+from functools import lru_cache
 from ipaddress import ip_network
 from json import dumps
 from re import compile as re_compile, error as re_error
@@ -133,10 +135,39 @@ def canonical_json(obj: Any) -> str:
     return dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
+@lru_cache(maxsize=1)
+def _pcre2() -> CDLL:
+    """The library NGINX compiles these patterns with, present in every image and package."""
+    lib = CDLL("libpcre2-8.so.0")
+    lib.pcre2_compile_8.restype = c_void_p
+    lib.pcre2_compile_8.argtypes = [c_char_p, c_size_t, c_uint32, c_void_p, c_void_p, c_void_p]
+    lib.pcre2_code_free_8.argtypes = [c_void_p]
+    lib.pcre2_get_error_message_8.argtypes = [c_int, c_char_p, c_size_t]
+    return lib
+
+
+def pcre2_error(pattern: str) -> str:
+    """Why NGINX cannot compile ``pattern`` (no option set, as ``ngx.re`` "jo" does), or "" when it can."""
+    try:
+        lib = _pcre2()
+    except OSError as exc:
+        return f"PCRE2 is not available to check it: {exc}"
+    data = pattern.encode("utf-8", "surrogatepass")
+    code, offset = c_int(), c_size_t()
+    compiled = lib.pcre2_compile_8(data, len(data), 0, byref(code), byref(offset), None)
+    if compiled:
+        lib.pcre2_code_free_8(compiled)
+        return ""
+    message = create_string_buffer(256)
+    lib.pcre2_get_error_message_8(code, message, len(message))
+    return f"PCRE2, which NGINX uses, refuses it: {message.value.decode(errors='replace')} at offset {offset.value}"
+
+
 class _Ctx:
     """Accumulator for one validation pass."""
 
-    def __init__(self, group_index: Dict[str, Dict[str, List[str]]]):
+    def __init__(self, group_index: Dict[str, Dict[str, List[str]]], check_pcre2: bool = True):
+        self.check_pcre2 = check_pcre2
         self.group_index = group_index
         self.errors: List[Dict[str, str]] = []
         self.predicates = 0
@@ -236,6 +267,9 @@ def _validate_uri_leaf(node: Dict[str, Any], path: str, ctx: _Ctx) -> Optional[D
             re_compile(value)
         except re_error as exc:
             ctx.fail(f"{path}.value", "regex_invalid", f"Invalid regular expression: {exc}")
+            return None
+        if ctx.check_pcre2 and (error := pcre2_error(value)):
+            ctx.fail(f"{path}.value", "regex_invalid", f"Invalid regular expression: {error}")
             return None
         ctx.pcre += 1
     elif not value.startswith("/"):
@@ -445,7 +479,9 @@ def _validate_rule(raw: Any, path: str, ctx: _Ctx) -> Optional[Dict[str, Any]]:
     }
 
 
-def validate_definition(raw: Any, *, group_index: Dict[str, Dict[str, List[str]]]) -> Tuple[Optional[Dict[str, Any]], List[Dict[str, str]]]:
+def validate_definition(
+    raw: Any, *, group_index: Dict[str, Dict[str, List[str]]], check_pcre2: bool = True
+) -> Tuple[Optional[Dict[str, Any]], List[Dict[str, str]]]:
     """Validate and canonicalise a workflow definition.
 
     Returns ``(canonical_definition, errors)``. ``errors`` entries carry ``path``, ``code``
@@ -456,8 +492,11 @@ def validate_definition(raw: Any, *, group_index: Dict[str, Dict[str, List[str]]
 
     ``group_index`` maps resource group **id** to ``{kind: [values]}``. Ids, never ``@name``
     aliases: a rename must not silently repoint a security rule.
+
+    ``check_pcre2=False`` is for reading back a stored definition: a regex saved before the check
+    only disables its own condition at run time, and must not abort the whole config push.
     """
-    ctx = _Ctx(group_index)
+    ctx = _Ctx(group_index, check_pcre2)
     if not isinstance(raw, dict):
         ctx.fail("", "definition_invalid", "A workflow definition must be an object")
         return None, ctx.errors

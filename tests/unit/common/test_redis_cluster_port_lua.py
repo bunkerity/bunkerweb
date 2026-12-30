@@ -90,7 +90,7 @@ local owner = {
   clusterstore = {connect = function() return true end, close = function() end,
     call = function(_, command, script, count, key) remote = key; return 1 end},
   datastore = {get = function(_, key) local_key = key; return nil, "not found" end,
-    set_with_retries = function() return true end}}
+    incr_with_retries = function(_, key) local_key = key; return 1 end}}
 assert(rate.incr_local(owner, prefix, 60) == 1)
 assert(rate.incr_redis(owner, prefix, 60) == 1)
 assert(remote == require("bunkerweb.rediskeys").escape(local_key), "Redis boundary must escape user-controlled braces and glob characters")

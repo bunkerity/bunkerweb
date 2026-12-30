@@ -419,6 +419,28 @@ function datastore:set_with_retries(key, value, exptime, max_retries)
 	return false, err or "max retries reached"
 end
 
+-- Add one to a counter that lives `exptime` seconds from its first hit, in one step : workers counting the same key
+-- lose no hit. A full zone is handled as in set_with_retries. A string value answers "not a number".
+function datastore:incr_with_retries(key, exptime, max_retries)
+	if refuse_if_sealed(key, "write") then
+		return nil, "key " .. key .. " is sealed after init"
+	end
+	local value, err, forcible
+	for _ = 1, max_retries or 5 do
+		value, err, forcible = self.dict:incr(key, 1, 0, exptime)
+		if value then
+			if forcible then
+				warn_forcible(self.size_setting, key)
+			end
+			return value, "success"
+		end
+		if err ~= "no memory" then
+			break
+		end
+	end
+	return nil, err
+end
+
 function datastore:delete(key, worker)
 	if refuse_if_sealed(key, "delete") then
 		return false, "key " .. key .. " is sealed after init"

@@ -72,7 +72,7 @@ def compile_config(db, config: Dict[str, Any], logger) -> Dict[str, Any]:
             except JSONDecodeError as exc:
                 raise ValueError(f"Workflow “{name}” holds an unreadable definition: {exc}") from exc
 
-            definition, errors = validate_definition(raw, group_index=index)
+            definition, errors = validate_definition(raw, group_index=index, check_pcre2=False)
             if definition is None:
                 first = errors[0] if errors else {"path": "", "message": "invalid"}
                 raise ValueError(f"Workflow “{name}” is invalid at {first['path'] or 'its root'}: {first['message']}")

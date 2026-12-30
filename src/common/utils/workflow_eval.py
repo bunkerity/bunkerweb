@@ -28,7 +28,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import regex  # type: ignore
 
-from workflow_schema import CROWDSEC_VALUES  # type: ignore
+from workflow_schema import CROWDSEC_VALUES, pcre2_error  # type: ignore
 
 # Same encoding as eval.lua:9 — kept numeric so the parity corpus can compare them directly.
 F, T, U = 0, 1, 2
@@ -77,6 +77,9 @@ def _uri_leaf(node: Dict[str, Any], uri: str) -> int:
         return T if uri == value else F
     if match == "prefix":
         return T if uri.startswith(value) else F
+    if pcre2_error(value):
+        # `regex` knows constructs PCRE2 does not: NGINX never matches such a stored rule.
+        return U
     try:
         compiled = _compile(value)
     except regex.error:
