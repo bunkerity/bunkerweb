@@ -297,8 +297,8 @@ function whitelist:set()
 			end
 		end
 	end
-	-- A rule verdict is never cached, so access() alone would leave a client matched by a rule in
-	-- front of ModSecurity and the connection limits on every request.
+	-- A rule verdict is never cached, so access() alone would count a client matched by a rule in the
+	-- connection limits on every request.
 	local local_rules = {}
 	for _, rule in ipairs(self.rules or {}) do
 		local needs_dns = false
@@ -311,9 +311,9 @@ function whitelist:set()
 	end
 	local matched = self:match_rules(local_rules)
 	if matched then
+		-- ENV:is_whitelisted stays "no": a rule hit does not turn ModSecurity off (README).
 		ngx_var.is_whitelisted = "yes"
 		self.ctx.bw.is_whitelisted = "yes"
-		env_set("is_whitelisted", "yes")
 		return self:ret(true, "rule " .. matched.id .. " matched (" .. matched.text .. ")")
 	end
 	return self:ret(true, "not in whitelist cache")

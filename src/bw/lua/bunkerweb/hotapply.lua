@@ -66,6 +66,8 @@ local TARGET = DIR .. "hot.target"
 local APPLIED = DIR .. "hot.applied"
 local STARTED = DIR .. "hot.started"
 local POLL = 0.1
+-- Between two attempts of a worker that cannot take a committed generation: init() can be heavy.
+local RETRY = 5
 -- A worker that does not answer costs a reload, not an error. Every worker has to take the new configuration up within
 -- PICKUP and to have built it within WAIT: what a refused apply takes from the caller's read budget.
 local PICKUP = 2
@@ -122,6 +124,9 @@ end
 local running = 0
 local staged
 local attempted = 0
+local retry_at = 0
+-- Plugins to initialize again: their settings are live here already, so nothing differs any more.
+local owed = {}
 
 local function read_file(path, format)
 	local file = open(path, "r")
@@ -435,7 +440,10 @@ local function run_swapped(changed)
 	return true
 end
 
-local function run_init(changed)
+-- `committed`: other workers already run the configuration. A plugin that fails then costs its own tables, as in a
+-- reload, never the whole configuration. Returns true plus the first such failure.
+local function run_init(changed, committed)
+	local problem
 	local order, err = store():get("plugins_order", true)
 	if not order then
 		return false, "can't get the plugins order : " .. tostring(err)
@@ -443,30 +451,30 @@ local function run_init(changed)
 	for _, plugin_id in ipairs(order.init) do
 		if changed[plugin_id] then
 			datastore.breathe()
-			local plugin_lua, require_err = helpers.require_plugin(plugin_id)
-			if plugin_lua == false then
-				return false, require_err
+			local plugin_lua, init_err = helpers.require_plugin(plugin_id)
+			local ok = plugin_lua ~= false
+			if ok and plugin_lua and plugin_lua.init ~= nil then
+				local made, plugin_obj = helpers.new_plugin(plugin_lua)
+				local called, ret = made, plugin_obj
+				if made then
+					called, ret = helpers.call_plugin(plugin_obj, "init")
+				end
+				ok = called and ret.ret
+				init_err = not ok and (called and plugin_id .. ":init() call failed : " .. tostring(ret.msg) or ret)
 			end
-			if plugin_lua and plugin_lua.init ~= nil then
-				local ok, plugin_obj = helpers.new_plugin(plugin_lua)
-				if not ok then
-					return false, plugin_obj
+			if not ok then
+				if not committed then
+					return false, init_err
 				end
-				local called, ret = helpers.call_plugin(plugin_obj, "init")
-				if not called then
-					return false, ret
-				end
-				if not ret.ret then
-					return false, plugin_id .. ":init() call failed : " .. tostring(ret.msg)
-				end
+				problem = problem or tostring(init_err)
 			end
 		end
 	end
-	return true
+	return true, problem
 end
 
 -- Builds the tables of a generation beside the running ones, which stay untouched whatever happens here.
-local function build(state, delta)
+local function build(state, delta, committed)
 	-- The worker serves between slices of this: what it costs is worth a line.
 	ngx.update_time()
 	local started = ngx.now()
@@ -483,6 +491,9 @@ local function build(state, delta)
 			changed[id] = true
 		end
 	end
+	for id in pairs(owed) do
+		changed[id] = true
+	end
 	if subsystem == "stream" then
 		for _, plugin in ipairs(store():get("plugins", true)) do
 			if plugin.stream == "no" then
@@ -492,7 +503,7 @@ local function build(state, delta)
 	end
 	local config = datastore.stage(state.generation, rest)
 	config.variables = variables
-	local ran, ok, err = pcall(run_init, changed)
+	local ran, ok, err = pcall(run_init, changed, committed)
 	datastore.unstage()
 	if not ran then
 		return false, ok
@@ -500,7 +511,7 @@ local function build(state, delta)
 	if not ok then
 		return false, err
 	end
-	staged = { generation = state.generation, config = config, changed = changed }
+	staged = { generation = state.generation, config = config, changed = changed, problem = err }
 	ngx.update_time()
 	logger:log(
 		NOTICE,
@@ -517,10 +528,14 @@ local function tick_once()
 	local state = read_header(APPLIED)
 	if state and state.generation > running then
 		local generation = state.generation
+		if attempted == generation and ngx.now() < retry_at then
+			return
+		end
 		if not staged or staged.generation ~= generation then
-			local ok, err = build(state, body(read_file(APPLIED)))
+			local ok, err = build(state, body(read_file(APPLIED)), true)
 			if not ok then
-				-- Tried again at the next tick: this worker is behind the others until it succeeds or a reload.
+				retry_at = ngx.now() + RETRY
+				-- Tried again later: this worker is behind the others until it succeeds or a reload.
 				if attempted ~= generation then
 					attempted = generation
 					logger:log(ERR, "can't take the applied configuration : " .. tostring(err))
@@ -529,8 +544,18 @@ local function tick_once()
 			end
 		end
 		datastore.commit(staged.config)
+		if staged.problem then
+			retry_at = ngx.now() + RETRY
+			if attempted ~= generation then
+				attempted = generation
+				logger:log(ERR, "applied without what failed, trying again : " .. staged.problem)
+			end
+			-- Built again later until every plugin loads: `running` does not move.
+			owed, staged = staged.changed, nil
+			return
+		end
 		local swapped, swap_err = run_swapped(staged.changed)
-		running, staged = generation, nil
+		running, staged, owed = generation, nil, {}
 		-- A coordinator that waits reads "failed" and reloads. A worker started after the apply has nobody waiting and
 		-- cannot ask for a reload: it serves the new settings, and what swapped() was to update stays as it started.
 		write_ack(running, swapped and "applied" or "failed", swap_err)

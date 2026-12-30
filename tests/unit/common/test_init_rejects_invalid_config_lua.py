@@ -108,6 +108,8 @@ io.popen = function()
     }
 end
 os.execute = function() return true end
+local removed = {}
+os.remove = function(path) removed[path] = true return true end
 local ok, err = pcall(body)
 if failure == "none" or failure == "absent-manifest" then
     assert(ok, tostring(err))
@@ -151,4 +153,14 @@ def test_init_rejects_invalid_configuration(tmp_path, template, failure):
     body = tmp_path / "init.lua"
     body.write_text(block)
     result = subprocess.run([LUA, "-", failure, str(body)], input=INIT_HARNESS, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+
+
+def test_every_new_cycle_forgets_what_the_last_reload_recorded_of_the_files(tmp_path):
+    # `systemctl reload` does not go through the API: a manifest that survives it describes files this cycle did not load.
+    source = (ROOT / "src/common/confs/init-lua.conf").read_text()
+    body = tmp_path / "init.lua"
+    body.write_text(source.split("init_by_lua_block {", 1)[1].split("\n}", 1)[0])
+    harness = INIT_HARNESS + '\nassert(removed["/var/tmp/bunkerweb/hot.manifest"], "the manifest survived the reload")\n'
+    result = subprocess.run([LUA, "-", "none", str(body)], input=harness, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr

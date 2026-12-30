@@ -461,6 +461,33 @@ assert(ack:find(" 1 failed cors:swapped() failed : boom", 1, true), ack)
 
 
 @needs_lua
+def test_a_respawned_worker_whose_init_fails_serves_the_applied_settings_and_tries_again(tmp_path):
+    # The other workers run this generation already: staying on the last reload's rules and certificates is the worse failure.
+    run(
+        tmp_path,
+        f"""
+reloaded()
+assert(hotapply.apply({NEW}))
+datastore.commit(nil)
+init_result, inits = {{ ret = false, msg = "boom" }}, {{}}
+local respawned = assert((loadstring or load)(source, "hotapply"))()
+respawned.start_worker()
+assert(variables().BLACKLIST_IP == "10.0.0.1")
+local function ack() return assert(io.open(TMP .. "/hot.ack.http.42")):read("*a") end
+assert(not ack():find(" 1 applied", 1, true), ack())
+assert(#inits == 1)
+init_result = {{ ret = true, msg = "ok" }}
+-- Not at every tick: init() can be heavy.
+timer(false)
+assert(#inits == 1, #inits)
+now = now + 5
+timer(false)
+assert(#inits == 2 and ack():find(" 1 applied", 1, true), ack())
+""",
+    )
+
+
+@needs_lua
 def test_new_cache_files_of_a_plugin_that_declares_it_are_applied(tmp_path):
     run(
         tmp_path,

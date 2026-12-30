@@ -25,7 +25,7 @@ def test_init_captures_and_releases_only_owned_marker(tmp_path, template, failur
     harness = harness.replace(
         "local ok, err = pcall(body)",
         f'package.preload["ngx.process"] = function() return {{ type = function() return "{process}" end }} end\n'
-        "os.remove = function() marker = nil; return true end\nlocal ok, err = pcall(body)",
+        'os.remove = function(path) if path == "/var/tmp/bunkerweb/reloading" then marker = nil end return true end\nlocal ok, err = pcall(body)',
     )
     harness += '\nassert(package.loaded["bunkerweb.reload_marker_token"] == "current", "init did not capture the reload token")\n'
     expected = "nil" if failure == "manifest" and process == "master" and not successor else ('"successor"' if successor else '"current"')

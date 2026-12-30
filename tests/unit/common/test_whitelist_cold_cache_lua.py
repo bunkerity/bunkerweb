@@ -338,7 +338,8 @@ emit({{ set = s.msg, after_set = after_set, access = a.msg, status = a.status, f
 
 
 def test_set_decides_a_composite_rule_that_needs_no_dns():
-    # ModSecurity and limit_conn read the verdict right after set(), and a rule verdict is never cached.
+    # limit_conn reads the verdict right after set(), and a rule verdict is never cached. ModSecurity reads ENV, which
+    # stays "no": a rule hit does not turn it off (README).
     out = phase("set", setup='RULES = { { id = "r1", text = "uri:/", terms = { { kind = "uri" } } } }; RULE_MATCH = RULES[1]')
     assert out["msg"] == "rule r1 matched (uri:/)"
-    assert out["flags"] == ["yes", "yes", "yes"]
+    assert out["flags"] == ["yes", "yes", "no"]
