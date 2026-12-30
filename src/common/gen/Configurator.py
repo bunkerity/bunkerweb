@@ -90,6 +90,8 @@ class Configurator:
                 "KEEP_CONFIG_ON_RESTART",
                 "CROWDSEC_DISABLE_PARSERS",
                 "CROWDSEC_EXTRA_COLLECTIONS",
+                "CROWDSEC_HUB_AUTO_UPDATE",
+                "CROWDSEC_HUB_UPDATE_INTERVAL",
                 "DISABLE_ONLINE_API",
                 "HIDE_SERVICE_LOGS",
                 "LOG_TYPES",
