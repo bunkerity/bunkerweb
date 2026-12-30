@@ -14,7 +14,6 @@ Port of dev c58b69e07:
 """
 
 import threading
-import time
 import types
 
 import pytest
@@ -168,20 +167,15 @@ def test_no_instances_means_no_work(model):
 
 
 def test_get_reports_goes_through_the_parallel_gather(model, monkeypatch):
-    calls = []
+    def collect(hostname):
+        barrier.wait()
+        return (True, {hostname: {"msg": {"requests": [{"id": hostname, "date": 1.0}]}}})
 
-    def slow(instance):
-        calls.append(instance.hostname)
-        time.sleep(0.05)
-        return (True, {instance.hostname: {"msg": {"requests": [{"id": instance.hostname, "date": 1.0}]}}})
-
-    instances = [types.SimpleNamespace(hostname=f"bw-{i}", reports=lambda i=i: slow(types.SimpleNamespace(hostname=f"bw-{i}"))) for i in range(4)]
+    instances = [types.SimpleNamespace(hostname=f"bw-{i}", reports=lambda i=i: collect(f"bw-{i}")) for i in range(4)]
+    barrier = threading.Barrier(len(instances), timeout=5)
     obj = _utils(model)
     monkeypatch.setattr(type(obj), "get_instances", lambda self, **_: instances)
 
-    started = time.monotonic()
     reports = obj.get_reports()
-    elapsed = time.monotonic() - started
 
     assert sorted(r["id"] for r in reports) == ["bw-0", "bw-1", "bw-2", "bw-3"]
-    assert elapsed < 0.05 * len(instances), "four 50 ms instances must not cost 200 ms"
