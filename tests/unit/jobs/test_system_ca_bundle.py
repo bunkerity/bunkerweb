@@ -16,7 +16,7 @@ def clean_ca_env(monkeypatch):
 
 def test_sets_requests_bundle_from_system_store(clean_ca_env, tmp_path):
     bundle = tmp_path / "system.pem"
-    bundle.write_text("-----BEGIN CERTIFICATE-----\n")
+    bundle.write_text("-----BEGIN CERTIFICATE-----\n", encoding="utf-8")
     clean_ca_env.setenv("SSL_CERT_FILE", str(bundle))
 
     assert use_system_ca_bundle() == str(bundle)
@@ -26,7 +26,7 @@ def test_sets_requests_bundle_from_system_store(clean_ca_env, tmp_path):
 @pytest.mark.parametrize("variable", ["REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE"])
 def test_keeps_an_explicit_bundle(clean_ca_env, tmp_path, variable):
     bundle = tmp_path / "system.pem"
-    bundle.write_text("-----BEGIN CERTIFICATE-----\n")
+    bundle.write_text("-----BEGIN CERTIFICATE-----\n", encoding="utf-8")
     clean_ca_env.setenv("SSL_CERT_FILE", str(bundle))
     clean_ca_env.setenv(variable, "/custom/ca.pem")
 
