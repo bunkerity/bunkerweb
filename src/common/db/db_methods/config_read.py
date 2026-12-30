@@ -15,7 +15,7 @@ from resource_group_resolver import value_for_validation  # type: ignore
 
 from ports import port_list_setting  # type: ignore
 
-from sqlalchemy import join, select
+from sqlalchemy import join, literal_column, select
 from sqlalchemy.exc import OperationalError, ProgrammingError
 from sqlalchemy.orm import scoped_session, selectinload
 
@@ -262,7 +262,10 @@ class DatabaseConfigReadMixin(DatabaseMixinBase):
 
             is_multisite = config.get("MULTISITE", {"value": "no"})["value"] == "yes"
 
-            services = select(Services.id, Services.is_draft, Services.method)
+            # SERVER_NAME follows this order, and it must not change when a service is edited: PostgreSQL returns an updated
+            # row last. The other engines keep what they returned without ORDER BY: insertion order on SQLite, id elsewhere.
+            sqlite = session.get_bind().dialect.name == "sqlite"
+            services = select(Services.id, Services.is_draft, Services.method).order_by(literal_column("bw_services.rowid") if sqlite else Services.id)
 
             if not with_drafts:
                 services = services.filter_by(is_draft=False)
@@ -367,8 +370,8 @@ class DatabaseConfigReadMixin(DatabaseMixinBase):
                     value = self._empty_if_none(result.value)
 
                     if result.setting_id == "SERVER_NAME" and search(r"^" + escape(result.service_id) + r"( |$)", value) is None:
-                        split = set(value.split())
-                        split.discard(result.service_id)
+                        split = dict.fromkeys(value.split())  # keeps the stored order, a set would not
+                        split.pop(result.service_id, None)
                         value = result.service_id + " " + " ".join(split)
 
                     config[f"{result.service_id}_{result.setting_id}" + (f"_{result.suffix}" if result.multiple and result.suffix else "")] = {
