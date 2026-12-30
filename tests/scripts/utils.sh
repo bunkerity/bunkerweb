@@ -1457,7 +1457,7 @@ function cleanup_stack () {
         fi
 
         docker exec -u 0 bunkerweb-linux journalctl --rotate --vacuum-time=1s
-        docker exec -u 0 bunkerweb-linux truncate -s 0 /var/log/bunkerweb/error.log
+        docker exec -u 0 bunkerweb-linux truncate -s 0 /var/log/bunkerweb/error.log || return 1
         docker exec -u 0 bunkerweb-linux truncate -s 0 /var/log/bunkerweb/access.log
         docker exec -u 0 bunkerweb-linux truncate -s 0 /var/log/bunkerweb/scheduler.log
         if [ "$type" == "ui" ] ; then
@@ -1538,7 +1538,7 @@ function cleanup_stack () {
             return 1
         fi
 
-        truncate -s 0 /var/log/bunkerweb/error.log
+        truncate -s 0 /var/log/bunkerweb/error.log || return 1
         truncate -s 0 /var/log/bunkerweb/access.log
         truncate -s 0 /var/log/bunkerweb/scheduler.log
         if [ "$type" == "ui" ] ; then
@@ -2194,7 +2194,7 @@ function restart_stack () {
         sleep 5
     else
         if $IS_FREEBSD ; then
-            truncate -s 0 /var/log/bunkerweb/error.log
+            truncate -s 0 /var/log/bunkerweb/error.log || return 1
             truncate -s 0 /var/log/bunkerweb/access.log
             truncate -s 0 /var/log/bunkerweb/scheduler.log
             if [ "$type" == "ui" ] ; then
@@ -2232,7 +2232,7 @@ function restart_stack () {
             docker exec -u 0 bunkerweb-linux systemctl stop bunkerweb-scheduler || return 1
 
             docker exec -u 0 bunkerweb-linux journalctl --rotate --vacuum-time=1s
-            docker exec -u 0 bunkerweb-linux truncate -s 0 /var/log/bunkerweb/error.log
+            docker exec -u 0 bunkerweb-linux truncate -s 0 /var/log/bunkerweb/error.log || return 1
             docker exec -u 0 bunkerweb-linux truncate -s 0 /var/log/bunkerweb/access.log
             docker exec -u 0 bunkerweb-linux truncate -s 0 /var/log/bunkerweb/scheduler.log
             if [ "$type" == "ui" ] ; then

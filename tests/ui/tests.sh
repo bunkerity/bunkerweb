@@ -97,12 +97,14 @@ if [ "$integration" == "docker" ] ; then
         exit 1
     fi
 else
+    ready_pattern="$(<"$(dirname "$0")/../utils/ready.regex")" || exit 1
+    sudo truncate -s 0 /var/log/bunkerweb/error.log || exit 1
     sudo systemctl start bunkerweb bunkerweb-ui
     healthy="false"
     retries=0
     while [[ $healthy = "false" && $retries -lt 5 ]] ; do
         while [ $i -lt 120 ] ; do
-            if sudo grep -q "BunkerWeb is ready" "/var/log/bunkerweb/error.log" ; then
+            if sudo grep -Eq "$ready_pattern" "/var/log/bunkerweb/error.log" ; then
                 echo "🌐 Linux stack is healthy ✅"
                 break
             fi

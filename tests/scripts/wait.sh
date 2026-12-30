@@ -2,6 +2,7 @@
 
 # shellcheck disable=SC1091
 source tests/scripts/utils.sh
+ready_pattern="$(<tests/utils/ready.regex)" || exit 1
 
 integration="${1^}"
 type="${2:-}"
@@ -54,7 +55,7 @@ if [ -f /tmp/example_stack.txt ] && [ "$integration" == "Docker" ] ; then
     # and an example brings its own database, so the push-configs count is out of reach
     # here. Wait for the instance to say it is serving instead.
     while [ $i -lt "$timeout" ] ; do
-        if docker compose -f "$example_stack" logs bunkerweb 2>/dev/null | grep -q "BunkerWeb is ready" ; then
+        if docker compose -f "$example_stack" logs --since "$BW_TESTS_STARTED" bunkerweb 2>/dev/null | grep -Eq "$ready_pattern" ; then
             log "WAIT" "ℹ️ " "📕 Example stack is serving its configuration ✅"
             break
         fi
@@ -204,12 +205,12 @@ else
     while [[ $healthy = "false" && $retries -lt 5 ]] ; do
         while [ $i -lt "$timeout" ] ; do
             if $IS_FREEBSD ; then
-                if grep -q "BunkerWeb is ready" "/var/log/bunkerweb/error.log" ; then
+                if grep -Eq "$ready_pattern" "/var/log/bunkerweb/error.log" ; then
                     log "WAIT" "ℹ️ " "🐚 FreeBSD stack is healthy ✅"
                     break
                 fi
             else
-                if docker exec -u 0 bunkerweb-linux grep -q "BunkerWeb is ready" "/var/log/bunkerweb/error.log" ; then
+                if docker exec -u 0 bunkerweb-linux grep -Eq "$ready_pattern" "/var/log/bunkerweb/error.log" ; then
                     # If a crowdsec container exists, ensure it is healthy before declaring success
                     if docker ps -a --format "{{.Names}}" | grep -q "^crowdsec$" ; then
                         cs_health=$(docker inspect --format "{{json .State.Health }}" crowdsec | grep -w "healthy")
@@ -273,7 +274,7 @@ else
         else
             if docker exec -u 0 bunkerweb-linux journalctl -u bunkerweb --no-pager | grep -q "SYSTEMCTL - ❌ " ; then
                 log "WAIT" "⚠" "🐧 Linux stack got an issue, restarting ..."
-                cleanup_stack
+                cleanup_stack || exit 1
                 ./tests/scripts/start.sh "$integration" "$type"
                 retries=$((retries+1))
             else
@@ -282,7 +283,7 @@ else
 
             if docker exec -u 0 bunkerweb-linux journalctl -u bunkerweb-scheduler --no-pager | grep -q "SYSTEMCTL - ❌ " ; then
                 log "WAIT" "⚠" "🐧 Linux stack got an issue, restarting ..."
-                cleanup_stack
+                cleanup_stack || exit 1
                 ./tests/scripts/start.sh "$integration" "$type"
                 retries=$((retries+1))
             else
@@ -292,7 +293,7 @@ else
             if [ "$type" == "ui" ] ; then
                 if docker exec -u 0 bunkerweb-linux journalctl -u bunkerweb-ui --no-pager | grep -q "SYSTEMCTL - ❌ " ; then
                     log "WAIT" "⚠" "🐧 Linux stack got an issue, restarting ..."
-                    cleanup_stack
+                    cleanup_stack || exit 1
                     ./tests/scripts/start.sh "$integration" "$type"
                     retries=$((retries+1))
                 else
@@ -301,7 +302,7 @@ else
             elif [ "$type" == "api" ] ; then
                 if docker exec -u 0 bunkerweb-linux journalctl -u bunkerweb-api --no-pager | grep -q "SYSTEMCTL - ❌ " ; then
                     log "WAIT" "⚠" "🐧 Linux stack got an issue, restarting ..."
-                    cleanup_stack
+                    cleanup_stack || exit 1
                     ./tests/scripts/start.sh "$integration" "$type"
                     retries=$((retries+1))
                 else

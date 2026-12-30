@@ -208,6 +208,9 @@ for test in $tests ; do
                 python3 tests/wait_config.py "$integration" --mark
             fi
 
+            # Compose can reuse a container, and Docker/Kubernetes log queries round the start time.
+            BW_TESTS_STARTED="$(python3 -c 'from datetime import datetime, timezone; print(datetime.now(timezone.utc).isoformat())')" || exit 1
+            export BW_TESTS_STARTED
             if $first_run || [ "$full_clean" -eq 1 ] ; then
                 ./tests/scripts/start.sh "$integration" "$type"
                 ret=$?

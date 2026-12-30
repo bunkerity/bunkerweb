@@ -14,6 +14,7 @@ from redis import Redis
 from yaml import safe_load
 
 from utils import resolve_env_placeholders, get_logs
+from utils.logfile import count_ready
 import utils.logger  # noqa: F401
 from utils.action import is_derived_from_selenium_action, parse_action
 
@@ -126,12 +127,9 @@ if wait_duration > 0:
             LOGGER.debug(f"Scheduler ready: {scheduler_ready}")
 
             bw_logs = get_logs(LOGGER, ARGS.integration, last_test)
-            found = 0
-            for log in bw_logs:
-                if "BunkerWeb is ready" in log:
-                    found += 1
+            found = count_ready(bw_logs, getenv("BW_TESTS_STARTED") or last_test)
 
-            LOGGER.debug(f"Found {found} 'BunkerWeb is ready' logs in the last test logs")
+            LOGGER.debug(f"Found {found} completed configuration pushes")
 
             if scheduler_ready and (
                 found

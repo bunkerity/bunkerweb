@@ -15,6 +15,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 from yaml import safe_load
 
 from utils import resolve_env_placeholders, get_logs
+from utils.logfile import count_ready
 import utils.logger  # noqa: F401
 from utils.action import parse_action
 from ui_handlers.common import UiContext, build_driver, maybe_sleep
@@ -115,10 +116,7 @@ if wait_duration > 0:
         if ARGS.integration in ("Autoconf", "Swarm", "Kubernetes") and delay == 0.0:
             last_test: Optional[str] = redis_client.get("last_test")
             bw_logs = get_logs(LOGGER, ARGS.integration, last_test)
-            found = 0
-            for log in bw_logs:
-                if "BunkerWeb is ready" in log:
-                    found += 1
+            found = count_ready(bw_logs, getenv("BW_TESTS_STARTED") or last_test)
 
             if found >= 1:
                 LOGGER.info("🚀 BunkerWeb is ready, skipping the rest of the delay ...")

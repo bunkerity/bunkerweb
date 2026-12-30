@@ -1,4 +1,6 @@
+import re
 import subprocess
+from datetime import datetime
 from os import sep
 from pathlib import Path
 from typing import List
@@ -11,6 +13,32 @@ LINUX_CONTAINER = "bunkerweb-linux"
 # src/linux/scripts/bunkerweb-scheduler.sh). The database runs in its own `bw-db` container, the broker and the worker
 # only log to the journal, and there is no autoconf: none of those has a file here.
 LINUX_LOG_FILES = {"bunkerweb": ERROR_LOG_FILE, "scheduler": SCHEDULER_LOG_FILE}
+
+
+# Also used by grep -E in the package, example and standalone UI waits.
+READY = re.compile(Path(__file__).with_name("ready.regex").read_text().strip())
+
+
+def count_ready(lines: List[str], since: str | None = None) -> int:
+    """Count completed pushes, ignoring worker staging messages and repeated generation notices."""
+    start = datetime.fromisoformat(since) if since else None
+    count = 0
+    generations: set[str] = set()
+    for line in lines:
+        match = READY.search(line)
+        if not match:
+            continue
+        if start and datetime.fromisoformat(line.partition(" ")[0]) < start:
+            continue
+        generation = match.group(1)
+        if generation is None:
+            generations.clear()
+        elif generation in generations:
+            continue
+        else:
+            generations.add(generation)
+        count += 1
+    return count
 
 
 def read_log_file(path: Path, *, is_freebsd: bool) -> List[str]:

@@ -207,6 +207,6 @@ Kubernetes:
 # Do NOT "simplify" this to the `bunkerweb.io/REVERSE_PROXY_URL: ""` other specs use (brotli,
 # clientcache, gzip, redirect, securitytxt): an empty value makes generate.py skip the ingress
 # rule entirely -- no rule, no /tmp/services.yml, no app1 -- and it drops the readiness gate in
-# tests/core.py:135 from two "BunkerWeb is ready" lines to one. A real path keeps both.
+# tests/core.py from two completed pushes to one. A real path keeps both.
 annotations:
   bunkerweb.io/REVERSE_PROXY_URL: "/app1"
