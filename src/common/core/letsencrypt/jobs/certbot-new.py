@@ -651,6 +651,7 @@ def build_service_config(service: str) -> Tuple[List[str], Dict[str, Union[str, 
             dns_propagation_val = DNS_PROPAGATION_DEFAULT
 
     provider = None
+    credentials_refused = False
     dns_provider = ""  # operator-facing provider name (LETS_ENCRYPT_DNS_PROVIDER); "" for HTTP-01
     if challenge_val == "dns":
         if not authenticator:
@@ -666,6 +667,7 @@ def build_service_config(service: str) -> Tuple[List[str], Dict[str, Union[str, 
             credential_key = f"{service}_LETS_ENCRYPT_DNS_CREDENTIAL_ITEM" if IS_MULTISITE else "LETS_ENCRYPT_DNS_CREDENTIAL_ITEM"
             provider = extract_provider(service, credential_key, authenticator, decode_base64, LOGGER)
             if not provider:
+                credentials_refused = activated
                 activated = False
     elif wildcard:
         LOGGER.debug(f"[Service: {service}] Wildcard domains are not supported for HTTP challenges, deactivating wildcard support.")
@@ -715,6 +717,7 @@ def build_service_config(service: str) -> Tuple[List[str], Dict[str, Union[str, 
         "dns_provider": dns_provider,
         "dns_propagation": dns_propagation_val,
         "provider": provider,
+        "credentials_refused": credentials_refused,
         "wildcard": wildcard,
         "staging": staging,
         "profile": profile_val,
@@ -818,20 +821,23 @@ def build_service_entries(service: str, rejected: Optional[Set[str]] = None) -> 
 def load_services(server_names: str, rejected: Optional[Set[str]] = None) -> Dict[str, Dict[str, Union[str, bool, int, Dict[str, str]]]]:
     """Return the certificate lineages to handle, keyed by lineage name, for the SERVER_NAME setting."""
     services: Dict[str, Dict[str, Union[str, bool, int, Dict[str, str]]]] = {}
+    entries: List[Tuple[str, Dict[str, Union[str, bool, int, Dict[str, str]]]]] = []
     # Single-site: the other SERVER_NAME entries are aliases of the first, which names the lineage.
     for service in server_names.split() if IS_MULTISITE else server_names.split()[:1]:
-        if not service.strip():
-            continue
+        if service.strip():
+            entries.extend(build_service_entries(service, rejected).items())
 
-        for cert_name, config in build_service_entries(service, rejected).items():
-            if cert_name in services:
-                if certificate_fingerprint(services[cert_name]) == certificate_fingerprint(config):
-                    merged = normalize_server_names(services[cert_name]["server_names"]) | normalize_server_names(config["server_names"])
-                    services[cert_name]["server_names"] = format_server_names(merged)
-                    continue
-                LOGGER.warning(f"[Service: {cert_name}] Certificate configuration conflict detected, keeping first occurrence.")
+    # A shared lineage follows its best service whatever the SERVER_NAME order: a usable one, then one whose DNS credentials are refused (it keeps the
+    # certificate), then a disabled one. The sort is stable: between equals the first still wins.
+    for cert_name, config in sorted(entries, key=lambda entry: (not entry[1]["activated"], not entry[1].get("credentials_refused"))):
+        if cert_name in services:
+            if certificate_fingerprint(services[cert_name]) == certificate_fingerprint(config):
+                merged = normalize_server_names(services[cert_name]["server_names"]) | normalize_server_names(config["server_names"])
+                services[cert_name]["server_names"] = format_server_names(merged)
                 continue
-            services[cert_name] = config
+            LOGGER.warning(f"[Service: {cert_name}] Certificate configuration conflict detected, keeping one of them (a usable one first).")
+            continue
+        services[cert_name] = config
     return services
 
 
@@ -1341,6 +1347,10 @@ try:
 
     # ? Check if the services' certificates already exist
     for server_name, config in services.items():
+        # The service still wants a certificate: keep the one it has out of LETS_ENCRYPT_CLEAR_OLD_CERTS.
+        if config.get("credentials_refused") and server_name in existing_certificates:
+            existing_certificates[server_name]["active"] = True
+
         if config["force_renew"] or not config["activated"] or server_name not in existing_certificates:
             continue
 

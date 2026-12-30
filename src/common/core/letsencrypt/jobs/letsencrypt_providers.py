@@ -136,8 +136,13 @@ def _apply_rfc2136_port(env: Dict[str, str]) -> None:
     """lego's dnsupdate provider folds the port into ``DNSUPDATE_NAMESERVER`` (``host:port``)."""
     port = env.pop("__RFC2136_PORT", "")
     nameserver = env.get("DNSUPDATE_NAMESERVER", "")
-    if port and nameserver and ":" not in nameserver:
-        env["DNSUPDATE_NAMESERVER"] = f"{nameserver}:{port}"
+    if nameserver.startswith("[") and nameserver.endswith("]"):
+        nameserver = nameserver[1:-1]  # lego brackets an IPv6 address itself and rejects one already in brackets
+    # A single colon, or a leading bracket, means the value already carries its port.
+    if port and nameserver and not nameserver.startswith("[") and nameserver.count(":") != 1:
+        nameserver = f"[{nameserver}]:{port}" if ":" in nameserver else f"{nameserver}:{port}"
+    if nameserver:
+        env["DNSUPDATE_NAMESERVER"] = nameserver
 
 
 def _apply_google_sa(spec: dict, credential_items: Dict[str, str], env: Dict[str, str]) -> Dict[str, Tuple[bytes, str]]:
@@ -261,6 +266,22 @@ def translate_credentials(
                     logger.warning(f"DNS provider '{provider_input}' declares no known credential keys; passing '{key}' through as {raw}.")
             elif logger is not None:
                 logger.warning(f"Ignoring unsupported credential key '{key}' for DNS provider '{provider_input}'.")
+
+    if lego_code == "dnsupdate":
+        # lego only knows the lower-case algorithm names; 1.6 and our documentation use upper case.
+        algorithm = env.get("DNSUPDATE_TSIG_ALGORITHM", "").lower()
+        if algorithm:
+            env["DNSUPDATE_TSIG_ALGORITHM"] = algorithm
+        # 1.6 signed with HMAC-MD5 unless told otherwise. lego has no MD5 and would sign with HMAC-SHA1, which the server rejects.
+        # Without a key the updates are unsigned, and a TSIG file brings its own algorithm.
+        inline_key = (env.get("DNSUPDATE_TSIG_KEY") or env.get("DNSUPDATE_TSIG_SECRET")) and not env.get("DNSUPDATE_TSIG_FILE")
+        if provider_input == "rfc2136" and (algorithm.startswith("hmac-md5") or (inline_key and not algorithm)):
+            if logger is not None:
+                reason = "HMAC-MD5 is not supported" if algorithm else "no TSIG algorithm is set, and the HMAC-MD5 default of 1.6 is not supported"
+                logger.error(
+                    f"DNS provider 'rfc2136': {reason}. Create a HMAC-SHA256 or HMAC-SHA512 key on the DNS server and set it with the 'algorithm' credential item."
+                )
+            return None
 
     # Drop any internal sentinels that a special handler did not consume.
     env = {key: value for key, value in env.items() if not key.startswith("__")}

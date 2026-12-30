@@ -261,6 +261,7 @@ def test_extract_provider_rfc2136_skips_base64_decode(monkeypatch):
     _set_item(monkeypatch, 1, "rfc2136_server 10.0.0.1")
     _set_item(monkeypatch, 2, "rfc2136_name key.")
     _set_item(monkeypatch, 3, f"rfc2136_secret {secret}")
+    _set_item(monkeypatch, 4, "rfc2136_algorithm HMAC-SHA256")
     prov = extract_provider("default", "LETS_ENCRYPT_DNS_CREDENTIAL_ITEM", "rfc2136", decode_base64=True)
     assert prov.env["DNSUPDATE_TSIG_SECRET"] == secret
 

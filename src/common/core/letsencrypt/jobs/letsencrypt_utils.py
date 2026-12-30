@@ -122,6 +122,8 @@ def extract_provider(
     # translate_credentials logs a precise, secret-free reason (unknown key / missing required env)
     # and returns None on failure, preserving the "return None -> deactivate this service" contract.
     provider = translate_credentials(lego_code, authenticator, credential_items, logger)
+    if provider is None and logger is not None:
+        logger.error(f"[Service: {service}] The credentials of DNS provider '{authenticator}' were refused (reason above), skipping generation.")
     if provider is not None and provider.sidecars:
         # Finalize sidecar file references (e.g. google's GCE_SERVICE_ACCOUNT_FILE) to their
         # deterministic cache path now, so the credentials INI body is stable across runs; the
