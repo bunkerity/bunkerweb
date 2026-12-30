@@ -2,6 +2,8 @@
 
 ## v1.6.21~rc2 - ????/??/??
 
+- [BUGFIX] `scheduler`: job downloads verify TLS against the system CA store, so blacklist and other list updates work behind a TLS inspecting proxy. (Fixes #4337)
+
 ## v1.6.21~rc1 - 2026/12/30
 
 - [SECURITY] `antibot`: a solved challenge only counts for the service, mode and settings that issued it. Existing antibot sessions solve once more.

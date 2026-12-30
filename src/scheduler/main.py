@@ -43,6 +43,7 @@ from common_utils import (  # type: ignore
     plugin_tar_exclude,
     release_db_lock,
     safe_tar_extractall,
+    use_system_ca_bundle,
 )
 from env_file import format_env_lines, parse_env_file  # type: ignore
 from logger import getLogger  # type: ignore
@@ -1779,6 +1780,12 @@ def main() -> None:
             LOGGER.info(f"Loaded {len(docker_secrets)} Docker secrets")
             # Update environment with secrets
             environ.update(docker_secrets)
+
+        # Job downloads use requests, which ignores the system CA store; point it there before
+        # JobScheduler copies the environment, so every job inherits it.
+        ca_bundle = use_system_ca_bundle()
+        if ca_bundle:
+            LOGGER.info(f"Using the system CA bundle for job downloads: {ca_bundle}")
 
         # Don't execute if pid file exists
         pid_path = Path(sep, "var", "run", "bunkerweb", "scheduler.pid")

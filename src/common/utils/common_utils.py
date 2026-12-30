@@ -29,6 +29,7 @@ from packaging.version import InvalidVersion, Version
 from pathlib import Path
 from platform import machine
 from re import compile as re_compile
+from ssl import get_default_verify_paths
 from redis_keys import cluster_config_error  # type: ignore
 import tarfile
 from tarfile import open as tar_open
@@ -222,6 +223,26 @@ def handle_docker_secrets() -> Dict[str, str]:
                     print(f"Warning: Failed to read Docker secret {secret_file.name}: {e}")
 
     return secrets
+
+
+def use_system_ca_bundle() -> Optional[str]:
+    """Make ``requests`` verify against the system CA store instead of certifi's bundle.
+
+    The download jobs fetch with ``requests``, which only trusts certifi's bundle. Behind a TLS
+    inspecting proxy whose CA is in the system store every download then fails, while curl works.
+    Sets ``REQUESTS_CA_BUNDLE`` to the bundle OpenSSL uses (``SSL_CERT_FILE`` is honored), unless
+    ``REQUESTS_CA_BUNDLE`` or ``CURL_CA_BUNDLE`` is already set or no system bundle exists.
+    Verification is never turned off. Returns the bundle path that was set, or None.
+    """
+    if os.environ.get("REQUESTS_CA_BUNDLE") or os.environ.get("CURL_CA_BUNDLE"):
+        return None
+
+    cafile = get_default_verify_paths().cafile
+    if not cafile or not Path(cafile).is_file():
+        return None
+
+    os.environ["REQUESTS_CA_BUNDLE"] = cafile
+    return cafile
 
 
 def dict_to_frozenset(d):
