@@ -1,0 +1,43 @@
+src/bw/AGENTS.md
+  s_c662d74eec92c8::t_881624664dfe2b 132-135
+src/bw/lua/bunkerweb/api.lua
+  s_c662d74eec92c8::t_b7dccbe93ddab8 1007-1022,1025-1028,1030-1032,1043
+src/bw/lua/bunkerweb/cachestore.lua
+  s_c662d74eec92c8::t_a73f174a5fa8d1 27-34,122,124,130,142,162,164,199
+src/bw/lua/bunkerweb/clusterstore.lua
+  s_c662d74eec92c8::t_77da7d16a7cfc1 46-49,51,66-71,73-77,132-140,180-181
+src/bw/lua/bunkerweb/datastore.lua
+  s_c662d74eec92c8::t_d0548718d37997 14-15,48-140,248-250,254,260,294-302,307-316,320-323,348-355
+src/bw/lua/bunkerweb/helpers.lua
+  s_c662d74eec92c8::t_3a9015bee6c803 14,42-43,45-72,964,966,985-987,989,993-995,1006-1010,1032-1040,1042,1192-1196,1247-1274,1311-1313
+src/bw/lua/bunkerweb/hotapply.lua
+  s_c662d74eec92c8::t_424fce8e94ca66 1-914
+src/bw/lua/bunkerweb/utils.lua
+  s_c662d74eec92c8::t_774ea01aea1fb4 283,358,413,444,466-470,477-480,484-485,723,975,1092,1496
+src/common/confs/init-lua.conf
+  s_c662d74eec92c8::t_44ef9f6ad2db4a 208-211
+src/common/confs/init-stream-lua.conf
+  s_c662d74eec92c8::t_b04166d9b68bb3 159-162,380-387
+src/common/confs/init-worker-lua.conf
+  s_c662d74eec92c8::t_d5eeddb49aac6d 204-212,392-399
+tests/unit/common/test_hotapply.py
+  s_c662d74eec92c8::t_750017baf6081f 1-719
+tests/unit/common/test_hotapply_reads.py
+  s_c662d74eec92c8::t_69fa119a114c8a 1-165
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c2e4889a451590dd10fa01df32e1af3ac2987bac",
+  "prompts": {},
+  "sessions": {
+    "s_c662d74eec92c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "798202f6-988d-4f51-9834-5f6d1ce612bb",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
