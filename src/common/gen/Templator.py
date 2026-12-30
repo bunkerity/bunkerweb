@@ -4,7 +4,7 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from contextlib import suppress
 from ctypes import CDLL, c_char_p, c_int, c_long, c_void_p
 from ctypes.util import find_library
-from functools import lru_cache
+from functools import lru_cache, partial
 from hashlib import sha256
 from importlib import import_module
 from glob import glob
@@ -50,6 +50,7 @@ from ports import (  # type: ignore
 )
 
 from jinja2 import Environment, FileSystemBytecodeCache, FileSystemLoader, Undefined
+from render_cache import RenderCache, ServiceEnvironment, digest
 
 logger = getLogger("TEMPLATOR")
 _ssl_ecdh_curve_resolution_logged = False
@@ -367,6 +368,16 @@ def create_custom_undefined_class(default_config: Dict[str, Any]):
     return ConfigurableCustomUndefined
 
 
+def _init_worker(templator):
+    # Fork inherits the snapshots once, without pickling the fleet for each batch.
+    global _worker
+    _worker = templator
+
+
+def _render_batch(servers):
+    return _worker._render_server_batch(servers)
+
+
 class Templator:
     """A class to render configuration files using Jinja2 templates."""
 
@@ -496,58 +507,26 @@ class Templator:
 
         if config.get("MULTISITE", "no") == "yes":
             server_names = config.get("SERVER_NAME", "www.example.com").strip().split()
-            self._server_prefixes = frozenset(f"{s}_" for s in server_names)
-            self._server_names_set = frozenset(server_names)
 
-            def is_global_key(key: str) -> bool:
-                """Check if a key is a global setting (not prefixed by any server name)."""
-                idx = 0
-                while True:
-                    underscore_pos = key.find("_", idx)
-                    if underscore_pos == -1:
-                        return True
-                    potential_server = key[:underscore_pos]
-                    if potential_server in self._server_names_set:
-                        return False
-                    idx = underscore_pos + 1
+            def partition(values):
+                shared = {}
+                scoped = {s: {} for s in server_names}
+                for key, value in values.items():
+                    pos = key.find("_")
+                    while pos != -1:
+                        server = key[:pos]
+                        if server in scoped:
+                            scoped[server][key[pos + 1 :]] = value
+                            break
+                        pos = key.find("_", pos + 1)
+                    else:
+                        shared[key] = value
+                return shared, scoped
 
-            self._global_only_config = {k: v for k, v in config.items() if is_global_key(k)}
-            self._global_only_full_config = {k: v for k, v in full_config.items() if is_global_key(k)}
-            self._global_only_default_config = {k: v for k, v in default_config.items() if is_global_key(k)}
-
-            self._server_specific_config: Dict[str, Dict[str, Any]] = {s: {} for s in server_names}
-            self._server_specific_full_config: Dict[str, Dict[str, Any]] = {s: {} for s in server_names}
-            self._server_specific_default_config: Dict[str, Dict[str, Any]] = {s: {} for s in server_names}
-
-            def extract_server_and_key(key: str) -> tuple:
-                """Efficiently extract server name and stripped key from a prefixed config key."""
-                idx = 0
-                while True:
-                    underscore_pos = key.find("_", idx)
-                    if underscore_pos == -1:
-                        return None, None
-                    potential_server = key[:underscore_pos]
-                    if potential_server in self._server_names_set:
-                        return potential_server, key[underscore_pos + 1 :]  # noqa: E203
-                    idx = underscore_pos + 1
-
-            for key, value in config.items():
-                server, stripped_key = extract_server_and_key(key)
-                if server:
-                    self._server_specific_config[server][stripped_key] = value
-
-            for key, value in full_config.items():
-                server, stripped_key = extract_server_and_key(key)
-                if server:
-                    self._server_specific_full_config[server][stripped_key] = value
-
-            for key, value in default_config.items():
-                server, stripped_key = extract_server_and_key(key)
-                if server:
-                    self._server_specific_default_config[server][stripped_key] = value
+            self._global_only_config, self._server_specific_config = partition(config)
+            self._global_only_full_config, self._server_specific_full_config = partition(full_config)
+            self._global_only_default_config, self._server_specific_default_config = partition(default_config)
         else:
-            self._server_prefixes = frozenset()
-            self._server_names_set = frozenset()
             self._global_only_config = config
             self._global_only_full_config = full_config
             self._global_only_default_config = default_config
@@ -634,17 +613,23 @@ class Templator:
             "normalize_memory_size": Templator._normalize_memory_size,
         }
 
-        self._server_env_cache: Dict[str, Environment] = {}
+        self._server_env_cache: Dict[str, ServiceEnvironment] = {}
+        self._cache: Optional[RenderCache] = None
+        service_templates = self._find_templates(["modsec", "modsec-crs", "crs-plugins-before", "crs-plugins-after", "server-http", "server-stream"])
+        self._service_paths = {
+            template: basename(template) if any(template.endswith(root_conf) for root_conf in self._global_templates) else template
+            for template in service_templates
+        }
+        self._service_folders = {Path(name).parent for name in self._service_paths.values()}
 
-    def render(self) -> None:
+    def render(self, *, reuse: bool = False) -> Optional[RenderCache]:
         """Render the templates based on the provided configuration."""
         global _ssl_ecdh_curve_resolution_logged
 
         _ssl_ecdh_curve_resolution_logged = False
-        if self._uses_auto_ssl_ecdh_curve():
-            resolve_ssl_ecdh_curve("auto")
+        curve = resolve_ssl_ecdh_curve("auto") if self._uses_auto_ssl_ecdh_curve() else None
+        self._cache = None
 
-        self._render_global()
         # Already stripped of the reserved id in __init__ when this is not multisite -- EXCEPT when
         # it is the only name there, which __init__ deliberately keeps rather than render no block.
         server_name = self._config.get("SERVER_NAME", "www.example.com").strip()
@@ -652,12 +637,16 @@ class Templator:
         # empty server_name directive that NGINX refuses
         servers = [server_name] if server_name else []
         if self._config.get("MULTISITE", "no") == "yes":
-            # The reserved pseudo-service renders into the default server block (_render_global
-            # above), never into a server block of its own -- http.conf and stream.conf drop it from
+            # The reserved pseudo-service renders into the default server block (_render_global),
+            # never into a server block of its own -- http.conf and stream.conf drop it from
             # their `map_servers` loops for the same reason, and rendering a sites directory nothing
             # includes would only be dead output on every reload.
             servers = [server for server in server_name.split() if server != DEFAULT_SERVER_ID]
+            if reuse and servers and len(set(servers)) == len(servers):
+                path = Path(sep, "var", "tmp", "bunkerweb", "render-cache")
+                self._cache = RenderCache.prepare(path, self, servers, self.__all_templates, curve)
 
+        self._render_global()
         effective_cpus = effective_cpu_count()
         if len(servers) >= effective_cpus * 2:
             worker_target = effective_cpus
@@ -667,46 +656,30 @@ class Templator:
         batch_size = max(1, ceil(len(servers) / max_workers))
 
         server_start = perf_counter()
-        with ProcessPoolExecutor(max_workers=max_workers, mp_context=mp.get_context("fork")) as executor:
+        with ProcessPoolExecutor(max_workers=max_workers, mp_context=mp.get_context("fork"), initializer=_init_worker, initargs=(self,)) as executor:
             future_to_batch = {}
             for i in range(0, len(servers), batch_size):
                 batch = servers[i : i + batch_size]  # noqa: E203
-                future = executor.submit(self._render_server_batch, batch)
+                future = executor.submit(_render_batch, batch)
                 future_to_batch[future] = len(batch)
 
             completed_servers = 0
+            rendered = 0
             show_progress = len(servers) >= 100
             for future in as_completed(future_to_batch):
-                future.result()  # Raise any exceptions
+                changed = future.result()  # Raise any exceptions
+                if self._cache is not None:
+                    self._cache.rows.update(changed)
+                    rendered += len(changed)
                 completed_servers += future_to_batch[future]
                 if show_progress:
                     progress_pct = (completed_servers / len(servers)) * 100
                     elapsed = perf_counter() - server_start
                     logger.info(f"Progress: {completed_servers}/{len(servers)} servers ({progress_pct:.1f}%) in {elapsed:.1f}s")
 
-    def __getstate__(self) -> Dict[str, Any]:
-        state = self.__dict__.copy()
-        state.pop("_jinja_env", None)
-        state.pop("_custom_undefined", None)
-        return state
-
-    def __setstate__(self, state: Dict[str, Any]) -> None:
-        self.__dict__.update(state)
-        self._custom_undefined = create_custom_undefined_class(self._default_config)
-        if not hasattr(self, "_jinja_env") or self._jinja_env is None:
-            self._jinja_env = self._load_jinja_env()
-            self.__all_templates = frozenset(self._jinja_env.list_templates())
-            self._template_path_cache = {}
-            if not hasattr(self, "_categorized_templates"):
-                self._categorized_templates = self._categorize_templates()
-            if not hasattr(self, "_server_env_cache"):
-                self._server_env_cache = {}
-
-            self._template_basename_map = {}
-            for template in self.__all_templates:
-                base = basename(template)
-                if base in self._global_templates:
-                    self._template_basename_map[template] = base
+        if self._cache is not None:
+            logger.info(f"Rendered {rendered} of {len(servers)} service trees, reused {len(servers) - rendered}")
+        return self._cache
 
     @staticmethod
     def _is_auto_ssl_ecdh_curve(value: Any) -> bool:
@@ -1100,41 +1073,26 @@ class Templator:
         template_vars["ALL_HTTPS_PORTS"] = self._all_https_ports
         return template_vars
 
-    def _render_server_batch(self, servers: List[str]) -> None:
-        """Render templates for a batch of servers.
-
-        Args:
-            servers (List[str]): List of server names to render.
-        """
+    def _render_server_batch(self, servers: List[str]) -> dict:
+        changed = {}
         for server in servers:
-            self._render_server(server)
+            entry = self._render_server(server)
+            if entry is not None:
+                changed[server] = entry
+        return changed
 
-    def _render_server(self, server: str) -> None:
-        """Render templates for a specific server.
-
-        Args:
-            server (str): Server name.
-        """
-        templates = self._find_templates(
-            [
-                "modsec",
-                "modsec-crs",
-                "crs-plugins-before",
-                "crs-plugins-after",
-                "server-http",
-                "server-stream",
-            ]
-        )
-
+    def _render_server(self, server: str) -> Optional[tuple]:
+        """Render templates for a specific server."""
         subpath = None
-        config = self._config.copy()
-        full_config = self._full_config.copy()
-        default_config = self._default_config.copy()
         if self._config.get("MULTISITE", "no") == "yes":
             subpath = server
             config = self._get_server_config(server, self._global_only_config, self._server_specific_config.get(server, {}))
             full_config = self._get_server_config(server, self._global_only_full_config, self._server_specific_full_config.get(server, {}))
             default_config = self._get_server_config(server, self._global_only_default_config, self._server_specific_default_config.get(server, {}))
+        else:
+            config = self._config.copy()
+            full_config = self._full_config.copy()
+            default_config = self._default_config.copy()
 
         if full_config.get("SERVER_TYPE", "http") == "http" and full_config.get("USE_REVERSE_PROXY") == full_config.get("USE_PROXY_CACHE") == "yes":
             for key, host in full_config.items():
@@ -1150,6 +1108,18 @@ class Templator:
                         "unless the upstream enables response buffering."
                     )
 
+        owners = self._stream_reuseport_ports.get(server, frozenset())
+        if self._cache is not None:
+            key = digest([config, full_config, default_config, sorted(owners)])
+            previous = self._cache.lookup(server, key)
+            if previous is not None:
+                root = self._output / server
+                for folder in self._service_folders:
+                    (root / folder).mkdir(parents=True, exist_ok=True)
+                for template, name in self._service_paths.items():
+                    (root / name).write_text(previous[template])
+                return None
+
         server_custom_undefined = create_custom_undefined_class(default_config)
 
         template_vars = self._base_template_vars.copy()
@@ -1158,11 +1128,16 @@ class Templator:
         # Set AFTER update(config) on purpose: these are derived variables, never settings, and a
         # configuration key must not be able to shadow them.
         template_vars["global_config"] = self._global_only_full_config
-        template_vars["STREAM_REUSEPORT_PORTS"] = self._stream_reuseport_ports.get(server, frozenset())
+        template_vars["STREAM_REUSEPORT_PORTS"] = owners
+        if self._cache is not None:
+            template_vars["is_custom_conf"] = partial(self._cache.observe, "custom")
 
-        for template in templates:
-            name = basename(template) if any(template.endswith(root_conf) for root_conf in self._global_templates) else None
-            self._render_template(template, template_vars, subpath=subpath, name=name, custom_undefined=server_custom_undefined)
+        outputs = {}
+        for template, name in self._service_paths.items():
+            outputs[template] = self._render_template(template, template_vars, subpath=subpath, name=name, custom_undefined=server_custom_undefined)
+        if self._cache is not None:
+            return key, self._cache.reads, outputs
+        return None
 
     def _render_template(
         self,
@@ -1171,7 +1146,7 @@ class Templator:
         subpath: Optional[str] = None,
         name: Optional[str] = None,
         custom_undefined: Optional[Type[Undefined]] = None,
-    ) -> None:
+    ) -> str:
         """Render a single template.
 
         Args:
@@ -1186,7 +1161,7 @@ class Templator:
                 cache_key = "server_env"
                 if cache_key not in self._server_env_cache:
                     self._server_env_cache[cache_key] = (
-                        Environment(  # nosec B701 - rendering NGINX config files (not HTML); HTML autoescape would corrupt valid NGINX syntax.
+                        ServiceEnvironment(  # nosec B701 - rendering NGINX config files (not HTML); HTML autoescape would corrupt valid NGINX syntax.
                             loader=self._jinja_env.loader,
                             lstrip_blocks=True,
                             trim_blocks=True,
@@ -1197,6 +1172,8 @@ class Templator:
                             undefined=custom_undefined,
                         )
                     )
+                    if self._cache is not None:
+                        self._server_env_cache[cache_key].observer = self._cache.observe
                 jinja_template = self._server_env_cache[cache_key].get_template(template)
             else:
                 jinja_template = self._jinja_env.get_template(template)
@@ -1205,6 +1182,7 @@ class Templator:
 
             rendered_content = jinja_template.render(template_vars)
             real_path.write_text(rendered_content)
+            return rendered_content
         except Exception as e:
             logger.error(f"Error rendering template {template}: {e}")
             raise

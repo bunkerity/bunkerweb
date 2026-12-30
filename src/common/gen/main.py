@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
 from argparse import ArgumentParser
-from os import R_OK, W_OK, X_OK, access, getenv, sep
+from os import R_OK, W_OK, X_OK, access, getenv, geteuid, sep
 from os.path import join
 from pathlib import Path
 from ssl import PROTOCOL_TLS_CLIENT, SSLContext, SSLError
@@ -250,8 +250,16 @@ if __name__ == "__main__":
         # raises: nothing is written and the previous push stays live on every instance.
         config, full_config = run_config_extensions(db, config, full_config, LOGGER)
 
-        # Staging shares the output filesystem, so publication can replace files atomically.
-        with TemporaryDirectory(prefix=f"{RESERVED_PREFIX}gen.", dir=output_path) as staging:
+        # Only push-configs' fresh, private destination can be replaced as a whole.
+        private = (
+            not args.variables
+            and output_path.name.startswith("bw-render-")
+            and not output_path.is_symlink()
+            and output_path.stat().st_uid == geteuid()
+            and output_path.stat().st_mode & 0o777 == 0o700
+            and not any(output_path.iterdir())
+        )
+        with TemporaryDirectory(prefix=f"{RESERVED_PREFIX}gen.", dir=output_path.parent if private else output_path) as staging:
             staging_path = Path(staging)
             write_lua_trusted_ca_bundle(config.get("REDIS_SSL_CA", ""), staging_path)
             LOGGER.info("Rendering templates ...")
@@ -266,10 +274,13 @@ if __name__ == "__main__":
                 default_config,
                 full_config,
             )
-            templator.render()
-            LOGGER.info("Removing old files ...")
+            cache = templator.render(reuse=True) if private else templator.render()
+            if not private:
+                LOGGER.info("Removing old files ...")
             LOGGER.info("Installing rendered files ...")
-            sync_tree(staging_path, output_path)
+            sync_tree(staging_path, output_path, private=private)
+            if cache is not None:
+                cache.save()
     except SystemExit as e:
         raise e
     except:

@@ -118,8 +118,10 @@ def test_a_real_value_still_emits_the_directive(template, setting, directive, va
 class _InlinePool:
     """Runs submitted work in-process; ``render()`` otherwise forks and the assertion never sees it."""
 
-    def __init__(self, max_workers=None, mp_context=None):
+    def __init__(self, max_workers=None, mp_context=None, initializer=None, initargs=()):
         self.max_workers = max_workers
+        if initializer:
+            initializer(*initargs)
 
     def __enter__(self):
         return self

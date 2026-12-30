@@ -15,8 +15,16 @@ def _remove(path: Path) -> None:
         rmtree(path)
 
 
-def sync_tree(source: Path, destination: Path) -> None:
+def sync_tree(source: Path, destination: Path, *, private: bool = False) -> None:
     """Install on one filesystem, retaining the sentinel on any failure."""
+    if private:
+        # push-configs provides an empty private directory beside this complete candidate.
+        for entry in source.iterdir():
+            if entry.name.startswith(RESERVED_PREFIX):
+                _remove(entry)
+        replace(source, destination)
+        return
+
     destination.mkdir(parents=True, exist_ok=True)
     sentinel = destination / INSTALL_SENTINEL
     sentinel.touch()

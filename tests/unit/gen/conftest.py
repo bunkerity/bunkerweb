@@ -80,7 +80,25 @@ def render_tree():
 
 
 @pytest.fixture
-def render_db_tree(db):
+def render_database(db):
+    """Seed the generator's SQLite or server database with all shipped settings."""
+    from fixtures.seed import make_core_plugin  # type: ignore
+
+    plugin_manifests = [make_core_plugin("general", settings=json.loads(_SETTINGS.read_text()))]
+    for manifest in sorted(_CORE.glob("*/plugin.json")):
+        data = json.loads(manifest.read_text())
+        data.setdefault("settings", {})
+        data.setdefault("jobs", [])
+        # `bwcli` is a plugin.json key init_tables does not consume.
+        data.pop("bwcli", None)
+        plugin_manifests.append(data)
+    ok, err = db.init_tables(plugin_manifests)
+    assert ok, f"init_tables failed: {err}"
+    return db
+
+
+@pytest.fixture
+def render_db_tree(render_database):
     """``render_db_tree(globals_, services)`` -> the tree the SCHEDULER renders, not the entrypoint.
 
     There are two generation paths and they hand Templator different shapes:
@@ -110,19 +128,8 @@ def render_db_tree(db):
     ``--db-engines=sqlite,postgresql,mariadb`` invocation renders the tree once per engine.
     """
     import Templator as T  # type: ignore
-    from fixtures.seed import make_core_plugin  # type: ignore
 
-    plugin_manifests = [make_core_plugin("general", settings=json.loads(_SETTINGS.read_text()))]
-    for manifest in sorted(_CORE.glob("*/plugin.json")):
-        data = json.loads(manifest.read_text())
-        data.setdefault("settings", {})
-        data.setdefault("jobs", [])
-        # `bwcli` is a plugin.json key init_tables does not consume; passing it through would be
-        # the only difference between this seed and what the scheduler's own init does.
-        data.pop("bwcli", None)
-        plugin_manifests.append(data)
-    ok, err = db.init_tables(plugin_manifests)
-    assert ok, f"init_tables failed: {err}"
+    db = render_database
 
     with tempfile.TemporaryDirectory() as root:
         sandbox = Path(root)
