@@ -52,6 +52,9 @@ class Writer {
     virtual bool write(Transaction *transaction, int parts,
         std::string *error) = 0;
 
+    /* Whether write() can reach what the AuditLog names now (BunkerWeb). */
+    virtual bool ready() const { return true; }
+
     static void generateBoundary(std::string *boundary);
 
  protected:

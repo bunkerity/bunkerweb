@@ -66,6 +66,12 @@ class Parallel : public Writer {
     };
 
     static inline std::string logFilePath(const time_t *t, int part);
+    bool ready() const override;
+
+ private:
+    /* The shared files this writer opened, the only ones it may close. */
+    std::string m_opened1;
+    std::string m_opened2;
 };
 
 }  // namespace writer

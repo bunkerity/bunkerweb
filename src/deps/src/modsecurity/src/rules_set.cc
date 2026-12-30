@@ -29,6 +29,7 @@
 #include "modsecurity/rule_marker.h"
 #include "modsecurity/rule_with_actions.h"
 #include "src/actions/skip_after.h"
+#include "src/utils/system.h"
 
 using modsecurity::Parser::Driver;
 using modsecurity::Utils::HttpsClient;
@@ -518,6 +519,27 @@ extern "C" void msc_rules_error_cleanup(const char *error) {
 extern "C" int msc_rules_cleanup(RulesSet *rules) {
     delete rules;
     return true;
+}
+
+
+extern "C" void msc_rules_replay_begin(void) {
+    utils::replay().active = true;
+    utils::replay().refused = nullptr;
+}
+
+
+extern "C" int msc_rules_replay_end(const char **error) {
+    utils::replay().active = false;
+    if (utils::replay().refused == nullptr) {
+        return 0;
+    }
+    *error = utils::replay().refused;
+    return -1;
+}
+
+
+extern "C" int msc_rules_audit_check(RulesSet *rules) {
+    return rules->m_auditLog->ready() ? 0 : -1;
 }
 
 

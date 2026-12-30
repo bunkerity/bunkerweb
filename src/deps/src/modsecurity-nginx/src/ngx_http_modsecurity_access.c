@@ -25,6 +25,20 @@
 
 #define NGX_HTTP_MODSECURITY_FILE_READ_SIZE  65536
 
+
+/*
+ * Set by bw_modsec_refuse() in a process that does not have the current rules:
+ * a request that would start a transaction here is ended with a 503 instead.
+ */
+static ngx_uint_t  ngx_http_modsecurity_refusing;
+
+
+void
+bw_modsec_refuse(int on)
+{
+    ngx_http_modsecurity_refusing = (on != 0);
+}
+
 void
 ngx_http_modsecurity_request_read(ngx_http_request_t *r)
 {
@@ -636,6 +650,34 @@ ngx_http_modsecurity_served_again(ngx_http_request_t *r,
 
 
 /*
+ * Ends, while bw_modsec_refuse() is on, a request that needs a new transaction.
+ * nginx answers with its own 503 page and not an error_page, which would pass
+ * the request that was not inspected on, or come back here.  A transaction
+ * that an internal redirect would have replaced is kept, for its audit log,
+ * and is ended the way an intervention ends one.
+ */
+static ngx_int_t
+ngx_http_modsecurity_refuse_request(ngx_http_request_t *r,
+    ngx_http_modsecurity_ctx_t *ctx)
+{
+    ngx_log_error(NGX_LOG_INFO, r->connection->log, 0,
+                  "ModSecurity: request refused, this process does not have "
+                  "the current rules");
+
+    r->error_page = 1;
+
+    if (ctx != NULL) {
+        ctx->intervention_triggered = 1;
+        ctx->intervention_status = NGX_HTTP_SERVICE_UNAVAILABLE;
+        msc_update_status_code(ctx->modsec_transaction,
+                               NGX_HTTP_SERVICE_UNAVAILABLE);
+    }
+
+    return NGX_HTTP_SERVICE_UNAVAILABLE;
+}
+
+
+/*
  * Runs the request phases, 1 and 2, of the transaction.  It is entered
  * again after an NGX_DONE, from the phase it returned it in: when the
  * request body arrives, ngx_http_modsecurity_request_read() resumes the
@@ -689,6 +731,13 @@ ngx_http_modsecurity_request_phases(ngx_http_request_t *r,
     ctx = ngx_http_modsecurity_get_module_ctx(r);
 
     dd("recovering ctx: %p", ctx);
+
+    /* both cases below would create a transaction */
+    if (ngx_http_modsecurity_refusing
+        && (ctx == NULL || ngx_http_modsecurity_rules_changed(r, ctx, mcf)))
+    {
+        return ngx_http_modsecurity_refuse_request(r, ctx);
+    }
 
     if (ctx != NULL && ngx_http_modsecurity_rules_changed(r, ctx, mcf)) {
         ngx_pool_cleanup_t  *cln;

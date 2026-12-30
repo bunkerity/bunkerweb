@@ -26,6 +26,17 @@ namespace modsecurity {
 namespace utils {
 
 
+/* BunkerWeb: state of a rules load replayed in a running process, see msc_rules_replay_begin() */
+struct Replay {
+    bool active = false;
+    const char *refused = nullptr;
+};
+
+inline Replay &replay() {
+    static Replay state;
+    return state;
+}
+
 double cpu_seconds(void);
 std::string find_resource(const std::string& file, const std::string& config,
     std::string *err);

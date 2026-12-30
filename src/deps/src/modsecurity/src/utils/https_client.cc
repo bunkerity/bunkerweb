@@ -14,6 +14,7 @@
  */
 
 #include "src/utils/https_client.h"
+#include "src/utils/system.h"
 #include "src/config.h"
 
 #ifdef MSC_WITH_CURL
@@ -65,6 +66,13 @@ void HttpsClient::setRequestType(const std::string& requestType) {
 
 #ifdef MSC_WITH_CURL
 bool HttpsClient::download(const std::string &uri) {
+    if (modsecurity::utils::replay().active) {
+        /* a download would block the event loop of a worker */
+        modsecurity::utils::replay().refused = "the rules download remote content";
+        error = modsecurity::utils::replay().refused;
+        return false;
+    }
+
     CURL *curl;
     CURLcode res;
     std::string uniqueId = "ModSec-unique-id: " + UniqueId::uniqueId();

@@ -44,8 +44,23 @@ namespace writer {
 
 
 Parallel::~Parallel() {
-    utils::SharedFiles::getInstance().close(m_audit->m_path1);
-    utils::SharedFiles::getInstance().close(m_audit->m_path2);
+    utils::SharedFiles::getInstance().close(m_opened1);
+    utils::SharedFiles::getInstance().close(m_opened2);
+}
+
+
+bool Parallel::ready() const {
+    if (m_opened1 != m_audit->m_path1 || m_opened2 != m_audit->m_path2) {
+        return false;
+    }
+#ifndef WIN32
+    /* init() accepts a directory that exists, writable or not */
+    if (!m_audit->m_storage_dir.empty()
+        && access(m_audit->m_storage_dir.c_str(), W_OK | X_OK) != 0) {
+        return false;
+    }
+#endif
+    return true;
 }
 
 
@@ -85,6 +100,7 @@ bool Parallel::init(std::string *error) {
         if (!ret) {
             return false;
         }
+        m_opened1 = m_audit->m_path1;
     }
 
     if (!m_audit->m_path2.empty()) {
@@ -92,6 +108,7 @@ bool Parallel::init(std::string *error) {
         if (!ret) {
             return false;
         }
+        m_opened2 = m_audit->m_path2;
     }
 
     if (m_audit->m_storage_dir.empty() == false) {

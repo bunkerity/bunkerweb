@@ -66,52 +66,58 @@ bool GeoLookup::setDataBase(const std::string& filePath,
     std::string intGeo;
 #endif
 
+    /*
+     * BunkerWeb: open beside the database in use and replace it only once
+     * open. A running process loads rules too, and a failed open must not
+     * leave the lookups of its current rules on a closed database.
+     */
 #ifdef WITH_MAXMIND
-    int status = MMDB_open(filePath.c_str(), MMDB_MODE_MMAP, &mmdb);
+    MMDB_s opened;
+    int status = MMDB_open(filePath.c_str(), MMDB_MODE_MMAP, &opened);
     if (status != MMDB_SUCCESS) {
         intMax.assign("libMaxMind: Can't open: " + std::string(MMDB_strerror(status)) + ".");
     } else {
+        cleanUp();
+        mmdb = opened;
         m_version = VERSION_MAXMIND;
+        return true;
     }
 #endif
 
 #ifdef WITH_GEOIP
-    if (m_version == NOT_LOADED) {
-        m_gi = GeoIP_open(filePath.c_str(), GEOIP_MEMORY_CACHE);
-        if (m_gi == NULL) {
-            intGeo.append("GeoIP: Can't open: " + filePath + ".");
-        } else {
-            m_version = VERSION_GEOIP;
-        }
+    GeoIP *gi = GeoIP_open(filePath.c_str(), GEOIP_MEMORY_CACHE);
+    if (gi == NULL) {
+        intGeo.append("GeoIP: Can't open: " + filePath + ".");
+    } else {
+        cleanUp();
+        m_gi = gi;
+        m_version = VERSION_GEOIP;
+        return true;
     }
 #endif
 
-    if (m_version == NOT_LOADED) {
-        err->assign("Can't open:  " + filePath + ". ");
-        err->append("Support enabled for:");
+    err->assign("Can't open:  " + filePath + ". ");
+    err->append("Support enabled for:");
 #ifdef WITH_MAXMIND
-        err->append(" libMaxMind");
+    err->append(" libMaxMind");
 #endif
 #ifdef WITH_GEOIP
-        err->append(" GeoIP");
+    err->append(" GeoIP");
 #endif
-        err->append(".");
+    err->append(".");
 
 #ifdef WITH_MAXMIND
-        if (!intMax.empty()) {
-            err->append(" " + intMax);
-        }
+    if (!intMax.empty()) {
+        err->append(" " + intMax);
+    }
 #endif
 #ifdef WITH_GEOIP
-        if (!intGeo.empty()) {
-            err->append(" " + intGeo);
-        }
+    if (!intGeo.empty()) {
+        err->append(" " + intGeo);
+    }
 #endif
 
-        return false;
-    }
-
-    return true;
+    return false;
 }
 
 

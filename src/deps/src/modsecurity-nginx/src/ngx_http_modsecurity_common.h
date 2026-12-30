@@ -78,10 +78,28 @@ typedef struct {
 } ngx_http_modsecurity_header_t;
 
 
+/*
+ * A rule set this process built itself (bw_modsec_stage_*()), freed once no
+ * configuration block and no transaction uses it.  The sets built at
+ * configuration time are not counted: a worker never frees them.
+ */
+typedef struct {
+    ngx_queue_t                queue;
+    void                      *rules;
+    /* blocks that give it to new transactions, or have it staged */
+    ngx_uint_t                 holders;
+    /* transactions that were created with it */
+    ngx_uint_t                 users;
+} ngx_http_modsecurity_set_t;
+
+
 typedef struct {
     ngx_http_request_t *r;
     Transaction *modsec_transaction;
     ModSecurityIntervention *delayed_intervention;
+
+    /* the set of the transaction, NULL for one built at configuration time */
+    ngx_http_modsecurity_set_t *set;
 
     /* rules_origin of the location the transaction was created in */
     void *rules_origin;
@@ -201,12 +219,27 @@ typedef struct {
 #define NGX_HTTP_MODSECURITY_EARLY_HINTS  0
 #endif
 
+/* the state of a staged generation of rule sets */
+#define NGX_HTTP_MODSECURITY_STAGE_NONE      0
+#define NGX_HTTP_MODSECURITY_STAGE_MARKING   1
+#define NGX_HTTP_MODSECURITY_STAGE_BUILDING  2
+#define NGX_HTTP_MODSECURITY_STAGE_BUILT     3
+
 typedef struct {
     void                      *pool;
     ModSecurity               *modsec;
     ngx_uint_t                 rules_inline;
     ngx_uint_t                 rules_file;
     ngx_uint_t                 rules_remote;
+    /*
+     * ngx_http_modsecurity_conf_t * of every block, an enclosing one before
+     * the blocks it encloses (the order nginx merges them in)
+     */
+    ngx_array_t                confs;
+    /* NGX_HTTP_MODSECURITY_STAGE_* */
+    ngx_uint_t                 stage;
+    /* next block of confs to build */
+    ngx_uint_t                 cursor;
 #if (NGX_HTTP_MODSECURITY_EARLY_HINTS)
     /*
      * the first location{} that has "early_hints" and "modsecurity on"
@@ -220,7 +253,23 @@ typedef struct {
 } ngx_http_modsecurity_main_conf_t;
 
 
+#define NGX_HTTP_MODSECURITY_RULES_INLINE  0
+#define NGX_HTTP_MODSECURITY_RULES_FILE    1
+#define NGX_HTTP_MODSECURITY_RULES_REMOTE  2
+
+/* one "modsecurity_rules*" directive */
 typedef struct {
+    ngx_uint_t                 type;
+    /* the rules, the file path or the URL */
+    char                      *value;
+    /* named by bw_modsec_stage_file() in the staged generation */
+    unsigned                   changed:1;
+} ngx_http_modsecurity_source_t;
+
+
+typedef struct ngx_http_modsecurity_conf_s  ngx_http_modsecurity_conf_t;
+
+struct ngx_http_modsecurity_conf_s {
     void                      *pool;
     /* RulesSet or Rules */
     void                      *rules_set;
@@ -230,6 +279,21 @@ typedef struct {
      * rules_origin have the same rules.  NULL when no block has any.
      */
     void                      *rules_origin;
+
+    /* this block's own modsecurity_rules* directives, in order, or NULL */
+    ngx_array_t               *sources;
+    /* the enclosing block */
+    ngx_http_modsecurity_conf_t  *parent;
+    /* the set that replaces rules_set in this process, or NULL */
+    ngx_http_modsecurity_set_t   *set;
+    /* the set bw_modsec_stage_commit() puts there */
+    ngx_http_modsecurity_set_t   *staged;
+    /* the staged generation rebuilds this block */
+    unsigned                   dirty:1;
+    /* bw_modsec_stage_file(): this block uses the file */
+    unsigned                   uses:1;
+    /* in main_conf->confs */
+    unsigned                   listed:1;
 
     ngx_flag_t                 enable;
     /*
@@ -251,7 +315,7 @@ typedef struct {
     ngx_uint_t                 early_hints;
     /* early_hints is the default, set at no level */
     ngx_flag_t                 early_hints_default;
-} ngx_http_modsecurity_conf_t;
+};
 
 
 #define NGX_HTTP_MODSECURITY_EARLY_HINTS_DROP  0
@@ -282,6 +346,30 @@ void ngx_http_modsecurity_flush_body_variables(ngx_http_request_t *r);
 ngx_pool_t *ngx_http_modsecurity_pcre_malloc_init(ngx_pool_t *pool);
 void ngx_http_modsecurity_pcre_malloc_done(ngx_pool_t *old_pool);
 #endif
+
+/*
+ * Rule swap in a running worker, for LuaJIT FFI: nginx loads modules with
+ * RTLD_GLOBAL.  Main thread of a worker only.
+ *
+ * begin(), stage_file() for every changed rules file, stage_step() until it
+ * returns 0 (at most one set is built by a call), then commit() or abort().
+ */
+int bw_modsec_swap_version(void);
+int bw_modsec_stage_begin(const char **err);
+int bw_modsec_stage_file(const char *path);
+int bw_modsec_stage_pending(void);
+int bw_modsec_stage_step(const char **err);
+void bw_modsec_stage_commit(void);
+void bw_modsec_stage_abort(void);
+int bw_modsec_live_sets(void);
+int bw_modsec_retired_sets(void);
+
+/*
+ * ngx_http_modsecurity_access.c.  While on, a request that would start a
+ * transaction in this process is refused with a 503; blocks with "modsecurity
+ * off" are not concerned and requests that have a transaction go on.
+ */
+void bw_modsec_refuse(int on);
 
 /* ngx_http_modsecurity_body_filter.c */
 ngx_int_t ngx_http_modsecurity_body_filter_init(void);

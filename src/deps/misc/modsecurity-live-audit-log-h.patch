@@ -1,0 +1,21 @@
+--- a/src/deps/src/modsecurity/headers/modsecurity/audit_log.h
++++ b/src/deps/src/modsecurity/headers/modsecurity/audit_log.h
+@@ -163,16 +163,18 @@ class AuditLog {
+     int getDirectoryPermission() const;
+     int getFilePermission() const;
+     int getParts() const;
+ 
+     bool setParts(std::string_view new_parts);
+     bool setType(AuditLogType audit_type);
+ 
+     bool init(std::string *error);
++    /* Whether this log can be written to as configured (BunkerWeb). */
++    bool ready() const;
+     virtual bool close();
+ 
+     bool saveIfRelevant(Transaction *transaction);
+     bool saveIfRelevant(Transaction *transaction, int parts);
+     bool isRelevant(int status) const;
+     bool isRelevant(int status);
+ 
+     static int addParts(int parts, std::string_view new_parts);

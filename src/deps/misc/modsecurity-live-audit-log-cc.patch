@@ -1,0 +1,29 @@
+--- a/src/deps/src/modsecurity/src/audit_log/audit_log.cc
++++ b/src/deps/src/modsecurity/src/audit_log/audit_log.cc
+@@ -321,16 +321,26 @@ bool AuditLog::saveIfRelevant(Transaction *transaction, int parts) {
+             return false;
+         }
+     }
+ 
+     return true;
+ }
+ 
+ 
++bool AuditLog::ready() const {
++    if ((m_status == OffAuditLogStatus || m_status == NotSetLogStatus)
++        && !m_ctlAuditEngineActive) {
++        return true;
++    }
++
++    return m_writer != nullptr && m_writer->ready();
++}
++
++
+ bool AuditLog::close() {
+     return true;
+ }
+ 
+ // TODO(v4): make 'from' const
+ // cppcheck-suppress constParameterPointer  -  keep the old signatures for ABI compatibility
+ bool AuditLog::merge(AuditLog *from, std::string *error) {
+     AL_MERGE_STRING_CONF(from->m_path1, m_path1);

@@ -112,6 +112,16 @@ int msc_rules_add_file(RulesSet *rules, const char *file, const char **error);
 int msc_rules_add(RulesSet *rules, const char *plain_rules, const char **error);
 void msc_rules_error_cleanup(const char *error);
 int msc_rules_cleanup(RulesSet *rules);
+/*
+ * BunkerWeb: rules loaded in a running process, between these two calls, must
+ * not leave anything out in silence or block on the network: nothing is
+ * downloaded and a file that exists but cannot be read is noted.  end()
+ * returns 0, or -1 with the reason (not to be freed).
+ */
+void msc_rules_replay_begin(void);
+int msc_rules_replay_end(const char **error);
+/* 0, or -1 when the audit log of the set cannot be written to. */
+int msc_rules_audit_check(RulesSet *rules);
 
 #ifdef __cplusplus
 }

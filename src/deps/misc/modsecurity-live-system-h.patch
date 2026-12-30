@@ -1,0 +1,30 @@
+--- a/src/deps/src/modsecurity/src/utils/system.h
++++ b/src/deps/src/modsecurity/src/utils/system.h
+@@ -21,16 +21,27 @@
+ #ifndef SRC_UTILS_SYSTEM_H_
+ #define SRC_UTILS_SYSTEM_H_
+ 
+ 
+ namespace modsecurity {
+ namespace utils {
+ 
+ 
++/* BunkerWeb: state of a rules load replayed in a running process, see msc_rules_replay_begin() */
++struct Replay {
++    bool active = false;
++    const char *refused = nullptr;
++};
++
++inline Replay &replay() {
++    static Replay state;
++    return state;
++}
++
+ double cpu_seconds(void);
+ std::string find_resource(const std::string& file, const std::string& config,
+     std::string *err);
+ std::string get_path(const std::string& file);
+ std::list<std::string> expandEnv(const std::string& var, int flags);
+ bool createDir(const std::string& dir, int mode, std::string *error);
+ bool isFile(const std::string& f);
+ 

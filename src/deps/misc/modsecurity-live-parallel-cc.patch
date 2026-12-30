@@ -1,0 +1,64 @@
+--- a/src/deps/src/modsecurity/src/audit_log/writer/parallel.cc
++++ b/src/deps/src/modsecurity/src/audit_log/writer/parallel.cc
+@@ -39,18 +39,33 @@
+ 
+ 
+ namespace modsecurity {
+ namespace audit_log {
+ namespace writer {
+ 
+ 
+ Parallel::~Parallel() {
+-    utils::SharedFiles::getInstance().close(m_audit->m_path1);
+-    utils::SharedFiles::getInstance().close(m_audit->m_path2);
++    utils::SharedFiles::getInstance().close(m_opened1);
++    utils::SharedFiles::getInstance().close(m_opened2);
++}
++
++
++bool Parallel::ready() const {
++    if (m_opened1 != m_audit->m_path1 || m_opened2 != m_audit->m_path2) {
++        return false;
++    }
++#ifndef WIN32
++    /* init() accepts a directory that exists, writable or not */
++    if (!m_audit->m_storage_dir.empty()
++        && access(m_audit->m_storage_dir.c_str(), W_OK | X_OK) != 0) {
++        return false;
++    }
++#endif
++    return true;
+ }
+ 
+ 
+ inline std::string Parallel::logFilePath(const time_t *t,
+     int part) {
+     std::string name;
+ 
+     struct tm timeinfo;
+@@ -80,23 +95,25 @@ inline std::string Parallel::logFilePath(const time_t *t,
+ 
+ bool Parallel::init(std::string *error) {
+     bool ret;
+     if (!m_audit->m_path1.empty()) {
+         ret = utils::SharedFiles::getInstance().open(m_audit->m_path1, error);
+         if (!ret) {
+             return false;
+         }
++        m_opened1 = m_audit->m_path1;
+     }
+ 
+     if (!m_audit->m_path2.empty()) {
+         ret = utils::SharedFiles::getInstance().open(m_audit->m_path2, error);
+         if (!ret) {
+             return false;
+         }
++        m_opened2 = m_audit->m_path2;
+     }
+ 
+     if (m_audit->m_storage_dir.empty() == false) {
+         if (utils::createDir(m_audit->m_storage_dir,
+             m_audit->getDirectoryPermission(), error) == false) {
+             return false;
+         }
+     }

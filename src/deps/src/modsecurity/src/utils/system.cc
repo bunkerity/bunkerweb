@@ -171,8 +171,14 @@ std::list<std::string> expandEnv(const std::string& var, int flags) {
             for (char** exp = p.we_wordv; *exp; ++exp) {
 #endif
                 auto iss = std::ifstream(exp[0], std::ios::in);
-                if (iss.is_open())
+                if (iss.is_open()) {
                     vars.push_back(exp[0]);
+                } else if (replay().active) {
+                    struct stat info;
+                    if (stat(exp[0], &info) == 0 || errno != ENOENT) {
+                        replay().refused = "an included file cannot be read";
+                    }
+                }
             }
         }
 #ifdef WIN32

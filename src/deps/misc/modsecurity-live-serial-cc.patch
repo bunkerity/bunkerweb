@@ -1,0 +1,36 @@
+--- a/src/deps/src/modsecurity/src/audit_log/writer/serial.cc
++++ b/src/deps/src/modsecurity/src/audit_log/writer/serial.cc
+@@ -19,22 +19,31 @@
+ 
+ namespace modsecurity {
+ namespace audit_log {
+ namespace writer {
+ // static std::mutex serialLoggingMutex;
+ 
+ 
+ Serial::~Serial() {
+-    utils::SharedFiles::getInstance().close(m_audit->m_path1);
++    utils::SharedFiles::getInstance().close(m_opened);
+ }
+ 
+ 
+ bool Serial::init(std::string *error) {
+-    return utils::SharedFiles::getInstance().open(m_audit->m_path1, error);
++    if (!utils::SharedFiles::getInstance().open(m_audit->m_path1, error)) {
++        return false;
++    }
++    m_opened = m_audit->m_path1;
++    return true;
++}
++
++
++bool Serial::ready() const {
++    return !m_opened.empty() && m_opened == m_audit->m_path1;
+ }
+ 
+ 
+ bool Serial::write(Transaction *transaction, int parts, std::string *error) {
+     std::string msg;
+ 
+     if (transaction->m_rules->m_auditLog->m_format ==
+             audit_log::AuditLog::JSONAuditLogFormat) {

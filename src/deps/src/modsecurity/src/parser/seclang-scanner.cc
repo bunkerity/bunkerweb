@@ -10326,8 +10326,27 @@ bool Driver::scan_begin () {
 }
 
 void Driver::scan_end () {
+    /* BunkerWeb: yylex_destroy() frees only the buffer on top. A load that fails
+     * inside an include would keep the others, and their files open, for as long
+     * as the process lives. */
+    while (YY_CURRENT_BUFFER) {
+        YY_BUFFER_STATE buffer = YY_CURRENT_BUFFER;
+        if (yy_buffer_stack_top > 0 && yy_buffer_stack[yy_buffer_stack_top - 1] == buffer) {
+            /* SecRemoteRules pushes the current buffer on itself */
+            yy_buffer_stack[yy_buffer_stack_top--] = NULL;
+            continue;
+        }
+        if (buffer->yy_input_file != NULL && buffer->yy_input_file != stdin) {
+            fclose(buffer->yy_input_file);
+        }
+        yypop_buffer_state();
+    }
     yylex_destroy();
     BEGIN(INITIAL);
+    /* BunkerWeb: a running process parses rules again and again, and every parse
+     * leaves entries here (one that fails can leave the flag set too). */
+    YY_PREVIOUS_STATE = std::stack<int>();
+    state_variable_from = 0;
 }
 
 }

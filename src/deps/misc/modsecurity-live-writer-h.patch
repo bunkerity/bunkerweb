@@ -1,0 +1,22 @@
+--- a/src/deps/src/modsecurity/src/audit_log/writer/writer.h
++++ b/src/deps/src/modsecurity/src/audit_log/writer/writer.h
+@@ -47,16 +47,19 @@ class Writer {
+         : m_audit(audit) { }
+ 
+     virtual ~Writer() { }
+ 
+     virtual bool init(std::string *error) = 0;
+     virtual bool write(Transaction *transaction, int parts,
+         std::string *error) = 0;
+ 
++    /* Whether write() can reach what the AuditLog names now (BunkerWeb). */
++    virtual bool ready() const { return true; }
++
+     static void generateBoundary(std::string *boundary);
+ 
+  protected:
+     AuditLog *m_audit;
+ };
+ 
+ 
+ }  // namespace writer

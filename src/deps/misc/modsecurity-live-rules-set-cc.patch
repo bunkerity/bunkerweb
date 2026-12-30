@@ -1,0 +1,52 @@
+--- a/src/deps/src/modsecurity/src/rules_set.cc
++++ b/src/deps/src/modsecurity/src/rules_set.cc
+@@ -24,16 +24,17 @@
+ #include "modsecurity/modsecurity.h"
+ #include "modsecurity/transaction.h"
+ #include "src/parser/driver.h"
+ #include "src/utils/https_client.h"
+ #include "modsecurity/rules.h"
+ #include "modsecurity/rule_marker.h"
+ #include "modsecurity/rule_with_actions.h"
+ #include "src/actions/skip_after.h"
++#include "src/utils/system.h"
+ 
+ using modsecurity::Parser::Driver;
+ using modsecurity::Utils::HttpsClient;
+ 
+ namespace modsecurity {
+ 
+ 
+ /**
+@@ -516,10 +517,31 @@ extern "C" void msc_rules_error_cleanup(const char *error) {
+ 
+ 
+ extern "C" int msc_rules_cleanup(RulesSet *rules) {
+     delete rules;
+     return true;
+ }
+ 
+ 
++extern "C" void msc_rules_replay_begin(void) {
++    utils::replay().active = true;
++    utils::replay().refused = nullptr;
++}
++
++
++extern "C" int msc_rules_replay_end(const char **error) {
++    utils::replay().active = false;
++    if (utils::replay().refused == nullptr) {
++        return 0;
++    }
++    *error = utils::replay().refused;
++    return -1;
++}
++
++
++extern "C" int msc_rules_audit_check(RulesSet *rules) {
++    return rules->m_auditLog->ready() ? 0 : -1;
++}
++
++
+ }  // namespace modsecurity
+ 

@@ -1,0 +1,24 @@
+--- a/src/deps/src/modsecurity/src/audit_log/writer/serial.h
++++ b/src/deps/src/modsecurity/src/audit_log/writer/serial.h
+@@ -42,16 +42,21 @@ class Serial : public Writer {
+         : audit_log::writer::Writer(audit) { }
+ 
+     ~Serial() override;
+ 
+ 
+     bool init(std::string *error) override;
+     bool write(Transaction *transaction, int parts,
+         std::string *error) override;
++    bool ready() const override;
++
++ private:
++    /* The shared file this writer opened, the only one it may close. */
++    std::string m_opened;
+ };
+ 
+ }  // namespace writer
+ }  // namespace audit_log
+ }  // namespace modsecurity
+ #endif
+ 
+ #endif  // SRC_AUDIT_LOG_WRITER_SERIAL_H_

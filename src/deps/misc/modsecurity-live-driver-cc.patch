@@ -1,0 +1,41 @@
+--- a/src/deps/src/modsecurity/src/parser/driver.cc
++++ b/src/deps/src/modsecurity/src/parser/driver.cc
+@@ -14,16 +14,17 @@
+  */
+ 
+ #include "src/parser/driver.h"
+ 
+ #include "modsecurity/rules_set_properties.h"
+ #include "src/parser/seclang-parser.hh"
+ #include "modsecurity/audit_log.h"
+ #include "modsecurity/rule_marker.h"
++#include "src/utils/system.h"
+ 
+ using modsecurity::audit_log::AuditLog;
+ using modsecurity::RuleWithOperator;
+ 
+ namespace modsecurity {
+ namespace Parser {
+ 
+ Driver::Driver()
+@@ -145,16 +146,20 @@ int Driver::parse(const std::string &f, const std::string &ref) {
+     yy::seclang_parser parser(*this);
+     parser.set_debug_level(trace_parsing);
+     int res;
+     try {
+         res = parser.parse();
+     } catch (...) {
+         scan_end();
+         m_parserError << "Parser exception caught during rule parsing." << std::endl;
++        /* BunkerWeb: 1 is success, with whatever was parsed before the exception */
++        if (modsecurity::utils::replay().active) {
++            modsecurity::utils::replay().refused = "the rules parser raised an exception";
++        }
+         return 1;
+     }
+     scan_end();
+ 
+     /*
+      * need to check for rules marked as chained but without
+      * a chained rule.
+      *

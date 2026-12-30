@@ -1,0 +1,44 @@
+--- a/src/deps/src/modsecurity/src/utils/https_client.cc
++++ b/src/deps/src/modsecurity/src/utils/https_client.cc
+@@ -9,16 +9,17 @@
+  *
+  * If any of the files related to licensing are missing or if you have any
+  * other questions related to licensing please contact Trustwave Holdings, Inc.
+  * directly using the email address security@modsecurity.org.
+  *
+  */
+ 
+ #include "src/utils/https_client.h"
++#include "src/utils/system.h"
+ #include "src/config.h"
+ 
+ #ifdef MSC_WITH_CURL
+ #include <curl/curl.h>
+ #endif
+ 
+ #ifndef WIN32
+ #include <sys/socket.h>
+@@ -60,16 +61,23 @@ void HttpsClient::setRequestBody(const std::string& requestBody) {
+ 
+ void HttpsClient::setRequestType(const std::string& requestType) {
+     m_requestType = requestType;
+ }
+ 
+ 
+ #ifdef MSC_WITH_CURL
+ bool HttpsClient::download(const std::string &uri) {
++    if (modsecurity::utils::replay().active) {
++        /* a download would block the event loop of a worker */
++        modsecurity::utils::replay().refused = "the rules download remote content";
++        error = modsecurity::utils::replay().refused;
++        return false;
++    }
++
+     CURL *curl;
+     CURLcode res;
+     std::string uniqueId = "ModSec-unique-id: " + UniqueId::uniqueId();
+     std::string status = "ModSec-status: " + std::to_string(MODSECURITY_VERSION_NUM);
+ 
+     curl = curl_easy_init();
+     if (!curl) {
+         error = "Not able to initialize libcurl";

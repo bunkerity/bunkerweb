@@ -1,0 +1,978 @@
+--- a/src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_module.c
++++ b/src/deps/src/modsecurity-nginx/src/ngx_http_modsecurity_module.c
+@@ -33,16 +33,18 @@ static ngx_int_t ngx_http_modsecurity_init(ngx_conf_t *cf);
+ static void *ngx_http_modsecurity_create_main_conf(ngx_conf_t *cf);
+ static char *ngx_http_modsecurity_init_main_conf(ngx_conf_t *cf, void *conf);
+ static void *ngx_http_modsecurity_create_conf(ngx_conf_t *cf);
+ static char *ngx_http_modsecurity_merge_conf(ngx_conf_t *cf, void *parent, void *child);
+ static char *ngx_http_modsecurity_set_enable(ngx_conf_t *cf,
+     ngx_command_t *cmd, void *conf);
+ static void ngx_http_modsecurity_cleanup_instance(void *data);
+ static void ngx_http_modsecurity_cleanup_rules(void *data);
++static void ngx_http_modsecurity_set_unhold(ngx_http_modsecurity_set_t *set);
++static void ngx_http_modsecurity_set_release(ngx_http_modsecurity_set_t *set);
+ #if (NGX_HTTP_MODSECURITY_EARLY_HINTS)
+ static ngx_flag_t ngx_http_modsecurity_early_hints_off(ngx_array_t *predicates);
+ #endif
+ 
+ 
+ static ngx_int_t ngx_http_modsecurity_get_variable(ngx_http_request_t *r, ngx_http_variable_value_t *v, uintptr_t data);
+ static ngx_int_t ngx_http_modsecurity_add_variables(ngx_conf_t *cf);
+ 
+@@ -568,16 +570,22 @@ void
+ ngx_http_modsecurity_cleanup(void *data)
+ {
+     ngx_http_modsecurity_ctx_t *ctx;
+ 
+     ctx = (ngx_http_modsecurity_ctx_t *) data;
+ 
+     msc_transaction_cleanup(ctx->modsec_transaction);
+ 
++    /* after the transaction: it refers to the rules of the set */
++    if (ctx->set != NULL) {
++        ngx_http_modsecurity_set_release(ctx->set);
++        ctx->set = NULL;
++    }
++
+ #if defined(MODSECURITY_SANITY_CHECKS) && (MODSECURITY_SANITY_CHECKS)
+     /*
+      * Purge stored context headers.  Memory allocated for individual stored header
+      * name/value pair will be freed automatically when r->pool is destroyed.
+      */
+     ngx_array_destroy(ctx->sanity_headers_out);
+ #endif
+ }
+@@ -665,16 +673,17 @@ ngx_http_modsecurity_ctx_t *
+ ngx_http_modsecurity_create_ctx(ngx_http_request_t *r)
+ {
+     ngx_str_t                          s;
+     u_char                            *id;
+     ngx_pool_cleanup_t                *cln;
+     ngx_http_modsecurity_ctx_t        *ctx;
+     ngx_http_modsecurity_conf_t       *mcf;
+     ngx_http_modsecurity_main_conf_t  *mmcf;
++    void                              *rules;
+ 
+     ctx = ngx_pcalloc(r->pool, sizeof(ngx_http_modsecurity_ctx_t));
+     if (ctx == NULL)
+     {
+         dd("failed to allocate memory for the context.");
+         return NULL;
+     }
+ 
+@@ -695,17 +704,19 @@ ngx_http_modsecurity_create_ctx(ngx_http_request_t *r)
+     if (ctx->sanity_headers_out == NULL) {
+         return NULL;
+     }
+ #endif
+ 
+     mmcf = ngx_http_get_module_main_conf(r, ngx_http_modsecurity_module);
+     mcf = ngx_http_get_module_loc_conf(r, ngx_http_modsecurity_module);
+ 
+-    dd("creating transaction with the following rules: '%p' -- ms: '%p'", mcf->rules_set, mmcf->modsec);
++    rules = mcf->set != NULL ? mcf->set->rules : mcf->rules_set;
++
++    dd("creating transaction with the following rules: '%p' -- ms: '%p'", rules, mmcf->modsec);
+ 
+     if (mcf->transaction_id) {
+         if (ngx_http_modsecurity_transaction_id(r, mcf->transaction_id, &s)
+             != NGX_OK)
+         {
+             return NULL;
+         }
+ 
+@@ -715,31 +726,40 @@ ngx_http_modsecurity_create_ctx(ngx_http_request_t *r)
+          */
+         id = ngx_pnalloc(r->pool, s.len + 1);
+         if (id == NULL) {
+             return NULL;
+         }
+         ngx_memcpy(id, s.data, s.len);
+         id[s.len] = '\0';
+ 
+-        ctx->modsec_transaction = msc_new_transaction_with_id(mmcf->modsec, mcf->rules_set, (char *) id, r->connection->log);
++        ctx->modsec_transaction = msc_new_transaction_with_id(mmcf->modsec, rules, (char *) id, r->connection->log);
+ 
+     } else {
+-        ctx->modsec_transaction = msc_new_transaction(mmcf->modsec, mcf->rules_set, r->connection->log);
++        ctx->modsec_transaction = msc_new_transaction(mmcf->modsec, rules, r->connection->log);
+     }
+ 
+     if (ctx->modsec_transaction == NULL) {
+         dd("failed to create the transaction");
+         return NULL;
+     }
+ 
+     dd("transaction created");
+ 
++    /*
++     * rules_origin is only compared, to tell blocks with other rules apart: a
++     * swap leaves it alone.
++     */
+     ctx->rules_origin = mcf->rules_origin;
+ 
++    ctx->set = mcf->set;
++    if (ctx->set != NULL) {
++        ctx->set->users++;
++    }
++
+     cln->handler = ngx_http_modsecurity_cleanup;
+     cln->data = ctx;
+ 
+     ngx_http_set_ctx(r, ctx, ngx_http_modsecurity_module);
+ 
+     return ctx;
+ }
+ 
+@@ -766,16 +786,47 @@ ngx_http_modsecurity_get_module_ctx(ngx_http_request_t *r)
+                 ctx = cln->data;
+                 break;
+             }
+         }
+     }
+     return ctx;
+ }
+ 
++/*
++ * Records a directive that has been loaded, for bw_modsec_stage_step() to
++ * load it again.
++ */
++static ngx_int_t
++ngx_http_modsecurity_record(ngx_conf_t *cf, ngx_http_modsecurity_conf_t *mcf,
++    ngx_uint_t type, char *value)
++{
++    ngx_http_modsecurity_source_t  *source;
++
++    if (mcf->sources == NULL) {
++        mcf->sources = ngx_array_create(cf->pool, 2,
++                                        sizeof(ngx_http_modsecurity_source_t));
++        if (mcf->sources == NULL) {
++            return NGX_ERROR;
++        }
++    }
++
++    source = ngx_array_push(mcf->sources);
++    if (source == NULL) {
++        return NGX_ERROR;
++    }
++
++    source->type = type;
++    source->value = value;
++    source->changed = 0;
++
++    return NGX_OK;
++}
++
++
+ char *
+ ngx_conf_set_rules(ngx_conf_t *cf, ngx_command_t *cmd, void *conf)
+ {
+     int                                res;
+     char                              *rules;
+     ngx_str_t                         *value;
+     const char                        *error;
+     ngx_pool_t                        *old_pool;
+@@ -801,16 +852,22 @@ ngx_conf_set_rules(ngx_conf_t *cf, ngx_command_t *cmd, void *conf)
+         dd("Failed to load the rules: '%s' - reason: '%s'", rules, error);
+         return ngx_http_modsecurity_rules_error(cf, error);
+     }
+ 
+     mmcf = ngx_http_conf_get_module_main_conf(cf, ngx_http_modsecurity_module);
+     mmcf->rules_inline += res;
+     mcf->rules_origin = mcf->rules_set;
+ 
++    if (ngx_http_modsecurity_record(cf, mcf, NGX_HTTP_MODSECURITY_RULES_INLINE,
++                                    rules) != NGX_OK)
++    {
++        return NGX_CONF_ERROR;
++    }
++
+     return NGX_CONF_OK;
+ }
+ 
+ 
+ char *
+ ngx_conf_set_rules_file(ngx_conf_t *cf, ngx_command_t *cmd, void *conf)
+ {
+     int                                res;
+@@ -840,16 +897,22 @@ ngx_conf_set_rules_file(ngx_conf_t *cf, ngx_command_t *cmd, void *conf)
+         dd("Failed to load the rules from: '%s' - reason: '%s'", rules_set, error);
+         return ngx_http_modsecurity_rules_error(cf, error);
+     }
+ 
+     mmcf = ngx_http_conf_get_module_main_conf(cf, ngx_http_modsecurity_module);
+     mmcf->rules_file += res;
+     mcf->rules_origin = mcf->rules_set;
+ 
++    if (ngx_http_modsecurity_record(cf, mcf, NGX_HTTP_MODSECURITY_RULES_FILE,
++                                    rules_set) != NGX_OK)
++    {
++        return NGX_CONF_ERROR;
++    }
++
+     return NGX_CONF_OK;
+ }
+ 
+ 
+ char *
+ ngx_conf_set_rules_remote(ngx_conf_t *cf, ngx_command_t *cmd, void *conf)
+ {
+     int                                res;
+@@ -884,16 +947,22 @@ ngx_conf_set_rules_remote(ngx_conf_t *cf, ngx_command_t *cmd, void *conf)
+         dd("Failed to load the rules from: '%s'  - reason: '%s'", rules_remote_server, error);
+         return ngx_http_modsecurity_rules_error(cf, error);
+     }
+ 
+     mmcf = ngx_http_conf_get_module_main_conf(cf, ngx_http_modsecurity_module);
+     mmcf->rules_remote += res;
+     mcf->rules_origin = mcf->rules_set;
+ 
++    if (ngx_http_modsecurity_record(cf, mcf, NGX_HTTP_MODSECURITY_RULES_REMOTE,
++                                    (char *) rules_remote_server) != NGX_OK)
++    {
++        return NGX_CONF_ERROR;
++    }
++
+     return NGX_CONF_OK;
+ }
+ 
+ 
+ char *ngx_conf_set_transaction_id(ngx_conf_t *cf, ngx_command_t *cmd, void *conf) {
+     ngx_str_t                         *value;
+     ngx_http_complex_value_t           cv;
+     ngx_http_compile_complex_value_t   ccv;
+@@ -1228,16 +1297,22 @@ ngx_http_modsecurity_create_main_conf(ngx_conf_t *cf)
+         return NGX_CONF_ERROR;
+     }
+ 
+     cln->handler = ngx_http_modsecurity_cleanup_instance;
+     cln->data = conf;
+ 
+     conf->pool = cf->pool;
+ 
++    if (ngx_array_init(&conf->confs, cf->pool, 16,
++                       sizeof(ngx_http_modsecurity_conf_t *)) != NGX_OK)
++    {
++        return NGX_CONF_ERROR;
++    }
++
+     /* Create our ModSecurity instance */
+     conf->modsec = msc_init();
+     if (conf->modsec == NULL)
+     {
+         dd("failed to create the ModSecurity instance");
+         return NGX_CONF_ERROR;
+     }
+ 
+@@ -1375,16 +1450,41 @@ ngx_http_modsecurity_set_enable(ngx_conf_t *cf, ngx_command_t *cmd,
+     if (cf->cmd_type == NGX_HTTP_LOC_CONF) {
+         mcf->enable_in_location = 1;
+     }
+ 
+     return NGX_CONF_OK;
+ }
+ 
+ 
++static ngx_int_t
++ngx_http_modsecurity_list_conf(ngx_conf_t *cf,
++    ngx_http_modsecurity_conf_t *mcf)
++{
++    ngx_http_modsecurity_conf_t       **slot;
++    ngx_http_modsecurity_main_conf_t   *mmcf;
++
++    if (mcf->listed) {
++        return NGX_OK;
++    }
++
++    mmcf = ngx_http_conf_get_module_main_conf(cf, ngx_http_modsecurity_module);
++
++    slot = ngx_array_push(&mmcf->confs);
++    if (slot == NULL) {
++        return NGX_ERROR;
++    }
++
++    *slot = mcf;
++    mcf->listed = 1;
++
++    return NGX_OK;
++}
++
++
+ static char *
+ ngx_http_modsecurity_merge_conf(ngx_conf_t *cf, void *parent, void *child)
+ {
+     ngx_http_modsecurity_conf_t *p = parent;
+     ngx_http_modsecurity_conf_t *c = child;
+ #if defined(MODSECURITY_DDEBUG) && (MODSECURITY_DDEBUG)
+     ngx_http_core_loc_conf_t *clcf = ngx_http_conf_get_module_loc_conf(cf, ngx_http_core_module);
+ #endif
+@@ -1466,16 +1566,24 @@ ngx_http_modsecurity_merge_conf(ngx_conf_t *cf, void *parent, void *child)
+     if (rules < 0) {
+         return ngx_http_modsecurity_rules_error(cf, error);
+     }
+ 
+     if (c->rules_origin == NULL) {
+         c->rules_origin = p->rules_origin;
+     }
+ 
++    /* the http{} level is never merged itself: it is listed with its first block */
++    c->parent = p;
++    if (ngx_http_modsecurity_list_conf(cf, p) != NGX_OK
++        || ngx_http_modsecurity_list_conf(cf, c) != NGX_OK)
++    {
++        return NGX_CONF_ERROR;
++    }
++
+ #if defined(MODSECURITY_DDEBUG) && (MODSECURITY_DDEBUG)
+     dd("NEW CHILD RULES");
+     msc_rules_dump(c->rules_set);
+ #endif
+     return NGX_CONF_OK;
+ }
+ 
+ 
+@@ -1531,17 +1639,644 @@ ngx_http_modsecurity_cleanup_rules(void *data)
+      * single process) still frees them when a reload replaces the cycle.
+      */
+     if (ngx_process == NGX_PROCESS_WORKER
+         || ngx_process == NGX_PROCESS_HELPER)
+     {
+         return;
+     }
+ 
++    /* a single process that replaced sets and now replaces the cycle */
++    if (mcf->staged != NULL) {
++        ngx_http_modsecurity_set_unhold(mcf->staged);
++        mcf->staged = NULL;
++    }
++
++    if (mcf->set != NULL) {
++        ngx_http_modsecurity_set_unhold(mcf->set);
++        mcf->set = NULL;
++    }
++
+     dd("deleting a loc conf -- RuleSet is: \"%p\"", mcf->rules_set);
+ 
+     old_pool = ngx_http_modsecurity_pcre_malloc_init(mcf->pool);
+     msc_rules_cleanup(mcf->rules_set);
+     ngx_http_modsecurity_pcre_malloc_done(old_pool);
+ }
+ 
+ 
++/*
++ * Rule swap in a running process.
++ *
++ * A staged generation rebuilds, beside the sets in use, every block that has
++ * a directive naming a changed file, and every block it encloses: the same
++ * directives in the same order, then the merge of the enclosing block's set,
++ * as ngx_http_modsecurity_merge_conf() does.  A block without directives of
++ * its own gets the set of the nearest block that has some, which holds the
++ * same rules (rules_origin).  Nothing a request sees changes before
++ * bw_modsec_stage_commit(), which only moves pointers, so one turn of the
++ * event loop switches every block.
++ *
++ * A transaction keeps the set it was created with until its cleanup.  Sets
++ * built here are counted and freed once unused; those of the configuration
++ * are shared with the master and never freed by a worker.
++ *
++ * Any failure drops the whole generation.  The caller then reloads, and
++ * "nginx -t" judges the files.
++ */
++
++static ngx_queue_t  ngx_http_modsecurity_sets = {
++    &ngx_http_modsecurity_sets, &ngx_http_modsecurity_sets
++};
++static ngx_uint_t   ngx_http_modsecurity_live_sets;
++static ngx_uint_t   ngx_http_modsecurity_retired_sets;
++static ngx_uint_t   ngx_http_modsecurity_freed_sets;
++static u_char       ngx_http_modsecurity_stage_error[1024];
++
++
++static void
++ngx_http_modsecurity_set_free(ngx_http_modsecurity_set_t *set)
++{
++    ngx_queue_remove(&set->queue);
++    msc_rules_cleanup(set->rules);
++    ngx_free(set);
++
++    ngx_http_modsecurity_live_sets--;
++    ngx_http_modsecurity_freed_sets++;
++}
++
++
++/* give the memory of the freed sets back to the system, once for all of them */
++static void
++ngx_http_modsecurity_trim(void)
++{
++    if (ngx_http_modsecurity_freed_sets == 0) {
++        return;
++    }
++
++    ngx_http_modsecurity_freed_sets = 0;
++
++#if defined(__GLIBC__)
++    malloc_trim(0);
++#endif
++}
++
++
++/* a block lets go of a set */
++static void
++ngx_http_modsecurity_set_unhold(ngx_http_modsecurity_set_t *set)
++{
++    if (--set->holders > 0) {
++        return;
++    }
++
++    if (set->users > 0) {
++        ngx_http_modsecurity_retired_sets++;
++        return;
++    }
++
++    ngx_http_modsecurity_set_free(set);
++}
++
++
++/* a transaction is over */
++static void
++ngx_http_modsecurity_set_release(ngx_http_modsecurity_set_t *set)
++{
++    if (--set->users > 0 || set->holders > 0) {
++        return;
++    }
++
++    ngx_http_modsecurity_retired_sets--;
++    ngx_http_modsecurity_set_free(set);
++    ngx_http_modsecurity_trim();
++}
++
++
++static ngx_http_modsecurity_main_conf_t *
++ngx_http_modsecurity_cycle_conf(void)
++{
++    if (ngx_process != NGX_PROCESS_WORKER && ngx_process != NGX_PROCESS_SINGLE) {
++        return NULL;
++    }
++
++    return ngx_http_cycle_get_module_main_conf(ngx_cycle,
++                                               ngx_http_modsecurity_module);
++}
++
++
++static void
++ngx_http_modsecurity_stage_drop(ngx_http_modsecurity_main_conf_t *mmcf)
++{
++    ngx_uint_t                     i;
++    ngx_http_modsecurity_conf_t  **confs;
++
++    confs = mmcf->confs.elts;
++
++    for (i = 0; i < mmcf->confs.nelts; i++) {
++        if (confs[i]->staged != NULL) {
++            ngx_http_modsecurity_set_unhold(confs[i]->staged);
++            confs[i]->staged = NULL;
++        }
++    }
++
++    mmcf->stage = NGX_HTTP_MODSECURITY_STAGE_NONE;
++    ngx_http_modsecurity_trim();
++}
++
++
++static void
++ngx_http_modsecurity_set_error(const char **err, const char *reason,
++    const char *detail)
++{
++    u_char  *p;
++
++    p = ngx_snprintf(ngx_http_modsecurity_stage_error,
++                     sizeof(ngx_http_modsecurity_stage_error) - 1,
++                     "%s%s%s", reason, detail != NULL ? ": " : "",
++                     detail != NULL ? detail : "");
++    *p = '\0';
++
++    if (err != NULL) {
++        *err = (const char *) ngx_http_modsecurity_stage_error;
++    }
++}
++
++
++/* the nearest block with directives of its own, or NULL */
++static ngx_http_modsecurity_conf_t *
++ngx_http_modsecurity_origin(ngx_http_modsecurity_conf_t *mcf)
++{
++    while (mcf != NULL && mcf->sources == NULL) {
++        mcf = mcf->parent;
++    }
++
++    return mcf;
++}
++
++
++/* the rules of an enclosing block, as they will be after the commit */
++static void *
++ngx_http_modsecurity_staged_rules(ngx_http_modsecurity_conf_t *mcf)
++{
++    ngx_http_modsecurity_conf_t  *origin;
++
++    origin = ngx_http_modsecurity_origin(mcf);
++
++    if (origin == NULL) {
++        return mcf->rules_set;
++    }
++
++    if (origin->dirty) {
++        return origin->staged->rules;
++    }
++
++    return origin->set != NULL ? origin->set->rules : origin->rules_set;
++}
++
++
++/* loads the directives of a block and merges its enclosing block's rules */
++static ngx_int_t
++ngx_http_modsecurity_load(ngx_http_modsecurity_conf_t *mcf, void *rules,
++    const char **err)
++{
++    int                             res;
++    ngx_uint_t                      i;
++    const char                     *error;
++    ngx_http_modsecurity_conf_t    *block;
++    ngx_http_modsecurity_source_t  *source;
++
++    /* a download cannot be replayed: it blocks, and may bring other rules */
++    for (block = mcf; block != NULL; block = block->parent) {
++        if (block->sources == NULL) {
++            continue;
++        }
++
++        source = block->sources->elts;
++
++        for (i = 0; i < block->sources->nelts; i++) {
++            if (source[i].type == NGX_HTTP_MODSECURITY_RULES_REMOTE) {
++                ngx_http_modsecurity_set_error(err,
++                    "modsecurity_rules_remote needs a reload", NULL);
++                return NGX_ERROR;
++            }
++        }
++    }
++
++    source = mcf->sources->elts;
++
++    for (i = 0; i < mcf->sources->nelts; i++) {
++        error = NULL;
++
++        if (source[i].type == NGX_HTTP_MODSECURITY_RULES_FILE) {
++            /* a worker need not run in the directory the master reads it from */
++            if (source[i].value == NULL || source[i].value[0] != '/') {
++                ngx_http_modsecurity_set_error(err,
++                    "a relative rules file path needs a reload", source[i].value);
++                return NGX_ERROR;
++            }
++
++            res = msc_rules_add_file(rules, source[i].value, &error);
++
++        } else {
++            res = msc_rules_add(rules, source[i].value, &error);
++        }
++
++        if (res < 0) {
++            ngx_http_modsecurity_set_error(err, "cannot load the rules", error);
++            ngx_http_modsecurity_rules_error_free(error);
++            return NGX_ERROR;
++        }
++
++        /* a warning */
++        ngx_http_modsecurity_rules_error_free(error);
++    }
++
++    if (mcf->parent != NULL) {
++        error = NULL;
++
++        if (msc_rules_merge(rules,
++                            ngx_http_modsecurity_staged_rules(mcf->parent),
++                            &error) < 0)
++        {
++            ngx_http_modsecurity_set_error(err, "cannot merge the rules", error);
++            ngx_http_modsecurity_rules_error_free(error);
++            return NGX_ERROR;
++        }
++    }
++
++    return NGX_OK;
++}
++
++
++static ngx_http_modsecurity_set_t *
++ngx_http_modsecurity_build(ngx_http_modsecurity_conf_t *mcf, const char **err)
++{
++    ngx_int_t                    rc;
++    const char                  *refused;
++    ngx_http_modsecurity_set_t  *set;
++
++    set = ngx_calloc(sizeof(ngx_http_modsecurity_set_t), ngx_cycle->log);
++    if (set == NULL) {
++        ngx_http_modsecurity_set_error(err, "out of memory", NULL);
++        return NULL;
++    }
++
++    set->rules = msc_create_rules_set();
++    if (set->rules == NULL) {
++        ngx_free(set);
++        ngx_http_modsecurity_set_error(err, "out of memory", NULL);
++        return NULL;
++    }
++
++    set->holders = 1;
++    ngx_queue_insert_tail(&ngx_http_modsecurity_sets, &set->queue);
++    ngx_http_modsecurity_live_sets++;
++
++    msc_rules_replay_begin();
++    rc = ngx_http_modsecurity_load(mcf, set->rules, err);
++
++    /* whatever the load says: something was left out */
++    refused = NULL;
++    if (msc_rules_replay_end(&refused) != 0) {
++        ngx_http_modsecurity_set_error(err, refused, NULL);
++        rc = NGX_ERROR;
++    }
++
++    if (rc == NGX_OK && msc_rules_audit_check(set->rules) != 0) {
++        ngx_http_modsecurity_set_error(err,
++            "this process cannot write the audit log of the rules", NULL);
++        rc = NGX_ERROR;
++    }
++
++    if (rc != NGX_OK) {
++        ngx_http_modsecurity_set_unhold(set);
++        return NULL;
++    }
++
++    return set;
++}
++
++
++int
++bw_modsec_swap_version(void)
++{
++#if (NGX_PCRE2)
++    return 1;
++#else
++    /* PCRE1 allocates through the pool of a configuration cycle */
++    return 0;
++#endif
++}
++
++
++int
++bw_modsec_stage_begin(const char **err)
++{
++    ngx_uint_t                          i, k;
++    ngx_http_modsecurity_conf_t       **confs;
++    ngx_http_modsecurity_source_t      *source;
++    ngx_http_modsecurity_main_conf_t   *mmcf;
++
++    if (!bw_modsec_swap_version()) {
++        ngx_http_modsecurity_set_error(err, "this build cannot swap rules", NULL);
++        return -1;
++    }
++
++    mmcf = ngx_http_modsecurity_cycle_conf();
++    if (mmcf == NULL) {
++        ngx_http_modsecurity_set_error(err,
++            "not in a worker with an http{} block", NULL);
++        return -1;
++    }
++
++    ngx_http_modsecurity_stage_drop(mmcf);
++
++    confs = mmcf->confs.elts;
++
++    for (i = 0; i < mmcf->confs.nelts; i++) {
++        confs[i]->dirty = 0;
++
++        if (confs[i]->sources == NULL) {
++            continue;
++        }
++
++        source = confs[i]->sources->elts;
++
++        for (k = 0; k < confs[i]->sources->nelts; k++) {
++            source[k].changed = 0;
++        }
++    }
++
++    mmcf->stage = NGX_HTTP_MODSECURITY_STAGE_MARKING;
++
++    return 0;
++}
++
++
++int
++bw_modsec_stage_file(const char *path)
++{
++    int                                 blocks;
++    ngx_uint_t                          i, k;
++    ngx_http_modsecurity_conf_t       **confs, *mcf;
++    ngx_http_modsecurity_source_t      *source;
++    ngx_http_modsecurity_main_conf_t   *mmcf;
++
++    mmcf = ngx_http_modsecurity_cycle_conf();
++    if (mmcf == NULL || path == NULL) {
++        return -1;
++    }
++
++    if (mmcf->stage != NGX_HTTP_MODSECURITY_STAGE_MARKING) {
++        /* a mark after a build started would give half of a change */
++        ngx_http_modsecurity_stage_drop(mmcf);
++        return -1;
++    }
++
++    blocks = 0;
++    confs = mmcf->confs.elts;
++
++    for (i = 0; i < mmcf->confs.nelts; i++) {
++        mcf = confs[i];
++        mcf->uses = mcf->parent != NULL && mcf->parent->uses;
++
++        if (mcf->sources != NULL) {
++            source = mcf->sources->elts;
++
++            for (k = 0; k < mcf->sources->nelts; k++) {
++                if (source[k].type == NGX_HTTP_MODSECURITY_RULES_FILE
++                    && source[k].value != NULL
++                    && ngx_strcmp(source[k].value, path) == 0)
++                {
++                    source[k].changed = 1;
++                    mcf->uses = 1;
++                }
++            }
++        }
++
++        /* the http{} level serves no request: it counts for its blocks only */
++        if (mcf->uses && mcf->parent != NULL) {
++            blocks++;
++        }
++    }
++
++    return blocks;
++}
++
++
++/* which blocks the marks reach: the enclosing ones come first */
++static void
++ngx_http_modsecurity_mark_dirty(ngx_http_modsecurity_main_conf_t *mmcf)
++{
++    ngx_uint_t                      i, k;
++    ngx_http_modsecurity_conf_t   **confs, *mcf;
++    ngx_http_modsecurity_source_t  *source;
++
++    confs = mmcf->confs.elts;
++
++    for (i = 0; i < mmcf->confs.nelts; i++) {
++        mcf = confs[i];
++        mcf->dirty = mcf->parent != NULL && mcf->parent->dirty;
++
++        if (mcf->sources == NULL) {
++            continue;
++        }
++
++        source = mcf->sources->elts;
++
++        for (k = 0; k < mcf->sources->nelts; k++) {
++            if (source[k].changed) {
++                mcf->dirty = 1;
++            }
++        }
++    }
++}
++
++
++/* the next block to build, from mmcf->cursor on */
++static ngx_http_modsecurity_conf_t *
++ngx_http_modsecurity_next_build(ngx_http_modsecurity_main_conf_t *mmcf)
++{
++    ngx_http_modsecurity_conf_t  **confs;
++
++    confs = mmcf->confs.elts;
++
++    for ( /* void */ ; mmcf->cursor < mmcf->confs.nelts; mmcf->cursor++) {
++        if (confs[mmcf->cursor]->dirty && confs[mmcf->cursor]->sources != NULL) {
++            return confs[mmcf->cursor];
++        }
++    }
++
++    return NULL;
++}
++
++
++/* rule sets the staged generation still has to build */
++int
++bw_modsec_stage_pending(void)
++{
++    int                                 pending;
++    ngx_uint_t                          i;
++    ngx_http_modsecurity_conf_t       **confs;
++    ngx_http_modsecurity_main_conf_t   *mmcf;
++
++    mmcf = ngx_http_modsecurity_cycle_conf();
++    if (mmcf == NULL || mmcf->stage == NGX_HTTP_MODSECURITY_STAGE_NONE) {
++        return 0;
++    }
++
++    if (mmcf->stage == NGX_HTTP_MODSECURITY_STAGE_MARKING) {
++        ngx_http_modsecurity_mark_dirty(mmcf);
++    }
++
++    pending = 0;
++    confs = mmcf->confs.elts;
++
++    for (i = 0; i < mmcf->confs.nelts; i++) {
++        if (confs[i]->dirty && confs[i]->sources != NULL
++            && confs[i]->staged == NULL)
++        {
++            pending++;
++        }
++    }
++
++    return pending;
++}
++
++
++int
++bw_modsec_stage_step(const char **err)
++{
++    ngx_uint_t                          i;
++    ngx_http_modsecurity_conf_t       **confs, *mcf, *origin;
++    ngx_http_modsecurity_main_conf_t   *mmcf;
++
++    mmcf = ngx_http_modsecurity_cycle_conf();
++    if (mmcf == NULL || mmcf->stage == NGX_HTTP_MODSECURITY_STAGE_NONE) {
++        ngx_http_modsecurity_set_error(err, "nothing is staged", NULL);
++        return -1;
++    }
++
++    if (mmcf->stage == NGX_HTTP_MODSECURITY_STAGE_BUILT) {
++        return 0;
++    }
++
++    if (mmcf->stage == NGX_HTTP_MODSECURITY_STAGE_MARKING) {
++        ngx_http_modsecurity_mark_dirty(mmcf);
++        mmcf->cursor = 0;
++        mmcf->stage = NGX_HTTP_MODSECURITY_STAGE_BUILDING;
++    }
++
++    mcf = ngx_http_modsecurity_next_build(mmcf);
++
++    if (mcf != NULL) {
++        mcf->staged = ngx_http_modsecurity_build(mcf, err);
++
++        if (mcf->staged == NULL) {
++            ngx_http_modsecurity_stage_drop(mmcf);
++            return -1;
++        }
++
++        mmcf->cursor++;
++
++        if (ngx_http_modsecurity_next_build(mmcf) != NULL) {
++            return 1;
++        }
++    }
++
++    /* every set is built: the blocks without directives share their origin's */
++    confs = mmcf->confs.elts;
++
++    for (i = 0; i < mmcf->confs.nelts; i++) {
++        if (!confs[i]->dirty || confs[i]->sources != NULL) {
++            continue;
++        }
++
++        /* dirty through an enclosing block, so the origin is dirty too */
++        origin = ngx_http_modsecurity_origin(confs[i]);
++        confs[i]->staged = origin->staged;
++        confs[i]->staged->holders++;
++    }
++
++    ngx_http_modsecurity_trim();
++    mmcf->stage = NGX_HTTP_MODSECURITY_STAGE_BUILT;
++
++    return 0;
++}
++
++
++void
++bw_modsec_stage_commit(void)
++{
++    ngx_uint_t                          i, blocks;
++    ngx_http_modsecurity_set_t         *old;
++    ngx_http_modsecurity_conf_t       **confs;
++    ngx_http_modsecurity_main_conf_t   *mmcf;
++
++    mmcf = ngx_http_modsecurity_cycle_conf();
++    if (mmcf == NULL) {
++        return;
++    }
++
++    if (mmcf->stage != NGX_HTTP_MODSECURITY_STAGE_BUILT) {
++        ngx_log_error(NGX_LOG_ALERT, ngx_cycle->log, 0,
++                      "ModSecurity: no complete rule sets to commit");
++        ngx_http_modsecurity_stage_drop(mmcf);
++        return;
++    }
++
++    blocks = 0;
++    confs = mmcf->confs.elts;
++
++    for (i = 0; i < mmcf->confs.nelts; i++) {
++        if (confs[i]->staged == NULL) {
++            continue;
++        }
++
++        old = confs[i]->set;
++        confs[i]->set = confs[i]->staged;
++        confs[i]->staged = NULL;
++        blocks++;
++
++        if (old != NULL) {
++            ngx_http_modsecurity_set_unhold(old);
++        }
++    }
++
++    mmcf->stage = NGX_HTTP_MODSECURITY_STAGE_NONE;
++    ngx_http_modsecurity_trim();
++
++    ngx_log_error(NGX_LOG_NOTICE, ngx_cycle->log, 0,
++                  "ModSecurity: rules replaced in %ui blocks, %ui rule sets "
++                  "held by this process, %ui of them until their requests end",
++                  blocks, ngx_http_modsecurity_live_sets,
++                  ngx_http_modsecurity_retired_sets);
++}
++
++
++void
++bw_modsec_stage_abort(void)
++{
++    ngx_http_modsecurity_main_conf_t  *mmcf;
++
++    mmcf = ngx_http_modsecurity_cycle_conf();
++    if (mmcf != NULL) {
++        ngx_http_modsecurity_stage_drop(mmcf);
++    }
++}
++
++
++int
++bw_modsec_live_sets(void)
++{
++    return (int) ngx_http_modsecurity_live_sets;
++}
++
++
++int
++bw_modsec_retired_sets(void)
++{
++    return (int) ngx_http_modsecurity_retired_sets;
++}
++
++
+ /* vi:set ft=c ts=4 sw=4 et fdm=marker: */

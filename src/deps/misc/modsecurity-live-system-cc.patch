@@ -1,0 +1,28 @@
+--- a/src/deps/src/modsecurity/src/utils/system.cc
++++ b/src/deps/src/modsecurity/src/utils/system.cc
+@@ -166,18 +166,24 @@ std::list<std::string> expandEnv(const std::string& var, int flags) {
+ #else
+     wordexp_t p;
+     flags = flags | WRDE_NOCMD;
+     if (wordexp(var.c_str(), &p, flags) == false) {
+         if (p.we_wordc) {
+             for (char** exp = p.we_wordv; *exp; ++exp) {
+ #endif
+                 auto iss = std::ifstream(exp[0], std::ios::in);
+-                if (iss.is_open())
++                if (iss.is_open()) {
+                     vars.push_back(exp[0]);
++                } else if (replay().active) {
++                    struct stat info;
++                    if (stat(exp[0], &info) == 0 || errno != ENOENT) {
++                        replay().refused = "an included file cannot be read";
++                    }
++                }
+             }
+         }
+ #ifdef WIN32
+ #elif defined(__OpenBSD__)
+         globfree(&p);
+ #else
+         wordfree(&p);
+ #endif

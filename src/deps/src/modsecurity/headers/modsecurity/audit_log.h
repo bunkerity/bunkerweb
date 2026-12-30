@@ -168,6 +168,8 @@ class AuditLog {
     bool setType(AuditLogType audit_type);
 
     bool init(std::string *error);
+    /* Whether this log can be written to as configured (BunkerWeb). */
+    bool ready() const;
     virtual bool close();
 
     bool saveIfRelevant(Transaction *transaction);

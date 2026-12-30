@@ -19,6 +19,7 @@
 #include "src/parser/seclang-parser.hh"
 #include "modsecurity/audit_log.h"
 #include "modsecurity/rule_marker.h"
+#include "src/utils/system.h"
 
 using modsecurity::audit_log::AuditLog;
 using modsecurity::RuleWithOperator;
@@ -150,6 +151,10 @@ int Driver::parse(const std::string &f, const std::string &ref) {
     } catch (...) {
         scan_end();
         m_parserError << "Parser exception caught during rule parsing." << std::endl;
+        /* BunkerWeb: 1 is success, with whatever was parsed before the exception */
+        if (modsecurity::utils::replay().active) {
+            modsecurity::utils::replay().refused = "the rules parser raised an exception";
+        }
         return 1;
     }
     scan_end();

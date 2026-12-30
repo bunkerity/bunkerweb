@@ -1,0 +1,25 @@
+--- a/src/deps/src/modsecurity/src/audit_log/writer/parallel.h
++++ b/src/deps/src/modsecurity/src/audit_log/writer/parallel.h
+@@ -61,16 +61,22 @@ class Parallel : public Writer {
+      */
+     enum AuditLogFilePath {
+      YearMonthDayDirectory = 2,
+      YearMonthDayAndTimeDirectory = 4,
+      YearMonthDayAndTimeFileName = 8,
+     };
+ 
+     static inline std::string logFilePath(const time_t *t, int part);
++    bool ready() const override;
++
++ private:
++    /* The shared files this writer opened, the only ones it may close. */
++    std::string m_opened1;
++    std::string m_opened2;
+ };
+ 
+ }  // namespace writer
+ }  // namespace audit_log
+ }  // namespace modsecurity
+ #endif
+ 
+ #endif  // SRC_AUDIT_LOG_WRITER_PARALLEL_H_

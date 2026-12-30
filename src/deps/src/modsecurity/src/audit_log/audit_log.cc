@@ -326,6 +326,16 @@ bool AuditLog::saveIfRelevant(Transaction *transaction, int parts) {
 }
 
 
+bool AuditLog::ready() const {
+    if ((m_status == OffAuditLogStatus || m_status == NotSetLogStatus)
+        && !m_ctlAuditEngineActive) {
+        return true;
+    }
+
+    return m_writer != nullptr && m_writer->ready();
+}
+
+
 bool AuditLog::close() {
     return true;
 }

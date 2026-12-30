@@ -47,6 +47,11 @@ class Serial : public Writer {
     bool init(std::string *error) override;
     bool write(Transaction *transaction, int parts,
         std::string *error) override;
+    bool ready() const override;
+
+ private:
+    /* The shared file this writer opened, the only one it may close. */
+    std::string m_opened;
 };
 
 }  // namespace writer

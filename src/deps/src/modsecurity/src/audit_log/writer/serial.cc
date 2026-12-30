@@ -24,12 +24,21 @@ namespace writer {
 
 
 Serial::~Serial() {
-    utils::SharedFiles::getInstance().close(m_audit->m_path1);
+    utils::SharedFiles::getInstance().close(m_opened);
 }
 
 
 bool Serial::init(std::string *error) {
-    return utils::SharedFiles::getInstance().open(m_audit->m_path1, error);
+    if (!utils::SharedFiles::getInstance().open(m_audit->m_path1, error)) {
+        return false;
+    }
+    m_opened = m_audit->m_path1;
+    return true;
+}
+
+
+bool Serial::ready() const {
+    return !m_opened.empty() && m_opened == m_audit->m_path1;
 }
 
 
