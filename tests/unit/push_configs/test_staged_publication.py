@@ -127,22 +127,20 @@ def test_temporary_cleanup_failure_still_releases_push_lease():
 
     tree = ast.parse(JOB.read_text())
     main = next(node for node in tree.body if isinstance(node, ast.Try) and node.finalbody)
-    client = Mock()
+    lease = Mock()
     publication = Mock()  # the `ExitStack` that holds the publication lock
     namespace = dict(
         render_dir=Mock(cleanup=Mock(side_effect=OSError("cleanup failed"))),
         capture_dir=None,
         LOGGER=Mock(),
-        lock_acquired=True,
-        client=client,
-        LOCK_KEY="push-lease",
+        _LEASE=lease,
         suppress=suppress,
         publication=publication,
         _PUBLICATION_OWNER=None,  # the finally block reads it to say the hosts nothing settled
         _OUTGOING=None,
     )
     exec(compile(ast.Module(body=main.finalbody, type_ignores=[]), str(JOB), "exec"), namespace)
-    client.delete.assert_called_once_with("push-lease")
+    lease.release.assert_called_once_with()
     publication.close.assert_called_once_with()
 
 

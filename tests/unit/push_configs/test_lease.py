@@ -1,8 +1,8 @@
 """`acquire_lease` — a redelivery must be able to reclaim the lease its own kill orphaned.
 
 push-configs releases its Redis lease in a `finally`, which a SIGKILL never runs, so a worker
-killed mid-push leaves it held for up to LOCK_TTL (1800s). Delivery is at-least-once, so the very
-next run is typically the redelivery of that same dispatch — and with the previous
+killed mid-push leaves it held until it expires (LOCK_TTL; `test_lease_renewal.py` covers the expiry
+and the renewal). Delivery is at-least-once, so the very next run is typically the redelivery of that same dispatch — and with the previous
 timestamp-valued lease it read its own orphan as "another run is in flight", exited 0, and was
 recorded as a SUCCESS while every instance carried on serving the old configuration.
 
@@ -16,6 +16,10 @@ from contextlib import nullcontext
 from pathlib import Path
 from types import ModuleType
 from unittest.mock import Mock, patch
+
+import pytest
+
+import push_lease
 
 ROOT = Path(__file__).resolve().parents[3]
 JOB_PATH = ROOT / "src" / "common" / "core" / "jobs" / "jobs" / "push-configs.py"
@@ -51,15 +55,26 @@ OWNER = "11111111-2222-3333-4444-555555555555"
 OTHER = "99999999-8888-7777-6666-555555555555"
 
 
+@pytest.fixture(autouse=True)
+def _short_wait(monkeypatch):
+    """A held lease is waited for one expiry: milliseconds here. A lease taken is released, so no renewal thread outlives its test."""
+    leases, acquire = [], push_lease.PushLease.acquire
+    monkeypatch.setattr(push_lease.PushLease, "acquire", lambda self, reclaimable: leases.append(self) or acquire(self, reclaimable))
+    monkeypatch.setattr(PUSH, "LOCK_TTL", 0.2)
+    yield
+    for lease in leases:
+        lease.release()
+
+
 class FakeRedis:
-    """Enough Redis to model SET NX / GET / SET on one key."""
+    """Enough Redis to model SET NX / GET and the take-over script on one key."""
 
     def __init__(self, held_by=None):
         self.value = held_by.encode() if held_by else None
         self.sets = []
 
-    def set(self, key, value, nx=False, ex=None):
-        self.sets.append({"key": key, "value": value, "nx": nx, "ex": ex})
+    def set(self, key, value, nx=False, px=None):
+        self.sets.append({"key": key, "value": value, "nx": nx, "px": px})
         if nx and self.value is not None:
             return None
         self.value = value.encode() if isinstance(value, str) else value
@@ -68,19 +83,30 @@ class FakeRedis:
     def get(self, key):
         return self.value
 
+    def eval(self, script, numkeys, key, expected, *args):
+        if self.value != expected.encode():
+            return 0
+        if script == push_lease.TAKE_OVER_LEASE:
+            self.sets.append({"key": key, "value": args[0], "nx": False, "px": args[1]})
+            self.value = args[0].encode()
+        return 1
+
+    def holder(self):
+        return self.value.decode().rpartition("/")[0]
+
 
 class TestFreeLease:
     def test_an_unheld_lease_is_taken(self):
         client = FakeRedis()
-        assert PUSH.acquire_lease(client, OWNER, True) is True
-        assert client.value == OWNER.encode()
+        assert PUSH.acquire_lease(client, OWNER, True)
+        assert client.holder() == OWNER
 
     def test_it_is_taken_with_an_expiry_so_a_kill_cannot_hold_it_forever(self):
         """The `finally` that releases it does not run on SIGKILL, so the TTL is the only thing
         that eventually frees the lease for a *different* dispatch."""
         client = FakeRedis()
         PUSH.acquire_lease(client, OWNER, True)
-        assert client.sets[0]["ex"] == PUSH.LOCK_TTL
+        assert client.sets[0]["px"] == PUSH.LOCK_TTL * 1000
         assert client.sets[0]["nx"] is True
 
     def test_the_owner_is_stored_not_a_timestamp(self):
@@ -88,15 +114,16 @@ class TestFreeLease:
         names its owner."""
         client = FakeRedis()
         PUSH.acquire_lease(client, OWNER, True)
-        assert client.value.decode() == OWNER
+        assert client.holder() == OWNER
 
 
 class TestReclaimingOwnOrphan:
     def test_a_lease_left_by_this_same_dispatch_is_reclaimed(self):
         """The bug this fixes: previously this returned False and the retry silently did nothing
         while being recorded as a success."""
-        client = FakeRedis(held_by=OWNER)
-        assert PUSH.acquire_lease(client, OWNER, True) is True
+        client = FakeRedis(held_by=f"{OWNER}/killed")
+        assert PUSH.acquire_lease(client, OWNER, True)
+        assert client.value.decode() != f"{OWNER}/killed", "under a token of its own: the old holder cannot renew or release it"
 
     def test_reclaiming_refreshes_the_expiry(self):
         """Otherwise the reclaimed lease keeps the dead run's remaining TTL and could expire
@@ -106,33 +133,33 @@ class TestReclaimingOwnOrphan:
         so that assertion stays true even with the refresh deleted. Look for a second,
         non-`nx` write instead -- that write IS the refresh.
         """
-        client = FakeRedis(held_by=OWNER)
+        client = FakeRedis(held_by=f"{OWNER}/killed")
         PUSH.acquire_lease(client, OWNER, True)
 
         refreshes = [attempt for attempt in client.sets if not attempt["nx"]]
         assert len(refreshes) == 1
-        assert refreshes[0]["value"] == OWNER
-        assert refreshes[0]["ex"] == PUSH.LOCK_TTL
+        assert refreshes[0]["value"].rpartition("/")[0] == OWNER
+        assert refreshes[0]["px"] == PUSH.LOCK_TTL * 1000
 
 
 class TestSomeoneElsesLease:
     def test_a_lease_held_by_another_run_is_not_stolen(self):
-        client = FakeRedis(held_by=OTHER)
-        assert PUSH.acquire_lease(client, OWNER, True) is False
-        assert client.value == OTHER.encode()
+        client = FakeRedis(held_by=f"{OTHER}/nonce")
+        assert PUSH.acquire_lease(client, OWNER, True) is None
+        assert client.holder() == OTHER
 
     def test_without_an_owner_token_nothing_is_ever_reclaimed(self):
         """bwcli and older workers export no task id. Then a held lease is always someone
         else's, which is the safe reading -- never guess."""
-        client = FakeRedis(held_by=OWNER)
-        assert PUSH.acquire_lease(client, OWNER, False) is False
+        client = FakeRedis(held_by=f"{OWNER}/nonce")
+        assert PUSH.acquire_lease(client, OWNER, False) is None
 
     def test_a_lease_that_vanished_between_the_set_and_the_get_is_not_claimed(self):
         """`get` returning None after a failed `nx` set means it expired in between. Reporting
-        success there would be a lie -- no lease is held. The next run takes it cleanly."""
-        client = FakeRedis(held_by=OWNER)
+        success there would be a lie -- no lease is held. The wait that follows takes it with `nx`."""
+        client = FakeRedis(held_by=f"{OWNER}/nonce")
         client.get = lambda key: None
-        assert PUSH.acquire_lease(client, OWNER, True) is False
+        assert PUSH.acquire_lease(client, OWNER, True) is None
 
 
 class TestOwnerDerivation:

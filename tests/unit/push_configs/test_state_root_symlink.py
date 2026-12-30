@@ -22,6 +22,7 @@ from unittest.mock import Mock
 import pytest
 
 import instance_state
+import push_lease
 from test_snapshot_all_kinds import Fleet, _instance, _live, _load, _main_body, _push_and_confirm, _rendered
 
 # A file the retired-cache purge removes from a recovery state's cache (`RETIRED_CACHE_PATHS`: a private key an earlier version cached).
@@ -478,6 +479,11 @@ def test_the_sweep_and_the_prune_end_the_run_when_they_find_a_link(tmp_path, lay
     assert (victim / RETIRED_IN_STATE).is_file()
 
 
+def _released(broker):
+    """The keys the run asked the broker to delete, each only if it still held the run's own token."""
+    return [c.args[2] for c in broker.eval.call_args_list if c.args[0] == push_lease.RELEASE_LEASE]
+
+
 def test_the_wrapped_startup_exits_with_the_refusal_and_lets_go_of_the_lease(tmp_path, layout):
     """With a broker that grants the lease, a refusal inside the startup leaves through the job's own handlers and `finally`: the lease is released."""
     victim = _recovery_set(tmp_path)
@@ -491,7 +497,7 @@ def test_the_wrapped_startup_exits_with_the_refusal_and_lets_go_of_the_lease(tmp
     code, _ = _startup(push, [_instance("bw-1")], broker=broker)
     assert code == 2 and listing(victim) == before
     assert broker.set.called, "the lease was asked for"
-    broker.delete.assert_called_once_with(push.LOCK_KEY)
+    assert _released(broker) == [push.LOCK_KEY]
     assert len(_errors(push)) == 1
 
 
@@ -505,7 +511,7 @@ def test_the_wrapped_startup_on_real_directories_goes_through_with_a_lease_and_r
     code, states = _startup(push, [instance], broker=broker)
     assert code is None, _errors(push)
     assert states == {"bw-1": push._confirmed_set(instance)} and states["bw-1"] is not None
-    broker.delete.assert_called_once_with(push.LOCK_KEY)
+    assert _released(broker) == [push.LOCK_KEY]
     assert _errors(push) == []
 
 

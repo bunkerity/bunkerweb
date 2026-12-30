@@ -1461,8 +1461,7 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
     # which is why the guard has to live on this side.
     #
     # Holding costs no reload: the push ends with its own `_trigger_reload`. A lease left behind by
-    # a killed worker holds reloads for its TTL, but that same lease already blocks every further
-    # push-configs run, so this adds no stall class that was not there already.
+    # a killed worker holds reloads until it expires, about a minute (only its holder renews it).
     if _push_configs_in_flight(client, logger):
         # Owed, not dropped, and NOT via RELOAD_DIRTY_KEY: that flag is only ever read by the
         # holder of the reload lock, so raising it on a path that returns without taking the lock

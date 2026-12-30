@@ -45,6 +45,7 @@ LIFTED = (
     "_captured_source",
     "_capture_kind",
     "INSTANCE_PUSH_TIMEOUT",
+    "_BEFORE_SEND",
 )
 
 

@@ -100,6 +100,8 @@ class Fleet:
                 if endpoint in fleet.raise_endpoints:
                     fleet.raise_endpoints.discard(endpoint)  # once: the put-back of the same kind then works
                     raise OSError(f"cannot build the archive of {endpoint}")
+                if kwargs.get("before_send"):
+                    kwargs["before_send"]()  # as the real `send_files`: the last thing before the bytes leave
                 tree = {p.relative_to(path).as_posix(): p.read_text() for p in Path(path).rglob("*") if p.is_file()}
                 for instance in instances:
                     fleet.received[instance["hostname"]][endpoint] = tree

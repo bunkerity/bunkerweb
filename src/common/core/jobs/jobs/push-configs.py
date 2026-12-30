@@ -76,6 +76,7 @@ from logger import setup_logger  # type: ignore
 from reload_outcome import is_not_attempted_reply, record_reload_responses, reload_applied_but_unconfirmed, reload_not_attempted  # type: ignore
 import instance_state  # type: ignore
 import reload_confirmation  # type: ignore
+from push_lease import PushLease, PushLeaseLost  # type: ignore
 from jobs import CachePublicationLockError, _write_atomic, cache_publication_lock, note_deferral  # type: ignore
 
 try:
@@ -131,14 +132,18 @@ CUSTOM_CONFIGS_DIRS = (
     "crs-plugins-after",
 )
 
-# This lease lives on the Celery broker, and its correctness depends on the broker running
+# This lease (`push_lease.PushLease`) lives on the Celery broker, and its correctness depends on the broker running
 # `maxmemory-policy noeviction`. It is a TTL'd key, so any `volatile-*` policy is free to evict
-# it while a push is still in flight — two workers would then push configs to the fleet at once.
+# it while a push is still in flight — a second worker could then start one, until the first finds its lease gone at its next check.
 # That is why the broker is a dedicated instance everywhere (shipped compose stacks, k8s
 # manifests, and `ensure_job_broker` in misc/install-bunkerweb.sh) and never shares a server
 # with the WAF datastore, which evicts on purpose. Do not "optimize" the policy back.
 LOCK_KEY = "bw:push_configs_inflight"
-LOCK_TTL = 1800  # matches Celery task_time_limit
+# Seconds. Short, because a killed push never releases it and every other one stays out until it expires; a running push renews it.
+LOCK_TTL = 60
+# This run's lease once it holds one (None without a broker), and the check `_push_one_kind` makes before each upload of the candidate.
+_LEASE = None
+_BEFORE_SEND = None
 INSTANCE_PUSH_TIMEOUT = (5, 60)
 # The floor of the reload budget (kept in step with src/worker/tasks.py); `_trigger_reload` sizes the wait with `reload_timeout`.
 RELOAD_TIMEOUT = (5, 30)
@@ -245,34 +250,25 @@ def _redis_client():
     return redis.Redis.from_url(broker_url, socket_timeout=5)
 
 
-def acquire_lease(client, lock_owner: str, reclaimable: bool) -> bool:
-    """Take the push-configs lease, reclaiming one this same dispatch left behind.
+def acquire_lease(client, lock_owner: str, reclaimable: bool) -> Optional[PushLease]:
+    """This run's push-configs lease, renewed until released, or None while another run holds it.
 
-    The lease is released in a `finally`, which a SIGKILL never reaches, so a worker killed
-    mid-push leaves it held for up to LOCK_TTL. Job delivery is at-least-once, so the next run
-    is very often the redelivery of the dispatch that was killed -- and with the old
-    timestamp-valued lease it could not tell its own orphan from a genuinely concurrent run. It
-    exited 0, was recorded as a SUCCESS, and every instance carried on serving the previous
-    configuration until something else happened to dispatch a push.
-
-    `lock_owner` is the Celery task id, which is stable across a redelivery, so an owner match
-    means "this is my own orphan" and nothing else. `reclaimable` is False when there is no task
-    id to match on (bwcli, an older worker): then a failed acquisition is always someone else's,
-    which is the safe reading.
+    `lock_owner` is the Celery task id, which is stable across a redelivery: a run killed mid-push is very often delivered again,
+    and takes its own lease back at once. `reclaimable` is False when there is no task id to match on (bwcli, an older worker).
     """
-    if client.set(LOCK_KEY, lock_owner, nx=True, ex=LOCK_TTL):
-        return True
+    lease = PushLease(client, LOCK_KEY, lock_owner, LOCK_TTL, LOGGER)
+    return lease if lease.acquire(reclaimable) else None
 
-    if not reclaimable:
-        return False
 
-    holder = client.get(LOCK_KEY)
-    if holder is None or holder.decode("utf-8", "replace") != lock_owner:
-        return False
-
-    LOGGER.warning("Reclaiming the lease left behind by an interrupted delivery of this same run")
-    client.set(LOCK_KEY, lock_owner, ex=LOCK_TTL)
-    return True
+def _hold_lease() -> None:
+    """Raise `PushLeaseLost`, with the reason of the run noted, when this run may no longer publish."""
+    if _LEASE is None:
+        return
+    try:
+        _LEASE.verify()
+    except PushLeaseLost:
+        instance_state.note_refusal("Push stopped: this run no longer holds the push-configs lease. The next dispatch pushes again")
+        raise
 
 
 def acknowledge_changes(db: Database, metadata_snapshot, reason: str) -> None:
@@ -1122,6 +1118,7 @@ def _push_one_kind(api_caller: ApiCaller, src: Path, endpoint: str, capture_to: 
         LOGGER.warning(f"Skipping push of {src} → {endpoint}: source does not exist")
         return True
     LOGGER.info(f"Pushing {src} → {endpoint} ({len(api_caller.apis)} instance(s)) ...")
+    guard = {"before_send": _BEFORE_SEND} if _BEFORE_SEND else {}
     # A directory a restore or a capture opened and checked once is archived through that open directory: `send_files` would resolve its path again, and a path can
     # name something else by now. Nothing is passed for a plain path, so every other push is the call it always was.
     if endpoint != "/cache":
@@ -1129,7 +1126,12 @@ def _push_one_kind(api_caller: ApiCaller, src: Path, endpoint: str, capture_to: 
         return _sent(
             api_caller,
             api_caller.send_files(
-                source.as_posix(), endpoint, timeout=INSTANCE_PUSH_TIMEOUT, response=IGNORE_FAIL_SENDING_CONFIG, **instance_state.archive_kwargs(source)
+                source.as_posix(),
+                endpoint,
+                timeout=INSTANCE_PUSH_TIMEOUT,
+                response=IGNORE_FAIL_SENDING_CONFIG,
+                **guard,
+                **instance_state.archive_kwargs(source),
             ),
         )
     # A co-located instance (all-in-one, Linux) swaps THIS host's /var/cache/bunkerweb, so a job's
@@ -1155,6 +1157,7 @@ def _push_one_kind(api_caller: ApiCaller, src: Path, endpoint: str, capture_to: 
                     timeout=timeout,
                     response=IGNORE_FAIL_SENDING_CONFIG,
                     skip=instance_state.is_internal_cache_name,
+                    **guard,
                     **instance_state.archive_kwargs(source),
                 ),
             )
@@ -2039,15 +2042,23 @@ def _publish(api_caller: ApiCaller, instances, rendered: Path, capture: Path) ->
     the outer exit with the candidate half on the instances. The type and message of the exception are logged, never a
     payload.
     """
+    global _BEFORE_SEND
     # This caller was built before the run had a name, and the reload that follows goes through it too.
     api_caller.publication = _PUBLICATION_OWNER
+    # Only the candidate is held back once the lease is lost: the accepted files still go back (`_restore_accepted_files`), which is
+    # safe because this run keeps `instance_state.publication_lock` until it ends.
+    _BEFORE_SEND = _hold_lease
     try:
-        return _push_captured(api_caller, instances, rendered, capture)
+        ok = _push_captured(api_caller, instances, rendered, capture)
+        _hold_lease()  # nor is the reload that follows asked for
+        return ok
     except Exception as exc:
         LOGGER.error(f"Publishing the configuration raised {type(exc).__name__}: {exc}")
         instance_state.note_refusal(f"Publishing the configuration failed: {instance_state.row_cause(exc)}")
         _UNREACHED.add(None)
         return False
+    finally:
+        _BEFORE_SEND = None
 
 
 def _tolerated_push_failures(instances) -> list:
@@ -2124,14 +2135,16 @@ try:
 
     try:
         client = _redis_client()
-        lock_acquired = acquire_lease(client, lock_owner, bool(run_id))
-    except BaseException as e:
+        _LEASE = acquire_lease(client, lock_owner, bool(run_id))
+        lock_acquired = _LEASE is not None
+    except Exception as e:
         LOGGER.warning(f"Could not acquire Redis lock ({e}); proceeding without coordination")
         client = None
         lock_acquired = True
 
     if not lock_acquired:
         LOGGER.info("Another push-configs run is in flight; skipping")
+        note_deferral("another push-configs run is in flight; this one applied nothing")
         sys_exit(0)
 
     db = Database(LOGGER)
@@ -2429,6 +2442,5 @@ finally:
             temporary.cleanup()
         except OSError as exc:
             LOGGER.warning(f"Could not remove the temporary render or custom configurations: {exc}")
-    if lock_acquired and client is not None:
-        with suppress(BaseException):
-            client.delete(LOCK_KEY)
+    if _LEASE is not None:
+        _LEASE.release()
