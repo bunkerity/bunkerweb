@@ -1,0 +1,35 @@
+src/bw/AGENTS.md
+  s_45298d7673cee7::t_089858b5bae6ed 132-133
+src/bw/lua/bunkerweb/api.lua
+  s_45298d7673cee7::t_2fa3a52dbc19e6 1011,1013,1020,1041-1047
+src/bw/lua/bunkerweb/hotapply.lua
+  s_45298d7673cee7::t_a83e2799956219 7-8,33-34,413-414,416,426-428,432-435,532,534-536,805-807,886,902-903,905,927,929
+src/common/core/jobs/jobs/push-configs.py
+  s_45298d7673cee7::t_3c244edd77236e 43,145-147,2150-2170
+src/common/utils/reload_outcome.py
+  s_45298d7673cee7::t_1078fd97fb20cb 53-54
+src/worker/AGENTS.md
+  s_45298d7673cee7::t_89758dd6e470b9 126
+tests/unit/common/test_api_publication_hold_lua.py
+  s_45298d7673cee7::t_5a3c48d72f4a99 15,188-220
+tests/unit/common/test_hotapply.py
+  s_45298d7673cee7::t_bb5f1a1265dedf 62,83-85,411-462
+tests/unit/push_configs/test_deferral_reason.py
+  s_45298d7673cee7::t_5ae1edf1051d8e 43,48,124-178
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d51a75a45011579eae0a94250c27ecb773322892",
+  "prompts": {},
+  "sessions": {
+    "s_45298d7673cee7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7305bf68-5186-4b70-80dc-a433b8b5aaa5",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
