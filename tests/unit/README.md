@@ -204,7 +204,8 @@ these local floors remain mandatory.
 ## Lua coverage gate
 
 The SQLite CI job installs checksum-pinned LuaCov 0.17.0-1 and measures the full suite under
-Lua 5.4, then merges a LuaJIT run into the same fresh stats directory. LuaJIT covers the real
+Lua 5.4, as the three parallel groups of the [component coverage gate](#component-coverage-gate)
+writing to one stats directory, then merges a LuaJIT run into it. LuaJIT covers the real
 LRU, CrowdSec iputils and resty.ipmatcher tests; the step sets `BW_LUAJIT` and fails on
 any skip. Python's separate API-app lane adds no Lua execution.
 
