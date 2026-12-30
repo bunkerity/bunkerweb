@@ -370,6 +370,13 @@ function _M.connect_to_host(self, host)
     local ok, err
     local path = host.path
     local opts = config.connection_options
+    -- BW edit: an explicit pool name replaces the cosocket default "host:port", and the sentinels, the master and the
+    -- replicas all come through here with the same connection_options: without the address they shared one pool, and a
+    -- command reached whichever server the reused socket was open to. `opts` is this call's own copy of the config.
+    if opts and opts.pool then
+        local target = path and path ~= "" and path or tostring(host.host) .. ":" .. tostring(host.port)
+        opts.pool = opts.pool .. "|" .. target
+    end
     if path and path ~= "" then
         if opts then
             ok, err = r:connect(path, config.connection_options)
@@ -394,12 +401,11 @@ function _M.connect_to_host(self, host)
     else
         -- BW edit: skip AUTH and SELECT when the socket came back from the keepalive
         -- pool. A pooled socket is already authenticated as this user and parked on
-        -- this DB: the cosocket pool is keyed by host:port, and every BunkerWeb
-        -- REDIS_* setting is context:global, so one worker only ever speaks one
-        -- logical Redis config. The other consumer of this same pool is
-        -- lua-resty-session, which BunkerWeb always drives through its sentinel
-        -- backend (sessions.lua sets sentinels unconditionally), and that backend
-        -- requires this very connector, so it takes this same guard. get_reused_times()
+        -- this DB: the cosocket pool is keyed by host:port (or by the caller's pool name
+        -- plus host:port, above), and every BunkerWeb REDIS_* setting is context:global,
+        -- so one worker only ever speaks one logical Redis config. The other consumer of
+        -- this connector is lua-resty-session's sentinel backend (sessions.lua, when
+        -- REDIS_SENTINEL_HOSTS is set), so it takes this same guard. get_reused_times()
         -- returns nil on an uninitialised
         -- socket, which falls back to authenticating -- the safe direction.
         -- A REDIS_* change regenerates the NGINX config and reloads, which kills the

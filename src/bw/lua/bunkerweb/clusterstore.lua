@@ -131,6 +131,8 @@ local function build_options(variables, pool)
 	end
 	-- A pooled socket skips AUTH and SELECT (the connector's BW edit), so after a hot apply, which keeps the worker and
 	-- its pools, the pool name carries what those sockets were opened with. After a reload it stays "host:port".
+	-- The connector adds each server's address to this name: sentinels, master and replicas never share a pool.
+	-- REDIS_* changes reload today (the redis plugin declares no hot_apply); the name keeps a live one safe too.
 	if generation_now() then
 		local identity = {}
 		for _, k in ipairs(REDIS_SETTINGS) do
