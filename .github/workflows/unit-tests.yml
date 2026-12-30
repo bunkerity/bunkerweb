@@ -91,8 +91,43 @@ jobs:
       - name: Install the SQLite client and Redis server
         run: sudo apt-get install -y --no-install-recommends sqlite3 redis-server
       - name: Run unit tests (SQLite, full suite incl. slow tier)
-        # faulthandler_timeout only prints a hung test's stack; timeout is what ends it (~4 min locally).
-        run: python tests/unit/lua_coverage.py run .cache/lua-coverage -- timeout -k 30 1500 python -m pytest tests/unit -o faulthandler_timeout=120
+        shell: bash
+        # The coverage job's three groups. faulthandler_timeout only prints a hung test's stack; timeout is what ends it.
+        run: |
+          out=.cache/unit-sqlite
+          mkdir -p "$out"
+          declare -A pids
+          run_part() {
+            local part=$1
+            shift
+            python tests/unit/lua_coverage.py run .cache/lua-coverage -- timeout -k 30 1500 python -u -m pytest "$@" \
+              -o faulthandler_timeout=120 -o "cache_dir=$out/cache-$part" > "$out/$part.log" 2>&1 &
+            pids[$part]=$!
+          }
+
+          # Live view, so a cancelled run still shows its output. The files exist before tail opens them.
+          touch "$out/db.log" "$out/scheduler.log" "$out/rest.log"
+          tail -n +1 -f "$out/db.log" "$out/scheduler.log" "$out/rest.log" &
+          live=$!
+
+          run_part db tests/unit/db tests/unit/gen
+          run_part scheduler tests/unit/scheduler tests/unit/jobs tests/unit/ui
+          run_part rest tests/unit --ignore=tests/unit/db --ignore=tests/unit/gen \
+            --ignore=tests/unit/scheduler --ignore=tests/unit/jobs --ignore=tests/unit/ui
+
+          status=0
+          for part in "${!pids[@]}"; do
+            wait "${pids[$part]}" || status=$?
+          done
+          kill "$live" || true
+          wait "$live" || true
+          echo # tail may have stopped mid-line, which would hide the next ::group::
+          for part in "${!pids[@]}"; do
+            echo "::group::SQLite tests ($part)"
+            cat "$out/$part.log"
+            echo "::endgroup::"
+          done
+          exit "$status"
       # Real resty.lrucache, CrowdSec iputils and resty.ipmatcher need LuaJIT's FFI.
       # Run IP parsing, bundled bit operations, blacklist list reuse, global IP classification and lazy INFO logs
       # alongside the three LRU cases. Resolve `lua` to LuaJIT for FFI probes and BW_LUAJIT for explicit callers.

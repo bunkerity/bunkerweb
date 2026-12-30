@@ -4,7 +4,7 @@ import json
 import sys
 import unittest
 from pathlib import Path
-from time import perf_counter
+from time import process_time
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(REPO_ROOT / "src/ui"), str(REPO_ROOT / "src/common/utils")]
@@ -24,13 +24,10 @@ def entry(value, default=""):
     return {"value": value, "global": True, "method": "ui", "default": default, "template": None}
 
 
-def best_time(function, text, runs=3):
-    best = float("inf")
-    for _ in range(runs):
-        start = perf_counter()
-        function(text)
-        best = min(best, perf_counter() - start)
-    return best
+def scan_time(function, text):
+    start = process_time()
+    function(text)
+    return process_time() - start
 
 
 class TestRedactorIsLinear(unittest.TestCase):
@@ -46,10 +43,14 @@ class TestRedactorIsLinear(unittest.TestCase):
         anonymizer = Anonymizer()
         for name, shape in self.SHAPES.items():
             with self.subTest(shape=name):
-                small = best_time(anonymizer.redact, shape(20000))
-                large = best_time(anonymizer.redact, shape(40000))
-                # Linear doubling costs ~2x, quadratic ~4x; the absolute bound catches a slow constant factor
-                self.assertLess(large / max(small, 1e-6), 3.2, f"{small:.4f}s -> {large:.4f}s")
+                # Interleave sizes and measure CPU time so other jobs on the runner don't skew the ratio.
+                short_text, long_text = shape(10000), shape(40000)
+                small = large = float("inf")
+                for _ in range(3):
+                    small = min(small, scan_time(anonymizer.redact, short_text))
+                    large = min(large, scan_time(anonymizer.redact, long_text))
+                # Four times the text costs ~4x when linear, ~16x when quadratic; the absolute bound catches a slow constant factor
+                self.assertLess(large / max(small, 1e-6), 8, f"{small:.4f}s -> {large:.4f}s")
                 self.assertLess(large, 0.25, f"{large:.4f}s for 40000 characters")
 
     def test_credentials_in_uri_userinfo_still_redacted(self):
