@@ -1,0 +1,27 @@
+tests/core_handlers/selenium_common.py
+  s_7d92b6914344a2::t_b82d96a3b845fe 22-23
+tests/ui/configs.yml
+  s_7d92b6914344a2::t_be1dab5d04ac72 23-28,61-63,86-88,105-106,115,117,120-132,158,160
+tests/ui_handlers/common.py
+  s_7d92b6914344a2::t_a53d28c7f80792 10,13,16,19-20,44-45,80-100
+tests/ui_handlers/configs.py
+  s_7d92b6914344a2::t_4bcd19df34146e 11,111
+tests/ui_handlers/services.py
+  s_7d92b6914344a2::t_3dc1d8e159084c 14,138,207
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "53bc718546afc066c31c2d0bda5a88bac971d685",
+  "prompts": {},
+  "sessions": {
+    "s_7d92b6914344a2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f421b126-c02c-4462-82a9-9d2cfbca3990",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

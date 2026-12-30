@@ -1,0 +1,44 @@
+.github/workflows/container-build.yml
+  s_24c613ae0dc27f::t_ae7c25c58542ca 14-18,135,149,205,211-217,298
+.github/workflows/integration-tests.yml
+  s_24c613ae0dc27f::t_ae7c25c58542ca 28-32,125,273,323,326,331,334,337,340
+.github/workflows/dev.yml
+  s_24c613ae0dc27f::t_ae7c25c58542ca 48
+  s_709d9b8024573d::t_66899cec44ddf4 11-12,49,102,180,195,211,226,241,254,270
+tests/unit/harness/test_ci_proof_runs.py
+  s_24c613ae0dc27f::t_709fb8c62c81c3 2-10,13-56,59-64,66,68-71,73-74,77-105,108-110,112-113,115-116,118-130,132-143,146,148-151
+  s_709d9b8024573d::t_0aa89456901432 1,11-12,57-58,65,67,72,75-76,106-107,111,114,117,131,144-145,147,152-167
+.github/workflows/linux-build.yml
+  s_24c613ae0dc27f::t_ae7c25c58542ca 13-17,135,194,203,206
+.github/plumber/README.md
+  s_24c613ae0dc27f::t_ae7c25c58542ca 53,55
+  s_709d9b8024573d::t_79341352569f9f 54
+.github/workflows/codeql.yml
+  s_709d9b8024573d::t_ebc2ba586835c9 42-44,46
+.github/workflows/plumber.yml
+  s_709d9b8024573d::t_9a1df2da97bd4b 32-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "625522a69643c2ca2f2a4a4a4dbc5312274b5e44",
+  "prompts": {},
+  "sessions": {
+    "s_24c613ae0dc27f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e64b7b16-cd82-4399-a40a-25d2975759f7",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_709d9b8024573d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "11d30b92-1062-4543-9e9d-a7d4672b420f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

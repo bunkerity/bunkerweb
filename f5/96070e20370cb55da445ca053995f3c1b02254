@@ -1,0 +1,41 @@
+tests/unit/ui/test_global_settings_keeps_hidden_rows.py
+  s_9ae8da38b02ced::t_7787942d887d90 1-192
+tests/unit/ui/test_global_settings_save.py
+  s_9ae8da38b02ced::t_7787942d887d90 1-186
+tests/unit/ui/routes/test_ub3_4_global_settings_drafts.py
+  s_9ae8da38b02ced::t_7787942d887d90 38-43
+src/ui/app/routes/pro.py
+  s_9ae8da38b02ced::t_7787942d887d90 71-72,91,93-102
+tests/unit/ui/routes/test_issue_2006_pro_license_key_validation.py
+  s_9ae8da38b02ced::t_7787942d887d90 33
+src/ui/app/models/config.py
+  s_9ae8da38b02ced::t_7787942d887d90 438,452-453,461
+src/ui/app/routes/global_settings.py
+  s_9ae8da38b02ced::t_7787942d887d90 33-34,79,216-217,229-231,250-254,261,264-269,271-278,282
+CHANGELOG.md
+  s_9ae8da38b02ced::t_7787942d887d90 119
+tests/unit/ui/core/test_secret_masking_write_paths.py
+  s_9ae8da38b02ced::t_7787942d887d90 198
+tests/unit/ui/routes/test_routes_pro_and_support.py
+  s_9ae8da38b02ced::t_7787942d887d90 61,66,74-76,78-79
+tests/unit/ui/routes/test_routes_global_settings.py
+  s_9ae8da38b02ced::t_7787942d887d90 92-114
+src/ui/app/static/js/plugins-settings.js
+  s_9ae8da38b02ced::t_7787942d887d90 382-383
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f596070e20370cb55da445ca053995f3c1b02254",
+  "prompts": {},
+  "sessions": {
+    "s_9ae8da38b02ced": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "91db15c3-17ca-4b57-8eb6-3f95450de1ef",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
