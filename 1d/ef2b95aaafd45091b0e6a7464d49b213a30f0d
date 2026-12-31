@@ -1,0 +1,22 @@
+.github/workflows/dev.yml
+  s_37c2d684f83315::t_7c58323d85569e 8,16,26,29,35,47-48,51-58,60-61,64,68,74,76-77,81,84,87
+.github/workflows/integration-tests.yml
+  s_37c2d684f83315::t_47a3f54937890c 240,242,531
+  s_37c2d684f83315::t_7c58323d85569e 237-239,241,243-268,493-501,518-530,532-544
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1def2b95aaafd45091b0e6a7464d49b213a30f0d",
+  "prompts": {},
+  "sessions": {
+    "s_37c2d684f83315": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cb31-6955-7541-a037-b5e31d4eaba4",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
