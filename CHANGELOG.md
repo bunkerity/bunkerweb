@@ -2,6 +2,8 @@
 
 ## v1.6.21~rc2 - ????/??/??
 
+- [SECURITY] `docker`: update the Alpine `sqlite` packages to 3.54.1-r2, fixing CVE-2026-154739 and CVE-2026-154740.
+
 ## v1.6.21~rc1 - 2026/12/30
 
 - [SECURITY] `antibot`: a solved challenge only counts for the service, mode and settings that issued it. Existing antibot sessions solve once more.

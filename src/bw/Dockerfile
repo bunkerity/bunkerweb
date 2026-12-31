@@ -82,7 +82,7 @@ RUN apk add --no-cache "libexpat>=2.11.0-r0" # CVE-2026-124317, CVE-2026-128241,
 RUN apk add --no-cache "busybox>=1.37.0-r35" "busybox-binsh>=1.37.0-r35" "ssl_client>=1.37.0-r35" # CVE-2026-140044, CVE-2026-124747, CVE-2026-38753, CVE-2026-38754, CVE-2026-38755, CVE-2025-60876
 RUN apk add --no-cache "zlib>=1.4-r0" # CVE-2026-4738
 RUN apk add --no-cache "libcrypto3>=3.5.10-r0" "libssl3>=3.5.10-r0" "openssl>=3.5.10-r0" # CVE-2026-124709, CVE-2026-107493
-RUN apk add --no-cache "sqlite-libs>=3.54.1-r1" # CVE-2026-119586
+RUN apk add --no-cache "sqlite-libs>=3.54.1-r2" # CVE-2026-119586, CVE-2026-154739, CVE-2026-154740
 RUN apk add --no-cache "libxml2>=2.13.9-r5" # CVE-2026-86144, CVE-2026-11979, CVE-2026-86137, CVE-2026-86138, CVE-2026-86139, CVE-2026-86140, CVE-2026-86141, CVE-2026-86142, CVE-2026-86143, CVE-2026-0989, CVE-2026-0990, CVE-2026-0992, CVE-2026-1757
 
 # Copy dependencies
