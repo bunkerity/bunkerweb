@@ -1,0 +1,57 @@
+CHANGELOG.md
+  s_346b17d82997d4::t_cc4ca30aefa32c 581
+docs/de/upgrading.md
+  s_346b17d82997d4::t_55847537512dad 10
+docs/es/upgrading.md
+  s_346b17d82997d4::t_4589c783d7e77d 10
+docs/fr/upgrading.md
+  s_346b17d82997d4::t_d9280b90a1dc03 10
+docs/upgrading.md
+  s_346b17d82997d4::t_0f3bafc8b38e7e 10
+docs/zh/upgrading.md
+  s_346b17d82997d4::t_cdb84b171c3667 10
+src/common/core/backup/downgrade-manifest.json
+  s_346b17d82997d4::t_6ac80a726f0e4a 4-5,7,15,27,42,60,73,89,107,120,134,136,139-140,156,170,172,175-176,192,207,226,239,255,275,288,302,304,307-308,324,338,340,343-344,360,375,394,407,423,444,457,471,473,476-477,493,507,509,512-513
+src/common/db/alembic/mariadb_versions/295c7a08f566_upgrade_to_version_1_7_0_alpha.py
+  s_346b17d82997d4::t_3adae163011ae4 3-5,17-18,494
+src/common/db/alembic/mariadb_versions/9074a639d4ba_upgrade_to_version_1_6_21_rc1.py
+  s_346b17d82997d4::t_7c40d41ed2f51c 1-29
+src/common/db/alembic/mysql_versions/27c8236d2216_upgrade_to_version_1_6_21_rc1.py
+  s_346b17d82997d4::t_233ca848698627 1-29
+src/common/db/alembic/mysql_versions/5d559d39c806_upgrade_to_version_1_7_0_alpha.py
+  s_346b17d82997d4::t_5a3a9f592e33a7 3-5,17-18,494
+src/common/db/alembic/postgresql_versions/a57584ca6166_upgrade_to_version_1_6_21_rc1.py
+  s_346b17d82997d4::t_c2e7ac06713638 1-29
+src/common/db/alembic/postgresql_versions/b7250e90e802_upgrade_to_version_1_7_0_alpha.py
+  s_346b17d82997d4::t_32510d54bbeb5c 3-5,18-19,391
+src/common/db/alembic/sqlite_versions/78e43938c4b0_upgrade_to_version_1_6_21_rc1.py
+  s_346b17d82997d4::t_7550d9e34280ff 1-29
+src/common/db/alembic/sqlite_versions/d7f5963a77d6_upgrade_to_version_1_7_0_alpha.py
+  s_346b17d82997d4::t_7996109d5530e4 3-5,17-18,470
+tests/unit/backup/test_downgrade_execute.py
+  s_346b17d82997d4::t_9103305d3af79d 45
+tests/unit/db/alembic_baseline.py
+  s_346b17d82997d4::t_f52245efb48df2 77-80
+tests/unit/db/test_certificate_migrations.py
+  s_346b17d82997d4::t_5db10e2e29a116 17-20
+tests/unit/db/test_upgrade_replay_from_1_6_17_rc1.py
+  s_346b17d82997d4::t_d89644edf64341 1,93-102
+tests/unit/db/test_upgrade_schema_parity.py
+  s_346b17d82997d4::t_8f1cdbf63d47b2 75-76,200,707,787-788,794,799-813
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "73b8b69bd869c40e37b7f4ddea7005c3b2674d6c",
+  "prompts": {},
+  "sessions": {
+    "s_346b17d82997d4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ff1a01d3-66ad-4534-86c6-bdeec6c38a77",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
