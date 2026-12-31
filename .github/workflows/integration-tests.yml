@@ -362,9 +362,25 @@ jobs:
       - name: Add hosts to /etc/hosts file
         if: needs.setup.outputs.integration == 'Kubernetes'
         run: cat tests/misc/conf/dnsmasq.hosts | sudo tee -a /etc/hosts
+      - name: Check Linux HTTPS port before package installation
+        if: needs.setup.outputs.integration == 'Linux'
+        shell: bash
+        run: sudo -n bash tests/scripts/linux-https.sh "$BW_TESTS_ETC" | tee -a "$GITHUB_ENV"
       - name: Run Linux container
         if: needs.setup.outputs.integration == 'Linux'
         run: docker compose -f tests/linux/docker-compose.yml up -d
+      # The wizard writes port 443 after enabling two Type=simple services. Either can
+      # read that file in the background, so defer startup until we change the port.
+      - name: Defer Linux service starts until the wizard config is ready
+        if: needs.setup.outputs.integration == 'Linux' && inputs.TYPE == 'ui' && env.BW_TESTS_LINUX_HTTPS_PORT != ''
+        run: |
+          docker exec -i -u 0 bunkerweb-linux bash -se <<'EOF'
+          for unit in bunkerweb bunkerweb-scheduler bunkerweb-ui; do
+            dir="/run/systemd/system/$unit.service.d"
+            mkdir -p "$dir"
+            printf '[Unit]\nConditionPathExists=!%s/ci-https.conf\n' "$dir" > "$dir/ci-https.conf"
+          done
+          EOF
       # dev, testing and ui stamp the package version with the bare word, and dpkg refuses a version that
       # does not start with a digit. The directive goes in the container: it is the dpkg that unpacks.
       - name: Accept a version without a starting number
@@ -394,6 +410,25 @@ jobs:
           else
             docker exec -u 0 bunkerweb-linux dnf install -y /opt/bunkerweb.rpm
           fi
+      - name: Start Linux services with the wizard config on the runner HTTPS port
+        if: needs.setup.outputs.integration == 'Linux' && inputs.TYPE == 'ui' && env.BW_TESTS_LINUX_HTTPS_PORT != ''
+        run: |
+          docker exec -i -u 0 bunkerweb-linux bash -se -- "$BW_TESTS_LINUX_HTTPS_PORT" <<'EOF'
+          config=/etc/bunkerweb/variables.env
+          grep -Fxq 'UI_HOST=http://127.0.0.1:7000' "$config"
+          grep -Fxq 'MULTISITE=yes' "$config"
+          [[ $(grep '^HTTPS_PORT' "$config") == HTTPS_PORT=443 ]]
+          sed -i "s/^HTTPS_PORT=443$/HTTPS_PORT=$1/" "$config"
+          units=(bunkerweb bunkerweb-scheduler bunkerweb-ui)
+          for unit in "${units[@]}"; do
+            systemctl is-enabled --quiet "$unit"
+            unlink "/run/systemd/system/$unit.service.d/ci-https.conf"
+          done
+          systemctl daemon-reload
+          for unit in "${units[@]}"; do
+            systemctl start "$unit"
+          done
+          EOF
       # `generate.py` runs as the unprivileged runner and writes the stack's env files straight
       # into this directory, which is the same inode as the container's /etc/bunkerweb (bind
       # mount, tests/linux/docker-compose.yml). The `chmod -R 777` in "Setup configuration files"

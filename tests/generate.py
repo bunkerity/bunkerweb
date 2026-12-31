@@ -150,6 +150,8 @@ if ARGS.integration == "All-in-one":
     # Linux pins the same token for the same reason; the branch below does it for the others.
     config["variables"]["API_TOKEN"] = API_TEST_TOKEN
 elif ARGS.integration == "Linux":
+    if https_port := getenv("BW_TESTS_LINUX_HTTPS_PORT"):
+        config["variables"]["HTTPS_PORT"] = https_port
     # The package provisions one shared API_TOKEN into variables.env (postinstall.sh) and both
     # the scheduler and the API read it from there — there is no second env file for it. This
     # file is rewritten from scratch on every action, so leaving the key out drops the token:

@@ -237,6 +237,11 @@ def materialise(logger: Logger, name: str, integration: str, bw_version: str) ->
         # overrides go in as env-file lines, prepended for the same reason as below -- the
         # loader keeps the last assignment of a key, so the example still wins.
         content = "".join(f"{key}={value}\n" for key, value in SCHEDULER_OVERRIDES.items()) + content
+        # This copy replaces the generated variables.env, including the runner's HTTPS port.
+        if https_port := getenv("BW_TESTS_LINUX_HTTPS_PORT"):
+            content = sub(r"^HTTPS_PORT=443$", f"HTTPS_PORT={https_port}", content, flags=MULTILINE)
+            if not any(line.startswith("HTTPS_PORT=") for line in content.splitlines()):
+                content = f"HTTPS_PORT={https_port}\n" + content
     else:
         for image in IMAGES:
             content = sub(rf"image: bunkerity/{image}:\S+", f"image: bunkerity/{image}:{bw_version}", content)
