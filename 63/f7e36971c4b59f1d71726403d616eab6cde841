@@ -1,0 +1,41 @@
+tests/scripts/linux-https.sh
+  s_493e471e0f221f::t_eaeee2d8596778 1-24,26-32,34-40
+  s_448b963ab41537::t_1bf09a6cba48be 25,33
+tests/generate.py
+  s_493e471e0f221f::t_eaeee2d8596778 153-154
+tests/unit/harness/test_ci_https_ports.py
+  s_448b963ab41537::t_068048283a8b16 76-77,86-118
+  s_448b963ab41537::t_1bf09a6cba48be 67
+  s_493e471e0f221f::t_d4a2d6d86cbcc8 5-6,24-25,35,37-38,42-61,63-66,68-75,78-85
+  s_493e471e0f221f::t_799bf42204828c 62
+.github/workflows/integration-tests.yml
+  s_493e471e0f221f::t_eaeee2d8596778 365-366
+  s_493e471e0f221f::t_32c5e4f1f18241 367
+  s_448b963ab41537::t_1bf09a6cba48be 368,372-383,413-431
+tests/utils/example.py
+  s_493e471e0f221f::t_eaeee2d8596778 240-244
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "63f7e36971c4b59f1d71726403d616eab6cde841",
+  "prompts": {},
+  "sessions": {
+    "s_448b963ab41537": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cb27-9e7d-7270-8056-88d7ee1645bf",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_493e471e0f221f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cb1c-1b42-7e90-825b-0876f2f4e0e3",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
