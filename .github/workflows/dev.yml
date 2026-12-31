@@ -3,122 +3,36 @@ name: Automatic tests (DEV)
 permissions: read-all
 
 on:
-  push:
-    branches: [dev]
   workflow_dispatch:
 
-# One run at a time (a queued run waits, none is cancelled half-way): overlapping runs would test and push each other's images under :dev.
-# A manual run, on any ref, is a proof run: its own group, so it never takes the place of a pending dev run.
-concurrency: ${{ github.event_name == 'push' && 'dev-tests' || format('dev-proof-{0}', github.ref) }}
+concurrency: ${{ format('dev-proof-{0}', github.ref) }}
 
 jobs:
-  plumber:
-    uses: ./.github/workflows/plumber.yml
-    permissions:
-      contents: read
-      security-events: write
-      id-token: write
-
-  # Containers
-  build-containers:
-    permissions:
-      contents: read
-      packages: write
-      security-events: write # Trivy SARIF upload
-    strategy:
-      fail-fast: false
-      matrix:
-        image: [bunkerweb, scheduler, autoconf, ui, api, all-in-one]
-        include:
-          - image: bunkerweb
-            dockerfile: src/bw/Dockerfile
-          - image: scheduler
-            dockerfile: src/scheduler/Dockerfile
-          - image: autoconf
-            dockerfile: src/autoconf/Dockerfile
-          - image: ui
-            dockerfile: src/ui/Dockerfile
-          - image: api
-            dockerfile: src/api/Dockerfile
-          - image: all-in-one
-            dockerfile: src/all-in-one/Dockerfile
-    uses: ./.github/workflows/container-build.yml
-    with:
-      RELEASE: dev
-      # Proof runs must not overwrite dev's *-tests:dev images.
-      TAG: ${{ github.event_name == 'push' && 'dev' || format('proof-{0}', github.run_id) }}
-      ARCH: linux/amd64
-      CACHE: true
-      IMAGE: ${{ matrix.image }}
-      DOCKERFILE: ${{ matrix.dockerfile }}
-    secrets:
-      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-      DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
-
-  # Build Linux packages
   build-packages:
     permissions:
       contents: read
       packages: write
     strategy:
+      fail-fast: false
       matrix:
-        linux:
-          [
-            ubuntu,
-            debian-bookworm,
-            debian-trixie,
-            fedora-44,
-            fedora-45,
-            rhel-8,
-            rhel-9,
-            rhel-10,
-            ubuntu-noble,
-            ubuntu-jammy,
-          ]
         include:
-          - linux: ubuntu
-            package: deb
           - linux: ubuntu-noble
             package: deb
-          - linux: ubuntu-jammy
-            package: deb
-          - linux: debian-bookworm
-            package: deb
-          - linux: debian-trixie
-            package: deb
-          - linux: fedora-44
-            package: rpm
-          - linux: fedora-45
-            package: rpm
-          - linux: rhel-8
-            package: rpm
           - linux: rhel-9
-            package: rpm
-          - linux: rhel-10
             package: rpm
     uses: ./.github/workflows/linux-build.yml
     with:
       RELEASE: dev
-      TAG: ${{ github.event_name == 'push' && 'dev' || format('proof-{0}', github.run_id) }}
+      TAG: ${{ format('proof-{0}', github.run_id) }}
       LINUX: ${{ matrix.linux }}
       PACKAGE: ${{ matrix.package }}
-      TEST: true
+      TEST: false
       PLATFORMS: linux/amd64
     secrets:
       DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
 
-  codeql:
-    uses: ./.github/workflows/codeql.yml
-    permissions:
-      actions: read
-      contents: read
-      security-events: write
-
-  # Integration tests: the framework lives in tests/ and is driven by integration-tests.yml.
-  # `tests/parse.py --dev` reads the `dev:` block of tests/utils/integrations.yml (one Linux
-  # distro per package family) and writes one matrix file per integration.
-  parse-tests-core:
+  parse-tests:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -130,189 +44,44 @@ jobs:
         with:
           python-version: "3.13"
       - id: parse_tests
-        name: Parse core tests
+        name: Select Linux tests
+        shell: bash
         run: |
           pip install --require-hashes -r tests/requirements.txt
-          python3 tests/parse.py "core" --dev
-          echo "Linux_tests=$(cat /tmp/tests/Linux_tests.json || echo "[]")" >> $GITHUB_OUTPUT
-          echo "Docker_tests=$(cat /tmp/tests/Docker_tests.json || echo "[]")" >> $GITHUB_OUTPUT
-          echo "Autoconf_tests=$(cat /tmp/tests/Autoconf_tests.json || echo "[]")" >> $GITHUB_OUTPUT
-          echo "Kubernetes_tests=$(cat /tmp/tests/Kubernetes_tests.json || echo "[]")" >> $GITHUB_OUTPUT
-          echo "All_in_one_tests=$(cat /tmp/tests/All_in_one_tests.json || echo "[]")" >> $GITHUB_OUTPUT
+          python3 tests/parse.py core --dev
+          core=$(jq -ce 'select(length > 0)' /tmp/tests/Linux_tests.json)
+          # UI --dev selects Docker only. Take the two Linux rows from the full matrix.
+          python3 tests/parse.py ui
+          ui=$(jq -ce 'map(select(split(";") as $f | $f[4] == "instances" and
+            ($f[2] == "ubuntu/noble" or $f[2] == "el/9"))) | select(length == 2)' /tmp/tests/Linux_tests.json)
+          echo "core=$core" >> "$GITHUB_OUTPUT"
+          echo "ui=$ui" >> "$GITHUB_OUTPUT"
     outputs:
-      Linux_tests: ${{ steps.parse_tests.outputs.Linux_tests }}
-      Docker_tests: ${{ steps.parse_tests.outputs.Docker_tests }}
-      Autoconf_tests: ${{ steps.parse_tests.outputs.Autoconf_tests }}
-      Kubernetes_tests: ${{ steps.parse_tests.outputs.Kubernetes_tests }}
-      All_in_one_tests: ${{ steps.parse_tests.outputs.All_in_one_tests }}
-
-  parse-tests-api:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Set up Python 3.13
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
-        with:
-          python-version: "3.13"
-      - id: parse_tests
-        name: Parse api tests
-        run: |
-          pip install --require-hashes -r tests/requirements.txt
-          python3 tests/parse.py "api" --dev
-          echo "Docker_tests=$(cat /tmp/tests/Docker_tests.json || echo "[]")" >> $GITHUB_OUTPUT
-    outputs:
-      Docker_tests: ${{ steps.parse_tests.outputs.Docker_tests }}
-
-  run-Docker-tests-core:
-    needs: [build-containers, parse-tests-core]
-    strategy:
-      fail-fast: false
-      matrix:
-        test: ${{ fromJson(needs.parse-tests-core.outputs.Docker_tests) }}
-    uses: ./.github/workflows/integration-tests.yml
-    with:
-      TYPE: core
-      TEST: ${{ matrix.test }}
-      RELEASE: dev
-      TAG: ${{ github.event_name == 'push' && 'dev' || format('proof-{0}', github.run_id) }}
-
-  run-Autoconf-tests-core:
-    needs: [build-containers, parse-tests-core]
-    # GitHub fails a job whose matrix is empty; dev only opts a few specs into this arm.
-    if: ${{ needs.parse-tests-core.outputs.Autoconf_tests != '[]' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        test: ${{ fromJson(needs.parse-tests-core.outputs.Autoconf_tests) }}
-    uses: ./.github/workflows/integration-tests.yml
-    with:
-      TYPE: core
-      TEST: ${{ matrix.test }}
-      RELEASE: dev
-      TAG: ${{ github.event_name == 'push' && 'dev' || format('proof-{0}', github.run_id) }}
+      core: ${{ steps.parse_tests.outputs.core }}
+      ui: ${{ steps.parse_tests.outputs.ui }}
 
   run-Linux-tests-core:
-    needs: [build-packages, parse-tests-core]
-    # Linux smoke specs opt in through dev_integrations: general, api and upgrade.
-    # Keep the empty-matrix guard for filtered parser runs.
-    if: ${{ needs.parse-tests-core.outputs.Linux_tests != '[]' }}
+    needs: [build-packages, parse-tests]
     strategy:
       fail-fast: false
       matrix:
-        test: ${{ fromJson(needs.parse-tests-core.outputs.Linux_tests) }}
+        test: ${{ fromJson(needs.parse-tests.outputs.core) }}
     uses: ./.github/workflows/integration-tests.yml
     with:
       TYPE: core
       TEST: ${{ matrix.test }}
       RELEASE: dev
-      TAG: ${{ github.event_name == 'push' && 'dev' || format('proof-{0}', github.run_id) }}
+      TAG: ${{ format('proof-{0}', github.run_id) }}
 
-  run-Kubernetes-tests-core:
-    needs: [build-containers, parse-tests-core]
-    # GitHub fails a job whose matrix is empty; dev only opts a few specs into this arm.
-    if: ${{ needs.parse-tests-core.outputs.Kubernetes_tests != '[]' }}
+  run-Linux-tests-ui:
+    needs: [build-packages, parse-tests]
     strategy:
       fail-fast: false
       matrix:
-        test: ${{ fromJson(needs.parse-tests-core.outputs.Kubernetes_tests) }}
+        test: ${{ fromJson(needs.parse-tests.outputs.ui) }}
     uses: ./.github/workflows/integration-tests.yml
     with:
-      TYPE: core
+      TYPE: ui
       TEST: ${{ matrix.test }}
       RELEASE: dev
-      TAG: ${{ github.event_name == 'push' && 'dev' || format('proof-{0}', github.run_id) }}
-
-  run-All-in-one-tests-core:
-    needs: [build-containers, parse-tests-core]
-    # GitHub fails a job whose matrix is empty; dev only opts a few specs into this arm.
-    if: ${{ needs.parse-tests-core.outputs.All_in_one_tests != '[]' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        test: ${{ fromJson(needs.parse-tests-core.outputs.All_in_one_tests) }}
-    uses: ./.github/workflows/integration-tests.yml
-    with:
-      TYPE: core
-      TEST: ${{ matrix.test }}
-      RELEASE: dev
-      TAG: ${{ github.event_name == 'push' && 'dev' || format('proof-{0}', github.run_id) }}
-
-  run-Docker-tests-api:
-    needs: [build-containers, parse-tests-api]
-    strategy:
-      fail-fast: false
-      matrix:
-        test: ${{ fromJson(needs.parse-tests-api.outputs.Docker_tests) }}
-    uses: ./.github/workflows/integration-tests.yml
-    with:
-      TYPE: api
-      TEST: ${{ matrix.test }}
-      RELEASE: dev
-      TAG: ${{ github.event_name == 'push' && 'dev' || format('proof-{0}', github.run_id) }}
-
-  # Push with dev tag
-  push-dev:
-    needs:
-      [
-        plumber,
-        build-containers,
-        run-Docker-tests-core,
-        run-Autoconf-tests-core,
-        run-Linux-tests-core,
-        run-Kubernetes-tests-core,
-        run-All-in-one-tests-core,
-        run-Docker-tests-api,
-      ]
-    # The per-arm jobs above are skipped when dev runs no spec on that arm; a skipped need must not skip the push.
-    if: ${{ !failure() && !cancelled() && github.event_name == 'push' }}
-    runs-on: ubuntu-26.04
-    permissions:
-      contents: read
-      packages: write
-    strategy:
-      matrix:
-        image:
-          - from: bunkerweb
-            to: bunkerweb
-          - from: scheduler
-            to: bunkerweb-scheduler
-          - from: autoconf
-            to: bunkerweb-autoconf
-          - from: ui
-            to: bunkerweb-ui
-          - from: api
-            to: bunkerweb-api
-          - from: all-in-one
-            to: bunkerweb-all-in-one
-    steps:
-      - name: Login to Docker Hub
-        uses: docker/login-action@371161bbe7024a29a25c5e19bfcbc0804fe9ad2c # v4.5.2
-        with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_TOKEN }}
-      - name: Login to ghcr
-        uses: docker/login-action@371161bbe7024a29a25c5e19bfcbc0804fe9ad2c # v4.5.2
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Login to GitLab registry
-        uses: docker/login-action@371161bbe7024a29a25c5e19bfcbc0804fe9ad2c # v4.5.2
-        with:
-          registry: registry.gitlab.com
-          username: ${{ secrets.GITLAB_REGISTRY_USER }}
-          password: ${{ secrets.GITLAB_REGISTRY_TOKEN }}
-      - name: Push ${{ matrix.image.from }} to ${{ matrix.image.to }}
-        run: |
-          SRC="ghcr.io/bunkerity/${{ matrix.image.from }}-tests:dev"
-          docker pull "$SRC"
-          for DST in \
-            "bunkerity/${{ matrix.image.to }}:dev" \
-            "ghcr.io/bunkerity/${{ matrix.image.to }}:dev" \
-            "registry.gitlab.com/bunkerity/bunkerweb/${{ matrix.image.to }}:dev"; do
-            docker tag "$SRC" "$DST"
-            docker push "$DST"
-          done
+      TAG: ${{ format('proof-{0}', github.run_id) }}

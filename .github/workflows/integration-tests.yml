@@ -234,6 +234,38 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Occupy 127.0.0.2:443 unless the runner already owns it
+        if: needs.setup.outputs.integration == 'Linux'
+        id: listener
+        shell: bash
+        run: |
+          sudo -n python3 - <<'PY' | tee -a "$GITHUB_OUTPUT"
+          import errno
+          import os
+          import socket
+
+          try:
+              server = socket.create_server(("127.0.0.2", 443))
+          except OSError as error:
+              if error.errno != errno.EADDRINUSE:
+                  raise
+              print("owner=runner")
+          else:
+              # Bind before forking so the next step cannot race startup.
+              if os.fork():
+                  print("owner=standin")
+              else:
+                  os.setsid()
+                  os.closerange(0, 3)
+                  while True:
+                      connection, _ = server.accept()
+                      with connection:
+                          try:
+                              connection.sendall(b"linux-port-proof\n")
+                          except ConnectionError:
+                              pass
+          PY
+          ss -H -4ltn 'src 127.0.0.2/32 and sport = :443' | grep -q .
       - name: Show runner listeners on port 443 before startup
         run: sudo -n ss -lntup 'sport = :443' || true
       - name: Compute Minikube resources
@@ -458,6 +490,15 @@ jobs:
             echo "Installing $tool..."
             sudo apt-get install -y $tool
           done
+      # The core specs use HTTP or the API port. Exercise the redirect before the harness stops the package.
+      - name: Connect to the packaged HTTPS listener through port 443
+        if: needs.setup.outputs.integration == 'Linux' && inputs.TYPE == 'core'
+        run: |
+          timeout 120 bash -c 'until (: > /dev/tcp/127.0.0.1/443) 2>/dev/null; do sleep 1; done'
+      # Linux expects the extra instance to be unreachable. Skip its Docker-only startup and teardown.
+      - name: Leave the extra instance offline
+        if: needs.setup.outputs.integration == 'Linux' && inputs.TYPE == 'ui' && needs.setup.outputs.test == 'instances'
+        run: mv tests/scripts/before/docker-instances.yml tests/scripts/after/instances.sh "$RUNNER_TEMP/"
       - name: Run test
         env:
           INTEGRATION: ${{ needs.setup.outputs.integration }}
@@ -474,6 +515,33 @@ jobs:
             export DEBUG=1
           fi
           ./tests/scripts/test.sh "$INTEGRATION" "$TYPE" "$RELEASE" "$TEST"
+      - name: Verify the original listener and Linux HTTPS redirect
+        if: always() && needs.setup.outputs.integration == 'Linux'
+        shell: bash
+        env:
+          OWNER: ${{ steps.listener.outputs.owner }}
+        run: |
+          sudo -n ss -lntup 'sport = :443 or sport = :8443 or sport = :18443'
+          rules=$(sudo -n iptables -w 5 -t nat -nvxL OUTPUT)
+          echo "$rules"
+          if [[ "$OWNER" == runner ]]; then
+            echo "Runner owns 127.0.0.2:443, skipping the content check"
+            ss -H -4ltn 'src 127.0.0.2/32 and sport = :443' | grep -q .
+          else
+            timeout 5 bash -c 'cat < /dev/tcp/127.0.0.2/443' | grep -Fxq linux-port-proof || {
+              echo "::error::Missing or incorrect reply from 127.0.0.2:443"
+              exit 1
+            }
+            echo "127.0.0.2:443 replied linux-port-proof"
+          fi
+          awk -v port="$BW_TESTS_LINUX_HTTPS_PORT" '
+            $1+0 > 0 && $3 == "REDIRECT" && $4 == "tcp" && $9 == "127.0.0.1" &&
+              $11 == "dpt:443" && $NF == port { hit = 1 }
+            END { exit !hit }
+          ' <<< "$rules" || {
+            echo "::error::No TCP packets redirected from 127.0.0.1:443 to $BW_TESTS_LINUX_HTTPS_PORT"
+            exit 1
+          }
       - name: Add error image annotation
         if: inputs.TYPE == 'ui' && failure() && hashFiles('error.png') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
