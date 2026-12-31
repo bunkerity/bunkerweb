@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.7.0~alpha - 2026/10/??
+## v1.7.0~alpha - 2027/??/??
 
 - [SECURITY] `nginx`: update NGINX to 1.30.9 (CVE-2026-137663, CVE-2026-141128, CVE-2026-141132, CVE-2026-141133, CVE-2026-141135, CVE-2026-141138) in images, Linux packages, the installer and vendored source. Fedora 44 packages require NGINX 1.30.9 (`2:1.30.9-2.fc44`) from Fedora's repositories, like every other distribution.
 - [SECURITY] `antibot`: a solved challenge only counts for the service, provider and verifier settings (JavaScript difficulty, or the credentials and URLs of the provider) that issued it. Changing them, or presenting the session to another service, asks for a new solve. Clients that solved a challenge before the upgrade solve it once more.
