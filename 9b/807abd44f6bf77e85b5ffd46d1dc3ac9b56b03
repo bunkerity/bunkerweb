@@ -1,0 +1,39 @@
+CHANGELOG.md
+  s_5fb12161749731::t_a6e9a9f1782cba 5-6
+src/all-in-one/Dockerfile
+  s_4fae994197b746::t_6c94cd6dbd9710 183
+src/api/Dockerfile
+  s_4fae994197b746::t_3c12b38a535bf5 52
+src/autoconf/Dockerfile
+  s_4fae994197b746::t_5f13fca2aeac20 51
+src/bw/Dockerfile
+  s_4fae994197b746::t_cbe16092ed035c 85
+src/scheduler/Dockerfile
+  s_4fae994197b746::t_762b4fd3038035 64
+src/ui/Dockerfile
+  s_4fae994197b746::t_f79fd49abdd000 93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9b807abd44f6bf77e85b5ffd46d1dc3ac9b56b03",
+  "prompts": {},
+  "sessions": {
+    "s_4fae994197b746": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "60c87fb0-ac9f-40cd-b913-f64a7c0e17fb",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_5fb12161749731": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cb45-ad5c-7600-9365-7914380aa260",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
