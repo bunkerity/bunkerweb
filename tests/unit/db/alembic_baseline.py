@@ -74,6 +74,10 @@ FINAL_1_6_15_VERSION = FINAL_1_6_15_TAG.lstrip("v")
 FINAL_1_6_20_TAG = "v1.6.20"
 FINAL_1_6_20_VERSION = FINAL_1_6_20_TAG.lstrip("v")
 
+# The first pre-release after 1.6.20, which the integration harness upgrades from: version-stamp only, resolved by filename.
+RC1_1_6_21_TAG = "v1.6.21-rc1"
+RC1_1_6_21_VERSION = "1.6.21~rc1"  # what the product records in bw_metadata.version (the tag spells it with a dash)
+
 
 def baseline_metadata(tag=None):
     """`model.py` as it was at `tag` (the 1.6.13 baseline by default), loaded under its own `Base`.

@@ -578,7 +578,7 @@
 - [BUGFIX] `plugins`: editing one hand-mounted plugin no longer deletes the plugins installed from URLs or the unchanged hand-mounted plugins (#3303).
 - [BUGFIX] `plugins`: deleting a plugin installed from a URL now flags the plugin directory and the web UI for regeneration.
 - [BUGFIX] `db`: a database at 1.6.16~rc2, 1.6.16~rc3, 1.6.16~rc4 or 1.6.16 can now upgrade to 1.7; all of those revisions are part of the migration chain, including the `METRICS_REDIS_TTL` count-shorthand normalisation.
-- [FEATURE] `db`: a database written by any release from 1.6.17~rc1 through 1.6.20 upgrades to 1.7; the migration chain includes every release revision and preserves Web UI login-failure records. Legacy `METRICS_REDIS_TTL` normalization stamps are resolved before migration, and startup stops if stamping fails.
+- [FEATURE] `db`: a database written by any release from 1.6.17~rc1 through 1.6.21~rc1 upgrades to 1.7; the migration chain includes every release revision and preserves Web UI login-failure records. Legacy `METRICS_REDIS_TTL` normalization stamps are resolved before migration, and startup stops if stamping fails.
 - [BUGFIX] `ui`: the instances page now lets you reload an instance that reads Failover. An accepted reload is what clears the failover banner, and the Reload button was disabled exactly then.
 - [BUGFIX] `ui`: the "last configuration change could not be applied" and failover notices are no longer queued by background requests, so they do not reappear on the next page after the state has cleared.
 - [BUGFIX] `db`: plugin archives, plugin pages and job caches whose content starts with BunkerWeb's internal blob marker are now read back unchanged instead of as missing, and existing values keep loading.

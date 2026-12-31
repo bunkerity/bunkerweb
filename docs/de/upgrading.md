@@ -7,7 +7,7 @@
 
 !!! info "Welche 1.6-Datenbanken aktualisiert werden können"
 
-    Eine Datenbank, die von 1.6.16, einem seiner Release Candidates (1.6.16~rc1 bis 1.6.16~rc4), 1.6.17~rc1, 1.6.17~rc2, 1.6.17, 1.6.18~rc1 bis 1.6.18~rc5, 1.6.18, 1.6.19~rc1, 1.6.19~rc2, 1.6.19 oder 1.6.20 geschrieben wurde, lässt sich wie jede andere 1.6-Datenbank auf 1.7 aktualisieren: Die Migrationskette enthält jede dieser Revisionen, und die Migrationen laufen beim ersten Start. 1.6.20 ist die neueste Ausgangsversion.
+    Eine Datenbank, die von 1.6.16, einem seiner Release Candidates (1.6.16~rc1 bis 1.6.16~rc4), 1.6.17~rc1, 1.6.17~rc2, 1.6.17, 1.6.18~rc1 bis 1.6.18~rc5, 1.6.18, 1.6.19~rc1, 1.6.19~rc2, 1.6.19, 1.6.20 oder 1.6.21~rc1 geschrieben wurde, lässt sich wie jede andere 1.6-Datenbank auf 1.7 aktualisieren: Die Migrationskette enthält jede dieser Revisionen, und die Migrationen laufen beim ersten Start. 1.6.20 ist die neueste stabile Ausgangsversion.
 
 ### Wichtige Änderungen {#breaking-changes}
 

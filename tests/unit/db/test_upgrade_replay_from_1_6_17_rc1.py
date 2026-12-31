@@ -1,4 +1,4 @@
-"""Replay real 1.6.17~rc1 to 1.6.20 databases with chunked archives and large caches.
+"""Replay real 1.6.17~rc1 to 1.6.21~rc1 databases with chunked archives and large caches.
 
 Each start uses its tagged model and the scheduler's filename-based version lookup. Every row and
 chunk must survive, readers must return the same bytes, and a second upgrade must change nothing.
@@ -90,8 +90,16 @@ def _config(db_engine):
 
 
 @pytest.fixture(
-    params=[(TAG, VERSION), ("v1.6.17", "1.6.17"), ("v1.6.18-rc3", "1.6.18~rc3"), ("v1.6.18", "1.6.18"), ("v1.6.19", "1.6.19"), ("v1.6.20", "1.6.20")],
-    ids=["rc1", "stable", "rc3", "1.6.18", "1.6.19", "1.6.20"],
+    params=[
+        (TAG, VERSION),
+        ("v1.6.17", "1.6.17"),
+        ("v1.6.18-rc3", "1.6.18~rc3"),
+        ("v1.6.18", "1.6.18"),
+        ("v1.6.19", "1.6.19"),
+        ("v1.6.20", "1.6.20"),
+        ("v1.6.21-rc1", "1.6.21~rc1"),
+    ],
+    ids=["rc1", "stable", "rc3", "1.6.18", "1.6.19", "1.6.20", "1.6.21~rc1"],
 )
 def upgraded(db_engine, tmp_path, monkeypatch, quiet_logger, request):
     tag, version = request.param

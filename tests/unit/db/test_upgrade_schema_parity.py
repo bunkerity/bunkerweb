@@ -72,6 +72,8 @@ from db.alembic_baseline import (
     FINAL_1_6_20_VERSION,
     RC1_1_6_16_TAG,
     RC1_1_6_16_VERSION,
+    RC1_1_6_21_TAG,
+    RC1_1_6_21_VERSION,
     LEGACY_TAG,
     PRERELEASE_TAG,
     PRERELEASE_VERSION,
@@ -195,6 +197,7 @@ STARTING_POINTS = {
     FINAL_1_6_15_TAG: FINAL_1_6_15_VERSION,
     RC1_1_6_16_TAG: RC1_1_6_16_VERSION,
     FINAL_1_6_20_TAG: FINAL_1_6_20_VERSION,
+    RC1_1_6_21_TAG: RC1_1_6_21_VERSION,
 }
 
 # The engines each start may run on. The 1.6.13 one runs everywhere. The 1.5.0-beta one runs
@@ -701,7 +704,7 @@ def test_enum_labels_match_between_an_upgraded_and_a_fresh_database(upgraded_and
     constraint or a VARCHAR, so a value the model added has to be migrated in with
     `ALTER TYPE ... ADD VALUE` and can be forgotten.
 
-    `postgresql_versions/6c111c1b3cae_..._1_7_0_alpha.py` does exactly that for `web_cache`,
+    `postgresql_versions/b7250e90e802_..._1_7_0_alpha.py` does exactly that for `web_cache`,
     `resource_groups` and `certificates`. The migration *not raising* is only half the answer; this
     is the other half. Note the label check passing here says nothing about PostgreSQL 11 or older,
     where `ADD VALUE` cannot run inside a transaction at all — the compose pins `postgres:16`.
@@ -781,19 +784,33 @@ def test_the_1_6_17_rc1_prerelease_is_resolvable_for_every_engine(engine):
 
 
 @pytest.mark.parametrize("engine", ("sqlite", "mariadb", "mysql", "postgresql"))
-def test_the_chain_has_one_head_and_it_sits_on_1_6_20(engine):
-    """One 1.7.0~alpha head per engine, parented on dev's newest release, 1.6.20."""
+def test_the_chain_has_one_head_and_it_sits_on_1_6_21_rc1(engine):
+    """One 1.7.0~alpha head per engine, parented on dev's newest release, 1.6.21~rc1."""
     graph = chain(engine)
     parents = {down for down, _path in graph.values()}
     heads = sorted(revision for revision in graph if revision not in parents)
 
     assert heads == [revision_for("1.7.0~alpha", engine)], f"{engine}: expected exactly the 1.7.0~alpha head, got {heads}"
-    assert graph[heads[0]][0] == revision_for("1.6.20", engine)
+    assert graph[heads[0]][0] == revision_for("1.6.21~rc1", engine)
 
 
 @pytest.mark.parametrize(
     "version",
-    ("1.6.17~rc2", "1.6.17", "1.6.18~rc1", "1.6.18~rc2", "1.6.18~rc3", "1.6.18~rc4", "1.6.18~rc5", "1.6.18", "1.6.19~rc1", "1.6.19~rc2", "1.6.19", "1.6.20"),
+    (
+        "1.6.17~rc2",
+        "1.6.17",
+        "1.6.18~rc1",
+        "1.6.18~rc2",
+        "1.6.18~rc3",
+        "1.6.18~rc4",
+        "1.6.18~rc5",
+        "1.6.18",
+        "1.6.19~rc1",
+        "1.6.19~rc2",
+        "1.6.19",
+        "1.6.20",
+        "1.6.21~rc1",
+    ),
 )
 @pytest.mark.parametrize("engine", ("sqlite", "mariadb", "mysql", "postgresql"))
 def test_every_newer_dev_release_is_resolvable(engine, version):

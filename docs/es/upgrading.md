@@ -7,7 +7,7 @@
 
 !!! info "Qué bases de datos 1.6 pueden actualizarse"
 
-    Una base de datos escrita por 1.6.16, cualquiera de sus candidatas a versión (1.6.16~rc1 a 1.6.16~rc4), 1.6.17~rc1, 1.6.17~rc2, 1.6.17, 1.6.18~rc1 a 1.6.18~rc5, 1.6.18, 1.6.19~rc1, 1.6.19~rc2, 1.6.19 o 1.6.20 se actualiza a 1.7 como cualquier otra base 1.6: la cadena de migraciones contiene cada una de esas revisiones, y las migraciones se ejecutan en el primer arranque. 1.6.20 es la última versión desde la que se puede actualizar.
+    Una base de datos escrita por 1.6.16, cualquiera de sus candidatas a versión (1.6.16~rc1 a 1.6.16~rc4), 1.6.17~rc1, 1.6.17~rc2, 1.6.17, 1.6.18~rc1 a 1.6.18~rc5, 1.6.18, 1.6.19~rc1, 1.6.19~rc2, 1.6.19, 1.6.20 o 1.6.21~rc1 se actualiza a 1.7 como cualquier otra base 1.6: la cadena de migraciones contiene cada una de esas revisiones, y las migraciones se ejecutan en el primer arranque. 1.6.20 es la última versión estable desde la que se puede actualizar.
 
 ### Cambios importantes {#breaking-changes}
 

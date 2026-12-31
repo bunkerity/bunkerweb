@@ -1,10 +1,10 @@
 {
   "$comment": [
     "Compatibility manifest for controlled downgrade. The CLI reads exact (from, to, engine) rows and never infers support from version ordering.",
-    "All twelve pairs were remeasured 2026-12-23 against the alpha heads parented on 1.6.20, on SQLite, PostgreSQL 16, MariaDB 11 and MySQL 8.4.",
-    "Three measured rollback targets remain offered: 1.6.16, 1.6.15 and 1.6.14. This is not a claim that 1.6.16 is the newest stable release. The completed paths run 14, 19 and 23 revisions respectively.",
+    "All twelve pairs were remeasured 2026-12-31 against the alpha heads parented on 1.6.21~rc1, on SQLite, PostgreSQL 16, MariaDB 11 and MySQL 8.4.",
+    "Three measured rollback targets remain offered: 1.6.16, 1.6.15 and 1.6.14. This is not a claim that 1.6.16 is the newest stable release. The completed paths run 15, 20 and 24 revisions respectively.",
     "Each pair has sentinel, empty and download-row probes. Targets 1.6.14 and 1.6.15 start from the tagged 1.6.15 model; target 1.6.16 starts from its own tagged model. All are stamped, upgraded, seeded with new-table rows, then downgraded.",
-    "Full subprocess logs and JSON of every probe were kept outside the repository. SQLite/PostgreSQL complete with no target schema delta. MariaDB/MySQL abort inside the alpha head with 1553, or 1265 for download rows, leaving metadata version 1.6.20 and the alpha stamp.",
+    "Full subprocess logs and JSON of every probe were kept outside the repository. SQLite/PostgreSQL complete with no target schema delta. MariaDB/MySQL abort inside the alpha head with 1553, or 1265 for download rows, leaving metadata version 1.6.21~rc1 and the alpha stamp.",
     "New-table counts are relative to each probe baseline: 17 for the 1.6.15 baseline, 16 for 1.6.16. They include login-throttle history introduced by 1.6.18~rc3. Completed older downgrades drop that history; the preflight counts it as certain loss and refuses while rows remain.",
     "The download variant on SQLite/PostgreSQL completes but leaves a plugin method label the older model cannot read. Download plugins and populated blob chunks remain preflight blockers.",
     "'from' must match src/VERSION verbatim. generated_at records the measurement date; all twelve rows were measured on that date.",
@@ -12,7 +12,7 @@
     "setting_drafts is kept for 1.6.15/1.6.16 and refused for 1.6.14: that path executes the 1.6.15~rc3 refusal while draft rows remain. Prior draft-specific evidence is retained in the row notes."
   ],
   "schema_version": 1,
-  "generated_at": "2026-12-23",
+  "generated_at": "2026-12-31",
   "releases": [
     {
       "from": "1.7.0~alpha",
@@ -24,7 +24,7 @@
       "required_backup": true,
       "plugin_api_target": "1.6.14",
       "alembic": {
-        "from_revision": "b8a1854fea3f",
+        "from_revision": "d7f5963a77d6",
         "to_revision": "a526ccfe44b4"
       },
       "artifacts": {
@@ -39,7 +39,7 @@
         "instance_credential_file": "rebuild"
       },
       "fingerprint": {
-        "method": "1.6.15 tagged model create_all -> stamp -> sentinel rows -> upgrade head -> new-table sentinel rows -> downgrade to 1.6.14; 23 revision(s) attempted; measured 2026-12-23 on sqlite with the sentinel, empty and download-row probes",
+        "method": "1.6.15 tagged model create_all -> stamp -> sentinel rows -> upgrade head -> new-table sentinel rows -> downgrade to 1.6.14; 24 revision(s) attempted; measured 2026-12-31 on sqlite with the sentinel, empty and download-row probes",
         "baseline_tables": 29,
         "baseline_rows_before_upgrade": 28,
         "baseline_rows_after_downgrade": 29,
@@ -57,7 +57,7 @@
         "Every table and column the 1.6.14 model declares is present after the downgrade, with no extras.",
         "Non-column user preferences (theme_mode, whats_new, onboarding, walkthrough) reappear in 1.6.14 as bogus per-table column layouts: the downgrade renames bw_ui_user_preferences to bw_ui_user_columns_preferences wholesale instead of filtering the column-layout keys. Expected to be cosmetic rather than a crash, because every writer in src/ui/app/routes/ stores a JSON document -- but that is read off the callers, NOT measured: the probe's own sentinel was not JSON and did raise JSONDecodeError through the 1.6.14 model.",
         "MEASURED 2026-09-21 on SQLite (dg1615-drafts-1614.json), and NOT reflected in `mode`. Engine-independent by construction: the refusal is a Python RuntimeError raised inside the migration, before any DDL is emitted, and the four engines' 1.6.15~rc3 revisions are byte-identical Python. It is since the 1.6.15/1.6.16~rc1 chain landed, this path runs 1.6.15~rc3's downgrade(), which REFUSES with \"Cannot downgrade individual setting drafts while bw_global_values contains draft rows\" when bw_global_values or bw_services_settings still holds is_draft = 1 -- dropping the flag would silently activate the retained value. The run then stops stamped at the 1.6.15~rc3 revision with bw_metadata.version = '1.6.15~rc3'; `bwcli plugin backup downgrade --execute` catches that and restores its own pre-downgrade backup, so nothing is lost -- but the preflight now refuses before that point: it counts the draft rows, and this row's setting_drafts is \"refused\". 1.7 creates and clears individual setting drafts itself (the RAW editor, PUT /global_settings/config draft_settings), and an upgrade from 1.6.15~rc3 or later carries them over, so any installation can hold them. Activate or delete them before a downgrade to 1.6.14; the 1.6.15 target stops above that revision and keeps them -- prefer it.",
-        "MEASURED 2026-12-23: this path runs 23 revisions, including the rc3 revision that drops bw_ui_login_failures. Its seeded login-failure row is lost; the preflight now refuses while any login-failure records remain. The download-row variant completes but the target model cannot read the download method label; that installation remains restore_only."
+        "MEASURED 2026-12-31: this path runs 24 revisions, including the rc3 revision that drops bw_ui_login_failures. Its seeded login-failure row is lost; the preflight now refuses while any login-failure records remain. The download-row variant completes but the target model cannot read the download method label; that installation remains restore_only."
       ]
     },
     {
@@ -70,7 +70,7 @@
       "required_backup": true,
       "plugin_api_target": "1.6.14",
       "alembic": {
-        "from_revision": "6c111c1b3cae",
+        "from_revision": "b7250e90e802",
         "to_revision": "827a0053a73e"
       },
       "artifacts": {
@@ -86,7 +86,7 @@
         "enum_types": "rebuild"
       },
       "fingerprint": {
-        "method": "1.6.15 tagged model create_all -> stamp -> sentinel rows -> upgrade head -> new-table sentinel rows -> downgrade to 1.6.14; 23 revision(s) attempted; measured 2026-12-23 on postgresql with the sentinel, empty and download-row probes",
+        "method": "1.6.15 tagged model create_all -> stamp -> sentinel rows -> upgrade head -> new-table sentinel rows -> downgrade to 1.6.14; 24 revision(s) attempted; measured 2026-12-31 on postgresql with the sentinel, empty and download-row probes",
         "baseline_tables": 29,
         "baseline_rows_before_upgrade": 28,
         "baseline_rows_after_downgrade": 29,
@@ -104,7 +104,7 @@
         "Two enum TYPES the 1.7 upgrade creates are not dropped by the downgrade (instance_tls_mode_enum, resource_kinds_enum), and the values added to api_resource_enum and settings_types_enum cannot be removed at all -- PostgreSQL has no ALTER TYPE ... DROP VALUE. Measured harmless: 1.6.14 never references them, the one SELECT failure the probe recorded is its own non-JSON sentinel (see target_model_select_failures_detail) and not these types, and a later re-upgrade is idempotent (CREATE TYPE ... EXCEPTION WHEN duplicate_object, ADD VALUE IF NOT EXISTS).",
         "Those leftover values are also what SAVES PostgreSQL where MariaDB/MySQL fail: bw_ui_users.method keeps 'api' as a legal label instead of having the enum narrowed under it.",
         "MEASURED 2026-09-21 on SQLite (dg1615-drafts-1614.json), and NOT reflected in `mode`. Engine-independent by construction: the refusal is a Python RuntimeError raised inside the migration, before any DDL is emitted, and the four engines' 1.6.15~rc3 revisions are byte-identical Python. It is since the 1.6.15/1.6.16~rc1 chain landed, this path runs 1.6.15~rc3's downgrade(), which REFUSES with \"Cannot downgrade individual setting drafts while bw_global_values contains draft rows\" when bw_global_values or bw_services_settings still holds is_draft = 1 -- dropping the flag would silently activate the retained value. The run then stops stamped at the 1.6.15~rc3 revision with bw_metadata.version = '1.6.15~rc3'; `bwcli plugin backup downgrade --execute` catches that and restores its own pre-downgrade backup, so nothing is lost -- but the preflight now refuses before that point: it counts the draft rows, and this row's setting_drafts is \"refused\". 1.7 creates and clears individual setting drafts itself (the RAW editor, PUT /global_settings/config draft_settings), and an upgrade from 1.6.15~rc3 or later carries them over, so any installation can hold them. Activate or delete them before a downgrade to 1.6.14; the 1.6.15 target stops above that revision and keeps them -- prefer it.",
-        "MEASURED 2026-12-23: this path runs 23 revisions, including the rc3 revision that drops bw_ui_login_failures. Its seeded login-failure row is lost; the preflight now refuses while any login-failure records remain. The download-row variant completes but the target model cannot read the download method label; that installation remains restore_only."
+        "MEASURED 2026-12-31: this path runs 24 revisions, including the rc3 revision that drops bw_ui_login_failures. Its seeded login-failure row is lost; the preflight now refuses while any login-failure records remain. The download-row variant completes but the target model cannot read the download method label; that installation remains restore_only."
       ]
     },
     {
@@ -117,7 +117,7 @@
       "required_backup": true,
       "plugin_api_target": "1.6.14",
       "alembic": {
-        "from_revision": "899e81ff254e",
+        "from_revision": "295c7a08f566",
         "to_revision": "31d990845df6"
       },
       "artifacts": {
@@ -131,13 +131,13 @@
         "external_plugins": "conditional",
         "instance_credential_file": "rebuild"
       },
-      "reason": "MEASURED 2026-12-23 on mariadb, target 1.6.14, with the sentinel, empty and download-row probes. With and without sentinel rows, the alpha head's downgrade aborts on DROP INDEX ix_bw_resource_group_usages_plugin_id with error 1553 (needed in a foreign key constraint). A download-labelled plugin instead triggers error 1265 while narrowing bw_plugins.method, before the index failure; the preflight refuses download rows. Non-transactional DDL has already committed bw_metadata.version = 1.6.20, while alembic_version remains 899e81ff254e; the schema is a hybrid. Restore from backup is required. No revision was hand-edited to bypass either blocker.",
+      "reason": "MEASURED 2026-12-31 on mariadb, target 1.6.14, with the sentinel, empty and download-row probes. With and without sentinel rows, the alpha head's downgrade aborts on DROP INDEX ix_bw_resource_group_usages_plugin_id with error 1553 (needed in a foreign key constraint). A download-labelled plugin instead triggers error 1265 while narrowing bw_plugins.method, before the index failure; the preflight refuses download rows. Non-transactional DDL has already committed bw_metadata.version = 1.6.21~rc1, while alembic_version remains 295c7a08f566; the schema is a hybrid. Restore from backup is required. No revision was hand-edited to bypass either blocker.",
       "fingerprint": {
-        "method": "1.6.15 tagged model create_all -> stamp -> sentinel rows -> upgrade head -> new-table sentinel rows -> downgrade to 1.6.14; 1 revision(s) attempted; measured 2026-12-23 on mariadb with the sentinel, empty and download-row probes",
+        "method": "1.6.15 tagged model create_all -> stamp -> sentinel rows -> upgrade head -> new-table sentinel rows -> downgrade to 1.6.14; 1 revision(s) attempted; measured 2026-12-31 on mariadb with the sentinel, empty and download-row probes",
         "downgrade_completed": false,
         "state_after_failure": {
-          "alembic_version": "899e81ff254e",
-          "bw_metadata_version": "1.6.20",
+          "alembic_version": "295c7a08f566",
+          "bw_metadata_version": "1.6.21~rc1",
           "tables_left_from_1_7": 15,
           "tables_missing_for_1_6_14": []
         }
@@ -153,7 +153,7 @@
       "required_backup": true,
       "plugin_api_target": "1.6.14",
       "alembic": {
-        "from_revision": "1ef49e1f8bc4",
+        "from_revision": "5d559d39c806",
         "to_revision": "85241481d5a4"
       },
       "artifacts": {
@@ -167,13 +167,13 @@
         "external_plugins": "conditional",
         "instance_credential_file": "rebuild"
       },
-      "reason": "MEASURED 2026-12-23 on mysql, target 1.6.14, with the sentinel, empty and download-row probes. With and without sentinel rows, the alpha head's downgrade aborts on DROP INDEX ix_bw_resource_group_usages_plugin_id with error 1553 (needed in a foreign key constraint). A download-labelled plugin instead triggers error 1265 while narrowing bw_plugins.method, before the index failure; the preflight refuses download rows. Non-transactional DDL has already committed bw_metadata.version = 1.6.20, while alembic_version remains 1ef49e1f8bc4; the schema is a hybrid. Restore from backup is required. No revision was hand-edited to bypass either blocker.",
+      "reason": "MEASURED 2026-12-31 on mysql, target 1.6.14, with the sentinel, empty and download-row probes. With and without sentinel rows, the alpha head's downgrade aborts on DROP INDEX ix_bw_resource_group_usages_plugin_id with error 1553 (needed in a foreign key constraint). A download-labelled plugin instead triggers error 1265 while narrowing bw_plugins.method, before the index failure; the preflight refuses download rows. Non-transactional DDL has already committed bw_metadata.version = 1.6.21~rc1, while alembic_version remains 5d559d39c806; the schema is a hybrid. Restore from backup is required. No revision was hand-edited to bypass either blocker.",
       "fingerprint": {
-        "method": "1.6.15 tagged model create_all -> stamp -> sentinel rows -> upgrade head -> new-table sentinel rows -> downgrade to 1.6.14; 1 revision(s) attempted; measured 2026-12-23 on mysql with the sentinel, empty and download-row probes",
+        "method": "1.6.15 tagged model create_all -> stamp -> sentinel rows -> upgrade head -> new-table sentinel rows -> downgrade to 1.6.14; 1 revision(s) attempted; measured 2026-12-31 on mysql with the sentinel, empty and download-row probes",
         "downgrade_completed": false,
         "state_after_failure": {
-          "alembic_version": "1ef49e1f8bc4",
-          "bw_metadata_version": "1.6.20",
+          "alembic_version": "5d559d39c806",
+          "bw_metadata_version": "1.6.21~rc1",
           "tables_left_from_1_7": 15,
           "tables_missing_for_1_6_14": []
         }
@@ -189,7 +189,7 @@
       "required_backup": true,
       "plugin_api_target": "1.6.15",
       "alembic": {
-        "from_revision": "b8a1854fea3f",
+        "from_revision": "d7f5963a77d6",
         "to_revision": "92cc379052ad"
       },
       "artifacts": {
@@ -204,7 +204,7 @@
         "instance_credential_file": "rebuild"
       },
       "fingerprint": {
-        "method": "1.6.15 tagged model create_all -> stamp -> sentinel rows -> upgrade head -> new-table sentinel rows -> downgrade to 1.6.15; 19 revision(s) attempted; measured 2026-12-23 on sqlite with the sentinel, empty and download-row probes",
+        "method": "1.6.15 tagged model create_all -> stamp -> sentinel rows -> upgrade head -> new-table sentinel rows -> downgrade to 1.6.15; 20 revision(s) attempted; measured 2026-12-31 on sqlite with the sentinel, empty and download-row probes",
         "baseline_tables": 29,
         "baseline_rows_before_upgrade": 28,
         "baseline_rows_after_downgrade": 29,
@@ -223,7 +223,7 @@
         "Three columns the 1.6.14 target loses SURVIVE here, because the revisions that drop them are not reached: bw_ui_users.totp_last_counter (dropped by 1.6.15~rc2's downgrade) and the is_draft flag on bw_global_values and bw_services_settings (dropped by 1.6.15~rc3's). data_loss_detail.columns is the union for the 1.6.14 target and therefore over-states bw_ui_users for this pair by that one column.",
         "A second reason to prefer this target on every engine: 1.6.15~rc3's downgrade() REFUSES outright (RuntimeError) when bw_global_values or bw_services_settings still holds a draft row, because dropping is_draft would silently activate the retained value. The path to 1.6.15 stops above that revision, so an installation with individual setting drafts can take this rollback and cannot take the 1.6.14 one.",
         "Non-column user preferences (theme_mode, whats_new, onboarding, walkthrough) reappear in 1.6.15 as bogus per-table column layouts: the downgrade renames bw_ui_user_preferences to bw_ui_user_columns_preferences wholesale instead of filtering the column-layout keys. Expected to be cosmetic rather than a crash, because every writer in src/ui/app/routes/ stores a JSON document -- but that is read off the callers, NOT measured: the probe's own sentinel was not JSON and did raise JSONDecodeError through the 1.6.15 model.",
-        "MEASURED 2026-12-23: this path runs 19 revisions, including the rc3 revision that drops bw_ui_login_failures. Its seeded login-failure row is lost; the preflight now refuses while any login-failure records remain. The download-row variant completes but the target model cannot read the download method label; that installation remains restore_only."
+        "MEASURED 2026-12-31: this path runs 20 revisions, including the rc3 revision that drops bw_ui_login_failures. Its seeded login-failure row is lost; the preflight now refuses while any login-failure records remain. The download-row variant completes but the target model cannot read the download method label; that installation remains restore_only."
       ]
     },
     {
@@ -236,7 +236,7 @@
       "required_backup": true,
       "plugin_api_target": "1.6.15",
       "alembic": {
-        "from_revision": "6c111c1b3cae",
+        "from_revision": "b7250e90e802",
         "to_revision": "dafb358e2ae1"
       },
       "artifacts": {
@@ -252,7 +252,7 @@
         "enum_types": "rebuild"
       },
       "fingerprint": {
-        "method": "1.6.15 tagged model create_all -> stamp -> sentinel rows -> upgrade head -> new-table sentinel rows -> downgrade to 1.6.15; 19 revision(s) attempted; measured 2026-12-23 on postgresql with the sentinel, empty and download-row probes",
+        "method": "1.6.15 tagged model create_all -> stamp -> sentinel rows -> upgrade head -> new-table sentinel rows -> downgrade to 1.6.15; 20 revision(s) attempted; measured 2026-12-31 on postgresql with the sentinel, empty and download-row probes",
         "baseline_tables": 29,
         "baseline_rows_before_upgrade": 28,
         "baseline_rows_after_downgrade": 29,
@@ -272,7 +272,7 @@
         "Those leftover values are also what SAVES PostgreSQL where MariaDB/MySQL fail: bw_ui_users.method keeps 'api' as a legal label instead of having the enum narrowed under it.",
         "Three columns the 1.6.14 target loses SURVIVE here, because the revisions that drop them are not reached: bw_ui_users.totp_last_counter (dropped by 1.6.15~rc2's downgrade) and the is_draft flag on bw_global_values and bw_services_settings (dropped by 1.6.15~rc3's). data_loss_detail.columns is the union for the 1.6.14 target and therefore over-states bw_ui_users for this pair by that one column.",
         "A second reason to prefer this target on every engine: 1.6.15~rc3's downgrade() REFUSES outright (RuntimeError) when bw_global_values or bw_services_settings still holds a draft row, because dropping is_draft would silently activate the retained value. The path to 1.6.15 stops above that revision, so an installation with individual setting drafts can take this rollback and cannot take the 1.6.14 one.",
-        "MEASURED 2026-12-23: this path runs 19 revisions, including the rc3 revision that drops bw_ui_login_failures. Its seeded login-failure row is lost; the preflight now refuses while any login-failure records remain. The download-row variant completes but the target model cannot read the download method label; that installation remains restore_only."
+        "MEASURED 2026-12-31: this path runs 20 revisions, including the rc3 revision that drops bw_ui_login_failures. Its seeded login-failure row is lost; the preflight now refuses while any login-failure records remain. The download-row variant completes but the target model cannot read the download method label; that installation remains restore_only."
       ]
     },
     {
@@ -285,7 +285,7 @@
       "required_backup": true,
       "plugin_api_target": "1.6.15",
       "alembic": {
-        "from_revision": "899e81ff254e",
+        "from_revision": "295c7a08f566",
         "to_revision": "087f746b707b"
       },
       "artifacts": {
@@ -299,13 +299,13 @@
         "external_plugins": "conditional",
         "instance_credential_file": "rebuild"
       },
-      "reason": "MEASURED 2026-12-23 on mariadb, target 1.6.15, with the sentinel, empty and download-row probes. With and without sentinel rows, the alpha head's downgrade aborts on DROP INDEX ix_bw_resource_group_usages_plugin_id with error 1553 (needed in a foreign key constraint). A download-labelled plugin instead triggers error 1265 while narrowing bw_plugins.method, before the index failure; the preflight refuses download rows. Non-transactional DDL has already committed bw_metadata.version = 1.6.20, while alembic_version remains 899e81ff254e; the schema is a hybrid. Restore from backup is required. No revision was hand-edited to bypass either blocker.",
+      "reason": "MEASURED 2026-12-31 on mariadb, target 1.6.15, with the sentinel, empty and download-row probes. With and without sentinel rows, the alpha head's downgrade aborts on DROP INDEX ix_bw_resource_group_usages_plugin_id with error 1553 (needed in a foreign key constraint). A download-labelled plugin instead triggers error 1265 while narrowing bw_plugins.method, before the index failure; the preflight refuses download rows. Non-transactional DDL has already committed bw_metadata.version = 1.6.21~rc1, while alembic_version remains 295c7a08f566; the schema is a hybrid. Restore from backup is required. No revision was hand-edited to bypass either blocker.",
       "fingerprint": {
-        "method": "1.6.15 tagged model create_all -> stamp -> sentinel rows -> upgrade head -> new-table sentinel rows -> downgrade to 1.6.15; 1 revision(s) attempted; measured 2026-12-23 on mariadb with the sentinel, empty and download-row probes",
+        "method": "1.6.15 tagged model create_all -> stamp -> sentinel rows -> upgrade head -> new-table sentinel rows -> downgrade to 1.6.15; 1 revision(s) attempted; measured 2026-12-31 on mariadb with the sentinel, empty and download-row probes",
         "downgrade_completed": false,
         "state_after_failure": {
-          "alembic_version": "899e81ff254e",
-          "bw_metadata_version": "1.6.20",
+          "alembic_version": "295c7a08f566",
+          "bw_metadata_version": "1.6.21~rc1",
           "tables_left_from_1_7": 15,
           "tables_missing_for_1_6_15": []
         }
@@ -321,7 +321,7 @@
       "required_backup": true,
       "plugin_api_target": "1.6.15",
       "alembic": {
-        "from_revision": "1ef49e1f8bc4",
+        "from_revision": "5d559d39c806",
         "to_revision": "9f5c8bc80fe0"
       },
       "artifacts": {
@@ -335,13 +335,13 @@
         "external_plugins": "conditional",
         "instance_credential_file": "rebuild"
       },
-      "reason": "MEASURED 2026-12-23 on mysql, target 1.6.15, with the sentinel, empty and download-row probes. With and without sentinel rows, the alpha head's downgrade aborts on DROP INDEX ix_bw_resource_group_usages_plugin_id with error 1553 (needed in a foreign key constraint). A download-labelled plugin instead triggers error 1265 while narrowing bw_plugins.method, before the index failure; the preflight refuses download rows. Non-transactional DDL has already committed bw_metadata.version = 1.6.20, while alembic_version remains 1ef49e1f8bc4; the schema is a hybrid. Restore from backup is required. No revision was hand-edited to bypass either blocker.",
+      "reason": "MEASURED 2026-12-31 on mysql, target 1.6.15, with the sentinel, empty and download-row probes. With and without sentinel rows, the alpha head's downgrade aborts on DROP INDEX ix_bw_resource_group_usages_plugin_id with error 1553 (needed in a foreign key constraint). A download-labelled plugin instead triggers error 1265 while narrowing bw_plugins.method, before the index failure; the preflight refuses download rows. Non-transactional DDL has already committed bw_metadata.version = 1.6.21~rc1, while alembic_version remains 5d559d39c806; the schema is a hybrid. Restore from backup is required. No revision was hand-edited to bypass either blocker.",
       "fingerprint": {
-        "method": "1.6.15 tagged model create_all -> stamp -> sentinel rows -> upgrade head -> new-table sentinel rows -> downgrade to 1.6.15; 1 revision(s) attempted; measured 2026-12-23 on mysql with the sentinel, empty and download-row probes",
+        "method": "1.6.15 tagged model create_all -> stamp -> sentinel rows -> upgrade head -> new-table sentinel rows -> downgrade to 1.6.15; 1 revision(s) attempted; measured 2026-12-31 on mysql with the sentinel, empty and download-row probes",
         "downgrade_completed": false,
         "state_after_failure": {
-          "alembic_version": "1ef49e1f8bc4",
-          "bw_metadata_version": "1.6.20",
+          "alembic_version": "5d559d39c806",
+          "bw_metadata_version": "1.6.21~rc1",
           "tables_left_from_1_7": 15,
           "tables_missing_for_1_6_15": []
         }
@@ -357,7 +357,7 @@
       "required_backup": true,
       "plugin_api_target": "1.6.16",
       "alembic": {
-        "from_revision": "b8a1854fea3f",
+        "from_revision": "d7f5963a77d6",
         "to_revision": "b76ecb679304"
       },
       "artifacts": {
@@ -372,7 +372,7 @@
         "instance_credential_file": "rebuild"
       },
       "fingerprint": {
-        "method": "1.6.16 tagged model create_all -> stamp -> sentinel rows -> upgrade head -> new-table sentinel rows -> downgrade to 1.6.16; 14 revision(s) attempted; measured 2026-12-23 on sqlite with the sentinel, empty and download-row probes",
+        "method": "1.6.16 tagged model create_all -> stamp -> sentinel rows -> upgrade head -> new-table sentinel rows -> downgrade to 1.6.16; 15 revision(s) attempted; measured 2026-12-31 on sqlite with the sentinel, empty and download-row probes",
         "baseline_tables": 30,
         "baseline_rows_before_upgrade": 29,
         "baseline_rows_after_downgrade": 30,
@@ -391,7 +391,7 @@
         "bw_blob_chunks belongs to the 1.6.16 schema (added by 1.6.16~rc3), so unlike the 1.6.15 and 1.6.14 targets this path does not drop it: the probe seeded one chunk row before the upgrade and found it after the downgrade, on all four engines (1 -> 1). The probe's chunk row has no owner row behind it, so what is measured is the table and its rows, not a chunked value. The preflight does not know that: it counts bw_blob_chunks and answers restore_only while a row exists, whatever the target, so it is stricter than this target needs (the safe direction). Whether a 1.6.16 reader reassembles a chunked value after the round trip is NOT measured here.",
         "Non-column user preferences (theme_mode, whats_new, onboarding, walkthrough) reappear in 1.6.16 as bogus per-table column layouts: the downgrade renames bw_ui_user_preferences to bw_ui_user_columns_preferences wholesale instead of filtering the column-layout keys. Expected to be cosmetic rather than a crash, because every writer in src/ui/app/routes/ stores a JSON document -- but that is read off the callers, NOT measured: the probe's own sentinel was not JSON and did raise JSONDecodeError through the 1.6.16 model.",
         "A plugin row labelled `download` (the label the 1.7.0~alpha head adds) is not converted: MEASURED 2026-10-16 (probe-1.6.16-download-sqlite.json), the downgrade runs to completion and the 1.6.16 model then raises LookupError on SELECT bw_plugins. The preflight refuses such an installation before it gets that far (check `download_plugins`).",
-        "MEASURED 2026-12-23: this path runs 14 revisions, including the rc3 revision that drops bw_ui_login_failures. Its seeded login-failure row is lost; the preflight now refuses while any login-failure records remain. The download-row variant completes but the target model cannot read the download method label; that installation remains restore_only."
+        "MEASURED 2026-12-31: this path runs 15 revisions, including the rc3 revision that drops bw_ui_login_failures. Its seeded login-failure row is lost; the preflight now refuses while any login-failure records remain. The download-row variant completes but the target model cannot read the download method label; that installation remains restore_only."
       ]
     },
     {
@@ -404,7 +404,7 @@
       "required_backup": true,
       "plugin_api_target": "1.6.16",
       "alembic": {
-        "from_revision": "6c111c1b3cae",
+        "from_revision": "b7250e90e802",
         "to_revision": "0a235724ffd7"
       },
       "artifacts": {
@@ -420,7 +420,7 @@
         "enum_types": "rebuild"
       },
       "fingerprint": {
-        "method": "1.6.16 tagged model create_all -> stamp -> sentinel rows -> upgrade head -> new-table sentinel rows -> downgrade to 1.6.16; 14 revision(s) attempted; measured 2026-12-23 on postgresql with the sentinel, empty and download-row probes",
+        "method": "1.6.16 tagged model create_all -> stamp -> sentinel rows -> upgrade head -> new-table sentinel rows -> downgrade to 1.6.16; 15 revision(s) attempted; measured 2026-12-31 on postgresql with the sentinel, empty and download-row probes",
         "baseline_tables": 30,
         "baseline_rows_before_upgrade": 29,
         "baseline_rows_after_downgrade": 30,
@@ -441,7 +441,7 @@
         "bw_blob_chunks belongs to the 1.6.16 schema (added by 1.6.16~rc3), so unlike the 1.6.15 and 1.6.14 targets this path does not drop it: the probe seeded one chunk row before the upgrade and found it after the downgrade, on all four engines (1 -> 1). The probe's chunk row has no owner row behind it, so what is measured is the table and its rows, not a chunked value. The preflight does not know that: it counts bw_blob_chunks and answers restore_only while a row exists, whatever the target, so it is stricter than this target needs (the safe direction). Whether a 1.6.16 reader reassembles a chunked value after the round trip is NOT measured here.",
         "Non-column user preferences (theme_mode, whats_new, onboarding, walkthrough) reappear in 1.6.16 as bogus per-table column layouts: the downgrade renames bw_ui_user_preferences to bw_ui_user_columns_preferences wholesale instead of filtering the column-layout keys. Expected to be cosmetic rather than a crash, because every writer in src/ui/app/routes/ stores a JSON document -- but that is read off the callers, NOT measured: the probe's own sentinel was not JSON and did raise JSONDecodeError through the 1.6.16 model.",
         "A plugin row labelled `download` (the label the 1.7.0~alpha head adds) is not converted: MEASURED 2026-10-16 (probe-1.6.16-download-postgresql.json), the downgrade runs to completion and the 1.6.16 model then raises LookupError on SELECT bw_plugins. The preflight refuses such an installation before it gets that far (check `download_plugins`).",
-        "MEASURED 2026-12-23: this path runs 14 revisions, including the rc3 revision that drops bw_ui_login_failures. Its seeded login-failure row is lost; the preflight now refuses while any login-failure records remain. The download-row variant completes but the target model cannot read the download method label; that installation remains restore_only."
+        "MEASURED 2026-12-31: this path runs 15 revisions, including the rc3 revision that drops bw_ui_login_failures. Its seeded login-failure row is lost; the preflight now refuses while any login-failure records remain. The download-row variant completes but the target model cannot read the download method label; that installation remains restore_only."
       ]
     },
     {
@@ -454,7 +454,7 @@
       "required_backup": true,
       "plugin_api_target": "1.6.16",
       "alembic": {
-        "from_revision": "899e81ff254e",
+        "from_revision": "295c7a08f566",
         "to_revision": "4205feb82ee7"
       },
       "artifacts": {
@@ -468,13 +468,13 @@
         "external_plugins": "conditional",
         "instance_credential_file": "rebuild"
       },
-      "reason": "MEASURED 2026-12-23 on mariadb, target 1.6.16, with the sentinel, empty and download-row probes. With and without sentinel rows, the alpha head's downgrade aborts on DROP INDEX ix_bw_resource_group_usages_plugin_id with error 1553 (needed in a foreign key constraint). A download-labelled plugin instead triggers error 1265 while narrowing bw_plugins.method, before the index failure; the preflight refuses download rows. Non-transactional DDL has already committed bw_metadata.version = 1.6.20, while alembic_version remains 899e81ff254e; the schema is a hybrid. Restore from backup is required. No revision was hand-edited to bypass either blocker.",
+      "reason": "MEASURED 2026-12-31 on mariadb, target 1.6.16, with the sentinel, empty and download-row probes. With and without sentinel rows, the alpha head's downgrade aborts on DROP INDEX ix_bw_resource_group_usages_plugin_id with error 1553 (needed in a foreign key constraint). A download-labelled plugin instead triggers error 1265 while narrowing bw_plugins.method, before the index failure; the preflight refuses download rows. Non-transactional DDL has already committed bw_metadata.version = 1.6.21~rc1, while alembic_version remains 295c7a08f566; the schema is a hybrid. Restore from backup is required. No revision was hand-edited to bypass either blocker.",
       "fingerprint": {
-        "method": "1.6.16 tagged model create_all -> stamp -> sentinel rows -> upgrade head -> new-table sentinel rows -> downgrade to 1.6.16; 1 revision(s) attempted; measured 2026-12-23 on mariadb with the sentinel, empty and download-row probes",
+        "method": "1.6.16 tagged model create_all -> stamp -> sentinel rows -> upgrade head -> new-table sentinel rows -> downgrade to 1.6.16; 1 revision(s) attempted; measured 2026-12-31 on mariadb with the sentinel, empty and download-row probes",
         "downgrade_completed": false,
         "state_after_failure": {
-          "alembic_version": "899e81ff254e",
-          "bw_metadata_version": "1.6.20",
+          "alembic_version": "295c7a08f566",
+          "bw_metadata_version": "1.6.21~rc1",
           "tables_left_from_1_7": 14,
           "tables_missing_for_1_6_16": []
         }
@@ -490,7 +490,7 @@
       "required_backup": true,
       "plugin_api_target": "1.6.16",
       "alembic": {
-        "from_revision": "1ef49e1f8bc4",
+        "from_revision": "5d559d39c806",
         "to_revision": "65dd66768041"
       },
       "artifacts": {
@@ -504,13 +504,13 @@
         "external_plugins": "conditional",
         "instance_credential_file": "rebuild"
       },
-      "reason": "MEASURED 2026-12-23 on mysql, target 1.6.16, with the sentinel, empty and download-row probes. With and without sentinel rows, the alpha head's downgrade aborts on DROP INDEX ix_bw_resource_group_usages_plugin_id with error 1553 (needed in a foreign key constraint). A download-labelled plugin instead triggers error 1265 while narrowing bw_plugins.method, before the index failure; the preflight refuses download rows. Non-transactional DDL has already committed bw_metadata.version = 1.6.20, while alembic_version remains 1ef49e1f8bc4; the schema is a hybrid. Restore from backup is required. No revision was hand-edited to bypass either blocker.",
+      "reason": "MEASURED 2026-12-31 on mysql, target 1.6.16, with the sentinel, empty and download-row probes. With and without sentinel rows, the alpha head's downgrade aborts on DROP INDEX ix_bw_resource_group_usages_plugin_id with error 1553 (needed in a foreign key constraint). A download-labelled plugin instead triggers error 1265 while narrowing bw_plugins.method, before the index failure; the preflight refuses download rows. Non-transactional DDL has already committed bw_metadata.version = 1.6.21~rc1, while alembic_version remains 5d559d39c806; the schema is a hybrid. Restore from backup is required. No revision was hand-edited to bypass either blocker.",
       "fingerprint": {
-        "method": "1.6.16 tagged model create_all -> stamp -> sentinel rows -> upgrade head -> new-table sentinel rows -> downgrade to 1.6.16; 1 revision(s) attempted; measured 2026-12-23 on mysql with the sentinel, empty and download-row probes",
+        "method": "1.6.16 tagged model create_all -> stamp -> sentinel rows -> upgrade head -> new-table sentinel rows -> downgrade to 1.6.16; 1 revision(s) attempted; measured 2026-12-31 on mysql with the sentinel, empty and download-row probes",
         "downgrade_completed": false,
         "state_after_failure": {
-          "alembic_version": "1ef49e1f8bc4",
-          "bw_metadata_version": "1.6.20",
+          "alembic_version": "5d559d39c806",
+          "bw_metadata_version": "1.6.21~rc1",
           "tables_left_from_1_7": 14,
           "tables_missing_for_1_6_16": []
         }

@@ -7,7 +7,7 @@
 
 !!! info "Quelles bases 1.6 peuvent être mises à niveau"
 
-    Une base écrite par la 1.6.16, l'une de ses versions candidates (1.6.16~rc1 à 1.6.16~rc4), la 1.6.17~rc1, la 1.6.17~rc2, la 1.6.17, les versions 1.6.18~rc1 à 1.6.18~rc5, la 1.6.18, la 1.6.19~rc1, la 1.6.19~rc2, la 1.6.19 ou la 1.6.20 passe en 1.7 comme n'importe quelle base 1.6 : la chaîne de migration contient chacune de ces révisions, et les migrations s'exécutent au premier démarrage. La 1.6.20 est la dernière version depuis laquelle mettre à niveau.
+    Une base écrite par la 1.6.16, l'une de ses versions candidates (1.6.16~rc1 à 1.6.16~rc4), la 1.6.17~rc1, la 1.6.17~rc2, la 1.6.17, les versions 1.6.18~rc1 à 1.6.18~rc5, la 1.6.18, la 1.6.19~rc1, la 1.6.19~rc2, la 1.6.19, la 1.6.20 ou la 1.6.21~rc1 passe en 1.7 comme n'importe quelle base 1.6 : la chaîne de migration contient chacune de ces révisions, et les migrations s'exécutent au premier démarrage. La 1.6.20 est la dernière version stable depuis laquelle mettre à niveau.
 
 ### Changements majeurs {#breaking-changes}
 
