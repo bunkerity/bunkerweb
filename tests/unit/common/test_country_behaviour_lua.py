@@ -105,7 +105,9 @@ class TestBlacklist:
 
 
 class TestGroups:
-    @pytest.mark.parametrize(("group", "member", "outsider"), [("EU", "DE", "US"), ("BENELUX", "NL", "FR"), ("FIVE_EYES", "GB", "DE"), ("@eu", "FR", "CN")])
+    @pytest.mark.parametrize(
+        ("group", "member", "outsider"), [("EU", "DE", "US"), ("BENELUX", "NL", "FR"), ("FIVE_EYES", "GB", "DE"), ("ASEAN", "TL", "TW"), ("@eu", "FR", "CN")]
+    )
     def test_a_group_token_blacklists_every_member(self, group, member, outsider):
         token = group if group.startswith("@") else f"@{group}"
         assert access({"BLACKLIST_COUNTRY": token}, country=member)["status"] == 403

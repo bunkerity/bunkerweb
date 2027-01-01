@@ -2,6 +2,8 @@
 
 ## v1.6.21~rc2 - ????/??/??
 
+- [BUGFIX] `country`: `@ASEAN` now includes Timor-Leste (`TL`), a member since October 2025.
+
 ## v1.6.21~rc1 - 2026/12/30
 
 - [SECURITY] `antibot`: a solved challenge only counts for the service, mode and settings that issued it. Existing antibot sessions solve once more.
